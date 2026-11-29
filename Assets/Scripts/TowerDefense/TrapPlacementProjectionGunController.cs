@@ -24,6 +24,18 @@ public sealed class TrapPlacementProjectionGunController : MonoBehaviour
     private bool missingPrefabWarningIssued;
     private bool subscribed;
     private bool droneControlSubscribed;
+    private Keyboard previousSlotKeyboard;
+    private bool previousDigit4Pressed;
+    private bool previousDigit5Pressed;
+    private bool previousDigit6Pressed;
+    private bool previousDigit7Pressed;
+    private bool previousDigit8Pressed;
+    private bool previousDigit1Pressed;
+    private bool previousDigit2Pressed;
+    private bool previousDigit3Pressed;
+    private Mouse previousInputMouse;
+    private bool previousLeftMousePressed;
+    private bool previousRightMousePressed;
     private float equipProgress;
     private Vector3 restingPosition;
     private Quaternion restingRotation;
@@ -72,6 +84,7 @@ public sealed class TrapPlacementProjectionGunController : MonoBehaviour
     {
         TryBindPlacement();
         if (placement == null) return;
+        bool slotPressed = TryGetTrapSlotPressed(out int slot);
         if (TrapSelectionMenu.CursorOwned || GameStartMenu.CursorOwned) return;
 
         if (WasEscapePressed() && placement.PlacementMode)
@@ -89,7 +102,7 @@ public sealed class TrapPlacementProjectionGunController : MonoBehaviour
             return;
         }
 
-        if (TryGetTrapSlotPressed(out int slot))
+        if (slotPressed)
         {
             placement.SelectTrapSlot(slot);
             if (!placement.PlacementMode) placement.EnterPlacementMode();
@@ -240,16 +253,44 @@ public sealed class TrapPlacementProjectionGunController : MonoBehaviour
         HideProjectionGunAndRestoreWeapon();
     }
 
-    private static bool TryGetTrapSlotPressed(out int slot)
+    private bool TryGetTrapSlotPressed(out int slot)
     {
         slot = -1;
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null) return false;
-        if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame) slot = 0;
-        else if (keyboard.digit5Key.wasPressedThisFrame || keyboard.numpad5Key.wasPressedThisFrame) slot = 1;
-        else if (keyboard.digit6Key.wasPressedThisFrame || keyboard.numpad6Key.wasPressedThisFrame) slot = 2;
-        else if (keyboard.digit7Key.wasPressedThisFrame || keyboard.numpad7Key.wasPressedThisFrame) slot = 3;
-        else if (keyboard.digit8Key.wasPressedThisFrame || keyboard.numpad8Key.wasPressedThisFrame) slot = 4;
+        if (keyboard == null)
+        {
+            previousSlotKeyboard = null;
+            previousDigit4Pressed = previousDigit5Pressed = previousDigit6Pressed = false;
+            previousDigit7Pressed = previousDigit8Pressed = false;
+            previousDigit1Pressed = previousDigit2Pressed = previousDigit3Pressed = false;
+            return false;
+        }
+
+        if (previousSlotKeyboard != keyboard)
+        {
+            previousSlotKeyboard = keyboard;
+            previousDigit4Pressed = previousDigit5Pressed = previousDigit6Pressed = false;
+            previousDigit7Pressed = previousDigit8Pressed = false;
+            previousDigit1Pressed = previousDigit2Pressed = previousDigit3Pressed = false;
+        }
+
+        bool digit4Pressed = keyboard.digit4Key.isPressed || keyboard.numpad4Key.isPressed;
+        bool digit5Pressed = keyboard.digit5Key.isPressed || keyboard.numpad5Key.isPressed;
+        bool digit6Pressed = keyboard.digit6Key.isPressed || keyboard.numpad6Key.isPressed;
+        bool digit7Pressed = keyboard.digit7Key.isPressed || keyboard.numpad7Key.isPressed;
+        bool digit8Pressed = keyboard.digit8Key.isPressed || keyboard.numpad8Key.isPressed;
+
+        if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame || digit4Pressed && !previousDigit4Pressed) slot = 0;
+        else if (keyboard.digit5Key.wasPressedThisFrame || keyboard.numpad5Key.wasPressedThisFrame || digit5Pressed && !previousDigit5Pressed) slot = 1;
+        else if (keyboard.digit6Key.wasPressedThisFrame || keyboard.numpad6Key.wasPressedThisFrame || digit6Pressed && !previousDigit6Pressed) slot = 2;
+        else if (keyboard.digit7Key.wasPressedThisFrame || keyboard.numpad7Key.wasPressedThisFrame || digit7Pressed && !previousDigit7Pressed) slot = 3;
+        else if (keyboard.digit8Key.wasPressedThisFrame || keyboard.numpad8Key.wasPressedThisFrame || digit8Pressed && !previousDigit8Pressed) slot = 4;
+
+        previousDigit4Pressed = digit4Pressed;
+        previousDigit5Pressed = digit5Pressed;
+        previousDigit6Pressed = digit6Pressed;
+        previousDigit7Pressed = digit7Pressed;
+        previousDigit8Pressed = digit8Pressed;
         return slot >= 0;
     }
 
@@ -258,22 +299,55 @@ public sealed class TrapPlacementProjectionGunController : MonoBehaviour
         return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
     }
 
-    private static bool WasNormalWeaponSwitchRequested()
+    private bool WasNormalWeaponSwitchRequested()
     {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame
-            || keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame
-            || keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame))
-            return true;
+        if (keyboard != null)
+        {
+            bool digit1Pressed = keyboard.digit1Key.isPressed || keyboard.numpad1Key.isPressed;
+            bool digit2Pressed = keyboard.digit2Key.isPressed || keyboard.numpad2Key.isPressed;
+            bool digit3Pressed = keyboard.digit3Key.isPressed || keyboard.numpad3Key.isPressed;
+            bool wasPressed = keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame || digit1Pressed && !previousDigit1Pressed ||
+                keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame || digit2Pressed && !previousDigit2Pressed ||
+                keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame || digit3Pressed && !previousDigit3Pressed;
+            previousDigit1Pressed = digit1Pressed;
+            previousDigit2Pressed = digit2Pressed;
+            previousDigit3Pressed = digit3Pressed;
+            if (wasPressed) return true;
+        }
 
         Mouse mouse = Mouse.current;
         return mouse != null && Mathf.Abs(mouse.scroll.ReadValue().y) > 0.01f;
     }
 
-    private static bool WasMouseButtonPressed(int button)
+    private bool WasMouseButtonPressed(int button)
     {
-        if (Mouse.current == null) return false;
-        return button == 0 ? Mouse.current.leftButton.wasPressedThisFrame : Mouse.current.rightButton.wasPressedThisFrame;
+        Mouse mouse = Mouse.current;
+        if (mouse == null)
+        {
+            previousInputMouse = null;
+            previousLeftMousePressed = previousRightMousePressed = false;
+            return false;
+        }
+
+        if (previousInputMouse != mouse)
+        {
+            previousInputMouse = mouse;
+            previousLeftMousePressed = previousRightMousePressed = false;
+        }
+
+        bool leftPressed = mouse.leftButton.isPressed;
+        bool rightPressed = mouse.rightButton.isPressed;
+        if (button == 0)
+        {
+            bool wasPressed = mouse.leftButton.wasPressedThisFrame || leftPressed && !previousLeftMousePressed;
+            previousLeftMousePressed = leftPressed;
+            return wasPressed;
+        }
+
+        bool rightWasPressed = mouse.rightButton.wasPressedThisFrame || rightPressed && !previousRightMousePressed;
+        previousRightMousePressed = rightPressed;
+        return rightWasPressed;
     }
 
     private static bool IsMouseButtonHeld(int button)

@@ -1,5 +1,10 @@
 # ProjectAlphaOperationStriker 项目记忆
 
+## 投影枪模拟输入上升沿回归（2026-11-29）
+
+- Stage 8 在模拟 `Digit4` 后，`QueueStateEvent` 会更新键盘按住状态，但 Unity 该输入更新下 `wasPressedThisFrame` 未置位；投影枪控制器只查帧边沿，因此原断言未进入放置模式。控制器现在同时检测 1–8 主键盘/小键盘的按住态上升沿，并对左右鼠标按钮作同样处理，仍保留原生 `wasPressedThisFrame` 路径。键盘/鼠标设备更换时重置对应边沿缓存。
+- Stage 8 探针使用手动 Input System 更新，再调用真实放置与投影枪控制器的 `Update`，以稳定验证合成设备状态。阶段 7/8 契约校验通过 **12 项断言**。完整 Stage 8 已越过 `4` 键、放置购买、右键和按 `1` 退出断言，但在 KINEMATION 普通武器射击断言失败，合成鼠标状态未触发该输入链；因此不记录为 Stage 8 全通过。临时测试源码仅经 runner 暂存，结束后已清理。
+
 ## 三路汇合地图与编辑器工作区退役（2026-11-29）
 
 - 移除 `THREE_ROUTE_MERGE_MAP`、`EditorWorkspace` 及其场景 GUID。现有 Build Settings 只启用 `DOUBLE_LAYER_FACILITY.unity`（雷鸣工厂），大厅通过 `MapSceneCatalog` 读取该配置。

@@ -55,7 +55,6 @@ public sealed class TrapPlacementProjectionGunStage8Tests
             if (trapMenu != null && TrapSelectionMenu.IsOpen) Invoke(trapMenu, "SetOpen", false);
             GameStartMenu startMenu = Object.FindAnyObjectByType<GameStartMenu>();
             if (startMenu != null && GameStartMenu.CursorOwned) Invoke(startMenu, "Close");
-            InputSystem.onAfterUpdate -= PumpPolledControllers;
             if (shooter != null && hitMaskChanged) Set(shooter, "hitMask", previousHitMask);
             if (damageTarget != null) Object.Destroy(damageTarget);
             if (gridHost != null) Object.Destroy(gridHost);
@@ -199,9 +198,11 @@ public sealed class TrapPlacementProjectionGunStage8Tests
         Assert.That(TrapSelectionMenu.CursorOwned, Is.False);
         Assert.That(projectionGun.isActiveAndEnabled, Is.True);
         Assert.That(placement.isActiveAndEnabled, Is.True);
+        Assert.That(Keyboard.current, Is.SameAs(testKeyboard), "The virtual keyboard must own Keyboard.current before key injection.");
         QueueKeyboard(new KeyboardState(Key.Digit4));
         yield return null;
         yield return null;
+        Assert.That(testKeyboard.digit4Key.isPressed, Is.True, "The virtual keyboard must retain the queued Digit4 state after the input update.");
         Assert.That(placement.PlacementMode, Is.True, "4 should enter placement mode in the live Update loop.");
         Assert.That(placement.HasValidPreview, Is.True,
             "The camera ray should resolve an open affordable cell before input is injected.");
@@ -296,31 +297,29 @@ public sealed class TrapPlacementProjectionGunStage8Tests
 
     private void QueueMouse(MouseState state)
     {
-        InputSystem.QueueStateEvent(testMouse, state);
-        SchedulePolledControllerPump();
+        ProcessInputManually(() => InputSystem.QueueStateEvent(testMouse, state));
     }
 
     private void QueueKeyboard(KeyboardState state)
     {
-        InputSystem.QueueStateEvent(testKeyboard, state);
-        SchedulePolledControllerPump();
+        ProcessInputManually(() => InputSystem.QueueStateEvent(testKeyboard, state));
     }
 
-    private void SchedulePolledControllerPump()
+    private void ProcessInputManually(System.Action queueEvent)
     {
-        // Run after the queued event has been processed but before MonoBehaviour
-        // Update, so the production polling code sees the same-frame input edge.
-        InputSystem.onAfterUpdate -= PumpPolledControllers;
-        InputSystem.onAfterUpdate += PumpPolledControllers;
-    }
-
-    private void PumpPolledControllers()
-    {
-        InputSystem.onAfterUpdate -= PumpPolledControllers;
-        TrapSelectionMenu trapMenu = Object.FindAnyObjectByType<TrapSelectionMenu>();
-        if (trapMenu != null) Invoke(trapMenu, "Update");
-        if (placement != null) Invoke(placement, "Update");
-        if (projectionGun != null) Invoke(projectionGun, "Update");
+        InputSettings.UpdateMode previousUpdateMode = InputSystem.settings.updateMode;
+        InputSystem.settings.updateMode = InputSettings.UpdateMode.ProcessEventsManually;
+        try
+        {
+            queueEvent();
+            InputSystem.Update();
+            if (placement != null) Invoke(placement, "Update");
+            if (projectionGun != null) Invoke(projectionGun, "Update");
+        }
+        finally
+        {
+            InputSystem.settings.updateMode = previousUpdateMode;
+        }
     }
 
     private static object Get(object target, string name)
