@@ -14,7 +14,9 @@
 | 转向 rig | `Assets/Scripts/TowerDefense/PhalanxTurretRig.cs` | 由生成器接线到 yaw/pitch/barrel/muzzle |
 | 预览 | 4 张 Blender 渲染 + Unity 侧 6 姿态渲染 | `PhalanxPreview.RenderPreviewBatch`（需 `-WithGraphics`） |
 
-模型规模：115 个网格对象 / 约 1.99 万三角面 / 10 个材质槽来源。预制体包围盒 **1.76 × 2.12 × 2.34 m**，占格 2×2 m，炮管前伸 0.34 m（在 `barrelOverhangBudget = 0.40` 内）。
+模型规模：160 个网格对象 / 约 3.01 万三角面 / 10 个材质槽来源。预制体顶点包围盒 **1.72 × 2.12 × 1.98 m**，水平占地落在 2×2 m 内。雷达阵面有格栅，炮管具有独立弹口内膛与加工口环，外壳补充检修缝、螺栓和表面涂层纹理。
+
+`PhalanxDeploymentAnimation` 使用 `TrapInstance.DeploymentProgress` 在 1 秒部署时序内展开支腿、滑出脚垫并落地。放置预览保持收拢姿态。`PhalanxVisual.prefab` 不带该部署组件或 `TrapInstance`，只用于哨戒机枪四级密集阵外观切换。
 
 ## 2. 模型层级约定（不要改名）
 
@@ -89,3 +91,5 @@ Phalanx                       ← 预制体根（放置控制器拥有它的 tra
 - `preview\01_three_quarter.png`、`02_right_side.png`、`03_front.png`、`04_top.png`
 - `modeling-pass2-20261031\backup\` —— 本轮改动前的 `.blend` / 脚本 / 仓库 FBX / 预制体
 - `modeling-pass2-20261031\tests\` —— rig 回归 XML 与日志
+- `realism-pass-20261129\backup\` —— 本轮改动前模型与预制体备份
+- `realism-pass-20261129\preview\` —— 最终 Unity 四视图预览

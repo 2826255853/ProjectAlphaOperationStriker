@@ -60,6 +60,7 @@ public sealed class SentryShellEjector : MonoBehaviour
     private PhalanxAutoCannon cannon;
     private GameObject fallbackCasing;
     private Material fallbackCasingMaterial;
+    private Texture2D fallbackCasingTexture;
 
     public Transform EjectionPort => ejectionPort;
     public GameObject CasingPrefab => casingPrefab;
@@ -95,6 +96,7 @@ public sealed class SentryShellEjector : MonoBehaviour
     private void OnDestroy()
     {
         if (fallbackCasingMaterial != null) Destroy(fallbackCasingMaterial);
+        if (fallbackCasingTexture != null) Destroy(fallbackCasingTexture);
         if (fallbackCasing != null) Destroy(fallbackCasing);
     }
 
@@ -247,40 +249,62 @@ public sealed class SentryShellEjector : MonoBehaviour
         return fallbackCasing;
     }
 
-    /// <summary>Unit cylinder (radius 0.5, length 1 along +Y) with flat caps.</summary>
+    /// <summary>Unit brass case with a tapered shoulder, extractor rim, and raised mouth.</summary>
     private static Mesh BuildCasingMesh()
     {
-        const int segments = 10;
-        var vertices = new Vector3[segments * 2 + 2];
-        float radius = 0.5f;
-        float halfHeight = 0.5f;
-
-        for (int i = 0; i < segments; i++)
+        const int segments = 24;
+        Vector2[] profile =
         {
-            float angle = (Mathf.PI * 2f * i) / segments;
-            float x = Mathf.Cos(angle) * radius;
-            float z = Mathf.Sin(angle) * radius;
-            vertices[i] = new Vector3(x, -halfHeight, z);
-            vertices[i + segments] = new Vector3(x, halfHeight, z);
+            new Vector2(0.46f, -0.50f), new Vector2(0.50f, -0.47f),
+            new Vector2(0.48f, -0.41f), new Vector2(0.47f, -0.36f),
+            new Vector2(0.46f, 0.25f), new Vector2(0.44f, 0.31f),
+            new Vector2(0.34f, 0.39f), new Vector2(0.32f, 0.44f),
+            new Vector2(0.38f, 0.44f), new Vector2(0.38f, 0.50f),
+            new Vector2(0.30f, 0.50f)
+        };
+        var vertices = new Vector3[profile.Length * segments + 2];
+        var uvs = new Vector2[vertices.Length];
+        for (int ring = 0; ring < profile.Length; ring++)
+        {
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = Mathf.PI * 2f * i / segments;
+                int index = ring * segments + i;
+                vertices[index] = new Vector3(Mathf.Cos(angle) * profile[ring].x,
+                    profile[ring].y, Mathf.Sin(angle) * profile[ring].x);
+                uvs[index] = new Vector2(i / (float)segments, ring / (float)(profile.Length - 1));
+            }
         }
-        int bottomCenter = segments * 2;
+        int bottomCenter = profile.Length * segments;
         int topCenter = bottomCenter + 1;
-        vertices[bottomCenter] = new Vector3(0f, -halfHeight, 0f);
-        vertices[topCenter] = new Vector3(0f, halfHeight, 0f);
-
-        var triangles = new List<int>(segments * 12);
+        vertices[bottomCenter] = Vector3.up * profile[0].y;
+        vertices[topCenter] = Vector3.up * profile[profile.Length - 1].y;
+        uvs[bottomCenter] = uvs[topCenter] = new Vector2(0.5f, 0.5f);
+        var triangles = new List<int>(profile.Length * segments * 6);
+        for (int ring = 0; ring < profile.Length - 1; ring++)
+        {
+            for (int i = 0; i < segments; i++)
+            {
+                int next = (i + 1) % segments;
+                int a = ring * segments + i;
+                int b = ring * segments + next;
+                int c = (ring + 1) * segments + i;
+                int d = (ring + 1) * segments + next;
+                triangles.Add(a); triangles.Add(c); triangles.Add(d);
+                triangles.Add(a); triangles.Add(d); triangles.Add(b);
+            }
+        }
         for (int i = 0; i < segments; i++)
         {
             int next = (i + 1) % segments;
-            int bottomA = i, bottomB = next, topA = i + segments, topB = next + segments;
-            triangles.Add(bottomA); triangles.Add(topA); triangles.Add(topB);
-            triangles.Add(bottomA); triangles.Add(topB); triangles.Add(bottomB);
-            triangles.Add(bottomCenter); triangles.Add(bottomB); triangles.Add(bottomA);
-            triangles.Add(topCenter); triangles.Add(topA); triangles.Add(topB);
+            triangles.Add(bottomCenter); triangles.Add(next); triangles.Add(i);
+            int top = (profile.Length - 1) * segments;
+            triangles.Add(topCenter); triangles.Add(top + i); triangles.Add(top + next);
         }
 
-        var mesh = new Mesh { name = "Casing Cylinder" };
+        var mesh = new Mesh { name = "20mm Brass Casing" };
         mesh.vertices = vertices;
+        mesh.uv = uvs;
         mesh.triangles = triangles.ToArray();
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
@@ -302,7 +326,42 @@ public sealed class SentryShellEjector : MonoBehaviour
             fallbackCasingMaterial.SetFloat("_Metallic", 0.85f);
         if (fallbackCasingMaterial.HasProperty("_Smoothness"))
             fallbackCasingMaterial.SetFloat("_Smoothness", 0.5f);
+        fallbackCasingTexture = BuildCasingTexture(brass);
+        if (fallbackCasingMaterial.HasProperty("_BaseMap"))
+            fallbackCasingMaterial.SetTexture("_BaseMap", fallbackCasingTexture);
+        if (fallbackCasingMaterial.HasProperty("_MainTex"))
+            fallbackCasingMaterial.SetTexture("_MainTex", fallbackCasingTexture);
         return fallbackCasingMaterial;
+    }
+
+    private static Texture2D BuildCasingTexture(Color brass)
+    {
+        const int size = 128;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, true, false)
+        {
+            name = "Phalanx Brass Grain",
+            wrapMode = TextureWrapMode.Repeat,
+            filterMode = FilterMode.Trilinear
+        };
+        var pixels = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            float v = y / (float)size;
+            float extractorGroove = Mathf.Abs(v - 0.065f) < 0.012f || Mathf.Abs(v - 0.105f) < 0.008f ? 0.72f : 1f;
+            float shoulderPolish = Mathf.Abs(v - 0.82f) < 0.018f ? 1.16f : 1f;
+            for (int x = 0; x < size; x++)
+            {
+                float u = x / (float)size;
+                float grain = Mathf.PerlinNoise(u * 95f, v * 130f) - 0.5f;
+                float value = Mathf.Clamp(1f + grain * 0.12f, 0.88f, 1.12f)
+                    * extractorGroove * shoulderPolish;
+                pixels[y * size + x] = new Color(brass.r * value, brass.g * value,
+                    brass.b * value, 1f);
+            }
+        }
+        texture.SetPixels(pixels);
+        texture.Apply(true, true);
+        return texture;
     }
 
     /// <summary>

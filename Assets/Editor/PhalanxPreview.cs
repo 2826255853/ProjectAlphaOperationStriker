@@ -53,14 +53,14 @@ public static class PhalanxPreview
             lightObject = new GameObject("Preview Key Light");
             Light key = lightObject.AddComponent<Light>();
             key.type = LightType.Directional;
-            key.intensity = 1.25f;
+            key.intensity = 1.8f;
             key.color = new Color(1f, 0.97f, 0.92f);
             lightObject.transform.rotation = Quaternion.Euler(42f, 34f, 0f);
 
             fillObject = new GameObject("Preview Fill Light");
             Light fill = fillObject.AddComponent<Light>();
             fill.type = LightType.Directional;
-            fill.intensity = 0.45f;
+            fill.intensity = 0.8f;
             fill.color = new Color(0.72f, 0.82f, 1f);
             fillObject.transform.rotation = Quaternion.Euler(20f, 210f, 0f);
 

@@ -54,6 +54,7 @@ public sealed class PhalanxFireFx : MonoBehaviour
     private Transform flashRoot;
     private Material flashMaterial;
     private Material tracerMaterial;
+    private Texture2D flashTexture;
     private Vector3 flashBaseScale = Vector3.one;
     private float flashTime;
     private int roundsSinceTracer;
@@ -103,6 +104,7 @@ public sealed class PhalanxFireFx : MonoBehaviour
     {
         if (flashMaterial != null) Destroy(flashMaterial);
         if (tracerMaterial != null) Destroy(tracerMaterial);
+        if (flashTexture != null) Destroy(flashTexture);
     }
 
     private void Update()
@@ -250,6 +252,9 @@ public sealed class PhalanxFireFx : MonoBehaviour
         flashRoot.localScale = flashBaseScale;
 
         flashMaterial = CreateAdditiveMaterial("Phalanx Muzzle Flash", flashColor);
+        flashTexture = BuildFlashTexture();
+        if (flashMaterial.HasProperty("_BaseMap")) flashMaterial.SetTexture("_BaseMap", flashTexture);
+        if (flashMaterial.HasProperty("_MainTex")) flashMaterial.SetTexture("_MainTex", flashTexture);
         Mesh quad = BuildQuadMesh();
 
         // Three crossed quads read as a volumetric star from any camera angle without
@@ -405,6 +410,36 @@ public sealed class PhalanxFireFx : MonoBehaviour
         mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
         mesh.RecalculateBounds();
         return mesh;
+    }
+
+    private static Texture2D BuildFlashTexture()
+    {
+        const int size = 128;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, true, true)
+        {
+            name = "Phalanx Muzzle Flash Texture",
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        var pixels = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float nx = (x + 0.5f) / size * 2f - 1f;
+                float ny = (y + 0.5f) / size * 2f - 1f;
+                float radius = Mathf.Sqrt(nx * nx * 0.55f + ny * ny);
+                float core = 1f - Mathf.SmoothStep(0.02f, 0.52f, radius);
+                float plume = 1f - Mathf.SmoothStep(0.38f, 1f, radius);
+                float spokes = Mathf.Pow(Mathf.Max(0f, Mathf.Cos(Mathf.Atan2(ny, nx) * 6f)), 10f);
+                float alpha = Mathf.Clamp01(core * 0.95f + plume * spokes * 0.52f);
+                Color color = Color.Lerp(new Color(1f, 0.20f, 0.025f), Color.white, core * 0.92f);
+                pixels[y * size + x] = new Color(color.r, color.g, color.b, alpha);
+            }
+        }
+        texture.SetPixels(pixels);
+        texture.Apply(true, true);
+        return texture;
     }
 
     /// <summary>Deterministic small-range generator so previews and tests agree.</summary>

@@ -51,13 +51,13 @@ public static class PhalanxTrapAuthoring
     // map has no reflection probes; high metalness turns the body black.
     private static readonly Dictionary<string, PartStyle> Styles = new Dictionary<string, PartStyle>
     {
-        { "Armor", new PartStyle("M_PHX_Armor", "#4F5947", 0.15f, 0.38f) },
-        { "ArmorDark", new PartStyle("M_PHX_ArmorDark", "#363E31", 0.20f, 0.34f) },
-        { "Metal", new PartStyle("M_PHX_Metal", "#565C5E", 0.50f, 0.55f) },
-        { "MetalDark", new PartStyle("M_PHX_MetalDark", "#2F3336", 0.45f, 0.50f) },
-        { "Barrel", new PartStyle("M_PHX_Barrel", "#3B4044", 0.55f, 0.62f) },
-        { "Radome", new PartStyle("M_PHX_Radome", "#D9DAD3", 0.05f, 0.45f) },
-        { "RadarPanel", new PartStyle("M_PHX_RadarPanel", "#9AA0A0", 0.25f, 0.50f) },
+        { "Armor", new PartStyle("M_PHX_Armor", "#68735C", 0.15f, 0.38f) },
+        { "ArmorDark", new PartStyle("M_PHX_ArmorDark", "#454E40", 0.20f, 0.34f) },
+        { "Metal", new PartStyle("M_PHX_Metal", "#71787A", 0.50f, 0.55f) },
+        { "MetalDark", new PartStyle("M_PHX_MetalDark", "#41474A", 0.45f, 0.50f) },
+        { "Barrel", new PartStyle("M_PHX_Barrel", "#50565B", 0.55f, 0.62f) },
+        { "Radome", new PartStyle("M_PHX_Radome", "#E3E5DF", 0.05f, 0.45f) },
+        { "RadarPanel", new PartStyle("M_PHX_RadarPanel", "#B7BDBD", 0.25f, 0.50f) },
         { "Warning", new PartStyle("M_PHX_Warning", "#C8802A", 0.20f, 0.45f) },
         { "Glass", new PartStyle("M_PHX_Glass", "#1B2A2E", 0.10f, 0.80f) },
     };
@@ -125,6 +125,20 @@ public static class PhalanxTrapAuthoring
         if (trapInstance == null) trapInstance = prefabRoot.AddComponent<TrapInstance>();
         SetObjectReference(trapInstance, "definition", definition);
 
+        PhalanxDeploymentAnimation deployment = prefabRoot.GetComponent<PhalanxDeploymentAnimation>();
+        if (deployment == null) deployment = prefabRoot.AddComponent<PhalanxDeploymentAnimation>();
+        var deploymentSerialized = new SerializedObject(deployment);
+        var legs = deploymentSerialized.FindProperty("legs");
+        var feet = deploymentSerialized.FindProperty("feet");
+        legs.arraySize = 4;
+        feet.arraySize = 4;
+        for (int i = 0; i < 4; i++)
+        {
+            legs.GetArrayElementAtIndex(i).objectReferenceValue = FindDeepChild(baseRoot, $"PHX_Leg_{i + 1}");
+            feet.GetArrayElementAtIndex(i).objectReferenceValue = FindDeepChild(baseRoot, $"PHX_Foot_{i + 1}");
+        }
+        deploymentSerialized.ApplyModifiedPropertiesWithoutUndo();
+
         PhalanxTurretRig rig = prefabRoot.GetComponent<PhalanxTurretRig>();
         if (rig == null) rig = prefabRoot.AddComponent<PhalanxTurretRig>();
         var rigSerialized = new SerializedObject(rig);
@@ -159,9 +173,14 @@ public static class PhalanxTrapAuthoring
             + $"（占用格 2×2 m；炮管前伸按设计保留）。");
 
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(prefabRoot, PrefabPath);
-        TrapInstance visualTrap = prefabRoot.GetComponent<TrapInstance>();
+        GameObject visualRoot = UnityEngine.Object.Instantiate(prefabRoot);
+        visualRoot.name = "PhalanxVisual";
+        PhalanxDeploymentAnimation visualDeployment = visualRoot.GetComponent<PhalanxDeploymentAnimation>();
+        if (visualDeployment != null) UnityEngine.Object.DestroyImmediate(visualDeployment);
+        TrapInstance visualTrap = visualRoot.GetComponent<TrapInstance>();
         if (visualTrap != null) UnityEngine.Object.DestroyImmediate(visualTrap);
-        GameObject visualPrefab = PrefabUtility.SaveAsPrefabAsset(prefabRoot, VisualPrefabPath);
+        GameObject visualPrefab = PrefabUtility.SaveAsPrefabAsset(visualRoot, VisualPrefabPath);
+        UnityEngine.Object.DestroyImmediate(visualRoot);
         UnityEngine.Object.DestroyImmediate(prefabRoot);
         if (prefab == null)
         {
@@ -325,6 +344,8 @@ public static class PhalanxTrapAuthoring
         {
             if (visualPrefab.GetComponent<TrapInstance>() != null)
                 problems.Add("visual prefab must not contain TrapInstance");
+            if (visualPrefab.GetComponent<PhalanxDeploymentAnimation>() != null)
+                problems.Add("visual prefab must not contain PhalanxDeploymentAnimation");
             if (visualPrefab.GetComponent<PhalanxTurretRig>() == null)
                 problems.Add("visual prefab is missing PhalanxTurretRig");
         }
@@ -355,6 +376,10 @@ public static class PhalanxTrapAuthoring
                     problems.Add($"yaw pivot is off the base centre ({yawOffset})");
             }
         }
+
+        PhalanxDeploymentAnimation deployment = prefab.GetComponent<PhalanxDeploymentAnimation>();
+        if (deployment == null || !deployment.IsWired)
+            problems.Add("deployment animation is missing or has incomplete leg/foot references");
 
         Renderer[] renderers = prefab.GetComponentsInChildren<Renderer>(true);
         if (renderers.Length == 0) problems.Add("no renderers in prefab");
@@ -499,6 +524,8 @@ public static class PhalanxTrapAuthoring
     private static Dictionary<string, Material> EnsureMaterials()
     {
         var result = new Dictionary<string, Material>();
+        string textureFolder = MaterialFolder + "/Textures";
+        Directory.CreateDirectory(textureFolder);
         Shader lit = Shader.Find("Universal Render Pipeline/Lit");
         if (lit == null) lit = Shader.Find("Standard");
         if (lit == null) throw new InvalidOperationException("找不到 URP/Lit 着色器");
@@ -520,12 +547,59 @@ public static class PhalanxTrapAuthoring
             if (material.HasProperty("_Color")) material.SetColor("_Color", color);
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", style.Metallic);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", style.Smoothness);
+            Texture2D texture = EnsureSurfaceTexture(pair.Key, style.BaseColor, textureFolder);
+            if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+            if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
             material.enableInstancing = true;
             EditorUtility.SetDirty(material);
             result[pair.Key] = material;
         }
         AssetDatabase.SaveAssets();
         return result;
+    }
+
+    private static Texture2D EnsureSurfaceTexture(string styleKey, string htmlColor, string folder)
+    {
+        string path = $"{folder}/T_PHX_{styleKey}_Surface.png";
+        Texture2D texture;
+
+        Color baseColor;
+        if (!ColorUtility.TryParseHtmlString(htmlColor, out baseColor)) baseColor = Color.gray;
+        const int size = 256;
+        var generated = new Texture2D(size, size, TextureFormat.RGBA32, true, false)
+        {
+            name = $"T_PHX_{styleKey}_Surface",
+            wrapMode = TextureWrapMode.Repeat,
+            filterMode = FilterMode.Trilinear
+        };
+        int seed = 17;
+        foreach (char character in styleKey) seed = seed * 31 + character;
+        float phaseX = (seed & 255) * 0.013f;
+        float phaseY = ((seed >> 8) & 255) * 0.017f;
+        var pixels = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float u = x / (float)size;
+                float v = y / (float)size;
+                float grain = Mathf.PerlinNoise(u * 86f + phaseX, v * 86f + phaseY) - 0.5f;
+                float mottling = Mathf.PerlinNoise(u * 13f + phaseY, v * 13f + phaseX) - 0.5f;
+                float wear = Mathf.PerlinNoise(u * 190f + phaseY, v * 190f + phaseX);
+                float value = 1f + grain * 0.07f + mottling * 0.05f;
+                if (wear > 0.79f && (x % 23 < 2 || y % 37 < 1)) value *= 0.9f;
+                float neutralSurface = Mathf.LinearToGammaSpace(value);
+                pixels[y * size + x] = new Color(neutralSurface, neutralSurface, neutralSurface, 1f);
+            }
+        }
+        generated.SetPixels(pixels);
+        generated.Apply(true, false);
+        File.WriteAllBytes(path, generated.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(generated);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (texture == null) throw new InvalidOperationException("Failed to generate texture: " + path);
+        return texture;
     }
 
     /// <summary>Resolves each renderer to one generated material by name tokens.</summary>

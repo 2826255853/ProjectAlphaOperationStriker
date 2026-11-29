@@ -1,5 +1,12 @@
 # ProjectAlphaOperationStriker 项目记忆
 
+## 密集阵外观与部署动作（2026-11-29）
+
+- Phalanx Blender 生成源仍位于桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\phalanx_build.py`，定稿模型 `Assets/Models/Phalanx/Phalanx.fbx` 更新为 160 个网格、约 3.01 万三角面。细节含六管加工炮口、底座检修缝/紧固件、炮塔侧板螺栓与雷达阵面格栅；支脚横向尺寸收至 1.72 m，炮组后移后最终包围盒 1.72×2.12×1.98 m。
+- `PhalanxTrapAuthoring.EnsureMaterials` 生成 256 px 中性涂层颗粒/磨损表面图并绑定 URP/Lit 材质，重复生成会覆盖贴图。材质调为低饱和浅军绿与工业金属色。`PhalanxFireFx` 枪口火光使用径向火舌纹理，`SentryShellEjector` 的弹壳网格含锥肩、抽壳缘、弹口和黄铜颗粒纹理。
+- 新增 `Assets/Scripts/TowerDefense/PhalanxDeploymentAnimation.cs`，按陷阱 1 秒部署进度展开支腿、脚垫并落地；`TrapPlacementController` 让预览维持收拢姿态。独立 `PhalanxVisual.prefab` 剥离部署组件与 TrapInstance，避免四级外观实例附带陷阱生命周期。
+- Unity `6000.6.11f1` 下 `PhalanxTrapAuthoring.ValidateBatch` 通过，顶点包围盒 1.72×2.12×1.98 m、占格 (2,2)、世界占地 (2,2)。`ProbeFireFxBatch` 通过（火光、曳光、弹壳生命周期），`PhalanxPreview.RenderPreviewBatch -WithGraphics` 通过且 rig 预览 `aimed=True`。最终四视图与备份在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\realism-pass-20261129\`。
+
 ## 投影枪模拟输入上升沿回归（2026-11-29）
 
 - Stage 8 在模拟 `Digit4` 后，`QueueStateEvent` 会更新键盘按住状态，但 Unity 该输入更新下 `wasPressedThisFrame` 未置位；投影枪控制器只查帧边沿，因此原断言未进入放置模式。控制器现在同时检测 1–8 主键盘/小键盘的按住态上升沿，并对左右鼠标按钮作同样处理，仍保留原生 `wasPressedThisFrame` 路径。键盘/鼠标设备更换时重置对应边沿缓存。

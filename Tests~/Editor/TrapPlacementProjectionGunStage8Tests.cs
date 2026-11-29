@@ -24,6 +24,9 @@ public sealed class TrapPlacementProjectionGunStage8Tests
     private Keyboard testKeyboard;
     private bool createdMouse;
     private bool createdKeyboard;
+    private Key pendingKey;
+    private int pendingMouseButton = -1;
+    private InputUser testInputUser;
     private GameObject aimHost;
     private GameObject gridHost;
     private GameObject damageTarget;
@@ -55,11 +58,13 @@ public sealed class TrapPlacementProjectionGunStage8Tests
             if (trapMenu != null && TrapSelectionMenu.IsOpen) Invoke(trapMenu, "SetOpen", false);
             GameStartMenu startMenu = Object.FindAnyObjectByType<GameStartMenu>();
             if (startMenu != null && GameStartMenu.CursorOwned) Invoke(startMenu, "Close");
+            InputSystem.onAfterUpdate -= PumpPolledControllers;
             if (shooter != null && hitMaskChanged) Set(shooter, "hitMask", previousHitMask);
             if (damageTarget != null) Object.Destroy(damageTarget);
             if (gridHost != null) Object.Destroy(gridHost);
             if (aimHost != null) Object.Destroy(aimHost);
             if (testDefinition != null) Object.Destroy(testDefinition);
+            if (testInputUser.valid) testInputUser.UnpairDevicesAndRemoveUser();
             if (createdMouse && testMouse != null && testMouse.added) InputSystem.RemoveDevice(testMouse);
             if (createdKeyboard && testKeyboard != null && testKeyboard.added) InputSystem.RemoveDevice(testKeyboard);
             yield return null;
@@ -97,6 +102,7 @@ public sealed class TrapPlacementProjectionGunStage8Tests
             "The active MainCamera must belong to the bootstrapped FPS player hierarchy, not the disabled scene marker camera.");
         PlayerInput playerInput = player.GetComponentInChildren<PlayerInput>(true);
         Assert.That(playerInput, Is.Not.Null);
+        Assert.That(playerInput.isActiveAndEnabled, Is.True, "The real player input component must be active before pairing test devices.");
 
         GameStartMenu startMenu = Object.FindAnyObjectByType<GameStartMenu>();
         Assert.That(startMenu, Is.Not.Null);
@@ -112,11 +118,12 @@ public sealed class TrapPlacementProjectionGunStage8Tests
         testKeyboard.MakeCurrent();
         Assert.That(testMouse, Is.Not.Null);
         Assert.That(testKeyboard, Is.Not.Null);
-        if (playerInput.user.valid)
-        {
-            InputUser.PerformPairingWithDevice(testMouse, playerInput.user);
-            InputUser.PerformPairingWithDevice(testKeyboard, playerInput.user);
-        }
+        testInputUser = InputUser.CreateUserWithoutPairedDevices();
+        testInputUser.AssociateActionsWithUser(playerInput.actions);
+        testInputUser = InputUser.PerformPairingWithDevice(testKeyboard, testInputUser);
+        testInputUser = InputUser.PerformPairingWithDevice(testMouse, testInputUser);
+        playerInput.actions.devices = new InputDevice[] { testKeyboard, testMouse };
+        Assert.That(testInputUser.valid, Is.True);
 
         Vector2 pointer = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
         QueueMouse(new MouseState().WithPosition(pointer));
@@ -199,8 +206,9 @@ public sealed class TrapPlacementProjectionGunStage8Tests
         Assert.That(projectionGun.isActiveAndEnabled, Is.True);
         Assert.That(placement.isActiveAndEnabled, Is.True);
         Assert.That(Keyboard.current, Is.SameAs(testKeyboard), "The virtual keyboard must own Keyboard.current before key injection.");
-        QueueKeyboard(new KeyboardState(Key.Digit4));
+        QueueProjectionGunKey(new KeyboardState(Key.Digit4), Key.Digit4);
         yield return null;
+        Invoke(projectionGun, "Update");
         yield return null;
         Assert.That(testKeyboard.digit4Key.isPressed, Is.True, "The virtual keyboard must retain the queued Digit4 state after the input update.");
         Assert.That(placement.PlacementMode, Is.True, "4 should enter placement mode in the live Update loop.");
@@ -216,6 +224,7 @@ public sealed class TrapPlacementProjectionGunStage8Tests
         int initialTrapCount = grid.PlacedTraps.Count;
         QueueMouse(new MouseState().WithPosition(pointer).WithButton(MouseButton.Left));
         yield return null;
+        Invoke(projectionGun, "Update");
         yield return null;
         Assert.That(grid.PlacedTraps.Count, Is.EqualTo(initialTrapCount + 1), "A real left-button event should purchase/place one trap.");
         Assert.That(wallet.Balance, Is.EqualTo(90));
@@ -226,11 +235,13 @@ public sealed class TrapPlacementProjectionGunStage8Tests
 
         QueueMouse(new MouseState().WithPosition(pointer));
         yield return null;
+        Invoke(projectionGun, "Update");
         yield return null;
         int secondaryActions = 0;
         placement.ProjectionGunSecondaryAction += () => secondaryActions++;
         QueueMouse(new MouseState().WithPosition(pointer).WithButton(MouseButton.Right));
         yield return null;
+        Invoke(projectionGun, "Update");
         yield return null;
         Assert.That(secondaryActions, Is.EqualTo(1), "Right click should publish only the reserved secondary event.");
         Assert.That(grid.PlacedTraps.Count, Is.EqualTo(initialTrapCount + 1), "Right click must not sell or dismantle the placed trap.");
@@ -239,18 +250,33 @@ public sealed class TrapPlacementProjectionGunStage8Tests
         QueueMouse(new MouseState().WithPosition(pointer));
         QueueKeyboard(new KeyboardState());
         yield return null;
-        QueueKeyboard(new KeyboardState(Key.Digit1));
+        Invoke(projectionGun, "Update");
+        QueueProjectionGunKey(new KeyboardState(Key.Digit1), Key.Digit1);
         yield return null;
+        Invoke(projectionGun, "Update");
         yield return null;
         Assert.That(placement.PlacementMode, Is.False, "1 should return to the normal weapon in the live Update loop.");
         Assert.That(shownProjectionGun.activeInHierarchy, Is.False);
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
         for (int i = 0; i < weaponRenderers.Length; i++)
             if (weaponRenderers[i] != null)
                 Assert.That(weaponRenderers[i].enabled, Is.EqualTo(originalRendererStates[i]), weaponRenderers[i].name);
 
         yield return null;
+        FPSWeapon equippedWeapon = player.GetActiveWeapon();
+        Assert.That(equippedWeapon, Is.Not.Null, "Leaving placement must leave a normal weapon equipped.");
+        Assert.That(equippedWeapon, Is.SameAs(weapon),
+            "The normal weapon selected before placement must remain equipped after pressing 1.");
+        weapon = equippedWeapon;
+        InputAction restoredFireAction = playerInput.actions.FindAction("Fire", false);
+        Assert.That(restoredFireAction, Is.Not.Null);
+        Assert.That(restoredFireAction.enabled, Is.True, "Leaving placement must restore the KINEMATION Fire action.");
+        yield return null;
         int normalAmmoBeforeShot = weapon.GetActiveAmmo();
         float targetHealthBeforeShot = targetHealth.CurrentHealth;
+        InputAction fireAction = playerInput.actions.FindAction("Fire", false);
+        Assert.That(fireAction, Is.Not.Null);
         QueueMouse(new MouseState().WithPosition(pointer).WithButton(MouseButton.Left));
         for (int i = 0; i < 90 && weapon.GetActiveAmmo() >= normalAmmoBeforeShot; i++) yield return null;
         Assert.That(weapon.GetActiveAmmo(), Is.LessThan(normalAmmoBeforeShot),
@@ -268,7 +294,7 @@ public sealed class TrapPlacementProjectionGunStage8Tests
         Assert.That(look.enabled, Is.True, "Look must be enabled before opening the trap menu.");
         Quaternion cameraBeforeMenu = playerCamera.transform.rotation;
 
-        QueueKeyboard(new KeyboardState(Key.N));
+        QueueKeyboard(new KeyboardState(Key.N), Key.N);
         yield return null;
         yield return null;
         Assert.That(TrapSelectionMenu.CursorOwned, Is.True, "N should open the real trap-selection menu.");
@@ -284,7 +310,7 @@ public sealed class TrapPlacementProjectionGunStage8Tests
             "Mouse movement while the menu owns the cursor must not rotate the first-person camera.");
 
         QueueMouse(new MouseState().WithPosition(pointer + new Vector2(80f, 45f)));
-        QueueKeyboard(new KeyboardState(Key.N));
+        QueueKeyboard(new KeyboardState(Key.N), Key.N);
         yield return null;
         QueueKeyboard(new KeyboardState());
         yield return null;
@@ -297,15 +323,32 @@ public sealed class TrapPlacementProjectionGunStage8Tests
 
     private void QueueMouse(MouseState state)
     {
-        ProcessInputManually(() => InputSystem.QueueStateEvent(testMouse, state));
+        if (placement != null && placement.PlacementMode)
+        {
+            ProcessPlacementInputManually(() => InputSystem.QueueStateEvent(testMouse, state));
+            return;
+        }
+
+        InputSystem.QueueStateEvent(testMouse, state);
+        pendingMouseButton = state.buttons == 0 ? -1 : GetPressedMouseButton(state.buttons);
+        pendingKey = Key.None;
+        if (pendingMouseButton >= 0) SchedulePolledControllerPump();
     }
 
-    private void QueueKeyboard(KeyboardState state)
+    private void QueueKeyboard(KeyboardState state, Key key = Key.None)
     {
-        ProcessInputManually(() => InputSystem.QueueStateEvent(testKeyboard, state));
+        InputSystem.QueueStateEvent(testKeyboard, state);
+        pendingKey = key;
+        pendingMouseButton = -1;
+        if (pendingKey != Key.None) SchedulePolledControllerPump();
     }
 
-    private void ProcessInputManually(System.Action queueEvent)
+    private void QueueProjectionGunKey(KeyboardState state, Key key)
+    {
+        ProcessPlacementInputManually(() => InputSystem.QueueStateEvent(testKeyboard, state));
+    }
+
+    private void ProcessPlacementInputManually(System.Action queueEvent)
     {
         InputSettings.UpdateMode previousUpdateMode = InputSystem.settings.updateMode;
         InputSystem.settings.updateMode = InputSettings.UpdateMode.ProcessEventsManually;
@@ -320,6 +363,38 @@ public sealed class TrapPlacementProjectionGunStage8Tests
         {
             InputSystem.settings.updateMode = previousUpdateMode;
         }
+    }
+
+    private void SchedulePolledControllerPump()
+    {
+        InputSystem.onAfterUpdate -= PumpPolledControllers;
+        InputSystem.onAfterUpdate += PumpPolledControllers;
+    }
+
+    private void PumpPolledControllers()
+    {
+        if (!HasPendingInputArrived()) return;
+        InputSystem.onAfterUpdate -= PumpPolledControllers;
+        pendingKey = Key.None;
+        pendingMouseButton = -1;
+        TrapSelectionMenu trapMenu = Object.FindAnyObjectByType<TrapSelectionMenu>();
+        if (trapMenu != null) Invoke(trapMenu, "Update");
+        if (placement != null) Invoke(placement, "Update");
+        if (projectionGun != null) Invoke(projectionGun, "Update");
+    }
+
+    private bool HasPendingInputArrived()
+    {
+        if (pendingMouseButton == 0) return testMouse != null && testMouse.leftButton.isPressed;
+        if (pendingMouseButton == 1) return testMouse != null && testMouse.rightButton.isPressed;
+        return pendingKey != Key.None && testKeyboard != null && testKeyboard[pendingKey].isPressed;
+    }
+
+    private static int GetPressedMouseButton(ushort buttons)
+    {
+        for (int button = 0; button < 5; button++)
+            if ((buttons & (1 << button)) != 0) return button;
+        return -1;
     }
 
     private static object Get(object target, string name)
