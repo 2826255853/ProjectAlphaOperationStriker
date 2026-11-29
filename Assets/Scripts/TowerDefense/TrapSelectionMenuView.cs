@@ -99,7 +99,7 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
             cards[i]?.SetCard(trap, trap == current, affordable, status);
             int level = trap != null && TrapUpgradeCatalog.IsValidId(trap.TrapId)
                 ? upgradeService.GetState(trap.TrapId).Level : 1;
-            cards[i]?.SetUpgradeState(upgradePage, level);
+            cards[i]?.SetUpgradeState(true, level);
         }
         for (int i = 0; i < slotLabels.Length; i++)
         {
@@ -113,8 +113,7 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
         if (instructionLabel != null)
             instructionLabel.text = placement == null
                 ? "未检测到陷阱放置控制器，当前无法分配"
-                : upgradePage ? "点击卡片右下角 ↑ 查看升级 · 升级影响本局同类陷阱 · 战斗继续运行"
-                : "选择目标槽位，再点选陷阱分配 · 选择陷阱不扣款，放置时支付 · N / Esc 关闭";
+                : "选择目标槽位，再点选陷阱分配 · 选择不扣款，放置时支付 · 点击卡片右下角 ↑ 升级 · N / Esc 关闭";
         for (int i = 0; i < filterLabels.Length; i++)
             if (filterLabels[i] != null) filterLabels[i].color = owner.FilterIndex == i
                 ? selectedFilterColor : idleFilterColor;
@@ -130,14 +129,16 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
 
     public void SetPreview(IReadOnlyList<TrapDefinition> traps, int selectedIndex, TrapDefinition detail, string balance, string hint)
     {
+        HideUpgradeTabs();
         previewHint = hint;
         for (int i = 0; i < cards.Length; i++)
         {
             TrapDefinition trap = i < traps.Count ? traps[i] : null;
             cards[i]?.SetCard(trap, trap != null && i == selectedIndex, hint == null || i != selectedIndex, hint != null && i == selectedIndex ? "金币不足" : string.Empty);
+            cards[i]?.SetUpgradeState(trap != null, 1);
         }
         if (balanceLabel != null) balanceLabel.text = balance;
-        if (instructionLabel != null) instructionLabel.text = "选择目标槽位，再点选陷阱分配 · 选择陷阱不扣款，放置时支付 · N / Esc 关闭";
+        if (instructionLabel != null) instructionLabel.text = "选择目标槽位，再点选陷阱分配 · 选择不扣款，放置时支付 · 点击卡片右下角 ↑ 升级 · N / Esc 关闭";
         for (int i = 0; i < slotLabels.Length; i++)
         {
             if (slotLabels[i] != null) slotLabels[i].text = $"{i + 4}  ·  {(i == 0 && selectedIndex >= 0 && selectedIndex < traps.Count ? traps[selectedIndex].DisplayName : "空槽")}";
@@ -149,8 +150,7 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
     private void HandleTrapClick(TrapDefinition trap)
     {
         if (UpgradeDialogOpen) return;
-        if (upgradePage) HandleHover(trap);
-        else owner?.AssignTrap(trap);
+        owner?.AssignTrap(trap);
     }
 
     private void HandleHover(TrapDefinition trap)

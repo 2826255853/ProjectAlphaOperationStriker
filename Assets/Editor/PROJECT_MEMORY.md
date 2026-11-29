@@ -1,5 +1,11 @@
 # ProjectAlphaOperationStriker 项目记忆
 
+## 陷阱升级入口整合至选择界面（2026-11-29）
+
+- 陷阱分配页中，每张有效陷阱卡始终显示自身升级箭头；卡片主体仍分配到当前槽位，箭头打开该陷阱对应的既有升级确认/方向流程。旧的全局“选择/升级”标签不再创建，已序列化的旧标签由 `TrapSelectionMenuView.EnsureUpgradeUI` 隐藏。
+- `SetPreview` 与运行时刷新均显示卡片升级箭头，并隐藏旧标签，使编辑器 Canvas 预览与实际选择页一致。升级状态、报价和付费逻辑未改变。
+- Unity `6000.6.11f1` 下 `TrapSelectionMenuAuthoring.ValidateAndPreviewBatch` 图形模式通过；`C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapSelectionMenu\menu-default.png` 已目视确认箭头显示且旧标签消失。未做人工 Play Mode 点击验收。
+
 ## 无人机视角天空亮度（2026-11-28）
 
 - `DroneControlSession` 每次切入无人机时沿用当前玩家相机的天空清屏、背景色、HDR 和 URP 后处理设置。Volume 使用玩家相机配置的触发点，默认取玩家相机位置，使局部调色也与玩家视角一致。正式无人机预制体原先没有 URP 相机数据，默认绕过了玩家启用的后处理。

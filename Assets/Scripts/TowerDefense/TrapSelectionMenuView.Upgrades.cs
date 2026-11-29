@@ -36,18 +36,13 @@ public sealed partial class TrapSelectionMenuView
     // Called by the incremental editor migration as well as old-prefab runtime compatibility.
     public void EnsureUpgradeUI()
     {
+        HideUpgradeTabs();
         Transform panel = filterButtons.Length > 0 && filterButtons[0] != null ? filterButtons[0].transform.parent : transform;
         if (upgradeBackgroundGroup == null && panel != transform)
         {
             upgradeBackgroundGroup = panel.GetComponent<CanvasGroup>();
             if (upgradeBackgroundGroup == null) upgradeBackgroundGroup = panel.gameObject.AddComponent<CanvasGroup>();
         }
-        if (selectionTab == null)
-            selectionTab = TrapUpgradeMenuUI.Button(panel, "Selection Tab", instructionLabel,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(452, -202), new Vector2(116, 40), "选择", out _);
-        if (upgradeTab == null)
-            upgradeTab = TrapUpgradeMenuUI.Button(panel, "Upgrade Tab", instructionLabel,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(578, -202), new Vector2(116, 40), "升级", out _);
         foreach (var card in GetComponentsInChildren<TrapSelectionMenuCardView>(true)) card.EnsureUpgradeUI();
         if (upgradeModal == null)
         {
@@ -103,8 +98,6 @@ public sealed partial class TrapSelectionMenuView
     private void InitializeUpgrades()
     {
         EnsureUpgradeUI();
-        selectionTab.onClick.AddListener(() => SetUpgradePage(false));
-        upgradeTab.onClick.AddListener(() => SetUpgradePage(true));
         confirmUpgradeButton.onClick.AddListener(ConfirmUpgrade);
         cancelUpgradeButton.onClick.AddListener(() => BackFromUpgrade());
         BindUpgradeService();
@@ -126,6 +119,12 @@ public sealed partial class TrapSelectionMenuView
         upgradeSession = new TrapUpgradeMenuSession(current);
         current.Upgraded += OnTrapUpgraded;
         current.RunReset += OnUpgradeRunReset;
+    }
+
+    private void HideUpgradeTabs()
+    {
+        if (selectionTab != null) selectionTab.gameObject.SetActive(false);
+        if (upgradeTab != null) upgradeTab.gameObject.SetActive(false);
     }
 
     private void UnbindUpgradeService()
