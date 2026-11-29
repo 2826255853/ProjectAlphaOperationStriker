@@ -177,7 +177,8 @@ public sealed class FirstPersonController : MonoBehaviour
 
     private void UpdateStance()
     {
-        bool wantsToCrouch = crouchAction.IsPressed();
+        bool sprintingOverridesCrouch = sprintAction.IsPressed() && !sprintSuppressedByAim;
+        bool wantsToCrouch = crouchAction.IsPressed() && !sprintingOverridesCrouch;
         IsCrouching = wantsToCrouch || !CanStandUp();
 
         float targetHeight = IsCrouching ? crouchingHeight : standingHeight;
@@ -318,19 +319,59 @@ public sealed class FirstPersonController : MonoBehaviour
 [RequireComponent(typeof(CharacterController))]
 public sealed class FPSPackagePlayerMotion : MonoBehaviour
 {
+    [SerializeField, Min(0.1f)] private float crouchingHeight = 1.15f;
+    [SerializeField, Min(0f)] private float stanceChangeSpeed = 8f;
+
     [SerializeField, Min(0f)] private float gravity = 20f;
     [SerializeField, Min(0f)] private float jumpHeight = 1.1f;
     [SerializeField, Min(0f)] private float groundedForce = 2f;
 
     private CharacterController characterController;
     private FPSPlayer fpsPlayer;
+    private InputAction crouchAction;
+    private Transform cameraPivot;
+    private readonly Collider[] ceilingOverlaps = new Collider[8];
+    private float standingHeight;
+    private float standingCenterY;
+    private float standingCameraHeight;
     private float verticalVelocity;
     private bool jumpRequested;
+
+    public bool IsCrouching { get; private set; }
 
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
         fpsPlayer = GetComponentInChildren<FPSPlayer>(true);
+        standingHeight = characterController.height;
+        standingCenterY = characterController.center.y;
+        crouchingHeight = Mathf.Min(crouchingHeight, standingHeight);
+        cameraPivot = GetComponentInChildren<Camera>(true)?.transform;
+        if (cameraPivot != null)
+        {
+            standingCameraHeight = cameraPivot.localPosition.y;
+        }
+
+        crouchAction = new InputAction("Crouch", InputActionType.Button, "<Keyboard>/leftCtrl");
+        crouchAction.AddBinding("<Keyboard>/c");
+        crouchAction.AddBinding("<Gamepad>/rightStickPress");
+    }
+
+    private void OnEnable()
+    {
+        crouchAction?.Enable();
+    }
+
+    private void OnDisable()
+    {
+        crouchAction?.Disable();
+        IsCrouching = false;
+        RestoreStandingDimensions();
+    }
+
+    private void OnDestroy()
+    {
+        crouchAction?.Dispose();
     }
 
     private void Update()
@@ -364,6 +405,8 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
             return;
         }
 
+        UpdateStance();
+
         // FPSPlayer also moves this CharacterController in Update(). Applying
         // vertical motion in LateUpdate guarantees that the package movement
         // pass cannot overwrite the jump displacement in the same frame.
@@ -383,6 +426,77 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
 
         verticalVelocity -= gravity * Time.deltaTime;
         characterController.Move(Vector3.up * (verticalVelocity * Time.deltaTime));
+    }
+
+    private void UpdateStance()
+    {
+        PlayerSprintAimBridge sprintBridge = GetComponent<PlayerSprintAimBridge>();
+        bool sprintOverridesCrouch = sprintBridge != null && sprintBridge.IsSprintRequested;
+        bool wantsToCrouch = crouchAction.IsPressed() && !sprintOverridesCrouch;
+        IsCrouching = wantsToCrouch || !CanStandUp();
+
+        float targetHeight = IsCrouching ? crouchingHeight : standingHeight;
+        float newHeight = Mathf.MoveTowards(
+            characterController.height, targetHeight, stanceChangeSpeed * Time.deltaTime);
+        characterController.height = newHeight;
+        characterController.center = new Vector3(
+            characterController.center.x,
+            standingCenterY - (standingHeight - newHeight) * 0.5f,
+            characterController.center.z);
+
+        if (cameraPivot != null)
+        {
+            Vector3 cameraPosition = cameraPivot.localPosition;
+            float targetCameraHeight = standingCameraHeight - (standingHeight - newHeight);
+            cameraPosition.y = Mathf.MoveTowards(
+                cameraPosition.y, targetCameraHeight, stanceChangeSpeed * Time.deltaTime);
+            cameraPivot.localPosition = cameraPosition;
+        }
+    }
+
+    private bool CanStandUp()
+    {
+        if (characterController.height >= standingHeight - 0.001f)
+        {
+            return true;
+        }
+
+        float radius = characterController.radius * 0.95f;
+        float standingBottom = standingCenterY - standingHeight * 0.5f;
+        Vector3 bottom = transform.position + Vector3.up * (standingBottom + radius);
+        Vector3 top = transform.position + Vector3.up * (standingBottom + standingHeight - radius);
+        int overlapCount = Physics.OverlapCapsuleNonAlloc(
+            bottom, top, radius, ceilingOverlaps, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < overlapCount; i++)
+        {
+            Collider overlap = ceilingOverlaps[i];
+            if (overlap != null && overlap.transform != transform && !overlap.transform.IsChildOf(transform))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void RestoreStandingDimensions()
+    {
+        if (characterController == null || standingHeight <= 0f)
+        {
+            return;
+        }
+
+        characterController.height = standingHeight;
+        characterController.center = new Vector3(
+            characterController.center.x,
+            standingCenterY,
+            characterController.center.z);
+        if (cameraPivot != null)
+        {
+            Vector3 cameraPosition = cameraPivot.localPosition;
+            cameraPosition.y = standingCameraHeight;
+            cameraPivot.localPosition = cameraPosition;
+        }
     }
 
     /// <summary>
@@ -647,6 +761,7 @@ public sealed class FPSHitscanShooter : MonoBehaviour
 
             // Preserve compatibility with other gameplay targets that expose
             // TakeDamage(float), including receivers on a parent object.
+            BulletImpactMark.Spawn(hit.point, hit.normal);
             hitTransform.SendMessageUpwards("TakeDamage", observedStats.Evaluate(hit.distance, 1f, MonsterType.Ground, true),
                 SendMessageOptions.DontRequireReceiver);
             return;
