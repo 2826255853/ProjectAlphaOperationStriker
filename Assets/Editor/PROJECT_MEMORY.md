@@ -391,6 +391,14 @@
 
 ## 新怪物：自爆机器人 SelfDestructBot（2026-11-15）
 
+### 外观质量更新（2026-11-29）
+
+- 定稿采用双目传感器头、收腰胸壳、锥形大腿铸件、膝部减速器、小腿推杆和橡胶接地垫。腿骨枢轴校准到髋、膝与踝轴。Blender 网格为 29,316 顶点、57,516 三角面，含背部组件的模型高约 1.78 m。
+- 桌面制作脚本同时生成 1024×1024 共享涂层图 `Assets/Models/SelfDestructBot/Textures/SDB_SurfaceGrunge.png`。非发光 Lit 材质使用该图，镜头和警示灯保留独立材质。运行 `SelfDestructBotAuthoring.CreateAll` 可重建绑定。
+- 最终 FBX 经 Unity 重导入，`ProbeBatch` 报告 `SELF_DESTRUCT_BOT_PASS`。材质全部绑定，四段动画和挂点可读取。桌面 SelfDestructBot 目录保存 `chassis-build.log`、`chassis-probe.log` 和正背面、步态预览，未在雷鸣工厂 Play Mode 实机目视检查。
+
+### 初版记录
+
 - 模型/动画由桌面素材目录的 Blender 脚本产出：`C:\Users\ASUS\Desktop\陷阱素材文件夹\SelfDestructBot\build_selfdestruct_bot.py`
   （同目录有 `README.md`、`SelfDestructBot.blend`、`preview_*.png`、`build.log`、`unity-*.log`，v1 备份在 `backup-v1\`）。
   导出到 `Assets/Models/SelfDestructBot/SelfDestructBot.fbx`（13 850 顶点 / 13 674 面，高 1.96 m，机头朝 Unity +Z）。

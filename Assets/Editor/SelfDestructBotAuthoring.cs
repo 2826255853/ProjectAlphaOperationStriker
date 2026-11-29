@@ -20,6 +20,7 @@ public static class SelfDestructBotAuthoring
 {
     public const string ModelPath = "Assets/Models/SelfDestructBot/SelfDestructBot.fbx";
     public const string MaterialDir = "Assets/Models/SelfDestructBot/Materials";
+    public const string SurfaceTexturePath = "Assets/Models/SelfDestructBot/Textures/SDB_SurfaceGrunge.png";
     public const string AnimDir = "Assets/Animations/SelfDestructBot";
     public const string ControllerPath = AnimDir + "/SelfDestructBot.controller";
 
@@ -71,16 +72,16 @@ public static class SelfDestructBotAuthoring
     /// </summary>
     static readonly MatDef[] Materials =
     {
-        new MatDef("M_SDB_Plate", new Color(0.265f, 0.275f, 0.285f), 0.45f, 0.50f),
-        new MatDef("M_SDB_PlateDark", new Color(0.128f, 0.134f, 0.145f), 0.42f, 0.55f),
-        new MatDef("M_SDB_DarkMetal", new Color(0.055f, 0.060f, 0.068f), 0.55f, 0.50f),
-        new MatDef("M_SDB_Steel", new Color(0.340f, 0.352f, 0.368f), 0.55f, 0.66f),
+        new MatDef("M_SDB_Plate", new Color(0.185f, 0.198f, 0.215f), 0.45f, 0.50f),
+        new MatDef("M_SDB_PlateDark", new Color(0.078f, 0.088f, 0.102f), 0.42f, 0.55f),
+        new MatDef("M_SDB_DarkMetal", new Color(0.028f, 0.034f, 0.042f), 0.55f, 0.50f),
+        new MatDef("M_SDB_Steel", new Color(0.245f, 0.270f, 0.300f), 0.55f, 0.66f),
         new MatDef("M_SDB_Joint", new Color(0.038f, 0.040f, 0.044f), 0.10f, 0.20f),
         new MatDef("M_SDB_Cable", new Color(0.048f, 0.049f, 0.053f), 0.05f, 0.16f),
-        new MatDef("M_SDB_Copper", new Color(0.380f, 0.220f, 0.110f), 0.55f, 0.55f),
-        new MatDef("M_SDB_WarnYellow", new Color(0.560f, 0.375f, 0.042f), 0.08f, 0.38f),
-        new MatDef("M_SDB_WarnRed", new Color(0.420f, 0.055f, 0.040f), 0.08f, 0.38f),
-        new MatDef("M_SDB_BombShell", new Color(0.148f, 0.163f, 0.120f), 0.38f, 0.36f),
+        new MatDef("M_SDB_Copper", new Color(0.300f, 0.135f, 0.050f), 0.55f, 0.55f),
+        new MatDef("M_SDB_WarnYellow", new Color(0.440f, 0.280f, 0.025f), 0.08f, 0.38f),
+        new MatDef("M_SDB_WarnRed", new Color(0.300f, 0.025f, 0.020f), 0.08f, 0.38f),
+        new MatDef("M_SDB_BombShell", new Color(0.100f, 0.120f, 0.075f), 0.38f, 0.36f),
         new MatDef("M_SDB_EyeGlow", new Color(0.08f, 0.62f, 0.80f), 0.0f, 0.35f,
                    new Color(0.16f, 0.75f, 1.0f), 5.0f),
         new MatDef("M_SDB_BombGlow", new Color(0.85f, 0.24f, 0.05f), 0.0f, 0.35f,
@@ -131,6 +132,7 @@ public static class SelfDestructBotAuthoring
         Directory.CreateDirectory(MaterialDir);
         var list = new List<Material>();
         var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        var surfaceTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(SurfaceTexturePath);
 
         foreach (var def in Materials)
         {
@@ -148,6 +150,13 @@ public static class SelfDestructBotAuthoring
             mat.SetFloat("_Metallic", def.Metallic);
             mat.SetFloat("_Smoothness", def.Smoothness);
             mat.SetFloat("_Glossiness", def.Smoothness);
+            if (surfaceTexture != null && def.EmissionIntensity <= 0f)
+            {
+                mat.SetTexture("_BaseMap", surfaceTexture);
+                mat.SetTexture("_MainTex", surfaceTexture);
+                mat.mainTextureScale = new Vector2(3.0f, 3.0f);
+                mat.mainTextureOffset = Vector2.zero;
+            }
 
             if (def.EmissionIntensity > 0f)
             {
