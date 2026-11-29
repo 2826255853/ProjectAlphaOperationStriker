@@ -1,25 +1,18 @@
 using System.IO;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 
 public static class ColorPillarPortalAuthoring
 {
     private const string PrefabPath = "Assets/Prefabs/ColorPillarPortal.prefab";
     private const string MaterialFolder = "Assets/Models/ColorPillarPortal/Materials";
-    private const string ScenePath = "Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity";
 
-    [MenuItem("Tools/行动打击/生成颜色传送门并放入主场景")]
-    public static void CreateAssetsAndPlaceInMainScene()
+    [MenuItem("Tools/行动打击/生成颜色传送门预制体")]
+    public static void CreateAssetsBatch()
     {
         CreatePrefab();
-        AddBluePairToScene();
         AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh();
-        Debug.Log("COLOR_PORTAL_PASS prefab=ColorPillarPortal pair=Blue trigger=3s");
     }
-
-    public static void CreateAssetsBatch() => CreatePrefab();
 
     private static void CreatePrefab()
     {
@@ -99,28 +92,5 @@ public static class ColorPillarPortalAuthoring
         material.SetFloat("_Blend", 0f);
         EditorUtility.SetDirty(material);
         return material;
-    }
-
-    private static void AddBluePairToScene()
-    {
-        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-        if (prefab == null) throw new System.InvalidOperationException("Color portal prefab was not generated");
-
-        RemoveExistingPortals();
-        GameObject first = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
-        GameObject second = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
-        first.name = "Color Portal Blue A";
-        second.name = "Color Portal Blue B";
-        first.transform.position = new Vector3(-6f, 0f, 0f);
-        second.transform.position = new Vector3(6f, 0f, 0f);
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
-    }
-
-    private static void RemoveExistingPortals()
-    {
-        foreach (ColorPillarPortal portal in Object.FindObjectsByType<ColorPillarPortal>(FindObjectsSortMode.None))
-            Object.DestroyImmediate(portal.gameObject);
     }
 }

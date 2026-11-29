@@ -215,10 +215,15 @@ public static class MapForgeLiveSync
         var watch = Stopwatch.StartNew();
         try
         {
-            // A sync that left the scene dirty would otherwise be thrown away by the next
-            // domain reload, so ask before discarding unfinished work.
-            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            var sceneName = Sanitize(SceneNameFor(revision));
+            if (MapForgeWorldImporter.IsRetiredScene(sceneName))
             {
+                outcome.SceneName = sceneName;
+                outcome.Message = $"场景 '{sceneName}' 已移除，请选择其他地图同步。";
+            }
+            else if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                // Save unfinished work before a sync can replace the open scene.
                 outcome.Ok = false;
                 outcome.Message = "当前场景有未保存的修改，同步已取消。保存后重新发送即可。";
             }

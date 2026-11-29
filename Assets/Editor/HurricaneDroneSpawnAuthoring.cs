@@ -18,8 +18,6 @@ using UnityEngine;
 public static class HurricaneDroneSpawnAuthoring
 {
     public const string SpawnName = "Enemy Spawn Flying Drone";
-    public const string ScenePath = "Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity";
-
     public const float EntranceAltitude = 16f;
     public const float SpawnSpread = 4f;
     public const float MoveSpeed = HurricaneDroneAuthoring.EnemyMoveSpeed;
@@ -132,9 +130,7 @@ public static class HurricaneDroneSpawnAuthoring
     {
         var scene = EditorSceneManager.GetActiveScene();
         if (string.IsNullOrEmpty(scene.path))
-        {
-            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-        }
+            throw new System.InvalidOperationException("请先打开已保存的目标场景。");
 
         CreateSpawnPoint();
         EditorSceneManager.SaveScene(scene);
@@ -209,12 +205,9 @@ public static class HurricaneDroneSpawnAuthoring
 
     public static void ValidateBatch()
     {
-        // 批处理启动时是空场景；不先打开主场景会误报"缺少出怪口"。
         var scene = EditorSceneManager.GetActiveScene();
         if (string.IsNullOrEmpty(scene.path))
-        {
-            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-        }
+            throw new System.InvalidOperationException("请先打开已保存的目标场景。");
         ValidateSpawnPoint();
     }
 

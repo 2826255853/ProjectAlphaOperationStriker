@@ -1,5 +1,14 @@
 # ProjectAlphaOperationStriker 项目记忆
 
+## 三路汇合地图与编辑器工作区退役（2026-11-29）
+
+- 移除 `THREE_ROUTE_MERGE_MAP`、`EditorWorkspace` 及其场景 GUID。现有 Build Settings 只启用 `DOUBLE_LAYER_FACILITY.unity`（雷鸣工厂），大厅通过 `MapSceneCatalog` 读取该配置。
+- 移除旧地图的内置源 `Assets/mapforge-world.json`、启动自动导入、旧地图专用编辑菜单及工作区退出钩子。手动导入和 MapForge 实时同步继续服务其他地图，并拒绝为这两个退役名称生成场景。`Open-UnityWorkspace.ps1` 按项目配置启动 Unity，由 Unity 恢复场景布局。
+- 大厅跨场景测试使用运行时之外临时保存的空场景，测试结束后一并清理该场景、测试源码及各自的 `.meta`。
+- 经济与投影枪的场景测试改用雷鸣工厂，持久源码放在 `Tests~/Editor`。移除只适用于旧场景道路布局的断言，地刺的放置与通行性验收仍使用隔离网格。
+- Unity 大厅 Play Mode 验收 2/2 通过。清理临时源码与场景后，`DoubleLayerFacilityAuthoring.ValidateSavedScene` 在正式配置下通过，覆盖雷鸣工厂路线、出怪口及 31 套陷阱网格。
+- 投影枪 Stage 8 在雷鸣工厂进入 Play Mode，仍在探针模拟数字键 4 的断言失败，与旧场景已记录的失败点一致。测试临时源码及 `.meta` 已清理。
+
 ## 陷阱升级入口整合至选择界面（2026-11-29）
 
 - 陷阱分配页中，每张有效陷阱卡始终显示自身升级箭头；卡片主体仍分配到当前槽位，箭头打开该陷阱对应的既有升级确认/方向流程。旧的全局“选择/升级”标签不再创建，已序列化的旧标签由 `TrapSelectionMenuView.EnsureUpgradeUI` 隐藏。

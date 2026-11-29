@@ -6,9 +6,9 @@
     "Exiting batchmode successfully now!"。所以本脚本只看日志，退出码仅作参考打印。
 
     用法：
-        .\run-unity-method.ps1 MapForgeWorldImporter.ImportDefault
+        .\run-unity-method.ps1 DoubleLayerFacilityAuthoring.ValidateSavedScene
         .\run-unity-method.ps1 GenerateLadderPrefab.Generate
-        .\run-unity-method.ps1 PlaceGameplayLadders.Place -WithGraphics
+        .\run-unity-method.ps1 DoubleLayerFacilityAuthoring.RenderPreview -WithGraphics
 
     退出码：0 = 日志确认成功；1 = 日志确认失败；2 = 环境问题（找不到 Unity 等）。
 #>

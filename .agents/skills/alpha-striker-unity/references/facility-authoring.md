@@ -7,7 +7,7 @@
 - Unity 源：`Assets/Editor/MapSources/double-layer-facility.json`；配套 MapForge 示例：`C:\MapForge\wwwroot\examples\double-layer-facility.json`。修改共享源时同步这两份并核对 SHA256；正式重建直接读 JSON，不依赖桌面的一次性生成脚本。
 - 生成器：`Assets/Editor/DoubleLayerFacilityAuthoring.cs`、`.Cargo.cs`、`.Exterior.cs`、`.Gameplay.cs` 是同一个 partial 类。`Build` 生成并保存；`ValidateSavedScene` 重载校验；`BuildAndPreview` 生成并渲染；`RenderPreview` 只用于已有场景校验和预览。渲染通过 runner 的 `-WithGraphics` 启用图形。
 - 目标：`Assets/Scenes/DOUBLE_LAYER_FACILITY.unity`，加入启用的 Build Settings 后由 `MapSceneCatalog` 提供地图选择。不能把生成/注册成功当成跨场景菜单操作已通过。
-- 正面外场版本接入专用玩法：先在内存中仅保留 collider 映射生成几何，再由 `.Gameplay.cs` 从原始源图读取核心、已启用出生点与 `route-cargo-*` 图，配置放置网格、波次和带高度的运行时路线。`AuthoredMonsterRoute` 只用于挂载它的地面入口；原地图的平面寻路不变。普通 `ImportDefault` 或「Send to Unity」没有这套接线与楼梯补充，不能替代专用入口。
+- 正面外场版本接入专用玩法：先在内存中仅保留 collider 映射生成几何，再由 `.Gameplay.cs` 从原始源图读取核心、已启用出生点与 `route-cargo-*` 图，配置放置网格、波次和带高度的运行时路线。`AuthoredMonsterRoute` 用于挂载它的地面入口。工厂的玩法接线及楼梯几何由专用生成器维护。
 - 产物、备份、日志放 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\`。生成器会备份目标 scene、meta 和旧预览；修改源或生成器前仍需保留它们自己的恢复点。
 
 ## 几何与通行共同验收

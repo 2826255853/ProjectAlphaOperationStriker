@@ -3,6 +3,7 @@ using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
 using TMPro;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -15,6 +16,7 @@ using UnityEngine.UI;
 // Discovered as EditMode tests; EnterPlayMode runs the actual project scene.
 public sealed class GameStartMenuPlayModeTests
 {
+    private const string TestLobbyPath = "Assets/Editor/GameStartMenuTestLobby.unity";
     private float originalVolume;
 
     [UnitySetUp]
@@ -30,9 +32,16 @@ public sealed class GameStartMenuPlayModeTests
     [UnityTearDown]
     public IEnumerator LeaveMainScene()
     {
-        if (!Application.isPlaying) yield break;
-        AudioListener.volume = originalVolume;
-        yield return new ExitPlayMode();
+        if (Application.isPlaying)
+        {
+            AudioListener.volume = originalVolume;
+            yield return new ExitPlayMode();
+        }
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TestLobbyPath) != null)
+        {
+            EditorSceneManager.OpenScene(DoubleLayerFacilityAuthoring.ScenePath, OpenSceneMode.Single);
+            AssetDatabase.DeleteAsset(TestLobbyPath);
+        }
     }
 
     [UnityTest]
@@ -154,7 +163,8 @@ public sealed class GameStartMenuPlayModeTests
     public IEnumerator SelectingAnotherMapLoadsItAndAllowsPauseAndResume()
     {
         yield return new ExitPlayMode();
-        EditorSceneManager.OpenScene("Assets/Scenes/EditorWorkspace.unity", OpenSceneMode.Single);
+        var lobby = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        Assert.That(EditorSceneManager.SaveScene(lobby, TestLobbyPath), Is.True);
         yield return new EnterPlayMode();
         for (int i = 0; i < 5; i++) yield return null;
         Scene initialScene = SceneManager.GetActiveScene();

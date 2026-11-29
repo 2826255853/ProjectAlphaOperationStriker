@@ -18,7 +18,7 @@ using UnityEngine.TestTools;
 /// </summary>
 public sealed class TrapPlacementProjectionGunStage8Tests
 {
-    private const string MainScene = "Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity";
+    private const string MainScene = DoubleLayerFacilityAuthoring.ScenePath;
 
     private Mouse testMouse;
     private Keyboard testKeyboard;

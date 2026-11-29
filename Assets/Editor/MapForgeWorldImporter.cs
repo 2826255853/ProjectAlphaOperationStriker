@@ -9,64 +9,16 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Imports MapForge world JSON files as Unity scenes.
-/// The automatic import runs after every domain reload, but only rewrites a
-/// scene when mapforge-world.json changed or that scene is missing, so routine
-/// script recompiles no longer replace the scene or leave numbered copies.
 /// </summary>
-[InitializeOnLoad]
 public static partial class MapForgeWorldImporter
 {
-    static MapForgeWorldImporter()
-    {
-        // Import automatically once when the file is first detected by the editor.
-        EditorApplication.delayCall += AutoImportIfNeeded;
-    }
-
-    private static void AutoImportIfNeeded()
-    {
-        EditorApplication.delayCall -= AutoImportIfNeeded;
-        // delayCall can run after the editor has entered Play Mode (for
-        // example when a domain reload completes while Play is starting).
-        // Scene creation through EditorSceneManager is editor-only.
-        if (EditorApplication.isPlayingOrWillChangePlaymode ||
-            EditorSceneManager.GetActiveScene().path == EditorWorkspaceStartup.WorkspaceScenePath) return;
-        var source = Path.Combine(Application.dataPath, "mapforge-world.json");
-        if (!File.Exists(source)) return;
-
-        // The imported scene is named after world.name, so the "already
-        // imported" check has to resolve that name. The previous check looked
-        // for a fixed UNTITLED_WORLD.unity file that the importer never wrote,
-        // so the guard was always true and every domain reload imported again.
-        World world;
-        try { world = JsonUtility.FromJson<World>(File.ReadAllText(source)); }
-        catch (Exception ex) { Debug.LogWarning("MapForge auto import skipped: " + ex.Message); return; }
-        if (world == null) { Debug.LogWarning("MapForge auto import skipped: the world JSON is empty or invalid."); return; }
-        var sceneName = ResolveSceneName(world, source);
-
-        // Import only when the world JSON changed since the last import, or
-        // when its scene is missing. Unchanged JSON leaves the existing scene
-        // alone, so scene edits and play-mode tuning survive script recompiles.
-        bool sceneMissing = !File.Exists(ScenePath(sceneName));
-        if (!sceneMissing && EditorPrefs.GetString(StampKey(sceneName), string.Empty) == ContentStamp(source)) return;
-        Import(source);
-    }
-
     /// <summary>Absolute path of the scene asset a world is imported into.</summary>
     private static string ScenePath(string sceneName) =>
         Path.Combine(Application.dataPath, "Scenes", sceneName + ".unity");
 
-    /// <summary>
-    /// Machine-local record of the world file that produced a scene. EditorPrefs
-    /// keeps it out of version control; the project path keeps projects apart.
-    /// </summary>
-    private static string StampKey(string sceneName) =>
-        "MapForgeWorldImporter.LastImportStamp:" + Application.dataPath.Replace('\\', '/') + ":" + sceneName;
-
-    private static string ContentStamp(string jsonPath)
-    {
-        using (var sha = System.Security.Cryptography.SHA256.Create())
-            return BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(jsonPath))).Replace("-", string.Empty);
-    }
+    internal static bool IsRetiredScene(string sceneName) =>
+        string.Equals(sceneName, "THREE_ROUTE_MERGE_MAP", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(sceneName, "EditorWorkspace", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Scene name for a world, matching what Import writes to disk.</summary>
     private static string ResolveSceneName(World world, string jsonPath)
@@ -75,6 +27,8 @@ public static partial class MapForgeWorldImporter
             ? world.name
             : Path.GetFileNameWithoutExtension(jsonPath);
         foreach (var c in Path.GetInvalidFileNameChars()) sceneName = sceneName.Replace(c, '_');
+        if (IsRetiredScene(sceneName.Trim()))
+            throw new InvalidOperationException($"MapForge scene '{sceneName}' has been removed.");
         return sceneName;
     }
 
@@ -134,17 +88,6 @@ public static partial class MapForgeWorldImporter
         if (!string.IsNullOrEmpty(path)) Import(path);
     }
 
-    [MenuItem("MapForge/Import bundled world", priority = 1)]
-    public static void ImportBundledWorld() => ImportDefault();
-
-    // Allows Unity batch mode (and scripts) to invoke the importer.
-    public static void ImportDefault()
-    {
-        var path = Path.Combine(Application.dataPath, "mapforge-world.json");
-        if (File.Exists(path)) Import(path);
-        else Debug.LogError("MapForge world not found: " + path);
-    }
-
     public static void Import(string jsonPath)
     {
         // This importer creates and saves an editor scene. Unity rejects
@@ -187,7 +130,6 @@ public static partial class MapForgeWorldImporter
         scene.name = sceneName;
         int globalTotalWaves = ResolveTotalWaves(world);
         var root = Build(world, organized, sceneName, globalTotalWaves);
-        WallTrapGridAuthoring.RestoreForScene(scene);
         // Overwrite the canonical scene for this world instead of asking Unity
         // for a unique path. A unique path turns every import into a numbered
         // copy ("Map 1", "Map 2", ...); saving over the same path keeps one
@@ -197,9 +139,6 @@ public static partial class MapForgeWorldImporter
         bool replacingExisting = File.Exists(ScenePath(sceneName));
         EditorSceneManager.SaveScene(scene, outPath);
         AssetDatabase.Refresh();
-        // Remember which world revision produced this scene, so the auto import
-        // can tell an unchanged JSON from a new map export.
-        EditorPrefs.SetString(StampKey(sceneName), ContentStamp(jsonPath));
         Debug.Log($"Imported MapForge world '{sceneName}' with {root.transform.childCount} objects into {outPath}" +
             (replacingExisting ? " (replaced the existing scene)" : " (created a new scene)"));
     }
@@ -236,11 +175,9 @@ public static partial class MapForgeWorldImporter
         int globalTotalWaves = ResolveTotalWaves(world);
         var root = Build(world, organized, sceneName, globalTotalWaves);
         int restored = RestoreAuthoredChildren(authored, root.transform);
-        WallTrapGridAuthoring.RestoreForScene(scene);
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         if (restored > 0) Debug.Log($"MapForge: kept {restored} project-authored object(s) under {RootName}.");
-        EditorPrefs.SetString(StampKey(sceneName), ContentStamp(jsonPath));
         Debug.Log($"Rebuilt MapForge world '{sceneName}' in place with {root.transform.childCount} objects.");
     }
 

@@ -7,5 +7,4 @@ if (-not (Test-Path -LiteralPath $editorPath -PathType Leaf)) {
     throw "Unity $version was not found at '$editorPath'."
 }
 
-$scenePath = Join-Path $PSScriptRoot 'Assets/Scenes/EditorWorkspace.unity'
-Start-Process -FilePath $editorPath -ArgumentList '-openfile', "`"$scenePath`""
+Start-Process -FilePath $editorPath -ArgumentList '-projectPath', "`"$PSScriptRoot`""

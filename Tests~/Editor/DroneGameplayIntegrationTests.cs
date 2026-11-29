@@ -37,7 +37,7 @@ public sealed class DroneGameplayIntegrationTests
     [UnityTest]
     public IEnumerator VKeyTogglesDroneInTheMainGameplayScene()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity", OpenSceneMode.Single);
+        EditorSceneManager.OpenScene(DoubleLayerFacilityAuthoring.ScenePath, OpenSceneMode.Single);
         yield return new EnterPlayMode();
         for (int i = 0; i < 5; i++) yield return null;
 

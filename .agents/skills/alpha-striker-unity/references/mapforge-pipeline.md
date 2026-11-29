@@ -12,13 +12,12 @@
         │      → MapForgeLiveSync 轮询 2 秒，就地改当前打开的场景
         │
         └─ 导出 mapforge-world.json（整图重排走这条）
-               C:\Unity Project\ProjectAlphaOperationStriker\Assets\mapforge-world.json
-               → 菜单 MapForge/Import *，或 MapForgeWorldImporter.ImportDefault
+               → 菜单 MapForge/Import mapforge-world.json
                      ↓
 C:\Unity Project\ProjectAlphaOperationStriker\Assets\Scenes\<地图名>.unity
 ```
 
-`Assets/mapforge-world.json` 是**被 git 跟踪**的当前地图（v2，约 140 KB，`name` 为 `THREE_ROUTE_MERGE_MAP`，23 个顶层对象、`gameplay.spawns` 3 个出怪口、`totalWaves = 3`）。导入后的场景名取自 JSON 的 `name` 字段。
+导入后的场景名取自 JSON 的 `name` 字段。雷鸣工厂使用项目内的 `Assets/Editor/MapSources/double-layer-facility.json` 和 [专用生成器](facility-authoring.md)。
 
 启动编辑器：
 
@@ -131,16 +130,14 @@ go.transform.localRotation = Quaternion.AngleAxis(r.x, Vector3.right)
 2. 导入后先看目标文件的 diff 摘要，再定位相关对象局部核对。需要恢复时只撤回本次改动，不能用整文件 checkout 覆盖用户已有修改。
 3. 别指望 Unity 的 Undo 能救——导入是写文件，不是编辑器操作。
 
-自动导入有节流：`[InitializeOnLoad]` 在域重载后跑 `AutoImportIfNeeded`，但只在「场景文件不存在」或「JSON 内容 hash 变了」时才重导，hash 存在 `EditorPrefs` 里（键含 `Application.dataPath`，是机器本地的）。需要强制重建时，在备份后调用相应显式导入/生成方法；不要靠删除 scene 或 `.meta` 触发，避免丢失场景身份和引用。
-
-`MapForge/Import mapforge-world.json` 会弹文件面板，**批处理下必挂**，脚本化用 `ImportDefault`（或 `Import(jsonPath)`）。
+`MapForge/Import mapforge-world.json` 会弹文件面板。编辑器脚本可调用 `MapForgeWorldImporter.Import(jsonPath)`。
 
 ## 撤回手段速查
 
 | 改动对象 | 撤回手段 | 保鲜期 |
 | --- | --- | --- |
 | 浏览器里的地图编辑 | Ctrl+Z / Ctrl+Y（上限 80 步，见 `scene-model.js` 的 `History`） | **关页面即丢** |
-| `Assets/mapforge-world.json` | git（文件被跟踪） | 永久 |
+| MapForge 导出的地图源 | 导入前保留 JSON 副本 | 手动 |
 | 实时同步改过的场景对象 | 根据本次 diff 和改前备份恢复相关对象，保留其他修改 | 取决于备份或提交 |
 | 导入后的 `.unity` 场景 | git（导入会覆盖，正是靠 git 兜底） | 永久 |
 | Blender 模型 | 改前把 `.blend` 备份到桌面「陷阱素材文件夹」的陷阱子目录 | 手动 |
@@ -160,9 +157,9 @@ go.transform.localRotation = Quaternion.AngleAxis(r.x, Vector3.right)
 
 ## 改完地图的标准流程
 
-1. 提交/备份当前 `Assets/mapforge-world.json` 与目标场景。
-2. MapForge 里改，导出 JSON，覆盖 `Assets/mapforge-world.json`。
-3. 用 [unity-editor.md](unity-editor.md) 里的脚本跑 `MapForgeWorldImporter.ImportDefault`，**按日志判定成败**（退出码不可信）。
+1. 备份当前地图源与目标场景。
+2. 在 MapForge 修改地图并导出 JSON。
+3. 通过 `MapForge/Import mapforge-world.json` 导入这份 JSON，按日志核对写入的场景路径。
 4. 跑 `Tools/Tower Defense/Validate Trap Grids`（`TrapPlacementGridEditor.ValidateTrapGrids`），看输出的数值报告而不是靠肉眼。
 5. 按改前清单恢复当前地图需要的手工对象，验证出怪口类型和逐波配置；不固定恢复旧飞行怪入口。
 6. `git diff` 复查场景与 JSON。

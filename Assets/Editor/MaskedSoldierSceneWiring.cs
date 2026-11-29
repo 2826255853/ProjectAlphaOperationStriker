@@ -15,7 +15,7 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class MaskedSoldierSceneWiring
 {
-    public const string ScenePath = "Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity";
+    public const string ScenePath = DoubleLayerFacilityAuthoring.ScenePath;
     const string PlaceholderPrefabName = "TestMonster";
 
     [MenuItem("Tools/塔防/蒙面士兵/一键接入地面出怪点（含场景备份）")]

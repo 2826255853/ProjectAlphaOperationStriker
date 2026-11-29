@@ -16,7 +16,7 @@ C:\Program Files\Unity\Hub\Editor\<m_EditorVersion>\Editor\Unity.exe
 ## 批处理模板
 
 ```powershell
-& "C:\Unity Project\ProjectAlphaOperationStriker\.agents\skills\alpha-striker-unity\scripts\run-unity-method.ps1" MapForgeWorldImporter.ImportDefault -UnityPath $verifiedUnityPath
+& "C:\Unity Project\ProjectAlphaOperationStriker\.agents\skills\alpha-striker-unity\scripts\run-unity-method.ps1" DoubleLayerFacilityAuthoring.ValidateSavedScene -UnityPath $verifiedUnityPath
 ```
 
 它做的事等价于：
@@ -24,7 +24,7 @@ C:\Program Files\Unity\Hub\Editor\<m_EditorVersion>\Editor\Unity.exe
 ```
 Unity.exe -batchmode -nographics -quit `
   -projectPath "C:\Unity Project\ProjectAlphaOperationStriker" `
-  -executeMethod MapForgeWorldImporter.ImportDefault `
+  -executeMethod DoubleLayerFacilityAuthoring.ValidateSavedScene `
   -logFile "<temp>\alpha-striker-unity\<时间戳>-<方法名>.log"
 ```
 
@@ -52,8 +52,6 @@ scripts/run-unity-method.ps1 检查基础日志条件：0 = 日志确认成功�
 
 | 菜单 | 批处理参数 | 可批处理 |
 | --- | --- | --- |
-| Tools/Map/Create Roadside Platforms | `CreateRoadsidePlatforms.Create` | 是 |
-| Tools/Map/Place Symmetric Gameplay Ladders | `PlaceGameplayLadders.Place` | 是 |
 | Tools/Generate Gameplay Ladder Prefab | `GenerateLadderPrefab.Generate` | 是 |
 | Tools/Test Monster/Create Prefab | `CreateTestMonsterPrefab.Create` | 是 |
 | Tools/塔防/生成飓风无人机预制体 | `HurricaneDroneAuthoring.CreateAll` | 是 |
@@ -62,7 +60,6 @@ scripts/run-unity-method.ps1 检查基础日志条件：0 = 日志确认成功�
 | MapForge/Redesign map with ceiling trap arches | `RedesignMapWithCeilingArches.Build` | 是 |
 | MapForge/应用待同步版本 (Apply pending revision) | `MapForgeLiveSync.ApplyPendingFromMenu`（批处理直接调 `MapForgeLiveSync.ApplyPending()`） | 是 |
 | MapForge/下次发送时完整重建 (Request full rebuild) | `MapForgeLiveSync.RequestFullRebuild` | 是 |
-| MapForge/Import bundled world | `MapForgeWorldImporter.ImportDefault` | 是 |
 | MapForge/Import mapforge-world.json | `MapForgeWorldImporter.ImportFromMenu` | **否**，会弹文件面板，批处理下必挂 |
 | Tools/Tower Defense/Create Trap Grid From Monster Grid | `TrapPlacementGridEditor.CreateFromMonsterGrid` | 是 |
 | Tools/Tower Defense/Create Ground And Platform Trap Grids | `TrapPlacementGridEditor.CreateGroundAndPlatformGrids` | 是 |
@@ -100,10 +97,10 @@ UnityEngine 引用已改成 glob（`C:\Program Files\Unity *\Editor\Data\Managed
 `.unity` / `.prefab` / `.asset` 是大体量 YAML，**不要整文件读**。用关键字定位再读局部：
 
 ```powershell
-Select-String -Path "Assets\Scenes\THREE_ROUTE_MERGE_MAP.unity" -Pattern 'MonsterPathGrid|TrapPlacementGrid|m_Name:'
+Select-String -Path "Assets\Scenes\DOUBLE_LAYER_FACILITY.unity" -Pattern 'm_Name: Enemy Spawn'
 ```
 
-主要场景是 `Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity`。注意 MapForge 导入会**覆盖**它（见 [mapforge-pipeline.md](mapforge-pipeline.md)）。
+游戏场景是 `Assets/Scenes/DOUBLE_LAYER_FACILITY.unity`，由雷鸣工厂专用生成器维护（见 [facility-authoring.md](facility-authoring.md)）。
 
 ## 跑编辑期测试（导弹发射器 / 陷阱血条 / 飞行出怪口 / 地面近战）
 

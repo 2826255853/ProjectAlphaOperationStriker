@@ -42,9 +42,10 @@ $stderrPath = Join-Path $session 'stderr.txt'
 $fixture = 'GameStartMenuPlayModeTests'
 $fixtureSource = Join-Path $ProjectPath "Tests~\Editor\$fixture.cs"
 $stagedFixture = Join-Path $ProjectPath "Assets\Editor\$fixture.cs"
+$testLobby = Join-Path $ProjectPath 'Assets\Editor\GameStartMenuTestLobby.unity'
 if (!(Test-Path -LiteralPath $fixtureSource)) { throw "Missing test source: $fixtureSource" }
-if ((Test-Path -LiteralPath $stagedFixture) -or (Test-Path -LiteralPath "$stagedFixture.meta")) {
-    throw "The temporary test source path is occupied: $stagedFixture"
+foreach ($path in @($stagedFixture, "$stagedFixture.meta", $testLobby, "$testLobby.meta")) {
+    if (Test-Path -LiteralPath $path) { throw "The temporary test path is occupied: $path" }
 }
 $arguments = '-batchmode -nographics -projectPath "{0}" -runTests -testPlatform EditMode -testFilter "{1}" -extraScriptingDefines=UNITY_INCLUDE_TESTS -testResults "{2}" -logFile "{3}"' -f $ProjectPath, $fixture, $xmlPath, $logPath
 
@@ -62,7 +63,7 @@ try {
     $process.Refresh()
 }
 finally {
-    foreach ($path in @($stagedFixture, "$stagedFixture.meta")) {
+    foreach ($path in @($stagedFixture, "$stagedFixture.meta", $testLobby, "$testLobby.meta")) {
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
     }
 }

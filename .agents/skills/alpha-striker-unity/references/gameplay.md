@@ -14,7 +14,7 @@
 - `SelfDestructBotAuthoring.CreateAll` 生成模型接线、材质、动画事件、controller 与 `Resources/SelfDestructBotEnemy.prefab`；`ProbeBatch` 输出 `SELF_DESTRUCT_BOT_PASS`。`SelfDestructBotUnit` 负责动画事件，`SelfDestructBotEnemy` 负责战斗。
 - 该敌人不能再挂 `GroundEnemyCombat`，否则两套战斗逻辑争用 follower；保留 `EnemySpawnPoint.CreateEnemy` 对它的排除。自爆经 Destroy 记为 Despawned，不发击杀奖励；不要把它改成普通击杀路径而顺带增加奖励。
 - 警示灯由 `SelfDestructBotEnemy.IsPriming` 驱动，生成器按 `M_SDB_BombGlow` 材质绑定。修改模型命名或材质槽时同步生成器筛选；controller 重建可能改变子资产 ID，检查实际引用。
-- `DeveloperTestSpawnChainAuthoring.ApplyMainSceneBatch` / `ValidateMainSceneBatch` 配置与校验主场景地面测试波次，保留空中入口。生成前备份 scene 和 meta；逐波敌人写入 `WaveSpawnSettings.enemyPrefab`，不要把所有敌人塞到默认 prefab 字段。
+- 雷鸣工厂地面波次由 `DoubleLayerFacilityAuthoring.Gameplay.cs` 接线。逐波敌人写入 `WaveSpawnSettings.enemyPrefab`。
 - 修改 EnemySpawnPoint 序列化数据时，基础字段先 Apply，再第二遍重写逐波条目：OnValidate 会按当前 enemiesPerWave 补默认数据。配置探针通过不代表实际刷怪、近战或自爆体验已验收。
 
 ### 空中出怪口（飞行怪物）（2026-09 新增）
@@ -42,7 +42,7 @@
 - `Assets/Scripts/TowerDefense/HurricaneDroneEnemy.cs` 是玩法层：按位移/偏航切 `FlyForward`/`BankTurn`/`Hover`（攻击态不抢），索敌后悬停播 `HD_Attack`，`OnGunFire` 动画事件逐发结算（陷阱 `TrapInstance.TakeDamage`、玩家 `PlayerHealth.TakeDamage`），不造弹丸、不套 `MissileAimSolver`。位移仍只有 `InitializeFlying` 一条分支。
 - **悬停开火必须 `follower.enabled = false`**：`CombatMovementPaused` 只在 `followingCombatPath` 时生效，对飞行分支无效；而 follower 的 Update 会朝航点转体，与开火朝向互相抢。
 - 出怪口由 `Assets/Editor/HurricaneDroneSpawnAuthoring.cs` 幂等维护（场景对象 `Enemy Spawn Flying Drone`，挂在 `MapForgeWorld` 下）。**坑**：`ApplyModifiedProperties` 会触发 `EnemySpawnPoint.OnValidate → EnsureWaveSpawnData`，用当时的 `enemiesPerWave`（默认 10）补默认逐波条目，所以逐波设置要在基础字段之后用第二遍 `SerializedObject` 重写。
-- 校验入口：`HurricaneDroneAuthoring.ProbeEnemyPrefabBatch`（`HURRICANE_DRONE_ENEMY_PASS`）、`HurricaneDroneSpawnAuthoring.ValidateBatch`（`HURRICANE_DRONE_SPAWN_PASS`）校验脚本创建的专用入口。当前主场景保存了三个地面入口，双层设施保存了四个飓风无人机入口。
+- `HurricaneDroneAuthoring.ProbeEnemyPrefabBatch` 校验飞行敌人预制体。`HurricaneDroneSpawnAuthoring.ValidateBatch` 在已打开的场景中校验该工具创建的专用入口。雷鸣工厂的四个空中出怪口由 `DoubleLayerFacilityAuthoring.ValidateSavedScene` 验证。
 
 ### 陷阱菜单锁定玩家视角（2026-09 新增）
 

@@ -2,18 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// 地刺陷阱第五阶段验收：菜单接入、付费放置、可通行性、原有陷阱回归，以及主场景道路网格烟测。
+/// 地刺陷阱第五阶段验收：菜单接入、付费放置、可通行性及原有陷阱回归。
 /// 全部为批处理内的确定性断言，不依赖测试程序集。
 /// </summary>
 public static class GroundSpikeStage5Acceptance
 {
-    private const string ScenePath = "Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity";
     private static readonly List<Object> owned = new List<Object>();
     private static int checks;
 
@@ -32,7 +29,6 @@ public static class GroundSpikeStage5Acceptance
             Cleanup();
             ValidateExistingTrapRegression();
             Cleanup();
-            ValidateSceneRoadPlacement();
             Debug.Log($"GROUND_SPIKE_STAGE5_PASS: {checks} assertions");
             return checks;
         }
@@ -218,158 +214,6 @@ public static class GroundSpikeStage5Acceptance
     }
 
     // --- 5. 主场景道路网格烟测（只读，不修改场景） ------------------------
-
-    private struct RoadLayout
-    {
-        public int Columns, Rows;
-        public float CellSize, Height;
-        public bool[] Open;
-        public Vector3 Position;
-        public Quaternion Rotation;
-        public Vector3 Scale;
-    }
-
-    private static void ValidateSceneRoadPlacement()
-    {
-        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-        Check(scene.IsValid() && scene.isLoaded, "main scene opens for the integration smoke test");
-        Check(Object.FindObjectsByType<GroundSpikeTrap>(FindObjectsSortMode.None).Length == 0,
-            "main scene ships without pre-placed spikes");
-
-        TrapPlacementGrid road = null;
-        var grids = new List<TrapPlacementGrid>();
-        foreach (TrapPlacementGrid grid in Object.FindObjectsByType<TrapPlacementGrid>(FindObjectsSortMode.None))
-        {
-            grids.Add(grid);
-            if (grid.Surface == TrapPlacementGrid.SurfaceKind.Road && road == null) road = grid;
-        }
-        Check(road != null, "main scene exposes a road placement grid");
-        Check(grids.Count >= 1 && grids.TrueForAll(grid => grid.Surface != TrapPlacementGrid.SurfaceKind.Legacy),
-            "every main scene placement grid resolves to a concrete surface kind");
-
-        TrapDefinition spike = SpikeDefinition();
-        RoadLayout layout = Capture(road);
-        int open = 0;
-        foreach (bool cell in layout.Open) if (cell) open++;
-        Check(open >= 4 && layout.CellSize > 0f, "main scene road grid keeps usable open cells");
-
-        // 只读判定：道路网格上的地刺与普通陷阱仍按既有类别规则受理/拒绝。
-        Check(road.TryGetFootprint(spike, out Vector2Int sceneFootprint) && sceneFootprint == new Vector2Int(2, 2),
-            "main scene road cell size still maps the 2m plate onto 2x2 cells");
-        foreach (TrapPlacementGrid grid in grids)
-            if (grid.Surface == TrapPlacementGrid.SurfaceKind.Platform)
-                Check(!grid.CanPlaceTrap(Vector2Int.zero, spike, out _),
-                    "main scene platform grid still rejects the spike plate");
-        Check(spike.Prefab != null && spike.Prefab.GetComponent<GroundSpikeTrap>() != null,
-            "main scene menu entry resolves to a live spike prefab");
-
-        // 在空场景里按主场景道路网格的真实参数复刻一份，避免弄脏主场景。
-        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        TrapPlacementGrid clone = New("Cloned road grid", layout.Position).AddComponent<TrapPlacementGrid>();
-        clone.transform.rotation = layout.Rotation;
-        clone.transform.localScale = layout.Scale;
-        clone.ConfigureLayout(layout.Columns, layout.Rows, layout.CellSize, layout.Height, layout.Open,
-            TrapPlacementGrid.SurfaceKind.Road);
-
-        // 打开主场景后资产实例会随 AssetDatabase 刷新失效，重新取一次定义，避免用到假空对象。
-        spike = SpikeDefinition();
-        Check(spike != null, "spike definition reloads after the main scene smoke test");
-        Check(clone.TryGetFootprint(spike, out Vector2Int cloneFootprint) && cloneFootprint == new Vector2Int(2, 2),
-            "cloned 1m scene road lattice still maps the plate onto 2x2 cells");
-        int cloneWindows = CountOpenWindows(clone, cloneFootprint);
-        Vector2Int target = FindOpenFootprint(clone, spike);
-        Check(target.x >= 0, "main scene road layout offers a free 2m window for the spike plate "
-            + $"(1m-lattice 2x2 windows={cloneWindows})");
-        CreateFloor(clone);
-
-        bool[] before = OpenSnapshot(clone);
-        Check(clone.CanPlaceTrap(target, spike, out string failure),
-            "cloned scene road grid accepts the spike plate: " + failure);
-        Check(clone.TryPlaceTrap(target, spike, out TrapInstance instance, out failure),
-            "cloned scene road placement succeeds: " + failure);
-        Check(instance != null && instance.GetComponent<GroundSpikeTrap>() != null,
-            "scene-placed spike carries its attack component");
-        Bounds plate = instance.transform.Find("Base plate").GetComponent<Renderer>().bounds;
-        Check(Mathf.Abs(plate.size.x - 2f) < 0.001f && Mathf.Abs(plate.size.z - 2f) < 0.001f,
-            "scene-placed plate stays exactly 2x2 metres, never scaled by the grid");
-        bool walkable = true;
-        foreach (Collider collider in instance.GetComponentsInChildren<Collider>(true))
-            if (!collider.isTrigger) walkable = false;
-        Check(walkable, "scene-placed spike cannot block the monster road");
-
-        bool[] after = OpenSnapshot(clone);
-        bool unchanged = before.Length == after.Length;
-        for (int i = 0; i < before.Length && unchanged; i++) unchanged = before[i] == after[i];
-        Check(unchanged, "placing a spike never closes a road cell");
-        Check(clone.IsOccupied(target) && clone.IsOccupied(target + new Vector2Int(1, 1)),
-            "scene placement reserves its full 2x2 footprint");
-        Check(!clone.CanPlaceTrap(target + Vector2Int.one, spike, out _), "scene placement rejects overlap");
-
-        Check(clone.RemoveTrap(instance) && !clone.IsOccupied(target)
-            && Object.FindObjectsByType<GroundSpikeTrap>(FindObjectsSortMode.None).Length == 0,
-            "scene placement removes cleanly and leaves no residue");
-        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-    }
-
-    private static RoadLayout Capture(TrapPlacementGrid grid)
-    {
-        var layout = new RoadLayout
-        {
-            Columns = grid.Columns,
-            Rows = grid.Rows,
-            CellSize = grid.CellSize,
-            Height = grid.PlacementHeight,
-            Open = OpenSnapshot(grid),
-            Position = grid.transform.position,
-            Rotation = grid.transform.rotation,
-            Scale = grid.transform.lossyScale
-        };
-        return layout;
-    }
-    private static Vector2Int FindOpenFootprint(TrapPlacementGrid grid, TrapDefinition definition)
-    {
-        if (grid == null) return new Vector2Int(-1, -1);
-        if (!grid.TryGetFootprint(definition, out Vector2Int footprint)) return new Vector2Int(-1, -1);
-        for (int y = 0; y <= grid.Rows - footprint.y; y++)
-        for (int x = 0; x <= grid.Columns - footprint.x; x++)
-        {
-            bool open = true;
-            for (int dy = 0; dy < footprint.y && open; dy++)
-            for (int dx = 0; dx < footprint.x && open; dx++)
-                open = grid.IsOpen(new Vector2Int(x + dx, y + dy));
-            if (open) return new Vector2Int(x, y);
-        }
-        return new Vector2Int(-1, -1);
-    }
-
-    /// <summary>Counts footprints that fit entirely inside currently open cells.</summary>
-    private static int CountOpenWindows(TrapPlacementGrid grid, Vector2Int footprint)
-    {
-        if (grid == null || footprint.x < 1 || footprint.y < 1) return 0;
-        int windows = 0;
-        for (int y = 0; y <= grid.Rows - footprint.y; y++)
-        for (int x = 0; x <= grid.Columns - footprint.x; x++)
-        {
-            bool open = true;
-            for (int dy = 0; dy < footprint.y && open; dy++)
-            for (int dx = 0; dx < footprint.x && open; dx++)
-                open = grid.IsOpen(new Vector2Int(x + dx, y + dy));
-            if (open) windows++;
-        }
-        return windows;
-    }
-
-    private static bool[] OpenSnapshot(TrapPlacementGrid grid)
-    {
-        var snapshot = new bool[grid.Columns * grid.Rows];
-        for (int y = 0; y < grid.Rows; y++)
-        for (int x = 0; x < grid.Columns; x++)
-            snapshot[y * grid.Columns + x] = grid.IsOpen(new Vector2Int(x, y));
-        return snapshot;
-    }
-
-    // --- 工具 --------------------------------------------------------------
 
     private static TrapDefinition SpikeDefinition() => AssetDatabase.LoadAssetAtPath<TrapDefinition>(
         GroundSpikeTrapAuthoring.DefinitionPath);

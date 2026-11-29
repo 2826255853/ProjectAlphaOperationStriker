@@ -14,7 +14,6 @@
 | 地图 | 构建状态与玩法 | 场景 |
 | --- | --- | --- |
 | 雷鸣工厂 | 当前构建启用的地图。厂房分两层，包含地面进攻和空袭路线，支持地面、平台和天花板布防。 | [DOUBLE_LAYER_FACILITY.unity](Assets/Scenes/DOUBLE_LAYER_FACILITY.unity) |
-| 三路汇合图 | 开发场景。加入并启用构建场景后，可从大厅选择。 | [THREE_ROUTE_MERGE_MAP.unity](Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity) |
 
 大厅选图列表随 Unity 构建场景配置更新。见 [EditorBuildSettings.asset](ProjectSettings/EditorBuildSettings.asset)。
 

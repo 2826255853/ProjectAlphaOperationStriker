@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 /// <summary>Cross-system acceptance using shipped definitions and the actual gameplay scene.</summary>
 public sealed class EconomyAcceptanceTests
 {
-    private const string ScenePath = "Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity";
+    private const string ScenePath = DoubleLayerFacilityAuthoring.ScenePath;
 
     [UnityTest]
     public IEnumerator MainSceneCompletesEconomyLoopAndReloadsWithFreshFunds()
@@ -44,11 +44,6 @@ public sealed class EconomyAcceptanceTests
             // Run the project's numeric grid alignment/surface diagnostic on the saved map.
             typeof(TrapPlacementGridEditor).GetMethod("ValidateTrapGrids", BindingFlags.Static | BindingFlags.NonPublic)
                 .Invoke(null, null);
-            MonsterPathGrid pathGrid = Object.FindAnyObjectByType<MonsterPathGrid>();
-            TrapPlacementGrid roadGrid = Array.Find(Object.FindObjectsByType<TrapPlacementGrid>(),
-                candidate => candidate.name == "TrapPlacementGrid_Road");
-            Assert.That(roadGrid.PlacementHeight, Is.EqualTo(TrapGridAuthoring.RoadPlacementHeight(pathGrid)).Within(0.001f),
-                "Saved road height must agree with the generator's physical surface height.");
             EnemyCore core = ground.Core;
             Assert.That(core != null, Is.True);
             if (flying == null)

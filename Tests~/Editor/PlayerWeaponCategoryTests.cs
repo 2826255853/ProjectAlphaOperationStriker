@@ -71,7 +71,10 @@ public sealed class PlayerWeaponCategoryTests
 
     private IEnumerator CheckLoadout(bool changeMap)
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity", OpenSceneMode.Single);
+        if (changeMap)
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        else
+            EditorSceneManager.OpenScene(DoubleLayerFacilityAuthoring.ScenePath, OpenSceneMode.Single);
         yield return new EnterPlayMode();
         for (int i = 0; i < 5; i++) yield return null;
         var switcher = Object.FindAnyObjectByType<PlayerWeaponCategorySwitcher>();

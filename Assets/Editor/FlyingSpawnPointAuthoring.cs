@@ -64,10 +64,9 @@ public static class FlyingSpawnPointAuthoring
     /// <summary>Batch entry point: places the airborne entrance and saves the scene.</summary>
     public static void CreateAssets()
     {
-        const string scenePath = "Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity";
         var scene = EditorSceneManager.GetActiveScene();
         if (string.IsNullOrEmpty(scene.path))
-            scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            throw new System.InvalidOperationException("请先打开已保存的目标场景。");
 
         AddFlyingSpawnPoint();
         EditorSceneManager.SaveScene(scene);
