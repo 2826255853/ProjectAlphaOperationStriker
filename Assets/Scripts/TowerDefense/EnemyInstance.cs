@@ -6,6 +6,8 @@ public sealed class EnemyInstance : MonoBehaviour
 {
     public enum ResolutionState { Alive, Killed, Leaked, Despawned }
     internal static event Action<EnemyInstance> CoreReached;
+    internal static event Action<EnemyInstance> Spawned;
+    internal static event Action<EnemyInstance, ResolutionState> Resolved;
 
     public ResolutionState Resolution { get; private set; } = ResolutionState.Despawned;
     public int KillReward { get; private set; }
@@ -56,6 +58,7 @@ public sealed class EnemyInstance : MonoBehaviour
         KillReward = spawnPoint != null ? spawnPoint.GetKillReward(MonsterType) : 0;
         Resolution = ResolutionState.Alive;
         health.Died += HandleDied;
+        Spawned?.Invoke(this);
     }
 
     private void EnsureDamageReceiver()
@@ -129,6 +132,7 @@ public sealed class EnemyInstance : MonoBehaviour
     {
         if (Resolution != ResolutionState.Alive) return false;
         Resolution = result;
+        Resolved?.Invoke(this, result);
         DetachCallbacks();
         if (pathFollower != null) pathFollower.enabled = false;
         return true;

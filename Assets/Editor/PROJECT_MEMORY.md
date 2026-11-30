@@ -1,5 +1,11 @@
 # ProjectAlphaOperationStriker 项目记忆
 
+## 游戏事件声画反馈（2026-11-30）
+
+- 新增 `Assets/Scripts/TowerDefense/GameEventFeedbackUI.cs`，运行时自建常驻反馈 HUD：波次等待最后十秒逐秒提示/音调、首只敌人生成时开波提示、击杀确认与连杀提示、敌人进入核心 14 m 范围时预警、实际漏怪时强烈提示。视觉由屏幕横幅与短色闪组成，音效由短音调运行时合成，无新增资源依赖。
+- `EnemyInstance.Spawned` / `Resolved` 提供唯一生命周期事件；地面和飞行怪都通过同一 `Initialize` / `TryResolve` 路径接入。预警每只敌人仅出现一次，重开场景或波次清理计时状态。
+- 验证：项目指定 Unity `6000.6.11f1` 执行 `DoubleLayerFacilityAuthoring.ValidateSavedScene` 成功，日志含 `Exiting batchmode successfully now!` 与 `FACILITY_WING_WALK_PASS`；编译阶段无本次脚本错误，输出为既有弃用 API/未使用字段警告。未做人工 Play Mode 听觉与视觉验收。
+
 ## 密集阵外观与部署动作（2026-11-29）
 
 - Phalanx Blender 生成源仍位于桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\phalanx_build.py`，定稿模型 `Assets/Models/Phalanx/Phalanx.fbx` 更新为 160 个网格、约 3.01 万三角面。细节含六管加工炮口、底座检修缝/紧固件、炮塔侧板螺栓与雷达阵面格栅；支脚横向尺寸收至 1.72 m，炮组后移后最终包围盒 1.72×2.12×1.98 m。

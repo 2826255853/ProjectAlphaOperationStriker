@@ -220,6 +220,8 @@ public sealed class EnemySpawnPoint : MonoBehaviour
     /// <summary>Seconds remaining before this spawn point creates the next wave's first enemy.</summary>
     public float RemainingWaitTime => IsWaitingForWave ? Mathf.Max(0f, timeUntilNextSpawn) : 0f;
 
+    public static EnemySpawnPoint[] ActiveSpawnPoints => FindObjectsByType<EnemySpawnPoint>(FindObjectsSortMode.None);
+
     internal static int GetWaveStatus(EnemySpawnPoint[] points, out int totalWaves, out float wait, out bool complete)
     {
         int wave = 0;
