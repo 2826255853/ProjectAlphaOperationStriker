@@ -15,6 +15,9 @@ public static class MechanicalSpiderAuthoring
     public const float MaxLength = 7.5f;
     public const float MaxWidth = 5f;
 
+    // TODO(确认): 电易伤暂沿用快速小怪的 30% 易伤幅度。
+    private const float ElectricResistancePercent = -30f;
+
     [MenuItem("Tools/Tower Defense/Mechanical Spider/Build Prefab")]
     public static void BuildMenu() => Build();
 
@@ -51,7 +54,8 @@ public static class MechanicalSpiderAuthoring
             bodyCollider.center = hull.center;
             bodyCollider.size = hull.size;
 
-            root.AddComponent<EnemyHealth>();
+            EnemyHealth health = root.AddComponent<EnemyHealth>();
+            health.SetResistancePercent(DamageType.Electric, ElectricResistancePercent);
             GroundEnemyCombat combat = root.AddComponent<GroundEnemyCombat>();
             SetFloat(combat, "playerDetectionDistance", 10f);
             SetFloat(combat, "playerDisengageDistance", 14f);
@@ -83,6 +87,9 @@ public static class MechanicalSpiderAuthoring
 
         Bounds bounds = CalculateBounds(prefab);
         EnemyHealth health = prefab.GetComponent<EnemyHealth>();
+        if (health == null || health.GetResistancePercent(DamageType.Electric) != ElectricResistancePercent)
+            throw new InvalidOperationException("Mechanical spider prefab has incorrect electric resistance.");
+
         GroundEnemyCombat combat = prefab.GetComponent<GroundEnemyCombat>();
         MechanicalSpiderEnemy spider = prefab.GetComponent<MechanicalSpiderEnemy>();
         EnemyWeakPoint[] weakPoints = prefab.GetComponentsInChildren<EnemyWeakPoint>(true);
@@ -95,7 +102,7 @@ public static class MechanicalSpiderAuthoring
         bool dimensionsFit = bounds.size.z <= MaxLength && bounds.size.x <= MaxWidth;
         ValidateArmorAndStance(prefab);
         bool wiringValid = Resources.Load<GameObject>(ResourceName) != null
-            && health != null && combat != null && spider != null
+            && combat != null && spider != null
             && weakPoints.Length == 12
             && weakPoints.All(point => point.GetComponent<Collider>() != null
                 && Mathf.Approximately(point.DamageMultiplier, 2.5f))
@@ -105,7 +112,7 @@ public static class MechanicalSpiderAuthoring
             && hatch.name == "Dorsal_Armor_Plate"
             && prefab.GetComponentInChildren<MonsterPathFollower>(true) != null;
 
-        Debug.Log($"MECHANICAL_SPIDER_VALIDATE dimensions={dimensionsFit} size={bounds.size.x:F2}x{bounds.size.z:F2}m weakPoints={weakPoints.Length} weapons={weaponsWired} wiring={wiringValid}");
+        Debug.Log($"MECHANICAL_SPIDER_VALIDATE dimensions={dimensionsFit} size={bounds.size.x:F2}x{bounds.size.z:F2}m weakPoints={weakPoints.Length} weapons={weaponsWired} wiring={wiringValid} electricDamageMultiplier={health.GetDamageMultiplier(DamageType.Electric):F2}");
         if (!dimensionsFit || !wiringValid)
             throw new InvalidOperationException("Mechanical spider validation failed. See the preceding dimensions and wiring report.");
     }

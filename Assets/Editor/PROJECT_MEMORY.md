@@ -1,3 +1,9 @@
+## 雷鸣工厂道路墙面陷阱挡板（2026-11-30）
+
+- `DoubleLayerFacilityAuthoring.RoadsideWalls.cs` 生成 14 块亮橙色挡板。正门三条路各配两块 6 列挡板，后场两条坡道和东西两翼进厂路各配两块 4 列挡板。各朝车道的静态支撑面开放两行 1 米网格，共 136 格。后场挡板为 z=116 的横向通道留出净空。
+- 完整 Build 会生成挡板。`DoubleLayerFacilityAuthoring.UpdateFacilityRoadsideWallPanels` 可以在现有场景内更新挡板并备份场景。`RenderFacilityRoadsideWallPreview` 校验已保存的场景并输出四个方向及正式墙面陷阱安装近照。旧网格清理入口保留这组挡板。
+- Unity 编辑器校验通过 45 套网格、挡板各格支撑、各列起点的 2×2 火焰喷射器放置、玩家通行及怪物几何路线。编辑器实际安装预制体验证对齐并生成近照，未做人工 Play Mode 验收。备份和预览在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\roadside-wall-panels\`。
+
 # 机械蜘蛛新怪物（2026-11-30）
 
 - 当前定稿为 `cooling-pass` 版。桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MechanicalSpider\build_mechanical_spider.py` 读取 `armor-pass` 图集，导出 49 个网格、88,640 个三角面的 FBX。双钳前伸方向加长 37%，锯片加长 50%。新增腹部五片叠甲、成对管路、腿根叉耳与钳臂导向套。Unity 量得宽 4.96 m、长 6.30 m，12 个散热弱点与四个武器节点通过校验。

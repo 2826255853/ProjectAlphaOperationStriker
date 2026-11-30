@@ -48,6 +48,7 @@ public static partial class DoubleLayerFacilityAuthoring
         foreach (var pad in instances.Values.Where(item => item.tags != null && item.tags.Contains("defense-reservation")))
             CreateFacilityDefenseGrid(gameplay.transform, lanes, pad);
         CreateFacilityCeilingTrapPanels(world.transform);
+        CreateFacilityRoadsideWallPanels(world.transform);
 
         var groundPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MaskedSoldierAuthoring.PrefabPath);
         var flyingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HurricaneDroneAuthoring.EnemyPrefabPath);
@@ -219,8 +220,7 @@ public static partial class DoubleLayerFacilityAuthoring
                     throw new InvalidOperationException("Ground mission is detached from entrance/floor: " + entrance.name);
             }
         }
-        if (wallGrids.Length != 0)
-            throw new InvalidOperationException("Facility should not contain the removed legacy wall trap grids.");
+        ValidateFacilityRoadsideWallPanels(world.transform, wallGrids);
         ValidateFacilityCeilingTrapPanels(ceilingGrids);
         ValidateFacilityAirRoutes(world, cores[0], entrances, groundGrids);
         var sentry = Resources.Load<TrapDefinition>("AutoSentryTurret").Prefab.GetComponentInChildren<AutoSentryTurret>(true);
@@ -486,7 +486,7 @@ public static partial class DoubleLayerFacilityAuthoring
             .Select(item => world.transform.Find(item.name))
             .Where(transform => transform != null).ToArray();
         var legacyGrids = world.GetComponentsInChildren<TrapPlacementGrid>(true)
-            .Where(grid => grid.IsWallSurface || (grid.IsCeilingSurface
+            .Where(grid => (grid.IsWallSurface && !IsFacilityRoadsideWallGrid(grid, world.transform)) || (grid.IsCeilingSurface
                 && !newPanelTransforms.Any(panel => grid.transform.IsChildOf(panel))))
             .ToArray();
         var legacySupports = new HashSet<GameObject>();
@@ -517,7 +517,7 @@ public static partial class DoubleLayerFacilityAuthoring
 
         Physics.SyncTransforms();
         var remainingGrids = world.GetComponentsInChildren<TrapPlacementGrid>(true);
-        if (remainingGrids.Any(grid => grid.IsWallSurface))
+        if (remainingGrids.Any(grid => grid.IsWallSurface && !IsFacilityRoadsideWallGrid(grid, world.transform)))
             throw new InvalidOperationException("Legacy wall trap grids remain in the facility.");
         ValidateFacilityCeilingTrapPanels(remainingGrids.Where(grid => grid.IsCeilingSurface).ToArray());
         AssetDatabase.SaveAssets();

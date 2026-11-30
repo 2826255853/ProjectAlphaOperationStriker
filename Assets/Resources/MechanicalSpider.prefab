@@ -419,7 +419,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHealth: 100
   fireResistancePercent: 0
-  electricResistancePercent: 0
+  electricResistancePercent: -30
   frostResistancePercent: 0
   lightResistancePercent: 0
   rangedPhysicalResistancePercent: 0
