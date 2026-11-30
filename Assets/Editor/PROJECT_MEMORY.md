@@ -1,3 +1,16 @@
+# 机械蜘蛛新怪物（2026-11-30）
+
+- 当前定稿为 `cooling-pass` 版。桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MechanicalSpider\build_mechanical_spider.py` 读取 `armor-pass` 图集，导出 49 个网格、88,640 个三角面的 FBX。双钳前伸方向加长 37%，锯片加长 50%。新增腹部五片叠甲、成对管路、腿根叉耳与钳臂导向套。Unity 量得宽 4.96 m、长 6.30 m，12 个散热弱点与四个武器节点通过校验。
+- `MechanicalSpiderEnemy` 读取 `GroundEnemyCombat.CurrentTarget`，以实例属性块将眼睛从青蓝切换为红色。以背甲前缘为轴，后缘在锁敌时向前上方翻开 60°，失去目标后回落。Unity 隔离 Play Mode 通过待机、发现玩家、失去玩家、发现陷阱、失去陷阱五个阶段，两个目标均在近战范围外触发。预览图及日志在桌面同目录的 `cooling-pass\`，上版备份为 `backup-cooling-20261130-221836\`。
+
+- 工业装甲版定稿 FBX 含 46 个刚体网格、76,776 个三角面（初版 25,228）。八腿采用从胯轴上扬至膝轴再下折至足尖的待机姿态。Unity 实测宽 4.96 m、长 5.72 m，背甲最高 2.14 m、最低膝轴中心 2.64 m。主碰撞盒取自机身，散热弱点随 12 组散热口重新定位。
+- 桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MechanicalSpider\` 内的 `paint_spider.py` 生成三张 2K 底色、切线法线、金属度/光滑度图集；`build_mechanical_spider.py` 与 `spider_mesh.py` 生成模型、源文件及三个观察角度。FBX 与贴图从 `armor-pass\` 定稿后复制到正式模型目录，再运行 `MechanicalSpiderAuthoring.BuildAndValidate`，通过 ModelImporter 绑定 URP 材质。Unity 预制体图为 `armor-pass\unity-prefab.png`，旧版副本在 `backup-20261130-215806\`。
+- Unity 校验覆盖逐腿膝高、足底接地、材质、12 个弱点和四处武器接线。预制体已将头部转向移动用的 +Z，钳臂出击偏移换算至 FBX 父节点坐标。编辑器探针确认钳臂沿目标方向前伸 0.32 m、锯片转动、两者可复位。未做主场景 Play Mode 实战。
+
+- 初版模型 `Assets/Models/MechanicalSpider/MechanicalSpider.fbx` 由桌面素材目录 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MechanicalSpider\build_mechanical_spider.py` 生成；Blender 源文件、脚本和预览图都在该目录。预览为 `mechanical-spider-preview.png`。模型含八条多节步足、双钳与双链锯、封闭式雷达面板和顶部/侧面散热口；Unity 导入包围盒约 4.98 × 4.95 × 3.31 m。
+- `MechanicalSpiderAuthoring.BuildAndValidate`（菜单 `Tools/Tower Defense/Mechanical Spider/Build Prefab`）生成 `Assets/Resources/MechanicalSpider.prefab` 和 URP 发光散热材质 `Assets/Models/MechanicalSpider/Materials/MechanicalSpider_Vent.mat`。预制体复用 `EnemyHealth`、`GroundEnemyCombat`、`MonsterPathFollower`，攻击由地面怪现有逻辑索敌并对玩家/陷阱结算；`MechanicalSpiderEnemy` 驱动钳臂/链锯动作和散热口脉冲。12 个面板级 `EnemyWeakPoint` 各自带独立 BoxCollider，倍率 2.5。
+- 初版的 `MechanicalSpiderAuthoring.BuildAndValidate` 通过：尺寸约束通过，12 个弱点、四个武器 Transform 与 Resources 预制体接线齐全。日志和 Blender 预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MechanicalSpider\`。尚未把该预制体写入雷鸣工厂波次配置，需在出怪口逐波设置 `MechanicalSpider.prefab`；未做 Play Mode 攻击演出或实际弱点命中验收。
+
 # ProjectAlphaOperationStriker 项目记忆
 
 ## 霰弹枪逐颗命中与伤害（2026-11-30）
