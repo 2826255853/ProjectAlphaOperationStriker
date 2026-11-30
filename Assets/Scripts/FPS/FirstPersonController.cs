@@ -555,6 +555,8 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
 /// </summary>
 public sealed class FPSHitscanShooter : MonoBehaviour
 {
+    private const int MaxShotgunPelletCount = 32;
+
     [SerializeField, Min(0.1f)] private float range = 250f;
     [Tooltip("Fallback damage used only when a weapon has neither a WeaponDamageProfile nor a recognisable name.")]
     [SerializeField, Min(0f)] private float damage = 25f;
@@ -562,12 +564,19 @@ public sealed class FPSHitscanShooter : MonoBehaviour
     [SerializeField] private bool usePerWeaponDamage = true;
     [SerializeField] private LayerMask hitMask = ~0;
 
+    // TODO(确认): 根据近距离实战手感微调默认弹丸数和散射角。
+    [Header("霰弹枪")]
+    [SerializeField, Range(1, MaxShotgunPelletCount)] private int shotgunPelletCount = 8;
+    [SerializeField, Range(0f, 45f), Tooltip("弹丸相对瞄准方向的最大散射角（度）。")]
+    private float shotgunSpreadHalfAngle = 4f;
+
+    private readonly RaycastHit[] shotgunHits = new RaycastHit[MaxShotgunPelletCount];
     private FPSPlayer player;
     private FPSWeapon observedWeapon;
-    private WeaponDamageProfile observedProfile;
     private WeaponDamageStats observedStats;
     private Camera playerCamera;
     private int previousAmmo = -1;
+    private bool observedIsShotgun;
     private bool observedHasDamageType;
     private DamageType observedDamageType;
 
@@ -603,8 +612,8 @@ public sealed class FPSHitscanShooter : MonoBehaviour
             // state changes so a shot cannot damage gameplay targets.
             previousAmmo = -1;
             observedWeapon = null;
-            observedProfile = null;
             observedStats = default;
+            observedIsShotgun = false;
             return;
         }
         if (player == null || playerCamera == null)
@@ -649,9 +658,10 @@ public sealed class FPSHitscanShooter : MonoBehaviour
     private void ResolveWeaponStats(FPSWeapon weapon)
     {
         observedStats = ResolveStatsFor(weapon, damage, usePerWeaponDamage);
-        observedProfile = usePerWeaponDamage && weapon != null
-            ? weapon.GetComponentInChildren<WeaponDamageProfile>(true)
-            : null;
+        WeaponClass weaponClass = usePerWeaponDamage
+            ? observedStats.WeaponClass
+            : ResolveStatsFor(weapon, damage).WeaponClass;
+        observedIsShotgun = weaponClass == WeaponClass.Shotgun;
         observedHasDamageType = ResolveDamageTypeFor(weapon, usePerWeaponDamage, out observedDamageType);
     }
 
@@ -706,66 +716,103 @@ public sealed class FPSHitscanShooter : MonoBehaviour
             return;
         }
 
-        Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         if (observedStats.BaseDamage <= 0f)
         {
             return;
         }
 
-        // A model can contain several colliders, and the collider that gets
-        // hit is often a child of the object that owns EnemyHealth.  Resolve
-        // the complete hit list so a self-collider does not consume the shot
-        // and so damage is applied to the first damageable object in the line
-        // of fire.  Once a solid non-target collider is reached it still
-        // blocks the shot like a normal hitscan weapon.
-        RaycastHit[] hits = Physics.RaycastAll(ray, range, hitMask,
-            QueryTriggerInteraction.Ignore);
-        if (hits.Length == 0)
+        Ray aimRay = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        int pelletCount = observedIsShotgun ? Mathf.Clamp(shotgunPelletCount, 1, MaxShotgunPelletCount) : 1;
+        if (pelletCount == 1)
         {
+            if (TryGetPelletHit(aimRay, out RaycastHit hit))
+            {
+                ApplyPelletHit(hit, 1f);
+            }
             return;
         }
 
-        System.Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
+        float spreadRadius = Mathf.Tan(Mathf.Clamp(shotgunSpreadHalfAngle, 0f, 45f) * Mathf.Deg2Rad);
+        Vector3 right = playerCamera.transform.right;
+        Vector3 up = playerCamera.transform.up;
+        int hitCount = 0;
+        // Trace the whole shot before damage or impact marks can change the blockers.
+        for (int pellet = 0; pellet < pelletCount; pellet++)
+        {
+            Vector2 spread = Random.insideUnitCircle * spreadRadius;
+            Vector3 direction = aimRay.direction + right * spread.x + up * spread.y;
+            if (TryGetPelletHit(new Ray(aimRay.origin, direction), out RaycastHit hit))
+            {
+                shotgunHits[hitCount++] = hit;
+            }
+        }
+
+        float damageShare = 1f / pelletCount;
+        for (int hitIndex = 0; hitIndex < hitCount; hitIndex++)
+        {
+            ApplyPelletHit(shotgunHits[hitIndex], damageShare);
+        }
+    }
+
+    private bool TryGetPelletHit(Ray ray, out RaycastHit nearestHit)
+    {
+        // Skip the player's own colliders. Any other solid collider blocks this pellet.
+        RaycastHit[] hits = Physics.RaycastAll(ray, range, hitMask,
+            QueryTriggerInteraction.Ignore);
+        nearestHit = default;
+        float nearestDistance = float.PositiveInfinity;
         foreach (RaycastHit hit in hits)
         {
             Transform hitTransform = hit.transform;
-            if (hitTransform == transform || hitTransform.IsChildOf(transform))
+            if (hit.distance >= nearestDistance || hitTransform == transform || hitTransform.IsChildOf(transform))
             {
                 continue;
             }
 
-            EnemyHealth enemyHealth = hit.collider.GetComponentInParent<EnemyHealth>();
-            if (enemyHealth != null)
-            {
-                EnemyWeakPoint weakPoint = hit.collider.GetComponent<EnemyWeakPoint>();
-                float weakPointMultiplier = weakPoint != null ? weakPoint.DamageMultiplier : 1f;
-                MonsterType targetType = ResolveMonsterType(hit.collider, enemyHealth);
+            nearestHit = hit;
+            nearestDistance = hit.distance;
+        }
 
-                // Per-weapon damage: base x distance falloff x target archetype x weak point.
-                float appliedDamage = observedStats.Evaluate(hit.distance, weakPointMultiplier, targetType, true);
-                if (weakPoint != null)
-                {
-                    Debug.Log($"[FPSHitscanShooter] 命中弱点，伤害提升至: {appliedDamage:0.##}", weakPoint);
-                }
+        return nearestHit.collider != null;
+    }
 
-                Debug.Log($"[FPSHitscanShooter] {observedStats.WeaponClass} 造成伤害: {appliedDamage:0.##}" +
-                          $"（基础 {observedStats.BaseDamage:0.##}，距离 {hit.distance:0.##}m，目标 {targetType}）", this);
-                if (enemyHealth.ApplyWeaponDamage(appliedDamage, CurrentWeaponDamageType)
-                    && TryGetComponent(out HipFireCrosshairUI crosshair))
-                {
-                    crosshair.ShowWeaponKill(playerCamera);
-                }
-
-                return;
-            }
-
-            // Preserve compatibility with other gameplay targets that expose
-            // TakeDamage(float), including receivers on a parent object.
-            BulletImpactMark.Spawn(hit.point, hit.normal);
-            hitTransform.SendMessageUpwards("TakeDamage", observedStats.Evaluate(hit.distance, 1f, MonsterType.Ground, true),
-                SendMessageOptions.DontRequireReceiver);
+    private void ApplyPelletHit(RaycastHit hit, float damageShare)
+    {
+        Collider hitCollider = hit.collider;
+        if (hitCollider == null)
+        {
             return;
         }
+
+        EnemyHealth enemyHealth = hitCollider.GetComponentInParent<EnemyHealth>();
+        if (enemyHealth != null)
+        {
+            EnemyWeakPoint weakPoint = hitCollider.GetComponent<EnemyWeakPoint>();
+            float weakPointMultiplier = weakPoint != null ? weakPoint.DamageMultiplier : 1f;
+            MonsterType targetType = ResolveMonsterType(hitCollider, enemyHealth);
+
+            float appliedDamage = observedStats.Evaluate(hit.distance, weakPointMultiplier, targetType, true)
+                * damageShare;
+            if (weakPoint != null)
+            {
+                Debug.Log($"[FPSHitscanShooter] 命中弱点，伤害提升至: {appliedDamage:0.##}", weakPoint);
+            }
+
+            Debug.Log($"[FPSHitscanShooter] {observedStats.WeaponClass} 造成伤害: {appliedDamage:0.##}" +
+                      $"（基础 {observedStats.BaseDamage * damageShare:0.##}，距离 {hit.distance:0.##}m，目标 {targetType}）", this);
+            if (enemyHealth.ApplyWeaponDamage(appliedDamage, CurrentWeaponDamageType)
+                && TryGetComponent(out HipFireCrosshairUI crosshair))
+            {
+                crosshair.ShowWeaponKill(playerCamera);
+            }
+
+            return;
+        }
+
+        // Preserve compatibility with TakeDamage(float) on non-enemy targets and their parents.
+        BulletImpactMark.Spawn(hit.point, hit.normal);
+        float impactDamage = observedStats.Evaluate(hit.distance, 1f, MonsterType.Ground, true) * damageShare;
+        hit.transform.SendMessageUpwards("TakeDamage", impactDamage, SendMessageOptions.DontRequireReceiver);
     }
 
     /// <summary>Ground / flying archetype of the target, used for weapon-specific scaling.</summary>

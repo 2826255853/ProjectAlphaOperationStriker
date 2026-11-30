@@ -270,6 +270,11 @@ public struct WeaponDamageStats
             ? string.Empty
             : weaponName.Trim().ToLowerInvariant();
 
+        if (name.EndsWith("(clone)", StringComparison.Ordinal))
+        {
+            name = name.Substring(0, name.Length - "(clone)".Length).TrimEnd();
+        }
+
         if (name.EndsWith(".prefab"))
         {
             name = name.Substring(0, name.Length - ".prefab".Length);
