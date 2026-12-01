@@ -57,6 +57,8 @@ public static partial class DoubleLayerFacilityAuthoring
         ConfigurePresentation();
         Physics.SyncTransforms();
         ConfigureFacilityGameplay(root);
+        CreatePeripheralScenery(root.transform);
+        ValidatePeripheralScenery(root.transform);
         Validate(scene, document.objects.Length);
         ValidateStairMovement();
         ValidateCargoRoutes();
@@ -150,7 +152,9 @@ public static partial class DoubleLayerFacilityAuthoring
         ValidateStairMovement();
         ValidateCargoRoutes();
         ValidateExterior();
-        ValidateFacilityGameplay(GameObject.Find(MapForgeWorldImporter.RootName));
+        var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        ValidateFacilityGameplay(world);
+        ValidatePeripheralScenery(world.transform);
         if (!EditorApplication.ExecuteMenuItem("Tools/Tower Defense/Validate Trap Grids"))
             throw new InvalidOperationException("Could not execute the shared trap grid validation.");
         if (!EditorBuildSettings.scenes.Any(entry => entry.path == ScenePath && entry.enabled))
@@ -372,9 +376,11 @@ public static partial class DoubleLayerFacilityAuthoring
         foreach (Vector2 sample in skySamples)
         {
             var ray = new Ray(new Vector3(sample.x, UpperFloorHeight + .15f, sample.y), Vector3.up);
-            if (Physics.Raycast(ray, 30f, ~0, QueryTriggerInteraction.Ignore) ||
-                visibleGeometry.Any(r => r.bounds.IntersectRay(ray, out float distance) && distance <= 30f))
-                throw new InvalidOperationException($"Roof approach is covered at {sample}.");
+            if (Physics.Raycast(ray, out var hit, 30f, ~0, QueryTriggerInteraction.Ignore))
+                throw new InvalidOperationException($"Roof approach is covered at {sample} by {hit.collider.name}.");
+            Renderer obstruction = visibleGeometry.FirstOrDefault(r => r.bounds.IntersectRay(ray, out float distance) && distance <= 30f);
+            if (obstruction != null)
+                throw new InvalidOperationException($"Roof approach is covered at {sample} by {obstruction.name}.");
         }
         Debug.Log($"Facility geometry verified: {metadata.Length} source objects, {components.OfType<Renderer>().Count()} renderers, " +
                   $"{components.OfType<Collider>().Count()} colliders; spawn clear; return stairs connect both floors; roof remains open.");

@@ -1,3 +1,9 @@
+## 雷鸣工厂外围景观（2026-12-02）
+
+- `DoubleLayerFacilityAuthoring.Peripheral.cs` 生成厂区道路和远景地形、正门门卫与地磅、后场三座装卸仓库、西侧沉淀池和涵洞、东侧铁路装卸站。场景对象统一挂在 `Facility Peripheral Scenery` 下，使用 `Assets/Models/FacilityPeriphery/Scenery.asset` 内按区域和材质合并的网格。东侧保留原厂内轨道止挡，外侧装卸轨接向远郊，避开既有锅炉房。
+- 完整 Build 包含外围景观。`MapForge/Update Facility Peripheral Scenery` 先备份场景与景观资源，再定向更新。`MapForge/Preview Facility Peripheral Scenery` 重载校验并输出六个角度。纯渲染组只包含 Transform、MeshFilter 与 MeshRenderer，既有路线、波次和陷阱网格沿用原生成链。
+- 项目指定 Unity 批处理通过场景重新载入、货运净空、FPS 胶囊通行与陷阱网格校验，七路地面走廊实测可放置 5,376 格。六张预览、场景备份与日志位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\peripheral-scenery\`。未做人工 Play Mode 验收。
+
 ## 雷鸣工厂两侧小门直角路线与护栏（2026-12-01）
 
 - `DoubleLayerFacilityAuthoring.SideLanes.cs` 将泵房、车间两路在外场的 `mouth/turn` 和 `shutter/apron` 节点分别对齐到 `|x|=105` 和 `|x|=49`。从出怪口到小门的运行时任务路线都沿 X/Z 轴，其中卷帘门至小门段有两个直角弯。完整 Build 和 `MapForge/Update Facility Ground Interception Roads` 共用入口，怪物格与占道路面陷阱格共用矩形段，每个门槛仍留布防净空。
