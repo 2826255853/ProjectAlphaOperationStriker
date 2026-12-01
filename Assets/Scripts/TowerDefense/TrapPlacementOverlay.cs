@@ -12,6 +12,7 @@ internal sealed class TrapPlacementOverlay
     private readonly List<int>[] indices = { new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>() };
     private enum Tint { Open, Occupied, Footprint, Invalid, Hover }
     private int revision;
+    private int permissionRevision;
     private bool built;
     private TrapDefinition definition;
     private RectInt highlight;
@@ -34,13 +35,16 @@ internal sealed class TrapPlacementOverlay
     public void Refresh(TrapDefinition selected, RectInt footprint, bool canPlace)
     {
         if (!visual.activeSelf) visual.SetActive(true);
-        if (built && revision == grid.VisualRevision && selected == definition &&
+        var permissions = grid.PermissionGrid;
+        int currentPermissions = permissions != null ? permissions.PlacementRevision : 0;
+        if (built && permissionRevision == currentPermissions && revision == grid.VisualRevision && selected == definition &&
             footprint.Equals(highlight) && valid == canPlace) return;
         built = true;
         definition = selected;
         highlight = footprint;
         valid = canPlace;
         revision = grid.VisualRevision;
+        permissionRevision = currentPermissions;
         vertices.Clear();
         foreach (var group in indices) group.Clear();
 
@@ -53,7 +57,7 @@ internal sealed class TrapPlacementOverlay
                 for (int x = run.xMin; x < run.xMax; x++)
                 {
                     var cell = new Vector2Int(x, run.y);
-                    if (!grid.IsOccupied(cell) && !highlight.Contains(cell)) AddCell(cell, Tint.Open);
+                    if (grid.IsOpen(cell) && !grid.IsOccupied(cell) && !highlight.Contains(cell)) AddCell(cell, Tint.Open);
                 }
             }
         }

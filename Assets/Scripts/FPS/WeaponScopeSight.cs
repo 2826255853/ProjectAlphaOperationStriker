@@ -38,6 +38,7 @@ public sealed class WeaponScopeSight : MonoBehaviour
     [SerializeField] private Color outlineColor = new Color(1f, 1f, 1f, 0.35f);
 
     private PlayerSprintAimBridge aimBridge;
+    private HipFireCrosshairUI crosshair;
     private Camera viewCamera;
     private FPSPlayer fpsPlayer;
     private MethodInfo getActiveWeaponMethod;
@@ -58,6 +59,7 @@ public sealed class WeaponScopeSight : MonoBehaviour
     private void Awake()
     {
         aimBridge = GetComponent<PlayerSprintAimBridge>();
+        crosshair = GetComponent<HipFireCrosshairUI>();
         viewCamera = GetComponentInChildren<Camera>(true);
         fpsPlayer = GetComponentInChildren<FPSPlayer>(true);
     }
@@ -138,6 +140,11 @@ public sealed class WeaponScopeSight : MonoBehaviour
         if (aimBridge == null)
         {
             aimBridge = GetComponent<PlayerSprintAimBridge>();
+        }
+
+        if (crosshair == null)
+        {
+            crosshair = GetComponent<HipFireCrosshairUI>();
         }
 
         if (viewCamera == null)
@@ -247,7 +254,7 @@ public sealed class WeaponScopeSight : MonoBehaviour
 
         float scale = Mathf.Max(0.5f, Screen.height / 1080f);
         float thickness = Mathf.Max(1f, lineThickness * scale);
-        float gap = centerGap * scale;
+        float gap = centerGap * scale * (crosshair != null ? crosshair.GetHitGapScale(viewCamera) : 1f);
         float marginX = Screen.width * edgeMarginFraction;
         float marginY = Screen.height * edgeMarginFraction;
         float cx = Screen.width * 0.5f;

@@ -1,3 +1,21 @@
+## 雷鸣工厂两侧小门直角路线与护栏（2026-12-01）
+
+- `DoubleLayerFacilityAuthoring.SideLanes.cs` 将泵房、车间两路在外场的 `mouth/turn` 和 `shutter/apron` 节点分别对齐到 `|x|=105` 和 `|x|=49`。从出怪口到小门的运行时任务路线都沿 X/Z 轴，其中卷帘门至小门段有两个直角弯。完整 Build 和 `MapForge/Update Facility Ground Interception Roads` 共用入口，怪物格与占道路面陷阱格共用矩形段，每个门槛仍留布防净空。
+- 每侧由 8 段混凝土底座、双层钢护栏和琥珀色反光片标出路缘。`|x|=40` 保留原检修路的横穿口，地面用琥珀色标线标识。护栏带实体碰撞，转角拓宽以容纳货运校验代理。
+- `UpdateGroundRoads` 与 `RenderFacilitySideLanePreview` 均通过项目指定 Unity 批处理。保存前后校验包含两条入口的轴对齐、怪物格连续、路面陷阱格支撑、8×12 米货运代理转身及真实 FPS 胶囊穿越检修路。每侧地面路线 1,174 / 1,278 格可布防。未运行 Play Mode 波次。预览、备份及日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\side-door-lanes\`。
+
+## 雷鸣工厂两侧小门地面陷阱网格（2026-12-01）
+
+- `DoubleLayerFacilityAuthoring.GroundRoads.cs` 对 `route-cargo-pump-door` / `route-cargo-workshop-door` 周边地面格执行左右镜像交集，并从受支撑的共同开放格中选择最大连续矩形；两门窗口各为 20×12 米，窗口内不能组成配对矩形的格子关闭。保存场景校验会断言左右逐格对称且矩形无缺口。
+- 使用项目指定 Unity 6000.6.11f1 执行 `DoubleLayerFacilityAuthoring.UpdateGroundRoads`，场景重建、Gameplay 校验和重新载入校验通过。七路地面走廊总可放置 4,882 / 5,214 格（93.6%），泵房/车间两路各 938 / 1,047 格（89.6%）。覆盖图、场景备份与日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\ground-road-traps\`。
+
+## 雷鸣工厂七路占道拦截（2026-12-01）
+
+- 普通地面路线允许怪物通行与实体陷阱放置双权限。生成入口为 `DoubleLayerFacilityAuthoring.GroundRoads.cs`，完整 Build 自动调用。菜单 `MapForge/Update Facility Ground Interception Roads` 在现有工厂场景中定向生成并备份。两张地面掩码分别覆盖 0 m 和 −1 m 路段，共用路段按一米格去重。出生点周围 2.5 m、门槛和缺少支撑的格子留空。
+- 重新载入后实测可建 5,050 / 5,214 格（96.9%）。正门左中右分别为 1,266/1,288、1,132/1,152、1,266/1,288，后场两路各 70/84，东西翼各 1,011/1,047。原有两块核心侧高台各 64 格。
+- 地面近战对挡住任务路线的实体按占地边缘接敌。七入口实际生成怪物的 Play Mode 探针逐路验证投影选格、哨戒机枪放置、怪物锁敌扣血、拆毁后继续行进，另测横排、回收、地刺、贝蒂，共 11 个场景。探针临时提高怪物生命以观察完整拆毁过程。源码在 `Tests~/Editor/FacilityRoadCombatProbe.cs`，只在批处理运行时暂存于 Assets/Editor。
+- 覆盖统计、俯视图、场景备份及日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\ground-road-traps\`，备份中最早的一份是本次改动前的工厂场景。
+
 ## 雷鸣工厂核心侧二层放置区（2026-12-01）
 
 - 二层核心侧左右两块 upper-defense--1--2 / upper-defense-1--2 均为 8×8 米，要求各有 64 个可放置格。DoubleLayerFacilityAuthoring.Gameplay.cs 不用单个地板 Collider 的 bounds 裁切这两块网格，避免分块地板误删有效列；仍按怪物路线屏蔽格子，并逐格验证实际地面支撑。
@@ -23,6 +41,12 @@
 - 初版的 `MechanicalSpiderAuthoring.BuildAndValidate` 通过：尺寸约束通过，12 个弱点、四个武器 Transform 与 Resources 预制体接线齐全。日志和 Blender 预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MechanicalSpider\`。尚未把该预制体写入雷鸣工厂波次配置，需在出怪口逐波设置 `MechanicalSpider.prefab`；未做 Play Mode 攻击演出或实际弱点命中验收。
 
 # ProjectAlphaOperationStriker 项目记忆
+
+## 枪械命中准星反馈（2026-12-01）
+
+- `EnemyHealth.ApplyWeaponDamage` 将本次实际扣血与击杀归属分别返回给 `FPSHitscanShooter`。实际扣血触发 `HipFireCrosshairUI`，准星中心间距从当前值的 40% 在 0.11 秒内恢复。`WeaponScopeSight` 复用同一动画驱动 MGX5 镜内分划。
+- 命中 `EnemyWeakPoint` 时，准星两侧额外亮起 0.16 秒的金色双竖线。霰弹的后续普通命中保留弱点标记，击杀仍走原确认动画和音效。
+- 独立 Unity 项目使用正式命中结算与准星代码通过 11 项断言，覆盖普通与弱点命中、霰弹混合命中、完全抵抗和反馈清理。原项目批处理因现有网格编辑器脚本缺少 `GridPermission` 而中止，未进行主场景视觉验收。探针及日志位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Crosshair\hit-feedback-20261201-221636\`。
 
 ## 霰弹枪逐颗命中与伤害（2026-11-30）
 

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum GridPermission { MonsterTravel, TrapPlacement }
+
 /// <summary>Grid describing the cells that monsters may traverse.</summary>
 public sealed class MonsterPathGrid : MonoBehaviour
 {
@@ -14,7 +16,49 @@ public sealed class MonsterPathGrid : MonoBehaviour
     [Tooltip("Row-major (x + y * columns). True cells are traversable by monsters.")]
     [SerializeField] private bool[] openCells;
 
+    // 0 inherits the placement surface's legacy mask, 1 denies and 2 allows.
+    [SerializeField, HideInInspector] private byte[] placementPermissions;
+
+    internal int PlacementRevision { get; private set; }
+
+    public bool Allows(Vector2Int cell, GridPermission permission)
+        => permission == GridPermission.MonsterTravel ? IsOpen(cell) : AllowsPlacement(cell, false);
+
+    public bool AllowsPlacement(Vector2Int cell, bool inherited)
+    {
+        if (!IsInside(cell)) return false;
+        int index = cell.x + cell.y * columns;
+        if (placementPermissions == null || index >= placementPermissions.Length) return inherited;
+        byte value = placementPermissions[index];
+        return value == 0 ? inherited : value == 2;
+    }
+
+    public void SetPermission(Vector2Int cell, GridPermission permission, bool enabled)
+    {
+        if (!IsInside(cell)) return;
+        if (permission == GridPermission.MonsterTravel) { SetOpen(cell, enabled); return; }
+        if (placementPermissions == null || placementPermissions.Length != columns * rows)
+            System.Array.Resize(ref placementPermissions, columns * rows);
+        byte value = enabled ? (byte)2 : (byte)1;
+        int index = cell.x + cell.y * columns;
+        if (placementPermissions[index] == value) return;
+        placementPermissions[index] = value;
+        PlacementRevision++;
+    }
+
     private readonly GridMaskRuns maskRuns = new GridMaskRuns();
+    private float[] searchCosts = System.Array.Empty<float>();
+    private int[] searchParents = System.Array.Empty<int>();
+    private int[] searchStamps = System.Array.Empty<int>();
+    private int[] closedStamps = System.Array.Empty<int>();
+    private int[] heapPositions = System.Array.Empty<int>();
+    private int[] searchHeap = System.Array.Empty<int>();
+    private int[] reversePath = System.Array.Empty<int>();
+    private int searchGeneration;
+    private int searchHeapCount;
+
+    private static readonly int[] NeighbourX = { 1, -1, 0, 0 };
+    private static readonly int[] NeighbourY = { 0, 0, 1, -1 };
 
     public int Columns => columns;
     public int Rows => rows;
@@ -32,6 +76,7 @@ public sealed class MonsterPathGrid : MonoBehaviour
 
     private void OnValidate()
     {
+        PlacementRevision++;
         maskRuns.Invalidate();
         columns = Mathf.Max(1, columns);
         rows = Mathf.Max(1, rows);
@@ -94,77 +139,79 @@ public sealed class MonsterPathGrid : MonoBehaviour
     {
         reachedTarget = false;
         if (result == null) return false;
+        EnsureCellData();
         result.Clear();
-        Vector2Int start = WorldToCellUnclamped(startWorld);
-        Vector2Int target = WorldToCellUnclamped(targetWorld);
-        if (!IsOpen(start)) start = FindNearestOpen(start);
-        if (!IsOpen(target)) target = FindNearestOpen(target);
-        if (!IsOpen(start) || !IsOpen(target)) return false;
+        Vector2Int requestedStart = WorldToCellUnclamped(startWorld);
         Vector2Int requestedTarget = WorldToCellUnclamped(targetWorld);
+        Vector2Int start = IsOpen(requestedStart) ? requestedStart : FindNearestOpen(requestedStart);
+        Vector2Int target = IsOpen(requestedTarget) ? requestedTarget : FindNearestOpen(requestedTarget);
+        if (!IsOpen(start) || !IsOpen(target)) return false;
         if (start == target)
         {
-            reachedTarget = requestedTarget == target && IsOpen(requestedTarget);
+            reachedTarget = requestedTarget == target;
             result.Add(reachedTarget ? targetWorld : CellToWorld(target));
             return true;
         }
 
-        var frontier = new List<Vector2Int> { start };
-        var cameFrom = new Dictionary<Vector2Int, Vector2Int>();
-        var cost = new Dictionary<Vector2Int, float> { [start] = 0f };
+        EnsureSearchCapacity(columns * rows);
+        BeginSearch();
+        int startIndex = start.x + start.y * columns;
+        int targetIndex = target.x + target.y * columns;
+        searchCosts[startIndex] = 0f;
+        searchStamps[startIndex] = searchGeneration;
+        HeapPush(startIndex, start.x, start.y, target.x, target.y, start.x, start.y,
+            new Vector2(travelDirection.x, travelDirection.z).normalized);
         Vector2Int closestCell = start;
         int closestDistance = Manhattan(start, target);
         Vector2 direction = new Vector2(travelDirection.x, travelDirection.z).normalized;
-        Vector2Int[] neighbours = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
-        while (frontier.Count > 0)
+        while (searchHeapCount > 0)
         {
-            int bestIndex = 0;
-            float bestScore = float.PositiveInfinity;
-            for (int i = 0; i < frontier.Count; i++)
-            {
-                Vector2Int c = frontier[i];
-                float score = cost[c] + Manhattan(c, target);
-                if (direction.sqrMagnitude > 0.001f)
-                {
-                    Vector2 step = new Vector2(c.x - start.x, c.y - start.y).normalized;
-                    score -= Vector2.Dot(step, direction) * 0.001f;
-                }
-                if (score < bestScore) { bestScore = score; bestIndex = i; }
-            }
-
-            Vector2Int current = frontier[bestIndex];
-            frontier.RemoveAt(bestIndex);
+            int currentIndex = HeapPop(start.x, start.y, target.x, target.y, direction);
+            int currentX = currentIndex % columns;
+            int currentY = currentIndex / columns;
+            Vector2Int current = new Vector2Int(currentX, currentY);
+            closedStamps[currentIndex] = searchGeneration;
             int distanceToTarget = Manhattan(current, target);
             if (distanceToTarget < closestDistance)
             {
                 closestCell = current;
                 closestDistance = distanceToTarget;
             }
-            if (current == target)
+            if (currentIndex == targetIndex)
             {
-                AddPathToResult(start, current, cameFrom, result);
-                reachedTarget = requestedTarget == target && IsOpen(requestedTarget);
+                AddPathToResult(startIndex, currentIndex, result);
+                reachedTarget = requestedTarget == target;
                 if (reachedTarget) result.Add(targetWorld);
                 return result.Count > 0;
             }
 
-            foreach (Vector2Int offset in neighbours)
+            for (int i = 0; i < NeighbourX.Length; i++)
             {
-                Vector2Int next = current + offset;
-                if (!IsOpen(next)) continue;
+                int nextX = currentX + NeighbourX[i];
+                int nextY = currentY + NeighbourY[i];
+                if (nextX < 0 || nextX >= columns || nextY < 0 || nextY >= rows) continue;
+                int nextIndex = nextX + nextY * columns;
+                if (!openCells[nextIndex] || closedStamps[nextIndex] == searchGeneration) continue;
                 float directionalPenalty = 0f;
                 if (direction.sqrMagnitude > 0.001f)
                 {
-                    Vector2 step = new Vector2(offset.x, offset.y).normalized;
                     // Keep the route shortest, while preferring cells that advance in the authored direction.
-                    directionalPenalty = (1f - Vector2.Dot(step, direction)) * 0.05f;
+                    directionalPenalty = (1f - (NeighbourX[i] * direction.x + NeighbourY[i] * direction.y)) * 0.05f;
                 }
-                float newCost = cost[current] + 1f + directionalPenalty;
-                if (!cost.TryGetValue(next, out float oldCost) || newCost < oldCost)
+                float newCost = searchCosts[currentIndex] + 1f + directionalPenalty;
+                if (searchStamps[nextIndex] != searchGeneration)
                 {
-                    cost[next] = newCost;
-                    cameFrom[next] = current;
-                    if (!frontier.Contains(next)) frontier.Add(next);
+                    searchStamps[nextIndex] = searchGeneration;
+                    searchCosts[nextIndex] = newCost;
+                    searchParents[nextIndex] = currentIndex;
+                    HeapPush(nextIndex, nextX, nextY, target.x, target.y, start.x, start.y, direction);
+                }
+                else if (newCost < searchCosts[nextIndex])
+                {
+                    searchCosts[nextIndex] = newCost;
+                    searchParents[nextIndex] = currentIndex;
+                    HeapDecreaseKey(nextIndex, start.x, start.y, target.x, target.y, direction);
                 }
             }
         }
@@ -172,35 +219,150 @@ public sealed class MonsterPathGrid : MonoBehaviour
         // If the core is separated from the spawn area, walk to the closest
         // reachable open cell instead of incorrectly treating the enemy as arrived.
         if (closestCell != start)
-            AddPathToResult(start, closestCell, cameFrom, result);
+            AddPathToResult(startIndex, closestCell.x + closestCell.y * columns, result);
         return result.Count > 0;
     }
 
-    private void AddPathToResult(Vector2Int start, Vector2Int end, Dictionary<Vector2Int, Vector2Int> cameFrom, List<Vector3> result)
+    private void AddPathToResult(int startIndex, int endIndex, List<Vector3> result)
     {
-        var cells = new List<Vector2Int>();
-        Vector2Int current = end;
-        while (current != start)
+        int pathCount = 0;
+        int current = endIndex;
+        while (current != startIndex)
         {
-            cells.Add(current);
-            if (!cameFrom.TryGetValue(current, out current)) return;
+            if (pathCount >= reversePath.Length || searchStamps[current] != searchGeneration) return;
+            reversePath[pathCount++] = current;
+            current = searchParents[current];
         }
 
-        cells.Reverse();
-        foreach (Vector2Int cell in cells) result.Add(CellToWorld(cell));
+        for (int i = pathCount - 1; i >= 0; i--)
+        {
+            int index = reversePath[i];
+            result.Add(CellToWorld(new Vector2Int(index % columns, index / columns)));
+        }
     }
 
     private Vector2Int FindNearestOpen(Vector2Int origin)
     {
         Vector2Int best = origin; int bestDistance = int.MaxValue;
-        for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++)
+        for (int index = 0; index < openCells.Length; index++)
         {
-            Vector2Int c = new Vector2Int(x, y);
-            if (!IsOpen(c)) continue;
+            if (!openCells[index]) continue;
+            var c = new Vector2Int(index % columns, index / columns);
             int distance = Mathf.Abs(c.x - origin.x) + Mathf.Abs(c.y - origin.y);
             if (distance < bestDistance) { bestDistance = distance; best = c; }
         }
         return bestDistance == int.MaxValue ? origin : best;
+    }
+
+    private void EnsureSearchCapacity(int count)
+    {
+        if (searchCosts.Length == count) return;
+        searchCosts = new float[count];
+        searchParents = new int[count];
+        searchStamps = new int[count];
+        closedStamps = new int[count];
+        heapPositions = new int[count];
+        searchHeap = new int[count];
+        reversePath = new int[count];
+        searchGeneration = 0;
+    }
+
+    private void BeginSearch()
+    {
+        unchecked { searchGeneration++; }
+        if (searchGeneration != 0) return;
+        System.Array.Clear(searchStamps, 0, searchStamps.Length);
+        System.Array.Clear(closedStamps, 0, closedStamps.Length);
+        searchGeneration = 1;
+    }
+
+    private void HeapPush(int cellIndex, int startX, int startY, int targetX, int targetY,
+        int initialX, int initialY, Vector2 direction)
+    {
+        int position = searchHeapCount++;
+        searchHeap[position] = cellIndex;
+        heapPositions[cellIndex] = position;
+        HeapBubbleUp(position, startX, startY, targetX, targetY, initialX, initialY, direction);
+    }
+
+    private int HeapPop(int startX, int startY, int targetX, int targetY, Vector2 direction)
+    {
+        int result = searchHeap[0];
+        int last = searchHeap[--searchHeapCount];
+        if (searchHeapCount > 0)
+        {
+            searchHeap[0] = last;
+            heapPositions[last] = 0;
+            HeapBubbleDown(0, startX, startY, targetX, targetY, direction);
+        }
+        return result;
+    }
+
+    private void HeapDecreaseKey(int cellIndex, int startX, int startY, int targetX, int targetY, Vector2 direction)
+    {
+        HeapBubbleUp(heapPositions[cellIndex], startX, startY, targetX, targetY, startX, startY, direction);
+    }
+
+    private void HeapBubbleUp(int position, int startX, int startY, int targetX, int targetY,
+        int initialX, int initialY, Vector2 direction)
+    {
+        while (position > 0)
+        {
+            int parent = (position - 1) / 2;
+            if (CompareCells(searchHeap[position], searchHeap[parent], startX, startY, targetX, targetY,
+                    initialX, initialY, direction) >= 0) break;
+            SwapHeapEntries(position, parent);
+            position = parent;
+        }
+    }
+
+    private void HeapBubbleDown(int position, int startX, int startY, int targetX, int targetY, Vector2 direction)
+    {
+        while (true)
+        {
+            int left = position * 2 + 1;
+            if (left >= searchHeapCount) return;
+            int right = left + 1;
+            int best = right < searchHeapCount && CompareCells(searchHeap[right], searchHeap[left],
+                startX, startY, targetX, targetY, startX, startY, direction) < 0 ? right : left;
+            if (CompareCells(searchHeap[best], searchHeap[position], startX, startY, targetX, targetY,
+                    startX, startY, direction) >= 0) return;
+            SwapHeapEntries(position, best);
+            position = best;
+        }
+    }
+
+    private int CompareCells(int first, int second, int startX, int startY, int targetX, int targetY,
+        int initialX, int initialY, Vector2 direction)
+    {
+        float firstScore = SearchScore(first, startX, startY, targetX, targetY, initialX, initialY, direction);
+        float secondScore = SearchScore(second, startX, startY, targetX, targetY, initialX, initialY, direction);
+        int scoreComparison = firstScore.CompareTo(secondScore);
+        return scoreComparison != 0 ? scoreComparison : first.CompareTo(second);
+    }
+
+    private float SearchScore(int cellIndex, int startX, int startY, int targetX, int targetY,
+        int initialX, int initialY, Vector2 direction)
+    {
+        int x = cellIndex % columns;
+        int y = cellIndex / columns;
+        float score = searchCosts[cellIndex] + Mathf.Abs(x - targetX) + Mathf.Abs(y - targetY);
+        if (direction.sqrMagnitude > 0.001f)
+        {
+            Vector2 step = new Vector2(x - initialX, y - initialY).normalized;
+            score -= Vector2.Dot(step, direction) * 0.001f;
+        }
+        return score;
+    }
+
+    private void SwapHeapEntries(int firstPosition, int secondPosition)
+    {
+        int first = searchHeap[firstPosition];
+        int second = searchHeap[secondPosition];
+        searchHeap[firstPosition] = second;
+        searchHeap[secondPosition] = first;
+        heapPositions[first] = secondPosition;
+        heapPositions[second] = firstPosition;
     }
 
     private Vector2Int WorldToCellUnclamped(Vector3 worldPosition)

@@ -11,7 +11,7 @@ using UnityEditor;
 /// </summary>
 public sealed class TrapPlacementGrid : MonoBehaviour
 {
-    public enum SurfaceKind { Legacy = 0, Ground = 1, Road = 2, Platform = 3 }
+    public enum SurfaceKind { Legacy = 0, Ground = 1, Road = 2, Platform = 3, InterceptionRoad = 4 }
 
     [Header("Grid layout")]
     [SerializeField, Tooltip("放置表面类型；Legacy 按旧网格名称识别，兼容已有场景。")]
@@ -78,6 +78,7 @@ public sealed class TrapPlacementGrid : MonoBehaviour
         : gameObject.name == "TrapPlacementGrid_Platform" ? SurfaceKind.Platform
         : walkableTrapsOnly || gameObject.name == "TrapPlacementGrid_Road" ? SurfaceKind.Road
         : SurfaceKind.Ground;
+    public bool IsInterceptionRoad => Surface == SurfaceKind.InterceptionRoad;
     private bool RequiresWalkableTrap => SurfaceType == TrapMountType.Ground && Surface == SurfaceKind.Road;
 
     /// <summary>Installation surface category. Wall grids only accept Wall traps.</summary>
@@ -103,6 +104,27 @@ public sealed class TrapPlacementGrid : MonoBehaviour
     public float MonsterClearanceHeight => Mathf.Max(0f, monsterClearanceHeight);
     /// <summary>Optional path-grid override; keeps validation testable without scene lookups.</summary>
     public MonsterPathGrid PathGridOverride { get; set; }
+
+    public MonsterPathGrid PermissionGrid => Surface == SurfaceKind.Platform || IsMountedSurface ? null : ResolvePathGrid();
+
+    public bool TryGetPermissionCell(Vector2Int cell, out MonsterPathGrid owner, out Vector2Int permissionCell)
+    {
+        owner = PermissionGrid;
+        permissionCell = default;
+        return owner != null && IsInside(cell) && owner.TryWorldToCell(CellToWorld(cell), out permissionCell);
+    }
+
+    public bool Allows(Vector2Int cell, GridPermission permission)
+    {
+        if (permission == GridPermission.TrapPlacement) return IsOpen(cell);
+        return TryGetPermissionCell(cell, out var owner, out var mapped) && owner.Allows(mapped, permission);
+    }
+
+    public void SetPermission(Vector2Int cell, GridPermission permission, bool enabled)
+    {
+        if (TryGetPermissionCell(cell, out var owner, out var mapped)) owner.SetPermission(mapped, permission, enabled);
+        if (permission == GridPermission.TrapPlacement && !IsInterceptionRoad) SetOpen(cell, enabled);
+    }
 
     public IReadOnlyCollection<TrapInstance> PlacedTraps => placedTraps;
 
@@ -234,7 +256,9 @@ public sealed class TrapPlacementGrid : MonoBehaviour
     public bool IsOpen(Vector2Int cell)
     {
         EnsureCellData();
-        return IsInside(cell) && openCells[cell.x + cell.y * columns];
+        if (!IsInside(cell) || !openCells[cell.x + cell.y * columns]) return false;
+        if (!TryGetPermissionCell(cell, out var owner, out var mapped)) return !IsInterceptionRoad;
+        return owner.AllowsPlacement(mapped, !IsInterceptionRoad);
     }
 
     public bool IsOccupied(Vector2Int cell) => occupiedCells.ContainsKey(cell);
@@ -329,7 +353,7 @@ public sealed class TrapPlacementGrid : MonoBehaviour
             Vector2Int cell = origin + new Vector2Int(x, y);
             if (IsOccupied(cell)) { failure = "Trap footprint is occupied."; return false; }
         }
-        if (definition.WalkableFloorTrap && !HasFloorSupport(origin, footprint, definition))
+        if ((IsInterceptionRoad || definition.WalkableFloorTrap) && !HasFloorSupport(origin, footprint, definition))
         {
             failure = "Ground spikes require a flat supporting floor.";
             return false;

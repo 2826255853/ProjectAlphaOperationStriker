@@ -788,22 +788,25 @@ public sealed class FPSHitscanShooter : MonoBehaviour
         if (enemyHealth != null)
         {
             EnemyWeakPoint weakPoint = hitCollider.GetComponent<EnemyWeakPoint>();
-            float weakPointMultiplier = weakPoint != null ? weakPoint.DamageMultiplier : 1f;
+            bool hitWeakPoint = weakPoint != null;
+            float weakPointMultiplier = hitWeakPoint ? weakPoint.DamageMultiplier : 1f;
             MonsterType targetType = ResolveMonsterType(hitCollider, enemyHealth);
 
             float appliedDamage = observedStats.Evaluate(hit.distance, weakPointMultiplier, targetType, true)
                 * damageShare;
-            if (weakPoint != null)
+            if (hitWeakPoint)
             {
                 Debug.Log($"[FPSHitscanShooter] 命中弱点，伤害提升至: {appliedDamage:0.##}", weakPoint);
             }
 
             Debug.Log($"[FPSHitscanShooter] {observedStats.WeaponClass} 造成伤害: {appliedDamage:0.##}" +
                       $"（基础 {observedStats.BaseDamage * damageShare:0.##}，距离 {hit.distance:0.##}m，目标 {targetType}）", this);
-            if (enemyHealth.ApplyWeaponDamage(appliedDamage, CurrentWeaponDamageType)
+            var (damaged, lethal) = enemyHealth.ApplyWeaponDamage(appliedDamage, CurrentWeaponDamageType);
+            if (damaged
                 && TryGetComponent(out HipFireCrosshairUI crosshair))
             {
-                crosshair.ShowWeaponKill(playerCamera);
+                crosshair.ShowWeaponHit(playerCamera, hitWeakPoint);
+                if (lethal) crosshair.ShowWeaponKill(playerCamera);
             }
 
             return;

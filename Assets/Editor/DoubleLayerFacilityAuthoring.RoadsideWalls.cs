@@ -100,17 +100,18 @@ public static partial class DoubleLayerFacilityAuthoring
         }
     }
 
-    private static void AddRoadsideWallVisual(Transform panel, string name, Material material,
-        float bottom, float top, float width, float depth)
+    private static Transform AddRoadsideWallVisual(Transform panel, string name, Material material,
+        float bottom, float top, float width, float depth, float offset = 0f)
     {
         GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
         visual.name = name;
         visual.isStatic = true;
         UnityEngine.Object.DestroyImmediate(visual.GetComponent<BoxCollider>());
         visual.transform.SetParent(panel, false);
-        visual.transform.localPosition = Vector3.up * ((top + bottom) * .5f);
+        visual.transform.localPosition = new Vector3(offset, (top + bottom) * .5f, 0f);
         visual.transform.localScale = new Vector3(width, top - bottom, depth);
         visual.GetComponent<Renderer>().sharedMaterial = material;
+        return visual.transform;
     }
 
     private static Material LoadRoadsideWallMaterial(string name, Color color)

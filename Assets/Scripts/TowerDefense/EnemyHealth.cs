@@ -58,7 +58,7 @@ public sealed class EnemyHealth : MonoBehaviour
         ApplyDamage(amount, true, type, false, default);
     }
 
-    internal bool ApplyWeaponDamage(float amount, DamageType? type)
+    internal (bool Damaged, bool Lethal) ApplyWeaponDamage(float amount, DamageType? type)
     {
         return ApplyDamage(amount, type.HasValue, type.GetValueOrDefault(), false, default);
     }
@@ -159,19 +159,20 @@ public sealed class EnemyHealth : MonoBehaviour
     /// Applies resistance at most once, deducts health, publishes the actually deducted amount
     /// and runs the existing death-deduplication flow.
     /// </summary>
-    /// <returns>Whether this request reduced the enemy from alive to zero health.</returns>
-    private bool ApplyDamage(float requestedAmount, bool categorized, DamageType damageType, bool legacyTyped, TrapDamageType legacyType)
+    /// <returns>Whether this request deducted health and whether it received credit for the kill.</returns>
+    private (bool Damaged, bool Lethal) ApplyDamage(
+        float requestedAmount, bool categorized, DamageType damageType, bool legacyTyped, TrapDamageType legacyType)
     {
         if (deathRaised || IsDead || requestedAmount <= 0f || float.IsNaN(requestedAmount))
         {
-            return false;
+            return default;
         }
 
         float finalDamage = categorized ? requestedAmount * GetDamageMultiplier(damageType) : requestedAmount;
         if (float.IsNaN(finalDamage) || finalDamage <= 0f)
         {
             // Fully resisted (resistance >= 100%) or a non-finite scale: no health change, no events, no death.
-            return false;
+            return default;
         }
 
         float previousHealth = CurrentHealth;
@@ -195,13 +196,13 @@ public sealed class EnemyHealth : MonoBehaviour
 
         if (!lethalHit || CurrentHealth > 0f || deathRaised)
         {
-            return false;
+            return (appliedDamage > 0f, false);
         }
 
         deathRaised = true;
         GetComponent<FireStatusEffect>()?.Clear();
         Died?.Invoke(this);
         Destroy(gameObject);
-        return true;
+        return (true, true);
     }
 }

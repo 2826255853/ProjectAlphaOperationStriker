@@ -81,7 +81,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         }
         if (CurrentTarget == null) return;
 
-        Vector3 targetPosition = playerTarget != null ? playerTarget.FeetPosition : trapTarget.transform.position;
+        Vector3 targetPosition = playerTarget != null ? playerTarget.FeetPosition : TrapContact(trapTarget);
         float distance = PlanarDistance(transform.position, targetPosition);
         // Requiring the remaining route to fit in melee range prevents attacks across closed cells/corners.
         float remainingDistance = follower.RemainingPathDistance + PlanarDistance(pathEnd, targetPosition);
@@ -106,6 +106,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
 
     private void SelectTarget()
     {
+        if (TryInterceptRoadBlocker()) return;
         PlayerHealth player = PlayerHealth.Instance;
         float playerRange = player != null && player == playerTarget
             ? playerDisengageDistance : playerDetectionDistance;
@@ -121,7 +122,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         playerTarget = null;
         // Recheck permissions as well as health and reachability for the current trap.
         if (CanTargetTrap(trapTarget)
-            && TryBuildCombatPath(trapTarget.transform.position, false, trapDetectionDistance * 2f, out _))
+            && TryBuildCombatPath(TrapContact(trapTarget), false, trapDetectionDistance * 2f, out _))
         {
             BeginCombatPath(candidatePath);
             return;
@@ -132,7 +133,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         foreach (TrapInstance trap in TrapInstance.ActiveTraps)
         {
             if (!CanTargetTrap(trap)
-                || !TryBuildCombatPath(trap.transform.position, false, trapDetectionDistance * 2f, out float distance)
+                || !TryBuildCombatPath(TrapContact(trap), false, trapDetectionDistance * 2f, out float distance)
                 || distance >= bestDistance) continue;
             trapTarget = trap;
             bestDistance = distance;
@@ -141,6 +142,50 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         }
         if (trapTarget != null) BeginCombatPath(selectedPath);
         else follower.ResumeMissionPath();
+    }
+
+    private static bool RoadFootprint(TrapInstance trap, out Bounds bounds)
+    {
+        bounds = default;
+        var grid = trap.OwnerGrid;
+        if (grid == null || !grid.IsInterceptionRoad || !trap.Definition || trap.Definition.WalkableFloorTrap
+            || !grid.TryGetFootprint(trap.Definition, out var size)) return false;
+        var meters = grid.CellWorldSize;
+        bounds = new Bounds(grid.GetTrapWorldPosition(trap.OriginCell, size),
+            new Vector3(size.x * meters.x, .12f, size.y * meters.y));
+        return true;
+    }
+
+    private Vector3 TrapContact(TrapInstance trap)
+    {
+        if (!RoadFootprint(trap, out var bounds)) return trap.transform.position;
+        return bounds.ClosestPoint(transform.position);
+    }
+
+    private bool TryInterceptRoadBlocker()
+    {
+        Vector3 step = Vector3.ProjectOnPlane(follower.MissionStep, Vector3.up);
+        if (step.sqrMagnitude < .01f) return false;
+        TrapInstance first = null;
+        float closest = float.PositiveInfinity;
+        foreach (var trap in TrapInstance.ActiveTraps)
+        {
+            if (!RoadFootprint(trap, out var bounds) || !CanTargetTrap(trap)) continue;
+            Vector3 start = transform.position;
+            start.y = bounds.center.y;
+            if (!bounds.IntersectRay(new Ray(start, step.normalized), out var distance)
+                || distance > step.magnitude || distance >= closest) continue;
+            if (!TryBuildCombatPath(TrapContact(trap), false, trapDetectionDistance * 2f, out _)) continue;
+            closest = distance;
+            first = trap;
+            selectedPath.Clear();
+            selectedPath.AddRange(candidatePath);
+        }
+        if (first == null) return false;
+        playerTarget = null;
+        trapTarget = first;
+        BeginCombatPath(selectedPath);
+        return true;
     }
 
     private bool CanTargetPlayer(PlayerHealth player, float range)
@@ -159,7 +204,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         // Betty7 is a pass-through floor trap, just like ground spikes.
         if (!allowAttackGroundSpikes && (trap.GetComponent<GroundSpikeTrap>() != null
             || trap.GetComponent<Betty7JumpMineTrap>() != null)) return false;
-        Vector3 position = trap.transform.position;
+        Vector3 position = TrapContact(trap);
         return PlanarDistance(transform.position, position) <= trapDetectionDistance
             && Mathf.Abs(position.y - transform.position.y) <= roadHeightTolerance;
     }

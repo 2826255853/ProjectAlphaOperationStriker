@@ -40,6 +40,18 @@ public sealed class MonsterPathFollower : MonoBehaviour
     public bool IsFollowingCombatPath => followingCombatPath;
     public bool CombatMovementPaused { get; set; }
     public bool MissionMovementBlocked { get; set; }
+    internal Vector3 MissionStep
+    {
+        get
+        {
+            for (int i = authoredNextWaypoint; hasAuthoredMissionRoute && i < authoredMissionRoute.Count; i++)
+            {
+                Vector3 step = authoredMissionRoute[i] - transform.position;
+                if (step.sqrMagnitude > .01f) return step;
+            }
+            return NextRouteStep;
+        }
+    }
     public Vector3 NextRouteStep => waypointIndex < waypoints.Count
         ? waypoints[waypointIndex] - transform.position : Vector3.zero;
     public float RemainingPathDistance

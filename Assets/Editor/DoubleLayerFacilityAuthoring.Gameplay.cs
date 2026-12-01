@@ -44,6 +44,8 @@ public static partial class DoubleLayerFacilityAuthoring
         serializedCore.FindProperty("arrivalRadius").floatValue = sourceCore.arrivalRadius;
         serializedCore.ApplyModifiedPropertiesWithoutUndo();
 
+        AlignFacilitySideApproaches(instances);
+        CreateFacilitySideLaneBarriers(world.transform);
         MonsterPathGrid lanes = CreateFacilityLaneGrid(gameplay.transform, instances);
         foreach (var pad in instances.Values.Where(item => item.tags != null && item.tags.Contains("defense-reservation")))
             CreateFacilityDefenseGrid(gameplay.transform, lanes, pad);
@@ -118,6 +120,7 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         ConfigureWingIntake(instances, PumpSpawnId, "wing-pump-", "enemy-spawn-upper-left");
         ConfigureWingIntake(instances, WorkshopSpawnId, "wing-workshop-", "enemy-spawn-upper-right");
+        ConfigureGroundRoads(world, lanes);
         gameplay.AddComponent<FacilityAirWaveRotation>().Configure(
             instances[FrontLeftAirSpawnId].GetComponent<EnemySpawnPoint>(),
             instances[FrontRightAirSpawnId].GetComponent<EnemySpawnPoint>());
@@ -146,7 +149,7 @@ public static partial class DoubleLayerFacilityAuthoring
         var grids = world.GetComponentsInChildren<TrapPlacementGrid>(true);
         var ceilingGrids = grids.Where(grid => grid.IsCeilingSurface).ToArray();
         var wallGrids = grids.Where(grid => grid.IsWallSurface).ToArray();
-        var groundGrids = grids.Where(grid => !grid.IsMountedSurface).ToArray();
+        var groundGrids = grids.Where(grid => !grid.IsMountedSurface && !grid.IsInterceptionRoad).ToArray();
         var pads = world.GetComponentsInChildren<MapForgeObjectProperties>(true)
             .Where(item => item.tags != null && item.tags.Contains("defense-reservation")).ToArray();
         if (cores.Length != 1 || entrances.Length != 11 || entrances.Count(item => item.IsFlyingEntrance) != 4)
@@ -177,7 +180,7 @@ public static partial class DoubleLayerFacilityAuthoring
                 if (!grid.IsOpen(cell)) continue;
                 count++;
                 Vector3 point = grid.CellToWorld(cell);
-                if (lanes.IsOpen(cell))
+                if (grid.Surface != TrapPlacementGrid.SurfaceKind.Platform && lanes.TryWorldToCell(point, out var roadCell) && lanes.IsOpen(roadCell))
                     throw new InvalidOperationException("Facility placement cell overlaps an enemy lane: " + grid.name);
                 if (!Physics.Raycast(point + Vector3.up * .5f, Vector3.down, out var hit, 1f, ~0, QueryTriggerInteraction.Ignore)
                     || Mathf.Abs(hit.point.y - (point.y - TrapGridAuthoring.SurfaceOffset)) > .03f)
@@ -232,6 +235,7 @@ public static partial class DoubleLayerFacilityAuthoring
                     throw new InvalidOperationException("Ground mission is detached from entrance/floor: " + entrance.name);
             }
         }
+        ValidateGroundRoads(world, lanes);
         ValidateFacilityRoadsideWallPanels(world.transform, wallGrids);
         ValidateFacilityCeilingTrapPanels(ceilingGrids);
         ValidateFacilityAirRoutes(world, cores[0], entrances, groundGrids);
@@ -393,6 +397,9 @@ public static partial class DoubleLayerFacilityAuthoring
         worldBounds.Encapsulate(instances["rear-service-foundation"].GetComponentInChildren<Renderer>().bounds);
         foreach (string side in new[] { "left", "right" })
             worldBounds.Encapsulate(instances["wing-" + side + "-slab"].GetComponentInChildren<Renderer>().bounds);
+        foreach (string id in new[] { PumpSpawnId, WorkshopSpawnId })
+            worldBounds.Encapsulate(instances[id].transform.position + Vector3.right *
+                Mathf.Sign(instances[id].transform.position.x) * 6f);
         var go = new GameObject("Facility Exterior Monster Lanes");
         go.transform.SetParent(parent, false);
         go.transform.position = new Vector3(worldBounds.min.x, 0f, worldBounds.min.z);
@@ -420,25 +427,17 @@ public static partial class DoubleLayerFacilityAuthoring
             Vector3 center = lanes.CellToWorld(cell);
             bool frontLane = center.z <= entranceZ && centers.Any(lane => Mathf.Abs(center.x - lane) < 6f);
             bool rearLane = rearApproaches.Any(toe => center.z >= toe.z && Mathf.Abs(center.x - toe.x) < 6f);
-            bool wingLane = (center.x < slab.min.x && InWingApproach(center, westApproach)) ||
-                (center.x > slab.max.x && InWingApproach(center, eastApproach));
+            bool wingLane = (center.x < slab.min.x && InSideApproach(center, westApproach)) ||
+                (center.x > slab.max.x && InSideApproach(center, eastApproach));
             lanes.SetOpen(cell, frontLane || rearLane || wingLane);
         }
         return lanes;
     }
 
-    private static bool InWingApproach(Vector3 point, Vector3[] approach)
+    private static bool InSideApproach(Vector3 point, Vector3[] approach)
     {
-        const float halfWidth = 4f;
         for (int i = 1; i < approach.Length; i++)
-        {
-            Vector3 start = approach[i - 1];
-            start.y = point.y;
-            Vector3 delta = approach[i] - start;
-            delta.y = 0f;
-            float along = Mathf.Clamp01(Vector3.Dot(point - start, delta) / delta.sqrMagnitude);
-            if ((point - (start + along * delta)).sqrMagnitude < halfWidth * halfWidth) return true;
-        }
+            if (InsideSideLaneSegment(point, approach[i - 1], approach[i])) return true;
         return false;
     }
 

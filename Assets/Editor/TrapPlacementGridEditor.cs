@@ -78,7 +78,9 @@ public sealed class TrapPlacementGridEditor : Editor
         openCells = serializedObject.FindProperty("openCells");
 
         EditorGUILayout.Space(6f);
-        EditorGUILayout.LabelField("Open cells (green in Scene view)", EditorStyles.boldLabel);
+        DrawSharedPermissions(grid);
+        EditorGUILayout.Space(6f);
+        EditorGUILayout.LabelField("表面支撑范围（绿色场景格）", EditorStyles.boldLabel);
         EditorGUILayout.BeginHorizontal();
         if (GUILayout.Button("Open all")) SetAll(true);
         if (GUILayout.Button("Close all")) SetAll(false);
@@ -130,6 +132,53 @@ public sealed class TrapPlacementGridEditor : Editor
         GUI.backgroundColor = Color.white;
         serializedObject.ApplyModifiedProperties();
         if (scenePaintMode || trapPaintMode) SceneView.RepaintAll();
+    }
+
+    private void DrawSharedPermissions(TrapPlacementGrid grid)
+    {
+        MonsterPathGrid permissionGrid = grid.PermissionGrid;
+        EditorGUILayout.LabelField("共享网格权限", EditorStyles.boldLabel);
+        if (permissionGrid == null)
+        {
+            EditorGUILayout.HelpBox("此陷阱网格尚未连接共享权限网格。", MessageType.Info);
+            return;
+        }
+
+        EditorGUILayout.LabelField("M 表示怪物通行，T 表示陷阱放置。", EditorStyles.wordWrappedMiniLabel);
+        RectInt visible = GridInspectorPage.VisibleCells(grid.Columns, grid.Rows, ref inspectorPage);
+        for (int y = visible.yMax - 1; y >= visible.yMin; y--)
+        {
+            EditorGUILayout.BeginHorizontal();
+            for (int x = visible.xMin; x < visible.xMax; x++)
+            {
+                Vector2Int surfaceCell = new Vector2Int(x, y);
+                if (!grid.TryGetPermissionCell(surfaceCell, out MonsterPathGrid owner, out Vector2Int permissionCell))
+                {
+                    GUILayout.Space(50f);
+                    continue;
+                }
+
+                DrawPermissionButton(grid, surfaceCell, owner, GridPermission.MonsterTravel, "M", new Color(0.35f, 0.8f, 1f));
+                DrawPermissionButton(grid, surfaceCell, owner, GridPermission.TrapPlacement, "T", new Color(0.45f, 1f, 0.45f));
+            }
+            EditorGUILayout.EndHorizontal();
+        }
+    }
+
+    private static void DrawPermissionButton(TrapPlacementGrid grid, Vector2Int cell, MonsterPathGrid owner,
+        GridPermission permission, string label, Color enabledColor)
+    {
+        bool enabled = grid.Allows(cell, permission);
+        GUI.backgroundColor = enabled ? enabledColor : new Color(0.35f, 0.35f, 0.35f);
+        if (GUILayout.Button(enabled ? label : ".", GUILayout.Width(24f), GUILayout.Height(22f)))
+        {
+            Undo.RecordObjects(new UnityEngine.Object[] { grid, owner }, "Change shared grid permission");
+            grid.SetPermission(cell, permission, !enabled);
+            EditorUtility.SetDirty(owner);
+            EditorUtility.SetDirty(grid);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(grid.gameObject.scene);
+        }
+        GUI.backgroundColor = Color.white;
     }
 
     [MenuItem("Tools/Tower Defense/Create Trap Grid From Monster Grid")]

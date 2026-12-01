@@ -1,9 +1,13 @@
 using UnityEngine;
 
-/// <summary>Draws the hip-fire reticle and presents weapon kill feedback.</summary>
+/// <summary>Draws the hip-fire reticle and presents weapon hit and kill feedback.</summary>
 [DefaultExecutionOrder(1000)]
 public sealed class HipFireCrosshairUI : MonoBehaviour
 {
+    // TODO(确认): 根据实战观感微调收拢幅度和双线停留时间。
+    private const float HitPulseDuration = 0.11f;
+    private const float HitPulseGapScale = 0.4f;
+    private const float WeakPointMarkerDuration = 0.16f;
     private const float KillMarkerDuration = 0.18f;
     private const float KillMarkerExpandTime = 0.05f;
     private const float KillSoundInterval = 0.12f;
@@ -15,6 +19,9 @@ public sealed class HipFireCrosshairUI : MonoBehaviour
     [SerializeField, Min(0f)] private float centerGap = 4f;
     [SerializeField, Min(0f)] private float outlineThickness = 1f;
     [SerializeField] private Color outlineColor = Color.black;
+
+    [Header("Weapon Hit")]
+    [SerializeField] private Color weakPointMarkerColor = new Color(1f, 0.78f, 0.24f);
 
     [Header("Weapon Kill")]
     [SerializeField] private Color killMarkerColor = new Color(1f, 0.91f, 0.83f);
@@ -43,6 +50,9 @@ public sealed class HipFireCrosshairUI : MonoBehaviour
     private PlayerHealth playerHealth;
     private Texture2D pixel;
     private AudioSource killAudioSource;
+    private Camera hitViewCamera;
+    private float hitStarted = float.NegativeInfinity;
+    private float weakPointHitStarted = float.NegativeInfinity;
     private Camera killViewCamera;
     private float killMarkerStarted = float.NegativeInfinity;
     private float lastKillSound = float.NegativeInfinity;
@@ -75,13 +85,33 @@ public sealed class HipFireCrosshairUI : MonoBehaviour
 
     private void OnDisable()
     {
+        ClearHitFeedback();
         ClearKillFeedback();
         lastKillSound = float.NegativeInfinity;
     }
 
+    internal void ShowWeaponHit(Camera viewCamera, bool hitWeakPoint)
+    {
+        if (!CanShowWeaponFeedback(viewCamera)) return;
+        if (hitViewCamera != viewCamera) ClearHitFeedback();
+
+        hitViewCamera = viewCamera;
+        hitStarted = Time.unscaledTime;
+        // Body hits can follow a weak-point pellet in the same shot.
+        if (hitWeakPoint) weakPointHitStarted = hitStarted;
+    }
+
+    internal float GetHitGapScale(Camera viewCamera)
+    {
+        if (viewCamera != hitViewCamera || !CanShowWeaponFeedback(viewCamera)) return 1f;
+
+        float progress = (Time.unscaledTime - hitStarted) / HitPulseDuration;
+        return Mathf.SmoothStep(HitPulseGapScale, 1f, progress);
+    }
+
     internal void ShowWeaponKill(Camera viewCamera)
     {
-        if (!CanShowWeaponKill(viewCamera)) return;
+        if (!CanShowWeaponFeedback(viewCamera)) return;
 
         float now = Time.unscaledTime;
         killViewCamera = viewCamera;
@@ -101,12 +131,19 @@ public sealed class HipFireCrosshairUI : MonoBehaviour
         lastKillSound = now;
     }
 
-    private bool CanShowWeaponKill(Camera viewCamera)
+    private bool CanShowWeaponFeedback(Camera viewCamera)
     {
         return isActiveAndEnabled && viewCamera != null && viewCamera.isActiveAndEnabled
             && (playerHealth == null || !playerHealth.IsDead)
             && !TrapSelectionMenu.CursorOwned && !GameStartMenu.CursorOwned
             && !TrapPlacementController.IsPlacementModeActive;
+    }
+
+    private void ClearHitFeedback()
+    {
+        hitViewCamera = null;
+        hitStarted = float.NegativeInfinity;
+        weakPointHitStarted = float.NegativeInfinity;
     }
 
     private void ClearKillFeedback()
@@ -126,7 +163,8 @@ public sealed class HipFireCrosshairUI : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (killViewCamera != null && !CanShowWeaponKill(killViewCamera)) ClearKillFeedback();
+        if (hitViewCamera != null && !CanShowWeaponFeedback(hitViewCamera)) ClearHitFeedback();
+        if (killViewCamera != null && !CanShowWeaponFeedback(killViewCamera)) ClearKillFeedback();
 
         // Both movement implementations (and ladders) have finished moving by now.
         if (characterController == null || !characterController.enabled
@@ -183,11 +221,13 @@ public sealed class HipFireCrosshairUI : MonoBehaviour
         float scale = Mathf.Max(0.5f, Screen.height / 1080f);
         float x = Screen.width * 0.5f;
         float y = Screen.height * 0.5f;
+        float now = Time.unscaledTime;
+        bool showHitFeedback = CanShowWeaponFeedback(hitViewCamera);
         if (ShouldDraw())
         {
             float length = lineLength * scale;
             float thickness = lineThickness * scale;
-            float gap = (centerGap + movementSpread) * scale;
+            float gap = (centerGap + movementSpread) * scale * GetHitGapScale(hitViewCamera);
 
             DrawSegment(new Rect(x - gap - length, y - thickness * 0.5f, length, thickness), color, outlineColor, scale);
             DrawSegment(new Rect(x + gap, y - thickness * 0.5f, length, thickness), color, outlineColor, scale);
@@ -195,9 +235,34 @@ public sealed class HipFireCrosshairUI : MonoBehaviour
             DrawSegment(new Rect(x - thickness * 0.5f, y + gap, thickness, length), color, outlineColor, scale);
         }
 
-        float killAge = Time.unscaledTime - killMarkerStarted;
-        if (killAge < KillMarkerDuration && CanShowWeaponKill(killViewCamera))
+        float weakPointAge = now - weakPointHitStarted;
+        if (showHitFeedback && weakPointAge < WeakPointMarkerDuration)
+            DrawWeakPointMarker(x, y, scale, weakPointAge);
+
+        float killAge = now - killMarkerStarted;
+        if (killAge < KillMarkerDuration && CanShowWeaponFeedback(killViewCamera))
             DrawKillMarker(new Vector2(x, y), scale, killAge);
+    }
+
+    private void DrawWeakPointMarker(float x, float y, float scale, float age)
+    {
+        float alpha = 1f - Mathf.SmoothStep(0f, 1f, age / WeakPointMarkerDuration);
+        Color tint = weakPointMarkerColor;
+        tint.a *= alpha;
+        Color outline = outlineColor;
+        outline.a *= alpha;
+
+        Color originalColor = GUI.color;
+        int originalDepth = GUI.depth;
+        GUI.depth = -1;
+        float offset = 18f * scale;
+        float top = y - 13f * scale;
+        float thickness = 2f * scale;
+        float length = 9f * scale;
+        DrawSegment(new Rect(x - offset - thickness * 0.5f, top, thickness, length), tint, outline, scale);
+        DrawSegment(new Rect(x + offset - thickness * 0.5f, top, thickness, length), tint, outline, scale);
+        GUI.color = originalColor;
+        GUI.depth = originalDepth;
     }
 
     private void DrawKillMarker(Vector2 center, float scale, float age)
