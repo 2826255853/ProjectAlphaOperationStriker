@@ -1,3 +1,8 @@
+## 雷鸣工厂核心侧二层放置区（2026-12-01）
+
+- 二层核心侧左右两块 upper-defense--1--2 / upper-defense-1--2 均为 8×8 米，要求各有 64 个可放置格。DoubleLayerFacilityAuthoring.Gameplay.cs 不用单个地板 Collider 的 bounds 裁切这两块网格，避免分块地板误删有效列；仍按怪物路线屏蔽格子，并逐格验证实际地面支撑。
+- ValidateFacilityGameplay 固定断言上述两格数为 64。Unity 重建及重新载入校验通过，陷阱网格共 45 套；生成后总可用 1 米格数由 1588 增至 1620。
+
 ## 雷鸣工厂道路墙面陷阱挡板（2026-11-30）
 
 - `DoubleLayerFacilityAuthoring.RoadsideWalls.cs` 生成 14 块亮橙色挡板。正门三条路各配两块 6 列挡板，后场两条坡道和东西两翼进厂路各配两块 4 列挡板。各朝车道的静态支撑面开放两行 1 米网格，共 136 格。后场挡板为 z=116 的横向通道留出净空。

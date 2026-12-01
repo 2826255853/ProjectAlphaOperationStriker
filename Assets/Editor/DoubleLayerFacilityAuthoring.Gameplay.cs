@@ -153,6 +153,18 @@ public static partial class DoubleLayerFacilityAuthoring
             throw new InvalidOperationException("Facility requires one core, seven ground entrances and four flying entrances.");
         if (groundGrids.Length != pads.Length || groundGrids.Length < 27)
             throw new InvalidOperationException("Every facility defense reservation requires a usable placement grid.");
+        foreach (string id in new[] { "upper-defense--1--2", "upper-defense-1--2" })
+        {
+            var grid = groundGrids.SingleOrDefault(item => item.name == "TrapPlacementGrid_" + id);
+            if (grid == null) throw new InvalidOperationException("Missing core-adjacent upper defense grid: " + id);
+            int openCells = 0;
+            for (int y = 0; y < grid.Rows; y++)
+            for (int x = 0; x < grid.Columns; x++)
+                if (grid.IsOpen(new Vector2Int(x, y))) openCells++;
+            if (openCells != 64)
+                throw new InvalidOperationException("Core-adjacent upper defense grid must have 64 cells: " +
+                    id + " has " + openCells);
+        }
         int exteriorCells = 0, rearCells = 0, wingCells = 0, allCells = 0;
         var lanes = world.GetComponentInChildren<MonsterPathGrid>();
         foreach (var grid in groundGrids)
@@ -438,7 +450,8 @@ public static partial class DoubleLayerFacilityAuthoring
             .Where(hit => hit.normal.y > .99f && Mathf.Abs(hit.point.y - floor) < .04f).OrderBy(hit => hit.distance).ToArray();
         if (hits.Length == 0) throw new InvalidOperationException("No support under defense pad " + pad.objectId);
         Vector3 anchor = TrapGridAuthoring.GroundAnchor(lanes);
-        Bounds? support = floor < .1f ? (Bounds?)null : hits[0].collider.bounds;
+        bool coreAdjacentUpperPad = pad.objectId == "upper-defense--1--2" || pad.objectId == "upper-defense-1--2";
+        Bounds? support = floor < .1f || coreAdjacentUpperPad ? (Bounds?)null : hits[0].collider.bounds;
         bool[] mask = TrapGridAuthoring.BuildDefensePadMask(lanes, anchor, bounds, support);
         var go = new GameObject("TrapPlacementGrid_" + pad.objectId);
         go.transform.SetParent(parent, false);
