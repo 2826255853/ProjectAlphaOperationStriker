@@ -1,3 +1,8 @@
+## 防空导弹空爆特效（2026-12-02）
+
+- `MissileProjectile.Explode` 在起爆点生成独立的 `Assets/Resources/MissileAirburst.prefab`。在预制体中可调整中心闪光、高温气团、翻滚破片、炽亮短迹、扩散波前和根节点残烟。粒子关闭碰撞与触发，残烟播完自动销毁整组特效。导弹自身统一结算直击与溅射。
+- 雷鸣工厂 Play Mode 验证近炸与超程自爆，重复起爆只生成一次。三个初始 100 血的目标分别剩 55、77.5、100 血。实机动画、逐帧图、生成脚本及探针在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DualMissileExhaust\airburst\`。
+
 ## 双联防空导弹发射声画（2026-12-02）
 
 - 成功出弹后，`MissileLauncherWeapon.LaunchOneMissile` 按管号调用 `MissileExhaustFx.FlashRail`，从该管喷嘴触发短闪和固定位置的点火烟声。飞行段由 `Resources/MissileFlightEffects.prefab` 管理，预制体中可调火焰、烟团和两个空间音源。贴图、材质与原创合成 WAV 位于 `Assets/Models/DualMissileExhaust/`。

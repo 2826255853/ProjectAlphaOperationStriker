@@ -56,6 +56,7 @@ public sealed class MissileProjectile : MonoBehaviour
     private float age;
     private float leadRefreshTimer;
     private bool detonated;
+    private static GameObject airburstPrefab;
     private MissileVelocityTracker velocityTracker;
 
     /// <summary>Raised once when the missile ends its flight, so the weapon can decrement its in-flight count.</summary>
@@ -373,6 +374,12 @@ public sealed class MissileProjectile : MonoBehaviour
                 Vector3 offset = Quaternion.AngleAxis(angle, Vector3.up) * Vector3.forward * splashRadius;
                 Debug.DrawLine(epicentre, epicentre + offset, Color.yellow, 0.4f);
             }
+        }
+
+        if (Application.isPlaying)
+        {
+            if (airburstPrefab == null) airburstPrefab = Resources.Load<GameObject>("MissileAirburst");
+            if (airburstPrefab != null) Instantiate(airburstPrefab, epicentre, Quaternion.identity);
         }
 
         Destroyed?.Invoke(this);
