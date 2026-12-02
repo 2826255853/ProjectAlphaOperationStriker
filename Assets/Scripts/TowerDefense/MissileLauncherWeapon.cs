@@ -448,10 +448,14 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
             ? turret.BarrelDirectionWorld
             : (interceptPoint - origin);
 
-        MissileProjectile missile = projectilePrefab != null
-            ? Instantiate(projectilePrefab, origin, Quaternion.LookRotation(
-                direction.sqrMagnitude > 0.000001f ? direction.normalized : transform.forward, Vector3.up))
-            : CreateFallbackMissile(origin, direction);
+        Quaternion launchRotation = Quaternion.LookRotation(
+            direction.sqrMagnitude > 0.000001f ? direction.normalized : transform.forward, Vector3.up);
+        Transform loadedRound = reloadVisual != null ? reloadVisual.GetTube(tubeIndex) : null;
+        MissileProjectile missile = loadedRound != null
+            ? CreateLoadedMissile(loadedRound, origin, launchRotation)
+            : projectilePrefab != null
+                ? Instantiate(projectilePrefab, origin, launchRotation)
+                : CreateFallbackMissile(origin, direction);
 
         if (missile == null) return;
 
@@ -524,6 +528,15 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
             fallbackBodyMaterial = CreateMarkerMaterial(new Color(0.66f, 0.66f, 0.58f));
         renderer.sharedMaterial = fallbackBodyMaterial;
 
+        return root.AddComponent<MissileProjectile>();
+    }
+
+    /// <summary>Clones the loaded round's model as the in-flight projectile.</summary>
+    private static MissileProjectile CreateLoadedMissile(Transform loadedRound, Vector3 origin, Quaternion rotation)
+    {
+        GameObject root = Instantiate(loadedRound.gameObject, origin, rotation);
+        root.name = "Missile Projectile";
+        root.transform.localScale = loadedRound.lossyScale;
         return root.AddComponent<MissileProjectile>();
     }
 
