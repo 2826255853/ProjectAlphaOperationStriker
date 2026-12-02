@@ -65,6 +65,7 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
     private float reloadRemaining;
     private int missilesLaunchedInSalvo;
     private int missilesInFlight;
+    private static Material fallbackBodyMaterial;
     private EnemyInstance trackedTarget;
     private Vector3 interceptPoint;
     private bool hasIntercept;
@@ -464,6 +465,13 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
         // left the sphere, and detonates at its own range instead.
         missile.SetFollowMountRange(flightRangeFollowsDetection);
         missile.Initialize(turret, target, interceptPoint, direction);
+        if (Application.isPlaying)
+        {
+            Vector3 launchPoint = origin;
+            if (TryGetComponent(out MissileExhaustFx exhaust) && exhaust.isActiveAndEnabled)
+                launchPoint = exhaust.FlashRail(tubeIndex, origin);
+            MissileFlightEffects.Launch(missile, launchPoint);
+        }
 
         missile.Destroyed += HandleMissileDestroyed;
         missilesInFlight++;
@@ -512,13 +520,9 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
         if (collider != null) DestroyNow(collider);
 
         Renderer renderer = body.GetComponent<Renderer>();
-        if (renderer != null) renderer.sharedMaterial = CreateMarkerMaterial(new Color(0.9f, 0.35f, 0.1f));
-
-        var trail = root.AddComponent<TrailRenderer>();
-        trail.time = 0.25f;
-        trail.startWidth = 0.08f;
-        trail.endWidth = 0f;
-        trail.material = CreateMarkerMaterial(new Color(1f, 0.7f, 0.3f, 0.6f));
+        if (fallbackBodyMaterial == null)
+            fallbackBodyMaterial = CreateMarkerMaterial(new Color(0.66f, 0.66f, 0.58f));
+        renderer.sharedMaterial = fallbackBodyMaterial;
 
         return root.AddComponent<MissileProjectile>();
     }

@@ -41,10 +41,10 @@ public static class MissileLauncherTurretAuthoring
     /// </summary>
     private static readonly ExhaustLayer[] ExhaustLayers =
     {
-        new ExhaustLayer("Exhaust_Tip_Dim", "HotGasCore", new Color(0.35f, 0.05f, 0.01f, 1f)),
-        new ExhaustLayer("Exhaust_Outer_Orange", "OuterFlame", new Color(0.90f, 0.10f, 0.01f, 1f)),
-        new ExhaustLayer("Exhaust_Mid_Gold", "MidFlame", new Color(1.00f, 0.36f, 0.03f, 1f)),
-        new ExhaustLayer("Exhaust_Inner_WhiteHot", "InnerFlame", new Color(1.00f, 0.76f, 0.34f, 1f))
+        new ExhaustLayer("Exhaust_Tip_Dim", "HotGasCore", new Color(1f, 0.92f, 0.70f, 0.65f)),
+        new ExhaustLayer("Exhaust_Outer_Orange", "OuterFlame", new Color(0.92f, 0.53f, 0.23f, 0.17f)),
+        new ExhaustLayer("Exhaust_Mid_Gold", "MidFlame", new Color(1f, 0.73f, 0.39f, 0.38f)),
+        new ExhaustLayer("Exhaust_Inner_WhiteHot", "InnerFlame", new Color(1f, 0.95f, 0.79f, 0.88f))
     };
 
     private readonly struct ExhaustLayer

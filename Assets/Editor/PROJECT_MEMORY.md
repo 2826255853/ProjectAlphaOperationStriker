@@ -1,3 +1,9 @@
+## 双联防空导弹发射声画（2026-12-02）
+
+- 成功出弹后，`MissileLauncherWeapon.LaunchOneMissile` 按管号调用 `MissileExhaustFx.FlashRail`，从该管喷嘴触发短闪和固定位置的点火烟声。飞行段由 `Resources/MissileFlightEffects.prefab` 管理，预制体中可调火焰、烟团和两个空间音源。贴图、材质与原创合成 WAV 位于 `Assets/Models/DualMissileExhaust/`。
+- 飞行烟迹按实际位移采样，命中时补齐最后一段。尾焰停喷后，发动机声短暂淡出，烟迹留在世界坐标继续扩散。点火烟团和飞行烟迹各自到期回收。
+- 隔离 Play Mode 用正式发射器完成双发齐射，逐管短闪、双音源接线、飞行烟粒、命中后留烟与回收通过。四张实机渲染图、双发合成试听、生成脚本和本次探针在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DualMissileExhaust\launch-presentation\`。尚未做雷鸣工厂主场景人工混音试听。
+
 ## 雷鸣工厂外围景观（2026-12-02）
 
 - `DoubleLayerFacilityAuthoring.Peripheral.cs` 生成厂区道路和远景地形、正门门卫与地磅、后场三座装卸仓库、西侧沉淀池和涵洞、东侧铁路装卸站。场景对象统一挂在 `Facility Peripheral Scenery` 下，使用 `Assets/Models/FacilityPeriphery/Scenery.asset` 内按区域和材质合并的网格。东侧保留原厂内轨道止挡，外侧装卸轨接向远郊，避开既有锅炉房。

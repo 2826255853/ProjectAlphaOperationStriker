@@ -1,20 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Twin launch plumes for the dual missile launcher trap.
-///
-/// The plume meshes are authored in Blender (desktop 陷阱素材文件夹\DualMissileExhaust)
-/// and imported as Assets/Models/DualMissileExhaust/DualMissileExhaust.fbx. The
-/// authoring helper hangs one plume stack off the mount's Pitch Pivot per rail and
-/// points them back along the barrel; this component only drives them:
-///
-/// * while <see cref="MissileLauncherWeapon"/> reports <see cref="MissileLauncherState.Firing"/>
-///   the plumes burn at full scale,
-/// * they linger <see cref="lingerAfterLaunchSeconds"/> after the last round leaves the
-///   tube, then fade back to <see cref="idleScale"/> (0 hides them, which is the rest look).
-///
-/// The effect is pure scale + renderer toggling, so it looks identical in edit mode, in
-/// the batch preview renderer and at runtime, and it saves no per-frame allocation.
+/// Per-rail ignition flashes on the authored launcher mesh. Flight effects follow the projectile.
 /// </summary>
 [DisallowMultipleComponent]
 [AddComponentMenu("Tower Defense/Missile Exhaust Fx")]
@@ -26,13 +13,7 @@ public sealed class MissileExhaustFx : MonoBehaviour
     [Tooltip("Plume roots hung off the pitch pivot, one per rail.")]
     [SerializeField] private Transform[] plumes = new Transform[0];
 
-    [Header("Timing")]
-    [Tooltip("Seconds the plume takes to reach full scale once the salvo starts.")]
-    [SerializeField, Min(0f)] private float fadeInSeconds = 0.06f;
-    [Tooltip("Seconds the plume takes to die down after the linger time elapses.")]
-    [SerializeField, Min(0f)] private float fadeOutSeconds = 0.4f;
-    [Tooltip("Plumes keep burning this long after the last missile leaves the tube.")]
-    [SerializeField, Min(0f)] private float lingerAfterLaunchSeconds = 0.5f;
+    [SerializeField, Min(0.01f)] private float flashDuration = 0.12f;
 
     [Header("Look")]
     [Tooltip("Extra scale multiplier on top of the authored plume scale.")]
@@ -44,7 +25,7 @@ public sealed class MissileExhaustFx : MonoBehaviour
     [SerializeField, Min(0f)] private float idleScale = 0f;
 
     private float intensity;
-    private float lastFiringTime = float.NegativeInfinity;
+    private float[] flashEnds = new float[0];
     private float previewIntensity = -1f;
     private Vector3[] authoredScales = new Vector3[0];
     private Renderer[][] plumeRenderers = new Renderer[0][];
@@ -68,9 +49,6 @@ public sealed class MissileExhaustFx : MonoBehaviour
 
     private void OnValidate()
     {
-        fadeInSeconds = Mathf.Max(0f, fadeInSeconds);
-        fadeOutSeconds = Mathf.Max(0f, fadeOutSeconds);
-        lingerAfterLaunchSeconds = Mathf.Max(0f, lingerAfterLaunchSeconds);
         plumeScale = Mathf.Max(0f, plumeScale);
         flickerAmplitude = Mathf.Max(0f, flickerAmplitude);
         flickerHz = Mathf.Max(0f, flickerHz);
@@ -89,25 +67,26 @@ public sealed class MissileExhaustFx : MonoBehaviour
             return;
         }
 
-        float target = TargetIntensity();
-        float rate = target > intensity ? fadeInSeconds : fadeOutSeconds;
-        intensity = rate <= 0f ? target : Mathf.MoveTowards(intensity, target, Time.deltaTime / rate);
-        ApplyIntensity(intensity, true);
+        intensity = idleScale;
+        for (int i = 0; i < plumes.Length; i++)
+        {
+            float remaining = Mathf.Clamp01((flashEnds[i] - Time.time) / flashDuration);
+            float strength = Mathf.Lerp(idleScale, 1f, remaining * remaining);
+            intensity = Mathf.Max(intensity, strength);
+            ApplyRail(i, strength, true);
+        }
     }
 
-    /// <summary>
-    /// Drives the plumes from the weapon state: full burn during a salvo, held for
-    /// <see cref="lingerAfterLaunchSeconds"/> afterwards, idle otherwise.
-    /// </summary>
-    private float TargetIntensity()
+    public Vector3 FlashRail(int tube, Vector3 fallbackPosition)
     {
-        if (weapon != null && weapon.State == MissileLauncherState.Firing)
-        {
-            lastFiringTime = Time.time;
-            return 1f;
-        }
-
-        return Time.time - lastFiringTime <= lingerAfterLaunchSeconds ? 1f : idleScale;
+        if (!cached) CachePlumes();
+        if (tube < 0 || tube >= plumes.Length || plumes[tube] == null) return fallbackPosition;
+        flashEnds[tube] = Time.time + flashDuration;
+        intensity = 1f;
+        ApplyRail(tube, 1f, false);
+        foreach (Renderer mesh in plumeRenderers[tube])
+            if (mesh != null && mesh.name.Contains("HotGasCore")) return mesh.bounds.center;
+        return fallbackPosition;
     }
 
     /// <summary>
@@ -145,6 +124,7 @@ public sealed class MissileExhaustFx : MonoBehaviour
 
         if (plumes == null) plumes = new Transform[0];
         if (authoredScales.Length != plumes.Length) authoredScales = new Vector3[plumes.Length];
+        if (flashEnds.Length != plumes.Length) flashEnds = new float[plumes.Length];
         if (plumeRenderers.Length != plumes.Length) plumeRenderers = new Renderer[plumes.Length][];
 
         for (int i = 0; i < plumes.Length; i++)
@@ -165,23 +145,19 @@ public sealed class MissileExhaustFx : MonoBehaviour
     private void ApplyIntensity(float value, bool flicker)
     {
         if (!cached) CachePlumes();
-        float clamped = Mathf.Max(0f, value);
-        for (int i = 0; i < plumes.Length; i++)
-        {
-            Transform plume = plumes[i];
-            if (plume == null) continue;
+        for (int i = 0; i < plumes.Length; i++) ApplyRail(i, Mathf.Max(0f, value), flicker);
+    }
 
-            float factor = plumeScale * clamped;
-            if (flicker && factor > 0f && flickerAmplitude > 0f && flickerHz > 0f)
-                factor *= 1f + flickerAmplitude * Mathf.Sin(Time.time * flickerHz * Mathf.PI * 2f + i * 1.7f);
-
-            plume.localScale = authoredScales[i] * factor;
-
-            Renderer[] renderers = plumeRenderers[i];
-            bool visible = factor > 0.001f;
-            for (int r = 0; r < renderers.Length; r++)
-                if (renderers[r] != null) renderers[r].enabled = visible;
-        }
+    private void ApplyRail(int i, float strength, bool flicker)
+    {
+        Transform plume = plumes[i];
+        if (plume == null) return;
+        float factor = plumeScale * strength;
+        if (flicker && factor > 0f && flickerAmplitude > 0f && flickerHz > 0f)
+            factor *= 1f + flickerAmplitude * Mathf.Sin(Time.time * flickerHz * Mathf.PI * 2f + i * 1.7f);
+        plume.localScale = authoredScales[i] * factor;
+        bool visible = factor > 0.001f;
+        foreach (Renderer mesh in plumeRenderers[i])
+            if (mesh != null && mesh.enabled != visible) mesh.enabled = visible;
     }
 }
-
