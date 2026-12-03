@@ -1467,3 +1467,8 @@
 - 校验 `DoubleLayerFacilityAuthoring.ValidateSavedScene`：194 个 MapForge 对象、188 个 Renderer、190 个 Collider（含禁用的辅助几何碰撞器）；出生净空、楼梯表面高度、地图列表注册、无玩法组件通过。使用 FPSPlayer 真实 CharacterController 的尺寸、stepOffset/slopeLimit/skinWidth，在编辑器内模拟 Move，上下两侧楼梯均通过 `FACILITY_STAIRS_PASS`；临时探针在 finally 销毁，不写入场景。
 - Unity 按 `ProjectVersion.txt` 选择已安装版本，本次为 6000.6.9f1。Build 与 Validate/RenderPreview 正常完成，无 C# 编译错误或方法异常。验证为编辑器碰撞探针及离屏渲染，未做人工 PlayMode 操作、跨场景菜单操作或完整 Player 构建。
 - 预览入口 `DoubleLayerFacilityAuthoring.RenderPreview`（批处理带 `-WithGraphics`）。预览与日志：`C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\`，含 `01-overview.png`、`02-ground-floor.png`、`03-upper-floor.png`、`04-stairs.png`。场景重建使用专用入口；普通全量导入或 MapForge 实时同步不应用本阶段的玩法过滤与楼梯补充。
+
+## 陷阱范围伤害敌人类别选项（2026-12-03）
+
+- `TrapDefinition` 的 `SplashAffectsGround` / `SplashAffectsFlying` 控制陷阱范围伤害目标类别，默认两类均开启以兼容旧定义。`TrapSplashTargetFilter` 根据 `EnemyInstance.MonsterType` 并回退到 `MonsterPathFollower.IsFlying` 统一判定。双联防空导弹的两个定义副本与预制体生成器显式配置为地面关闭、空中开启。
+- 等离子弹、贝蒂跳雷和 XM777 爆炸读取该配置。防空 `MissileProjectile` 的范围伤害固定只结算空中敌人，直击仍由原目标命中逻辑处理。回归覆盖见 `Tests~/Editor/MissileLauncherWeaponTests.cs` 的超程爆炸用例。

@@ -277,6 +277,7 @@ public sealed class MissileLauncherWeaponTests
     {
         EnemyInstance target = CreateFlyingEnemy(new Vector3(30f, 0f, 0f), new Vector3(30f, 0f, 0f), 0f);
         EnemyHealth health = target.GetComponent<EnemyHealth>();
+        EnemyHealth groundBystander = CreateGroundEnemy(new Vector3(30f, 0f, 1f)).GetComponent<EnemyHealth>();
 
         MissileProjectile missile = CreateMissileAtOrigin(Vector3.right);
         // Range 28 stops the missile 2 m short of the target: outside the 1.2 m
@@ -291,6 +292,8 @@ public sealed class MissileLauncherWeaponTests
         Assert.That(missile.TravelledDistance, Is.EqualTo(28f).Within(0.2f), "R5: 自爆点应落在射程处。");
         Assert.That(health.CurrentHealth, Is.EqualTo(100f - 45f * 0.5f).Within(0.01f),
             "R5: 自爆必须对范围内的敌人造成溅射伤害。");
+        Assert.That(groundBystander.CurrentHealth, Is.EqualTo(100f).Within(0.01f),
+            "防空导弹溅射不得伤害范围内的地面敌人。");
     }
 
     [Test]
@@ -369,14 +372,18 @@ public sealed class MissileLauncherWeaponTests
 
         MissileLauncherTurret turret = instance.GetComponent<MissileLauncherTurret>();
         MissileLauncherWeapon weapon = instance.GetComponent<MissileLauncherWeapon>();
+        TrapInstance trap = instance.GetComponent<TrapInstance>();
+        InvokeLifecycle(trap, "Awake");
+        Assert.That(trap.IsOperational, Is.True, "测试发射前，陷阱应已初始化并可工作。");
         InvokeLifecycle(turret, "Awake");
         InvokeLifecycle(weapon, "Awake");
         InvokeLifecycle(weapon, "OnEnable");
 
         // Inside the new 50 m detection sphere and outside the former 40 m sphere.
-        CreateFlyingEnemy(new Vector3(0f, 1f, 45f), new Vector3(0f, 1f, 45f), 0f);
+        EnemyInstance target = CreateFlyingEnemy(new Vector3(0f, 1f, 45f), new Vector3(0f, 1f, 45f), 0f);
 
         List<MissileProjectile> launched = AdvanceUntilMissiles(weapon, 1, 600);
+        Assert.That(turret.CurrentTarget, Is.EqualTo(target), "50 米探测范围内应锁定该飞行怪。");
         Assert.That(launched.Count, Is.EqualTo(1), "45 米处的飞行怪应触发一次发射。");
         Assert.That(launched[0].MaxFlightRange, Is.EqualTo(60f).Within(0.001f),
             "发射后的弹体应使用独立的 60 米飞行距离上限。");

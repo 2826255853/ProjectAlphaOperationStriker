@@ -493,11 +493,12 @@ public sealed class XM777Trap : MonoBehaviour
         for (int i = 0; i < enemies.Length; i++)
         {
             EnemyInstance enemy = enemies[i];
-            if (!IsLivingGroundEnemy(enemy)) continue;
+            if (enemy == null || !enemy.isActiveAndEnabled
+                || enemy.Resolution != EnemyInstance.ResolutionState.Alive) continue;
             if ((PlasmaProjectile.AimPosition(enemy) - point).sqrMagnitude > radiusSqr) continue;
 
             EnemyHealth health = enemy.GetComponent<EnemyHealth>();
-            if (health == null || !damaged.Add(health)) continue;
+            if (health == null || !TrapSplashTargetFilter.Allows(trap, health) || !damaged.Add(health)) continue;
             // Blast damage intentionally ignores walls and other line-of-sight blockers.
             health.TakeDamage(damage, TrapDamageType.Explosive);
         }

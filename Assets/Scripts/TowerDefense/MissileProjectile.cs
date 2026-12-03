@@ -346,7 +346,7 @@ public sealed class MissileProjectile : MonoBehaviour
             for (int i = 0; i < hits.Length; i++)
             {
                 EnemyHealth health = hits[i].GetComponentInParent<EnemyHealth>();
-                if (health == null || health.IsDead) continue;
+                if (health == null || health.IsDead || !TrapSplashTargetFilter.IsFlying(health)) continue;
                 if (!damaged.Add(health)) continue;
                 health.TakeDamage(splashDamage, TrapDamageType.Explosive);
             }
@@ -359,7 +359,7 @@ public sealed class MissileProjectile : MonoBehaviour
                 Vector3 delta = enemies[i].transform.position - epicentre;
                 if (delta.sqrMagnitude > splashRadius * splashRadius) continue;
                 EnemyHealth health = enemies[i].GetComponent<EnemyHealth>();
-                if (health == null || health.IsDead) continue;
+                if (health == null || health.IsDead || !TrapSplashTargetFilter.IsFlying(health)) continue;
                 if (!damaged.Add(health)) continue;
                 health.TakeDamage(splashDamage, TrapDamageType.Explosive);
             }

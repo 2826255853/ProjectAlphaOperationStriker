@@ -767,6 +767,8 @@ public static class MissileLauncherTurretAuthoring
             SerializedProperty prefabProperty = serialized.FindProperty("prefab");
             if (prefabProperty == null) continue;
             prefabProperty.objectReferenceValue = prefab;
+            serialized.FindProperty("splashAffectsGround").boolValue = false;
+            serialized.FindProperty("splashAffectsFlying").boolValue = true;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(definition);
         }

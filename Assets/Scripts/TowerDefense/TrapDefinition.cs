@@ -28,6 +28,10 @@ public sealed class TrapDefinition : ScriptableObject
     private Vector3 installBoundsSize;
     [SerializeField, Tooltip("跳过怪物通行净空冲突检测。用于悬挂在道路上方但实际不堵塞通道的墙面陷阱（如火焰喷射器）。")]
     private bool skipMonsterClearanceCheck;
+    [SerializeField, Tooltip("该陷阱的范围伤害是否影响地面敌人。")]
+    private bool splashAffectsGround = true;
+    [SerializeField, Tooltip("该陷阱的范围伤害是否影响空中敌人。")]
+    private bool splashAffectsFlying = true;
 
     public string TrapId => trapId;
     public string DisplayName => displayName;
@@ -48,6 +52,8 @@ public sealed class TrapDefinition : ScriptableObject
     public Vector3 InstallBoundsSize => installBoundsSize;
     public bool HasExplicitInstallBounds => installBoundsSize.x > 0f && installBoundsSize.y > 0f && installBoundsSize.z > 0f;
     public bool SkipMonsterClearanceCheck => skipMonsterClearanceCheck;
+    public bool SplashAffectsGround => splashAffectsGround;
+    public bool SplashAffectsFlying => splashAffectsFlying;
 
     /// <summary>True when this definition may be installed on the given surface category.</summary>
     public bool SupportsMountType(TrapMountType surfaceType) => surfaceType.SupportsDefinition(this);

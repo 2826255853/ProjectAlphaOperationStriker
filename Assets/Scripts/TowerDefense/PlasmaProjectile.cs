@@ -8,6 +8,7 @@ public sealed class PlasmaProjectile : MonoBehaviour
     private Vector3 direction;
     private float speed, maxRange, directDamage, splashDamage, splashRadius;
     private Transform owner;
+    private TrapInstance ownerTrap;
     private bool initialized;
     public float TravelledDistance { get; private set; }
     public bool HasImpacted { get; private set; }
@@ -23,6 +24,7 @@ public sealed class PlasmaProjectile : MonoBehaviour
         splashDamage = Mathf.Max(0f, splash);
         splashRadius = Mathf.Max(0f, radius);
         owner = source;
+        ownerTrap = source != null ? source.GetComponentInParent<TrapInstance>() : null;
         TravelledDistance = 0f;
         HasImpacted = false;
         initialized = true;
@@ -69,18 +71,25 @@ public sealed class PlasmaProjectile : MonoBehaviour
         // Snapshot before applying damage: a kill may disable or destroy its instance.
         foreach (EnemyInstance enemy in enemies)
         {
-            if (!IsEligible(enemy)) continue;
+            if (!IsLivingEnemy(enemy)) continue;
             bool primary = enemy == direct;
             if (!primary && (AimPosition(enemy) - transform.position).sqrMagnitude > splashRadius * splashRadius) continue;
-            enemy.GetComponent<EnemyHealth>().TakeDamage(primary ? directDamage : splashDamage, DamageType.Electric);
+            EnemyHealth health = enemy.GetComponent<EnemyHealth>();
+            if (!primary && !TrapSplashTargetFilter.Allows(ownerTrap, health)) continue;
+            health.TakeDamage(primary ? directDamage : splashDamage, DamageType.Electric);
         }
         Remove();
     }
 
     public static bool IsEligible(EnemyInstance enemy)
     {
-        if (enemy == null || !enemy.isActiveAndEnabled || enemy.MonsterType != MonsterType.Ground
-            || enemy.Resolution != EnemyInstance.ResolutionState.Alive) return false;
+        return IsLivingEnemy(enemy) && enemy.MonsterType == MonsterType.Ground;
+    }
+
+    private static bool IsLivingEnemy(EnemyInstance enemy)
+    {
+        if (enemy == null || !enemy.isActiveAndEnabled || enemy.Resolution != EnemyInstance.ResolutionState.Alive)
+            return false;
         EnemyHealth health = enemy.GetComponent<EnemyHealth>();
         return health != null && !health.IsDead;
     }

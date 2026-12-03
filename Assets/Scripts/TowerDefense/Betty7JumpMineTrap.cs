@@ -403,7 +403,7 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
         foreach (EnemyHealth enemy in enemies)
         {
             if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead) continue;
-            if (IsFlying(enemy)) continue;
+            if (!TrapSplashTargetFilter.Allows(trap, enemy)) continue;
             if (!IsInsideBlast(center, enemy)) continue;
             enemy.TakeDamage(launchDamage, TrapDamageType.Explosive);
         }
@@ -412,6 +412,9 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
     private bool IsInsideBlast(Vector3 center, EnemyHealth enemy)
     {
         Vector3 feet = FeetPosition(enemy);
+        if (TrapSplashTargetFilter.IsFlying(enemy))
+            return (feet - center).sqrMagnitude <= blastRadius * blastRadius;
+
         Vector2 flat = new Vector2(feet.x - center.x, feet.z - center.z);
         if (flat.magnitude > blastRadius) return false;
         return Mathf.Abs(feet.y - center.y) <= blastHeightTolerance;
