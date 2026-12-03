@@ -11,12 +11,14 @@ public sealed class GroundSpikeTrap : MonoBehaviour
     public enum AttackState { Ready, Extending, Holding, Retracting, Cooldown }
 
     [SerializeField] private Transform spikeGroup;
+    // Pairs of sliding leaves in deployment order, from the first row to the last.
+    [SerializeField] private Transform[] shutterPairs;
     [SerializeField, Min(0f)] private float damage = 40f;
     [SerializeField, Min(0.001f)] private float extendSeconds = 0.12f;
     [SerializeField, Min(0.001f)] private float holdSeconds = 0.18f;
     [SerializeField, Min(0.001f)] private float retractSeconds = 0.20f;
     [SerializeField, Min(0.001f)] private float cooldownSeconds = 3f;
-    [SerializeField, Min(0f)] private float extensionHeight = 0.8f;
+    [SerializeField, Min(0f)] private float extensionHeight = 0.46f;
     [SerializeField, Min(0f)] private float floorTolerance = 0.2f;
 
     private readonly Dictionary<EnemyHealth, Vector3> previousPositions = new Dictionary<EnemyHealth, Vector3>();
@@ -24,6 +26,8 @@ public sealed class GroundSpikeTrap : MonoBehaviour
     private readonly List<EnemyHealth> staleTargets = new List<EnemyHealth>();
     private TrapInstance trap;
     private Vector3 restPosition;
+    private float[] openShutterX;
+    private bool deploying;
     private float elapsed;
     public AttackState State { get; private set; }
 
@@ -38,11 +42,18 @@ public sealed class GroundSpikeTrap : MonoBehaviour
     {
         if (trap == null) trap = GetComponent<TrapInstance>();
         trap.Destroyed += StopAttack;
+        trap.DeploymentStarted += BeginOpening;
+        deploying = trap.DeploymentProgress < 1f;
+        SetDeploymentPose(trap.DeploymentProgress);
     }
 
     private void OnDisable()
     {
-        if (trap != null) trap.Destroyed -= StopAttack;
+        if (trap != null)
+        {
+            trap.Destroyed -= StopAttack;
+            trap.DeploymentStarted -= BeginOpening;
+        }
         StopAttack(trap);
     }
 
@@ -57,10 +68,45 @@ public sealed class GroundSpikeTrap : MonoBehaviour
 
     private void LateUpdate() => Tick(Time.deltaTime);
 
+    private void BeginOpening()
+    {
+        deploying = true;
+        SetDeploymentPose(0f);
+    }
+
+    public void SetDeploymentPose(float progress)
+    {
+        if (shutterPairs == null) return;
+        if (openShutterX == null)
+        {
+            openShutterX = new float[shutterPairs.Length];
+            for (int i = 0; i < shutterPairs.Length; i++)
+                if (shutterPairs[i] != null) openShutterX[i] = shutterPairs[i].localPosition.x;
+        }
+        for (int i = 0; i < shutterPairs.Length; i++)
+        {
+            Transform leaf = shutterPairs[i];
+            if (leaf == null) continue;
+            int row = i / 2;
+            float opening = Mathf.InverseLerp(row * 0.19f, row * 0.19f + 0.43f, progress);
+            Vector3 position = leaf.localPosition;
+            float open = openShutterX[i];
+            position.x = open - Mathf.Sign(open) * 0.107f * (1f - Mathf.SmoothStep(0f, 1f, opening));
+            leaf.localPosition = position;
+        }
+    }
+
     // Explicit simulation entry point allows deterministic editor verification.
     public void Tick(float deltaTime)
     {
-        if (!isActiveAndEnabled || trap == null || !trap.IsOperational) return;
+        if (!isActiveAndEnabled || trap == null) return;
+        if (deploying)
+        {
+            float progress = trap.DeploymentProgress;
+            SetDeploymentPose(progress);
+            deploying = progress < 1f;
+        }
+        if (!trap.IsOperational) return;
         EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
         float remaining = Mathf.Max(0f, deltaTime);
         float offset = 0f;

@@ -727,7 +727,11 @@ public sealed class TrapPlacementController : MonoBehaviour
         // And the firing half would otherwise launch real missiles from a ghost.
         MissileLauncherWeapon launcherWeapon = preview.GetComponent<MissileLauncherWeapon>();
         if (launcherWeapon != null) launcherWeapon.enabled = false;
-        foreach (GroundSpikeTrap spikes in preview.GetComponentsInChildren<GroundSpikeTrap>(true)) spikes.enabled = false;
+        foreach (GroundSpikeTrap spikes in preview.GetComponentsInChildren<GroundSpikeTrap>(true))
+        {
+            spikes.enabled = false;
+            spikes.SetDeploymentPose(0f);
+        }
         foreach (Betty7JumpMineTrap mines in preview.GetComponentsInChildren<Betty7JumpMineTrap>(true)) mines.enabled = false;
         foreach (RepairStationTrap station in preview.GetComponentsInChildren<RepairStationTrap>(true)) station.enabled = false;
         foreach (ThroatLampTrap lamp in preview.GetComponentsInChildren<ThroatLampTrap>(true))
@@ -758,7 +762,8 @@ public sealed class TrapPlacementController : MonoBehaviour
         bool coversDeployingTrap = activeGrid.TryGetTrapAtCell(hoveredCell, out TrapInstance placed)
             && placed.OriginCell == hoveredCell && placed.Definition == selectedTrap
             && (placed.TryGetComponent<XM777DeploymentAnimation>(out _) || placed.TryGetComponent<ThroatLampTrap>(out _)
-                || placed.TryGetComponent<MissileLauncherDeployment>(out _) || placed.TryGetComponent<AutoSentryTurret>(out _));
+                || placed.TryGetComponent<MissileLauncherDeployment>(out _) || placed.TryGetComponent<AutoSentryTurret>(out _)
+                || placed.TryGetComponent<GroundSpikeTrap>(out _));
         SetPreviewVisible(!coversDeployingTrap);
     }
 

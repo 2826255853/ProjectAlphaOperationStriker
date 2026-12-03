@@ -44,24 +44,41 @@ public static class GroundSpikeTrapValidation
         Check(Mathf.Abs(plateBounds.size.x - 2f) < 0.001f && Mathf.Abs(plateBounds.size.z - 2f) < 0.001f
             && Mathf.Abs(plateBounds.min.y) < 0.001f && plateBounds.size.y <= 0.081f,
             "plate is exactly 2x2m, grounded, and no taller than 8cm");
-        MeshFilter[] spears = group.GetComponentsInChildren<MeshFilter>();
-        Check(spears.Length == 16, "all sixteen spears belong to the animated group");
-        foreach (MeshFilter spear in spears)
+        MeshFilter[] cartridges = group.GetComponentsInChildren<MeshFilter>();
+        Check(cartridges.Length == 16, "sixteen cartridges belong to the animated group");
+        foreach (MeshFilter cartridge in cartridges)
         {
-            Check(AssetDatabase.GetAssetPath(spear.sharedMesh) == GroundSpikeTrapAuthoring.ModelPath,
+            Check(AssetDatabase.GetAssetPath(cartridge.sharedMesh) == GroundSpikeTrapAuthoring.ModelPath,
                 "prefab references final FBX meshes");
-            Bounds bounds = spear.GetComponent<Renderer>().bounds;
+            Bounds bounds = cartridge.GetComponent<Renderer>().bounds;
             Check(bounds.max.y <= plateBounds.max.y && Mathf.Abs(bounds.max.y - 0.07f) < 0.001f,
-                "ready spear tip is below the plate surface");
-            Check(bounds.size.x < 0.26f && bounds.size.z < 0.26f, "spear fits its plate aperture");
+                "ready needle tips sit below the plate surface");
+            Check(bounds.size.x < 0.26f && bounds.size.z < 0.26f, "cartridge fits its plate aperture");
+            var tips = new HashSet<Vector2Int>();
+            foreach (Vector3 vertex in cartridge.sharedMesh.vertices)
+            {
+                Vector3 point = cartridge.transform.TransformPoint(vertex);
+                if (Mathf.Abs(point.y - bounds.max.y) < 0.0001f)
+                    tips.Add(new Vector2Int(Mathf.RoundToInt(point.x * 1000f), Mathf.RoundToInt(point.z * 1000f)));
+            }
+            Check(tips.Count == 4, cartridge.name + " has four distinct needle tips");
         }
-        var settings = new SerializedObject(prefab.GetComponent<GroundSpikeTrap>());
+        GroundSpikeTrap attack = prefab.GetComponent<GroundSpikeTrap>();
+        var settings = new SerializedObject(attack);
         Check(settings.FindProperty("spikeGroup").objectReferenceValue == group,
             "runtime animation references the imported group");
+        var shutters = settings.FindProperty("shutterPairs");
+        Check(shutters.arraySize == 8, "four rows of paired shutters");
+        for (int i = 0; i < shutters.arraySize; i++)
+            Check(shutters.GetArrayElementAtIndex(i).objectReferenceValue != null, "shutter connected");
         foreach (Renderer renderer in prefab.GetComponentsInChildren<Renderer>())
             foreach (Material material in renderer.sharedMaterials)
+            {
                 Check(material != null && material.shader != null && material.shader.isSupported,
                     "every model surface has a supported material");
+                if (material.name != "SafetyTrim")
+                    Check(material.GetTexture("_BaseMap") != null, material.name + " surface texture is assigned");
+            }
     }
 
     private static void ValidateAttack()

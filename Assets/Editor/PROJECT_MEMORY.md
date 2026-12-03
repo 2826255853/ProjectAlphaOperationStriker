@@ -3,6 +3,19 @@
 - `MissileProjectile.Explode` 在起爆点生成独立的 `Assets/Resources/MissileAirburst.prefab`。在预制体中可调整中心闪光、高温气团、翻滚破片、炽亮短迹、扩散波前和根节点残烟。粒子关闭碰撞与触发，残烟播完自动销毁整组特效。导弹自身统一结算直击与溅射。
 - 雷鸣工厂 Play Mode 验证近炸与超程自爆，重复起爆只生成一次。三个初始 100 血的目标分别剩 55、77.5、100 血。实机动画、逐帧图、生成脚本及探针在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DualMissileExhaust\airburst\`。
 
+## 地刺四针单元与部署（2026-12-03）
+
+- 正式预制体 `Assets/Resources/GroundSpike.prefab` 在 2×2 米底板上排列 4×4 个针盒。`Spikes` 下每个 `Cartridge_*` 网格含四枚细钉，待机针尖高度 0.07 米，攻击行程 0.46 米。底板使用单独展开的 `DeckSurface.png` 绘制位置编号、警示条和边缘磨损，护盖和细钉使用各自的涂层、拉丝纹理。
+- `GroundSpikeTrapAuthoring.CreateAssets` 接入四对 `Shutter_*` 排级网格。`GroundSpikeTrap` 订阅 `TrapInstance.DeploymentStarted`，四排护盖跟随一秒部署进度依次滑开。`TrapPlacementController` 将放置预览保持在合盖状态。原有攻击动画独立驱动 `Spikes`。
+- 在桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GroundSpike\` 下先运行 `quad-needle/paint_surfaces.py`，再用 Blender 执行 `build_ground_spike.py`。从 `quad-needle` 将定稿 FBX 和三张贴图复制到正式模型目录，再执行 `GroundSpikeTrapAuthoring.BuildAndValidate`。素材目录含 Blender 源文件、前版备份、渲染图和 Unity 部署动图。
+- 正式预制体在编辑器通过 205 项断言。雷鸣工厂 Play Mode 从地图网格放置，验证预览合盖、分排部署、部署中不造成伤害，以及部署后一次攻击令目标生命从 100 降至 60 并收针。运行探针已移出 Assets。
+
+## 地刺模型与表面材质（2026-12-03 初版）
+
+- 最终模型仍由 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GroundSpike\build_ground_spike.py` 生成；修正为当前用户桌面路径。`Assets/Models/GroundSpike/GroundSpike.fbx` 保持 2×2 m 安装面和 16 根独立可动刺，新增孔口护环、锁紧件、加固边梁与活塞壳体。运行逻辑和三态位移动画未变。
+- `PlateSurface.png` / `SteelSurface.png` 是最终平铺表面纹理，脚本同步输出至模型目录；`GroundSpikeTrapAuthoring.AssignMaterials` 将它们绑定到 URP `_BaseMap`，重建时会备份现有材质。
+- Blender 三态图与源文件在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GroundSpike\`。Unity 6000.6.11f1 `GroundSpikeTrapAuthoring.BuildAndValidate` 与图形模式 `RenderPreview` 均通过；结构校验覆盖 2×2 m 底盘、16 根刺、材质和既有攻击/放置契约。未做主场景 Play Mode 人工验收。
+
 ## 双联防空导弹发射声画（2026-12-02）
 
 - 成功出弹后，`MissileLauncherWeapon.LaunchOneMissile` 按管号调用 `MissileExhaustFx.FlashRail`，从该管喷嘴触发短闪和固定位置的点火烟声。飞行段由 `Resources/MissileFlightEffects.prefab` 管理，预制体中可调火焰、烟团和两个空间音源。贴图、材质与原创合成 WAV 位于 `Assets/Models/DualMissileExhaust/`。

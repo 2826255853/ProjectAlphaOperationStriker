@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-/// <summary>Builds the ground spike prefab and renders its three operating poses.</summary>
+/// <summary>Builds the ground spike prefab and renders its deployment and attack poses.</summary>
 public static class GroundSpikeTrapAuthoring
 {
     public const string ModelPath = "Assets/Models/GroundSpike/GroundSpike.fbx";
@@ -29,7 +29,8 @@ public static class GroundSpikeTrapAuthoring
         Directory.CreateDirectory(OutputDirectory);
         string backup = Path.Combine(OutputDirectory, "Backup-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
         Directory.CreateDirectory(backup);
-        foreach (string path in new[] { PrefabPath, DefinitionPath, "Assets/Models/GroundSpike/Spike.asset" })
+        foreach (string path in new[] { PrefabPath, DefinitionPath, "Assets/Models/GroundSpike/Spike.asset",
+                     "Assets/Models/GroundSpike/Plate.mat", "Assets/Models/GroundSpike/Steel.mat" })
             if (File.Exists(path)) File.Copy(path, Path.Combine(backup, Path.GetFileName(path)));
 
         GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
@@ -48,8 +49,7 @@ public static class GroundSpikeTrapAuthoring
                 foreach (Vector3 vertex in mesh.sharedMesh.vertices)
                     tip = Mathf.Max(tip, root.transform.InverseTransformPoint(mesh.transform.TransformPoint(vertex)).y);
             if (tip <= 0f) throw new InvalidOperationException("Spike meshes have no positive height.");
-            group.localScale = new Vector3(1f, 0.8f / tip, 1f);
-            group.localPosition = new Vector3(0f, 0.07f - 0.8f, 0f);
+            group.localPosition = Vector3.up * (0.07f - tip);
             TrapInstance instance = root.GetComponent<TrapInstance>() ?? root.AddComponent<TrapInstance>();
             GroundSpikeTrap attack = root.GetComponent<GroundSpikeTrap>() ?? root.AddComponent<GroundSpikeTrap>();
             // Rebuilding the art must preserve Inspector tuning from the existing prefab.
@@ -60,6 +60,15 @@ public static class GroundSpikeTrapAuthoring
             }
             var attackSettings = new SerializedObject(attack);
             attackSettings.FindProperty("spikeGroup").objectReferenceValue = group;
+            SerializedProperty shutters = attackSettings.FindProperty("shutterPairs");
+            shutters.arraySize = 8;
+            for (int i = 0; i < shutters.arraySize; i++)
+            {
+                string part = $"Shutter_{i / 2 + 1}{(i % 2 == 0 ? "A" : "B")}";
+                Transform leaf = root.transform.Find(part);
+                if (leaf == null) throw new InvalidOperationException("Missing ground spike shutter: " + part);
+                shutters.GetArrayElementAtIndex(i).objectReferenceValue = leaf;
+            }
             attackSettings.ApplyModifiedPropertiesWithoutUndo();
             foreach (Collider collider in root.GetComponentsInChildren<Collider>(true)) collider.isTrigger = true;
             if (root.GetComponentInChildren<Collider>(true) == null)
@@ -103,15 +112,34 @@ public static class GroundSpikeTrapAuthoring
             for (int i = 0; i < materials.Length; i++)
             {
                 string name = materials[i] != null ? materials[i].name : "Plate";
-                Material material = AssetDatabase.LoadAssetAtPath<Material>("Assets/Models/GroundSpike/" + name + ".mat");
+                string materialPath = "Assets/Models/GroundSpike/" + name + ".mat";
+                Material material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+                if (material == null && name == "Deck")
+                {
+                    material = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Models/GroundSpike/Plate.mat"));
+                    material.SetColor("_BaseColor", Color.white);
+                    material.SetFloat("_Metallic", 0.46f);
+                    AssetDatabase.CreateAsset(material, materialPath);
+                }
                 if (material == null) throw new InvalidOperationException("Missing ground spike material: " + name);
+                string textureName = name == "SafetyTrim" ? null : name + "Surface";
+                if (textureName != null)
+                {
+                    Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Models/GroundSpike/" + textureName + ".png");
+                    if (texture == null) throw new InvalidOperationException("Missing ground spike texture: " + textureName);
+                    if (material.GetTexture("_BaseMap") != texture)
+                    {
+                        material.SetTexture("_BaseMap", texture);
+                        EditorUtility.SetDirty(material);
+                    }
+                }
                 materials[i] = material;
             }
             renderer.sharedMaterials = materials;
         }
     }
 
-    [MenuItem("Tools/塔防/预览地刺三态")]
+    [MenuItem("Tools/塔防/预览地刺部署与攻击")]
     public static void RenderPreview()
     {
         Directory.CreateDirectory(OutputDirectory);
@@ -135,10 +163,10 @@ public static class GroundSpikeTrapAuthoring
             ground.transform.position = new Vector3(0f, -0.06f, 0f);
             ground.transform.localScale = new Vector3(3f, 0.1f, 3f);
             preview.AddSingleGO(ground);
-            preview.camera.orthographic = false;
-            preview.camera.fieldOfView = 38f;
-            preview.camera.transform.position = new Vector3(4f, 3.4f, -4f);
-            preview.camera.transform.LookAt(new Vector3(0f, 0.2f, 0f));
+            preview.camera.orthographic = true;
+            preview.camera.orthographicSize = 1.22f;
+            preview.camera.transform.position = new Vector3(2.6f, 3.4f, -4f);
+            preview.camera.transform.LookAt(new Vector3(0f, 0.15f, 0f));
             preview.camera.nearClipPlane = 0.01f;
             preview.camera.farClipPlane = 30f;
             preview.camera.clearFlags = CameraClearFlags.Color;
@@ -150,18 +178,23 @@ public static class GroundSpikeTrapAuthoring
             Transform group = FindSpikeGroup(root);
             Vector3 rest = group.localPosition;
             string[] names = { "01-ready", "02-extended", "03-retracting" };
-            var attackSettings = new SerializedObject(root.GetComponent<GroundSpikeTrap>());
+            GroundSpikeTrap trap = root.GetComponent<GroundSpikeTrap>();
+            var attackSettings = new SerializedObject(trap);
             float height = attackSettings.FindProperty("extensionHeight").floatValue;
             float[] extensions = { 0f, height, height * 0.5f };
             // Warm up the preview scene once so the first saved frame has the same material state.
             for (int i = -1; i < names.Length; i++)
             {
                 group.localPosition = rest + Vector3.up * extensions[Mathf.Max(0, i)];
-                preview.BeginStaticPreview(new Rect(0f, 0f, 900f, 700f));
-                preview.Render(true);
-                Texture2D image = preview.EndStaticPreview();
-                if (i >= 0) File.WriteAllBytes(Path.Combine(OutputDirectory, names[i] + ".png"), image.EncodeToPNG());
-                Object.DestroyImmediate(image);
+                SavePreviewFrame(preview, i >= 0 ? Path.Combine(OutputDirectory, names[i] + ".png") : null);
+            }
+            group.localPosition = rest;
+            string frameDir = Path.Combine(OutputDirectory, "quad-needle", "deployment");
+            Directory.CreateDirectory(frameDir);
+            for (int frame = 0; frame <= 24; frame++)
+            {
+                trap.SetDeploymentPose(frame / 24f);
+                SavePreviewFrame(preview, Path.Combine(frameDir, $"frame-{frame:D2}.png"));
             }
         }
         finally
@@ -170,6 +203,15 @@ public static class GroundSpikeTrapAuthoring
             ShaderUtil.allowAsyncCompilation = previousAsyncCompilation;
         }
         Debug.Log("GroundSpike previews saved: " + OutputDirectory);
+    }
+
+    private static void SavePreviewFrame(PreviewRenderUtility preview, string path)
+    {
+        preview.BeginStaticPreview(new Rect(0f, 0f, 900f, 700f));
+        preview.Render(true);
+        Texture2D image = preview.EndStaticPreview();
+        if (path != null) File.WriteAllBytes(path, image.EncodeToPNG());
+        Object.DestroyImmediate(image);
     }
 
     public static void BuildAndPreview()
