@@ -26,3 +26,5 @@ MonoBehaviour:
   installBoundsCenter: {x: 0, y: 0, z: 0}
   installBoundsSize: {x: 0, y: 0, z: 0}
   skipMonsterClearanceCheck: 0
+  splashAffectsGround: 1
+  splashAffectsFlying: 0

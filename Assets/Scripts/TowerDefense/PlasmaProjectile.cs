@@ -83,7 +83,8 @@ public sealed class PlasmaProjectile : MonoBehaviour
 
     public static bool IsEligible(EnemyInstance enemy)
     {
-        return IsLivingEnemy(enemy) && enemy.MonsterType == MonsterType.Ground;
+        return IsLivingEnemy(enemy) && enemy.MonsterType == MonsterType.Ground
+            && !TrapSplashTargetFilter.IsFlying(enemy.GetComponent<EnemyHealth>());
     }
 
     private static bool IsLivingEnemy(EnemyInstance enemy)

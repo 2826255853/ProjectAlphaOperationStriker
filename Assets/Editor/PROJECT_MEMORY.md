@@ -635,10 +635,12 @@
 
 - Visual repair on 2026-10-30: trap placement previews now disable the XM777 firing component, matching the other active trap preview behavior. `FitToFootprint` now preserves imported root scale while applying the 4 m footprint. The menu icon renderer now uses the normalized `Assets/Prefabs/XM777.prefab`; `TrapSelectionMenuAuthoring.RegenerateXM777IconBatch` refreshes only this icon. The updated EditMode suite passes 13/13, and the test source was removed from `Assets/Editor` before normal Unity validation.
 
-- 运行时入口为 `Assets/Scripts/TowerDefense/XM777Trap.cs`：地面目标限定基座水平距离 10～100 m，使用 `MissileAimSolver` / `MissileVelocityTracker` 预测 500 m/s 炮弹的拦截点；每 3 秒发射一次（`XM777Trap.FireInterval = 3f`，2026-10-30 由 6 秒改为 3 秒），炮弹以定时命中记录表示，不创建 projectile GameObject。仰角按当前敌人水平距离从 0° 线性增加到 45°；索敌与预测落点使用四路宽松视线检测（见下文）。爆炸半径 4 m，基础爆炸伤害 45，并通过 `TrapInstance.GetEffectiveDamage` 接入升级倍率；爆炸范围伤害忽略墙体遮挡，飞行怪物不会成为目标。
+- 运行时入口为 `Assets/Scripts/TowerDefense/XM777Trap.cs`：XM777 地面目标水平射程为 5～95 m，RG777 为 5～200 m，均包含端点。使用 `MissileAimSolver` / `MissileVelocityTracker` 预测炮弹拦截点；基础弹速 500 m/s、RG777 为 1000 m/s，基础每 3 秒发射、RG777 每 2 秒发射。炮弹以定时命中记录表示，不创建 projectile GameObject。仰角按各自射程线性映射至 0～45° / 0～30°；索敌与预测落点使用四路宽松视线检测。爆炸半径 4 m，基础爆炸伤害 45，并通过 `TrapInstance.GetEffectiveDamage` 接入升级倍率；爆炸范围伤害忽略墙体遮挡，类别由陷阱溅射配置筛选。
 - 作者工具 `Assets/Editor/XM777TrapAuthoring.cs` 从最终模型 `Assets/Models/XM777/XM777.fbx` 生成 `Assets/Prefabs/XM777.prefab` 与 `Assets/Resources/XM777.asset`（TrapId `xm777`、地面安装、40 金币），并将炮塔 yaw 枢轴、炮口和模型层级接线固定下来。`nextShotTime` 为可序列化运行态字段，陷阱重新启用时清空旧待爆炸记录与冷却状态。
 - `TrapUpgradeCatalogAuthoring` 与 `TrapSelectionMenuAuthoring` 已纳入 `xm777`；正式目录 `Assets/Resources/TrapUpgradeCatalog.asset` 有对应默认条目，菜单图标生成器从 XM777 FBX 生成 `Assets/Models/TrapMenu/Icons/xm777.png`，两份既有定义目录仍由统一校验扫描。
 - 持久测试 `Tests~/Editor/XM777TrapTests.cs` 共 12 例，入口 `Assets/Editor/RunXM777TrapTests.ps1`；2026-10-30 使用项目记录 Unity `6000.6.7f1` **12/12 PASS**。随后 `TrapUpgradeCatalogAuthoring.ValidateAll` 与 `TrapSelectionMenuAuthoring.Validate` 均通过。测试源码未留在 `Assets/Editor`，未做主场景真实 PlayMode 炮击过程或完整 Player 构建。
+- XM777 当前回归夹具通过 `EnemyInstance.Initialize` 建立存活态；`XM777Trap.velocityTracker` 在启用前初始化。专项包装 runner 只调用共享 runner，由共享 runner 独占测试源码暂存和清理。
+- 2026-12-03 项目 Unity `6000.6.11f1` 执行 `RunXM777TrapTests.ps1`，**64/64 PASS**；XML：`C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\tests\20261203-222533-749\editmode-results.xml`。测试运行后 `Assets/Editor/XM777TrapTests.cs` 与 `.meta` 均已清理。
 - XM777 制作中间态（Blender、FBX 备份、预览图和设计说明）完整保存在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\`；仓库只保留最终模型与 Unity 资产。
 
 ### XM777 转向修复（2026-10-30，滚转 → 水平旋转）
@@ -1470,5 +1472,5 @@
 
 ## 陷阱范围伤害敌人类别选项（2026-12-03）
 
-- `TrapDefinition` 的 `SplashAffectsGround` / `SplashAffectsFlying` 控制陷阱范围伤害目标类别，默认两类均开启以兼容旧定义。`TrapSplashTargetFilter` 根据 `EnemyInstance.MonsterType` 并回退到 `MonsterPathFollower.IsFlying` 统一判定。双联防空导弹的两个定义副本与预制体生成器显式配置为地面关闭、空中开启。
-- 等离子弹、贝蒂跳雷和 XM777 爆炸读取该配置。防空 `MissileProjectile` 的范围伤害固定只结算空中敌人，直击仍由原目标命中逻辑处理。回归覆盖见 `Tests~/Editor/MissileLauncherWeaponTests.cs` 的超程爆炸用例。
+- `TrapDefinition` 的 `SplashAffectsGround` / `SplashAffectsFlying` 控制陷阱溅射目标类别，缺少字段的旧定义和没有定义的试验实例均默认只伤害地面敌人。`TrapSplashTargetFilter` 根据 `EnemyInstance.MonsterType` 并回退到 `MonsterPathFollower.IsFlying` 统一判定。双联防空导弹的两个定义副本与预制体生成器显式配置为地面关闭、空中开启。
+- 喉灯等离子弹、贝蒂跳雷和 XM777（含 RG777 分支）的溅射默认只伤害地面敌人。喉灯的索敌和直击也检查飞行移动模式。防空 `MissileProjectile` 的范围伤害固定只结算空中敌人，直击仍由原目标命中逻辑处理。回归覆盖见 `Tests~/Editor/MissileLauncherWeaponTests.cs` 的超程爆炸用例。

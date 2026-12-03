@@ -8,18 +8,5 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProjectPath = (Resolve-Path -LiteralPath $ProjectPath).Path
-$source = Join-Path $ProjectPath 'Tests~\Editor\XM777TrapTests.cs'
-$target = Join-Path $ProjectPath 'Assets\Editor\XM777TrapTests.cs'
-if ((Test-Path -LiteralPath $target) -or (Test-Path -LiteralPath "$target.meta")) {
-    throw "Refusing to overwrite a staged test fixture: $target"
-}
-
-try {
-    Copy-Item -LiteralPath $source -Destination $target
-    & (Join-Path $PSScriptRoot 'RunEnemyDamageResistanceTests.ps1') -ProjectPath $ProjectPath `
-        -OutputDirectory $OutputDirectory -TimeoutSeconds $TimeoutSeconds -Fixtures @('XM777TrapTests')
-}
-finally {
-    Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath "$target.meta" -Force -ErrorAction SilentlyContinue
-}
+& (Join-Path $PSScriptRoot 'RunEnemyDamageResistanceTests.ps1') -ProjectPath $ProjectPath `
+    -OutputDirectory $OutputDirectory -TimeoutSeconds $TimeoutSeconds -Fixtures @('XM777TrapTests')

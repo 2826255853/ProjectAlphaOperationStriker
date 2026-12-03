@@ -803,6 +803,9 @@ public sealed class XM777TrapTests
         go.AddComponent<MonsterPathFollower>();
         EnemyHealth health = go.AddComponent<EnemyHealth>();
         Invoke(health, "Awake");
+        MethodInfo initialize = typeof(EnemyInstance).GetMethod("Initialize", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.That(initialize, Is.Not.Null);
+        initialize.Invoke(enemy, new object[] { null, 0, 1, 0 });
         return enemy;
     }
 

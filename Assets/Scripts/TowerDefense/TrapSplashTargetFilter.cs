@@ -7,9 +7,8 @@ public static class TrapSplashTargetFilter
     {
         if (enemy == null) return false;
         TrapDefinition definition = trap != null ? trap.Definition : null;
-        if (definition == null) return true;
-
-        return IsFlying(enemy) ? definition.SplashAffectsFlying : definition.SplashAffectsGround;
+        return IsFlying(enemy) ? definition != null && definition.SplashAffectsFlying
+            : definition == null || definition.SplashAffectsGround;
     }
 
     public static bool IsFlying(EnemyHealth enemy)

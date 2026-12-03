@@ -31,7 +31,7 @@ public sealed class TrapDefinition : ScriptableObject
     [SerializeField, Tooltip("该陷阱的范围伤害是否影响地面敌人。")]
     private bool splashAffectsGround = true;
     [SerializeField, Tooltip("该陷阱的范围伤害是否影响空中敌人。")]
-    private bool splashAffectsFlying = true;
+    private bool splashAffectsFlying;
 
     public string TrapId => trapId;
     public string DisplayName => displayName;
