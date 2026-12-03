@@ -32,7 +32,7 @@ public static class HurricaneDroneAuthoring
     public const string EnemyPrefabResourceName = EnemySpawnPoint.DefaultFlyingEnemyResourceName;
 
     // 飞行怪物默认参数（与空中出怪口的飞行分支一致：不走 MonsterPathGrid）
-    public const float EnemyMaxHealth = 260f;
+    public const float EnemyMaxHealth = 200f;
     public const float EnemyMoveSpeed = 3.4f;
     public const float EnemyFlightHeight = 10f;
 

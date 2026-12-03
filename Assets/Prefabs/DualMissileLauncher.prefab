@@ -434,9 +434,9 @@ MonoBehaviour:
   muzzleA: {fileID: 328739328421969165}
   muzzleB: {fileID: 6431839320609496174}
   reloadVisual: {fileID: 7718179429025466212}
-  damagePerMissile: 45
+  damagePerMissile: 100
   splashRadius: 2.5
-  splashDamageRatio: 0.5
+  splashDamageRatio: 0.25
   projectileSpeed: 100
   turnRateDegrees: 360
   maxFlightRange: 60

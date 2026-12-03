@@ -44,9 +44,9 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
     [SerializeField] private Transform muzzleB;
     [Tooltip("Optional reload art: the tube's round disappears on launch and returns when the reload finishes. Added at runtime when missing.")]
     [SerializeField] private MissileLauncherReloadVisual reloadVisual;
-    [SerializeField, Min(0f)] private float damagePerMissile = 45f;
+    [SerializeField, Min(0f)] private float damagePerMissile = 100f;
     [SerializeField, Min(0f)] private float splashRadius = 2.5f;
-    [SerializeField, Range(0f, 1f)] private float splashDamageRatio = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float splashDamageRatio = 0.25f;
     [SerializeField, Min(0.01f)] private float projectileSpeed = 100f;
     [SerializeField, Min(0f)] private float turnRateDegrees = 360f;
     [Tooltip("Flight range of one missile. It is independent of the mount's detection range by default.")]

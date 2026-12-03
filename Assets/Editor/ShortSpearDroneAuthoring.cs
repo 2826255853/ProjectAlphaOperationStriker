@@ -27,7 +27,7 @@ public static class ShortSpearDroneAuthoring
         {
             var visual = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
             var health = new SerializedObject(root.AddComponent<EnemyHealth>());
-            health.FindProperty("maxHealth").floatValue = 100f;
+            health.FindProperty("maxHealth").floatValue = 50f;
             health.ApplyModifiedPropertiesWithoutUndo();
 
             var follower = new SerializedObject(root.AddComponent<MonsterPathFollower>());
