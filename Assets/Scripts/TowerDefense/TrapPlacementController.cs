@@ -28,6 +28,7 @@ public sealed class TrapPlacementController : MonoBehaviour
 
     private GameObject preview;
     private Vector3 previewBaseScale = Vector3.one;
+    private int placementRotationQuarterTurns;
     private RaycastHit[] aimHits = new RaycastHit[16];
     private TrapInstance aimedTrap;
     private Vector2Int hoveredCell;
@@ -56,6 +57,7 @@ public sealed class TrapPlacementController : MonoBehaviour
         set
         {
             selectedTrap = value;
+            placementRotationQuarterTurns = 0;
             if (trapSlots != null && selectedSlot >= 0 && selectedSlot < trapSlots.Length) trapSlots[selectedSlot] = value;
             RebuildPreview();
         }
@@ -70,6 +72,11 @@ public sealed class TrapPlacementController : MonoBehaviour
         && !GameStartMenu.CursorOwned;
     public bool HasValidPreview => placementMode && hasHoveredCell && activeGrid != null &&
         selectedTrap != null && CanPurchaseAt(activeGrid, hoveredCell);
+    public bool CanRotateSelectedTrap => selectedTrap != null && selectedTrap.AllowPlacementRotation
+        && activeGrid != null && !activeGrid.IsMountedSurface
+        && activeGrid.TryGetFootprint(selectedTrap, out Vector2Int footprint) && footprint.x != footprint.y;
+    /// <summary>Horizontal preview orientation in clockwise quarter turns.</summary>
+    public int PlacementRotationQuarterTurns => placementRotationQuarterTurns;
     public TrapPlacementGrid ActiveGrid => activeGrid;
     public Camera PlacementCamera => placementCamera;
     public string LastPlacementFailure { get; private set; } = string.Empty;
@@ -137,6 +144,7 @@ public sealed class TrapPlacementController : MonoBehaviour
         if (trapSlots == null || slot < 0 || slot >= trapSlots.Length) return false;
         selectedSlot = slot;
         selectedTrap = trapSlots[slot];
+        placementRotationQuarterTurns = 0;
         LastPlacementFailure = string.Empty;
         RebuildPreview();
         if (placementMode) RefreshGridMarkers();
@@ -271,6 +279,7 @@ public sealed class TrapPlacementController : MonoBehaviour
         if (grids.Count == 0) RefreshGrids();
         if (grids.Count == 0 || placementCamera == null) return;
         UpdateHover();
+        if (placementMode && WasDismantleKeyPressed() && CanRotateSelectedTrap) RotatePlacementPreview();
         // E disassembles the aimed trap only outside placement mode.
         aimedTrap = placementMode ? null : FindTrapFromRay(AimRay());
         if (!placementMode && WasDismantleKeyPressed())
@@ -449,7 +458,7 @@ public sealed class TrapPlacementController : MonoBehaviour
         // TrapPlacementGrid will create (including multi-cell footprints).
         preview.transform.SetPositionAndRotation(
             activeGrid.GetTrapWorldPosition(hoveredCell, footprint),
-            activeGrid.GetTrapWorldRotation(selectedTrap));
+            GetPreviewRotation());
         // Authored prefabs (including the 2x2m missile launcher) already carry
         // their world scale. Only the primitive fallback needs footprint scaling.
         preview.transform.localScale = selectedTrap.Prefab != null
@@ -467,6 +476,20 @@ public sealed class TrapPlacementController : MonoBehaviour
     /// Both placement and dismantling aim through the active camera's crosshair.
     /// </summary>
     private Ray AimRay() => placementCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+
+    private void RotatePlacementPreview()
+    {
+        placementRotationQuarterTurns = (placementRotationQuarterTurns + 1) & 3;
+        UpdatePreviewColor();
+        RefreshGridMarkers();
+    }
+
+    private Quaternion GetPreviewRotation()
+    {
+        Quaternion baseRotation = activeGrid.GetTrapWorldRotation(selectedTrap);
+        if (placementRotationQuarterTurns == 0 || activeGrid.IsMountedSurface) return baseRotation;
+        return Quaternion.AngleAxis(placementRotationQuarterTurns * 90f, activeGrid.transform.up) * baseRotation;
+    }
 
     /// <summary>
     /// Removes the trap the player is aiming at. Only reachable while trap
@@ -639,6 +662,7 @@ public sealed class TrapPlacementController : MonoBehaviour
         IsPlacementModeActive = enabled;
         dragPlacement = false;
         hasLastPlacedCell = false;
+        if (!enabled) placementRotationQuarterTurns = 0;
         LastPlacementFailure = string.Empty;
         if (enabled) RefreshGrids();
         if (enabled && !wasPlacementMode)
@@ -850,7 +874,9 @@ public sealed class TrapPlacementController : MonoBehaviour
                     $"按 E 拆除：{DescribeTrap(aimedTrap)}　Shift+E 出售（回收 ~{TrapSaleService.RefundFor(aimedTrap)} 金币）");
             return;
         }
-        GUI.Label(new Rect(18f, hintTop, 760f, 24f), "陷阱放置模式：左键放置　Esc 退出");
+        GUI.Label(new Rect(18f, hintTop, 760f, 24f), CanRotateSelectedTrap
+            ? "陷阱放置模式：左键放置　E 旋转预览　Esc 退出"
+            : "陷阱放置模式：左键放置　Esc 退出");
         string slotText = "槽位 ";
         for (int i = 0; i < 5; i++)
         {

@@ -15,6 +15,8 @@ public sealed class TrapDefinition : ScriptableObject
     private int cost = DefaultCost;
     [SerializeField, Min(1)] private int footprintWidth = 1;
     [SerializeField, Min(1)] private int footprintHeight = 1;
+    [SerializeField, Tooltip("允许玩家在放置预览时按 E 水平旋转该陷阱。默认关闭。")]
+    private bool allowPlacementRotation;
     [SerializeField] private Vector3 localRotation;
     [SerializeField, Tooltip("地刺等地面陷阱：只能放在地面（含道路），不能放在高台。关闭时为可放在地面和高台的普通陷阱。")]
     private bool walkableFloorTrap;
@@ -39,6 +41,7 @@ public sealed class TrapDefinition : ScriptableObject
     public Sprite MenuIcon => menuIcon;
     public int Cost => cost;
     public Vector2Int Footprint => new Vector2Int(Mathf.Max(1, footprintWidth), Mathf.Max(1, footprintHeight));
+    public bool AllowPlacementRotation => allowPlacementRotation;
     public Quaternion LocalRotation => Quaternion.Euler(localRotation);
     public bool WalkableFloorTrap => walkableFloorTrap;
     // Ground includes the monster road. Placement rules apply to categories,
