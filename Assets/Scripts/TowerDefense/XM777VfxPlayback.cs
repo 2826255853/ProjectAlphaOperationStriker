@@ -5,13 +5,15 @@ using UnityEngine;
 public sealed class XM777VfxPlayback : MonoBehaviour
 {
     [SerializeField, Min(0f)] private float minimumLifetime = 0.25f;
+    [SerializeField] private Transform groundWave;
     private float elapsed;
     private float lifetime;
     private bool playing;
 
     public void Play()
     {
-        ParticleSystem[] systems = GetComponentsInChildren<ParticleSystem>(true);
+        if (groundWave != null) PlaceGroundWave();
+        ParticleSystem[] systems = GetComponentsInChildren<ParticleSystem>();
         lifetime = minimumLifetime;
         elapsed = 0f;
         playing = true;
@@ -19,10 +21,29 @@ public sealed class XM777VfxPlayback : MonoBehaviour
         {
             ParticleSystem system = systems[i];
             if (system == null) continue;
-            system.Play(true);
+            system.Play(false);
             ParticleSystem.MainModule main = system.main;
             lifetime = Mathf.Max(lifetime, main.duration + main.startLifetime.constantMax);
         }
+    }
+
+    private void PlaceGroundWave()
+    {
+        // The predicted hit can be at torso height. Only the dust and pressure front follow the floor.
+        Vector3 origin = transform.position + Vector3.up * 0.35f;
+        RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 4f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        float nearest = float.PositiveInfinity;
+        foreach (var hit in hits)
+        {
+            if (hit.distance >= nearest || hit.normal.y < 0.45f || hit.rigidbody != null
+                || hit.collider is CharacterController || hit.collider.GetComponentInParent<EnemyInstance>() != null
+                || hit.collider.GetComponentInParent<TrapInstance>() != null) continue;
+            nearest = hit.distance;
+            groundWave.SetPositionAndRotation(hit.point + hit.normal * 0.055f,
+                Quaternion.FromToRotation(Vector3.up, hit.normal));
+        }
+        groundWave.gameObject.SetActive(nearest < float.PositiveInfinity);
     }
 
     private void Update() => Advance(Time.deltaTime);

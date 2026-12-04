@@ -286,15 +286,20 @@ public sealed class XM777TrapTests
         AssetDatabase.Refresh();
         GameObject muzzle = AssetDatabase.LoadAssetAtPath<GameObject>(XM777VfxAuthoring.MuzzlePrefabPath);
         GameObject generatedImpact = AssetDatabase.LoadAssetAtPath<GameObject>(XM777VfxAuthoring.ImpactPrefabPath);
-        // The gameplay impact is resolved by one helper; the generated XM777_Impact is the
-        // self-contained fallback and must stay valid even when the shipped explosion wins.
         GameObject wiredImpact = XM777VfxAuthoring.LoadImpactPrefab();
         GameObject trapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(XM777TrapAuthoring.PrefabPath);
         Assert.That(muzzle, Is.Not.Null);
         Assert.That(generatedImpact, Is.Not.Null);
         Assert.That(generatedImpact.transform.Find("Ground Shockwave"), Is.Not.Null);
         Assert.That(muzzle.GetComponentsInChildren<ParticleSystem>(true).Length, Is.EqualTo(2));
-        Assert.That(generatedImpact.GetComponentsInChildren<ParticleSystem>(true).Length, Is.EqualTo(4));
+        Assert.That(wiredImpact, Is.EqualTo(generatedImpact));
+        Assert.That(generatedImpact.transform.Find("Tumbling Fragments").GetComponent<ParticleSystemRenderer>().mesh, Is.Not.Null);
+        Assert.That(generatedImpact.transform.Find("Ground Shockwave/Pressure Front"), Is.Not.Null);
+        foreach (var layer in generatedImpact.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            Assert.That(layer.collision.enabled, Is.False);
+            Assert.That(layer.trigger.enabled, Is.False);
+        }
         XM777Trap trap = trapPrefab.GetComponent<XM777Trap>();
         Assert.That(trap.MuzzleEffectPrefab, Is.EqualTo(muzzle));
         Assert.That(wiredImpact, Is.Not.Null);

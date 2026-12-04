@@ -7,18 +7,13 @@ public static class XM777VfxAuthoring
 {
     public const string EffectsFolder = "Assets/Prefabs/Effects";
     public const string MuzzlePrefabPath = EffectsFolder + "/XM777_Muzzle.prefab";
-    /// <summary>Self-contained fallback impact effect, rebuilt by <see cref="CreateEffects"/>.</summary>
     public const string ImpactPrefabPath = EffectsFolder + "/XM777_Impact.prefab";
-    /// <summary>Shipped realistic explosion (Hovl Studio) used as the gameplay impact.</summary>
-    public const string GameplayImpactPrefabPath = "Assets/Hovl Studio/Realistic explosions/Prefabs/Explosion1.prefab";
 
     private const string TextureFolder = EffectsFolder + "/Textures";
     private const string MaterialFolder = EffectsFolder + "/Materials";
     private const string SoftTexturePath = TextureFolder + "/XM777_SoftParticle.png";
-    private const string RingTexturePath = TextureFolder + "/XM777_ShockwaveRing.png";
     private const string FlameMaterialPath = MaterialFolder + "/XM777_Flame.mat";
     private const string SmokeMaterialPath = MaterialFolder + "/XM777_Smoke.mat";
-    private const string RingMaterialPath = MaterialFolder + "/XM777_Shockwave.mat";
 
     [MenuItem("Tools/塔防/生成 XM777 特效预制体")]
     public static void CreateEffects()
@@ -28,18 +23,15 @@ public static class XM777VfxAuthoring
         EnsureFolder(TextureFolder);
         EnsureFolder(MaterialFolder);
 
-        CreateTextureIfMissing(SoftTexturePath, false);
-        CreateTextureIfMissing(RingTexturePath, true);
+        CreateTextureIfMissing(SoftTexturePath);
         AssetDatabase.Refresh();
 
         Texture2D soft = AssetDatabase.LoadAssetAtPath<Texture2D>(SoftTexturePath);
-        Texture2D ring = AssetDatabase.LoadAssetAtPath<Texture2D>(RingTexturePath);
         Material flame = CreateMaterial(FlameMaterialPath, soft, new Color(1f, 0.66f, 0.34f, 1f));
         Material smoke = CreateMaterial(SmokeMaterialPath, soft, new Color(0.3f, 0.29f, 0.27f, 0.72f));
-        Material shockwave = CreateMaterial(RingMaterialPath, ring, new Color(0.9f, 0.84f, 0.68f, 0.48f));
 
         CreateMuzzlePrefab(flame, smoke);
-        CreateImpactPrefab(flame, smoke, shockwave);
+        CreateImpactPrefab();
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         Debug.Log("XM777_VFX_GENERATED: muzzle flame/smoke and impact fire/smoke/shockwave prefabs are ready.");
@@ -49,19 +41,7 @@ public static class XM777VfxAuthoring
 
     public static GameObject LoadMuzzlePrefab() => AssetDatabase.LoadAssetAtPath<GameObject>(MuzzlePrefabPath);
 
-    /// <summary>
-    /// Single source of truth for the impact effect wired into <c>XM777.prefab</c>.
-    /// The shipped explosion wins; the generated <see cref="ImpactPrefabPath"/> keeps the
-    /// prefab valid on machines where the third-party package is not installed.
-    /// Generator, validator and tests must all resolve the impact through this method.
-    /// </summary>
-    public static GameObject LoadImpactPrefab()
-    {
-        GameObject gameplay = AssetDatabase.LoadAssetAtPath<GameObject>(GameplayImpactPrefabPath);
-        if (gameplay != null) return gameplay;
-        Debug.LogWarning($"XM777 未找到真实爆炸特效，回退到自带预制体：{GameplayImpactPrefabPath} -> {ImpactPrefabPath}");
-        return AssetDatabase.LoadAssetAtPath<GameObject>(ImpactPrefabPath);
-    }
+    public static GameObject LoadImpactPrefab() => AssetDatabase.LoadAssetAtPath<GameObject>(ImpactPrefabPath);
 
     private static void CreateMuzzlePrefab(Material flame, Material smoke)
     {
@@ -80,35 +60,130 @@ public static class XM777VfxAuthoring
         finally { Object.DestroyImmediate(root); }
     }
 
-    private static void CreateImpactPrefab(Material flame, Material smoke, Material shockwave)
+    // Share the project's textured smoke sprites and chipped-metal mesh with the missile effects.
+    private const string ParticleAssets = "Assets/Models/DualMissileExhaust/";
+
+    public static void CreateImpactPrefab()
     {
+        Material soot = LoadParticleAsset<Material>("Materials/AirburstSoot.mat");
+        Material fire = LoadParticleAsset<Material>("Materials/AirburstIncandescence.mat");
+        Material metal = LoadParticleAsset<Material>("Materials/AirburstFlakes.mat");
+        Material front = LoadParticleAsset<Material>("Materials/AirburstFront.mat");
+        Mesh shard = LoadParticleAsset<Mesh>("AirburstFlake.asset");
+
         GameObject root = new GameObject("XM777 Impact FX");
         try
         {
             XM777VfxPlayback playback = root.AddComponent<XM777VfxPlayback>();
-            ParticleSystem fireball = AddBurst(root.transform, "Impact Fireball", flame, ParticleSystemRenderMode.Billboard,
-                new Color(1f, 0.77f, 0.38f, 0.98f), new Color(0.65f, 0.08f, 0.01f, 0f),
-                0.58f, 0.12f, 0.16f, 0.72f, 58f, 30, 5.2f, false, true);
-            ConfigureImpactEmitter(fireball);
-            ParticleSystem embers = AddBurst(root.transform, "Impact Embers", flame, ParticleSystemRenderMode.Stretch,
-                new Color(1f, 0.67f, 0.25f, 0.98f), new Color(0.85f, 0.12f, 0.015f, 0f),
-                0.62f, 0.18f, 0.025f, 0.07f, 72f, 16, 6f, false, true);
-            ConfigureImpactEmitter(embers);
-            ParticleSystem impactSmoke = AddBurst(root.transform, "Impact Smoke", smoke, ParticleSystemRenderMode.Billboard,
-                new Color(0.28f, 0.27f, 0.25f, 0.68f), new Color(0.12f, 0.115f, 0.105f, 0f),
-                1.7f, 0.24f, 0.3f, 0.92f, 42f, 22, 2.1f, true, true);
-            ConfigureImpactEmitter(impactSmoke);
+            var flash = ImpactBurst(root.transform, "Impact Flash", fire, 6, 0.13f, 3f,
+                1.25f, 2.1f, 75f, new Color(1f, 0.93f, 0.72f), new Color(1f, 0.32f, 0.06f, 0f));
+            flash.GetComponent<ParticleSystemRenderer>().sortingFudge = 1f;
 
-            GameObject ring = new GameObject("Ground Shockwave");
-            ring.transform.SetParent(root.transform, false);
-            ParticleSystem ringParticles = ring.AddComponent<ParticleSystem>();
-            ConfigureRing(ringParticles, shockwave);
-            SerializedObject serialized = new SerializedObject(playback);
-            serialized.FindProperty("minimumLifetime").floatValue = 0.25f;
+            var fragments = ImpactBurst(root.transform, "Tumbling Fragments", metal, 32, 0.84f, 11f,
+                0.07f, 0.21f, 76f, new Color(0.48f, 0.42f, 0.34f), new Color(0.16f, 0.14f, 0.12f, 0f));
+            var shardRenderer = fragments.GetComponent<ParticleSystemRenderer>();
+            shardRenderer.renderMode = ParticleSystemRenderMode.Mesh;
+            shardRenderer.mesh = shard;
+            var shardMain = fragments.main;
+            shardMain.gravityModifier = 1.4f;
+            shardMain.startRotation3D = true;
+            shardMain.startRotationX = new ParticleSystem.MinMaxCurve(-Mathf.PI, Mathf.PI);
+            var tumble = fragments.rotationOverLifetime;
+            tumble.enabled = true;
+            tumble.separateAxes = true;
+            tumble.x = new ParticleSystem.MinMaxCurve(-13f, 12f);
+            tumble.y = new ParticleSystem.MinMaxCurve(-9f, 10f);
+            tumble.z = new ParticleSystem.MinMaxCurve(-7f, 8f);
+            var shardSize = fragments.sizeOverLifetime;
+            shardSize.enabled = false;
+
+            var plume = ImpactBurst(root.transform, "Impact Smoke", soot, 21, 1.85f, 4.2f,
+                1.15f, 2.25f, 45f, new Color(0.28f, 0.24f, 0.20f, 0.96f), new Color(0.54f, 0.50f, 0.46f, 0f));
+            ConfigureBillows(plume, 1.5f);
+            var smokeMain = plume.main;
+            smokeMain.startDelay = 0.045f;
+
+            var ejecta = ImpactBurst(root.transform, "Dust Jets", soot, 15, 0.48f, 6.8f,
+                0.26f, 0.54f, 63f, new Color(0.40f, 0.34f, 0.27f, 0.91f), new Color(0.55f, 0.50f, 0.43f, 0f));
+            var jets = ejecta.GetComponent<ParticleSystemRenderer>();
+            jets.renderMode = ParticleSystemRenderMode.Stretch;
+            jets.velocityScale = 0.13f;
+            jets.lengthScale = 1.8f;
+
+            Transform ground = new GameObject("Ground Shockwave").transform;
+            ground.SetParent(root.transform, false);
+            var wave = ImpactBurst(ground, "Pressure Front", front, 1, 0.28f, 0f,
+                1f, 1f, 0f, new Color(0.93f, 0.89f, 0.82f, 0.70f), new Color(0.72f, 0.66f, 0.57f, 0f));
+            wave.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var waveShape = wave.shape;
+            waveShape.enabled = false;
+            var waveRenderer = wave.GetComponent<ParticleSystemRenderer>();
+            waveRenderer.alignment = ParticleSystemRenderSpace.Local;
+            var waveSize = wave.sizeOverLifetime;
+            waveSize.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.65f, 18f, 18f), new Keyframe(1f, 12f, 5f, 5f)));
+
+            var skirt = ImpactBurst(ground, "Swept Dust", soot, 55, 0.88f, 7.5f,
+                0.7f, 1.35f, 0f, new Color(0.61f, 0.52f, 0.41f, 0.75f), new Color(0.64f, 0.59f, 0.52f, 0f));
+            var skirtShape = skirt.shape;
+            skirtShape.shapeType = ParticleSystemShapeType.Circle;
+            skirtShape.radius = 0.32f;
+            skirtShape.radiusThickness = 0f;
+            skirt.transform.localPosition = Vector3.up * 0.08f;
+            var dustMain = skirt.main;
+            dustMain.startRotation = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
+            dustMain.startSize3D = true;
+            dustMain.startSizeX = new ParticleSystem.MinMaxCurve(1.25f, 2f);
+            dustMain.startSizeY = new ParticleSystem.MinMaxCurve(0.52f, 0.95f);
+            skirt.GetComponent<ParticleSystemRenderer>().pivot = new Vector3(0f, 0.35f, 0f);
+            ConfigureBillows(skirt, 2.3f);
+
+            var serialized = new SerializedObject(playback);
+            serialized.FindProperty("groundWave").objectReferenceValue = ground;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            PrefabUtility.SaveAsPrefabAsset(root, ImpactPrefabPath);
+            if (PrefabUtility.SaveAsPrefabAsset(root, ImpactPrefabPath) == null)
+                throw new System.InvalidOperationException("Failed to save XM777 impact effect.");
         }
         finally { Object.DestroyImmediate(root); }
+    }
+
+    private static T LoadParticleAsset<T>(string path) where T : Object
+    {
+        T asset = AssetDatabase.LoadAssetAtPath<T>(ParticleAssets + path);
+        if (asset == null) throw new FileNotFoundException("Missing impact particle asset", ParticleAssets + path);
+        return asset;
+    }
+
+    private static ParticleSystem ImpactBurst(Transform parent, string name, Material material, short count,
+        float lifetime, float speed, float minSize, float maxSize, float angle, Color start, Color end)
+    {
+        var system = AddBurst(parent, name, material, ParticleSystemRenderMode.Billboard,
+            start, end, lifetime, 0.1f, minSize, maxSize, angle, count, speed, false, true);
+        system.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+        var main = system.main;
+        main.startColor = Color.white; // Gradient supplies the tint and opacity once.
+        main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime * 0.78f, lifetime);
+        main.startRotation = new ParticleSystem.MinMaxCurve(-Mathf.PI, Mathf.PI);
+        return system;
+    }
+
+    private static void ConfigureBillows(ParticleSystem system, float drag)
+    {
+        var limit = system.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.drag = drag;
+        limit.multiplyDragByParticleSize = false;
+        limit.multiplyDragByParticleVelocity = false;
+        var size = system.sizeOverLifetime;
+        size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.38f, 1f, 1.7f));
+        var noise = system.noise;
+        noise.enabled = true;
+        noise.strength = 0.34f;
+        noise.frequency = 0.7f;
+        noise.scrollSpeed = 0.3f;
+        var roll = system.rotationOverLifetime;
+        roll.enabled = true;
+        roll.z = new ParticleSystem.MinMaxCurve(-0.65f, 0.65f);
     }
 
     private static ParticleSystem AddBurst(Transform parent, string name, Material material,
@@ -162,42 +237,6 @@ public static class XM777VfxAuthoring
         return ps;
     }
 
-    private static void ConfigureRing(ParticleSystem ps, Material material)
-    {
-        ParticleSystem.MainModule main = ps.main;
-        main.duration = 0.52f;
-        main.loop = false;
-        main.playOnAwake = false;
-        main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.startLifetime = 0.52f;
-        main.startSpeed = 0f;
-        main.startSize = 1f;
-        main.startColor = Color.white;
-        ParticleSystem.EmissionModule emission = ps.emission;
-        emission.rateOverTime = 0f;
-        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 1) });
-        ConfigureColorAndSize(ps, Color.white, new Color(1f, 1f, 1f, 0f));
-        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
-        size.enabled = true;
-        size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.15f, 1f, 9f));
-        ParticleSystem.ShapeModule shape = ps.shape;
-        shape.enabled = false;
-        ParticleSystemRenderer renderer = ps.GetComponent<ParticleSystemRenderer>();
-        renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
-        renderer.sharedMaterial = material;
-        renderer.receiveShadows = false;
-        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-    }
-
-    private static void ConfigureImpactEmitter(ParticleSystem ps)
-    {
-        ParticleSystem.ShapeModule shape = ps.shape;
-        shape.shapeType = ParticleSystemShapeType.Hemisphere;
-        shape.radius = 0.08f;
-        shape.radiusThickness = 0.4f;
-    }
-
     private static void ConfigureColorAndSize(ParticleSystem ps, Color start, Color end)
     {
         ParticleSystem.ColorOverLifetimeModule color = ps.colorOverLifetime;
@@ -242,7 +281,7 @@ public static class XM777VfxAuthoring
         return material;
     }
 
-    private static void CreateTextureIfMissing(string path, bool ring)
+    private static void CreateTextureIfMissing(string path)
     {
         if (File.Exists(path)) return;
         const int size = 128;
@@ -256,9 +295,7 @@ public static class XM777VfxAuthoring
             float dx = (x - center) / center;
             float dy = (y - center) / center;
             float radius = Mathf.Sqrt(dx * dx + dy * dy);
-            float alpha = ring
-                ? Mathf.Exp(-Mathf.Pow((radius - 0.76f) / 0.055f, 2f)) * Mathf.Clamp01((1f - radius) * 10f)
-                : Mathf.Pow(Mathf.Clamp01(1f - radius), 1.8f);
+            float alpha = Mathf.Pow(Mathf.Clamp01(1f - radius), 1.8f);
             pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
         }
         texture.SetPixels(pixels);

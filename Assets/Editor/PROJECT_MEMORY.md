@@ -1,3 +1,9 @@
+## XM777 命中爆炸（2026-12-04）
+
+- 正式炮塔与 RG777 分支共用 `Assets/Prefabs/Effects/XM777_Impact.prefab`。从 `XM777VfxAuthoring.CreateImpactPrefab` 可单独重建六层效果。翻滚破片、短闪和烟尘复用 `Assets/Models/DualMissileExhaust/` 下的网格与粒子材质。
+- `XM777VfxPlayback` 只把地表波前与尘裙投到命中点下方可用的地面。其余粒子以原预测点为中心。伤害由 `XM777Trap.Detonate` 统一结算。
+- XM777 EditMode 回归 64/64 通过。雷鸣工厂编辑器内通过正式炮塔的 Detonate 入口渲染，逐帧图与动图在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/XM777/ground-impact/facility/`。
+
 ## 非方形陷阱预览旋转接口（2026-12-04）
 
 - `TrapDefinition.AllowPlacementRotation` 是开发者逐陷阱授权开关，默认关闭；开启后，非方形地面陷阱可在放置模式按 E 让预览按水平四分之一圈递增旋转。关闭或不满足几何条件时，按 E 无动作且不显示旋转提示。切换槽位/定义或退出放置模式会重置角度；放置模式外 E 仍拆除瞄准陷阱。
