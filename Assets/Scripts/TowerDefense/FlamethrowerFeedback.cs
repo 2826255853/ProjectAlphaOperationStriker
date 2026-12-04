@@ -38,7 +38,17 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
     private AudioClip generatedSprayClip;
     private AudioClip generatedSprayEndClip;
     private AudioClip generatedCooldownCompleteClip;
+    [SerializeField] private Material plumeMaterial;
+    [SerializeField] private Material glowMaterial;
+    private Material fallbackPlume, fallbackGlow;
     private Texture2D softParticleTexture;
+
+    public void ConfigureMaterials(Material plume, Material glow)
+    {
+        plumeMaterial = plume;
+        glowMaterial = glow;
+    }
+
     private FlamethrowerTrap.AttackState currentState = FlamethrowerTrap.AttackState.Ready;
     private FlamethrowerTrap.AttackState previousState = FlamethrowerTrap.AttackState.Ready;
     private bool initialized;
@@ -59,7 +69,7 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
         currentState = next;
 
         if (!initialized) return;
-        StopAllVisuals();
+        StopAllVisuals(ParticleSystemStopBehavior.StopEmitting);
 
         switch (next)
         {
@@ -128,6 +138,8 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
 
     private void OnDestroy()
     {
+        DestroyRuntimeObject(fallbackPlume);
+        DestroyRuntimeObject(fallbackGlow);
         if (softParticleTexture != null) DestroyRuntimeObject(softParticleTexture);
         DestroyRuntimeObject(generatedPreheatClip);
         DestroyRuntimeObject(generatedSprayClip);
@@ -166,7 +178,9 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
                 runtimeRoot.SetParent(flameOrigin, false);
             }
 
-            softParticleTexture = CreateSoftParticleTexture();
+            if (!plumeMaterial || !glowMaterial) softParticleTexture = CreateSoftParticleTexture();
+            if (!plumeMaterial) fallbackPlume = CreateParticleMaterial(false);
+            if (!glowMaterial) fallbackGlow = CreateParticleMaterial(true);
             CreateVisuals();
             CreateAudio();
             initialized = true;
@@ -193,27 +207,32 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
         }
         else preheatSparks = preheatParticles;
 
+        // Measure from the outlet to the far face of the trap's actual attack box.
+        float reach = trap ? Mathf.Max(0.1f, trap.Range -
+            Vector3.Dot(flameOrigin.position - trap.transform.position, trap.transform.forward)) : 8f;
         if (sprayParticles == null)
         {
-        sprayParticles = CreateParticles("Runtime Flame Stream", sprayMount, 220f, 0.45f, 0.95f,
-            6.6f, 0.18f, 0.5f, 10f, new Color(1f, 0.62f, 0.08f, 0.62f),
-            new Color(0.72f, 0.025f, 0f, 0f), false);
+            sprayParticles = CreateParticles("Runtime Flame Stream", sprayMount, 86f, 0.46f, 0.56f,
+                13f, 0.83f, 1.32f, 4.3f, Color.white, new Color(0.58f, 0.09f, 0.015f), false);
+            ConfigureJet(sprayParticles, reach, 13f, false);
         }
-        ConfigureRange(sprayParticles, 7.3f, trap != null ? trap.Range : 8f);
+        flameCore = CreateParticles("Runtime Flame Core", sprayMount, 106f, 0.1f, 0.23f,
+            13.5f, 0.36f, 0.72f, 2.6f, Color.white, new Color(1f, 0.44f, 0.035f, 0f), true);
+        ConfigureJet(flameCore, reach * 0.61f, 13.5f, true);
 
-        flameCore = CreateParticles("Runtime Flame Core", sprayMount, 120f, 0.2f, 0.45f,
-            9.5f, 0.08f, 0.24f, 7f, new Color(1f, 1f, 0.86f, 0.9f),
-            new Color(1f, 0.28f, 0.01f, 0f), true);
-        ConfigureRange(flameCore, 9.5f, trap != null ? trap.Range : 8f);
-
-        smoke = CreateParticles("Runtime Flame Smoke", sprayMount, 22f, 0.7f, 1.2f,
-            1.4f, 0.28f, 0.58f, 13f, new Color(0.18f, 0.16f, 0.13f, 0.56f),
-            new Color(0.04f, 0.035f, 0.03f, 0f), false);
+        smoke = CreateParticles("Runtime Flame Smoke", sprayMount, 17f, 0.55f, 0.89f,
+            7.3f, 0.52f, 0.95f, 5.1f, new Color(0.37f, 0.32f, 0.28f, 0f),
+            new Color(0.14f, 0.13f, 0.12f, 0f), false);
         ConfigureSmoke(smoke);
+        var smokeColor = smoke.colorOverLifetime;
+        var smokeRamp = smokeColor.color.gradient;
+        smokeRamp.alphaKeys = new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.32f, 0.55f),
+            new GradientAlphaKey(0f, 1f) };
+        smokeColor.color = smokeRamp;
 
-        embers = CreateParticles("Runtime Embers", sprayMount, 15f, 0.28f, 0.64f,
-            3.4f, 0.025f, 0.075f, 8f, new Color(1f, 0.36f, 0.03f, 0.95f),
-            new Color(0.72f, 0.02f, 0f, 0f), true);
+        embers = CreateParticles("Runtime Embers", sprayMount, 21f, 0.32f, 0.62f,
+            7.5f, 0.035f, 0.08f, 7f, new Color(1f, 0.77f, 0.23f, 1f),
+            new Color(1f, 0.19f, 0.02f, 0f), true);
 
         if (cooldownParticles == null)
         {
@@ -282,13 +301,15 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
         ParticleSystem particleSystem = particleObject.AddComponent<ParticleSystem>();
 
         ParticleSystem.MainModule main = particleSystem.main;
+        particleSystem.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
         main.loop = true;
         main.playOnAwake = false;
         main.simulationSpace = ParticleSystemSimulationSpace.Local;
         main.startLifetime = new ParticleSystem.MinMaxCurve(minLifetime, maxLifetime);
         main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.75f, speed * 1.25f);
         main.startSize = new ParticleSystem.MinMaxCurve(minSize, maxSize);
-        main.startColor = startColor;
+        main.startColor = Color.white;
+        main.startRotation = new ParticleSystem.MinMaxCurve(-Mathf.PI, Mathf.PI);
         main.maxParticles = Mathf.CeilToInt(rate * Mathf.Max(maxLifetime, 0.1f) * 2f) + 16;
 
         ParticleSystem.EmissionModule emission = particleSystem.emission;
@@ -333,7 +354,15 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
         renderer.alignment = ParticleSystemRenderSpace.View;
         renderer.velocityScale = additive ? 0.32f : 0.12f;
         renderer.lengthScale = additive ? 0.42f : 0.35f;
-        renderer.material = CreateParticleMaterial(additive);
+        renderer.sharedMaterial = additive ? (glowMaterial ? glowMaterial : fallbackGlow)
+            : (plumeMaterial ? plumeMaterial : fallbackPlume);
+        if (additive ? glowMaterial : plumeMaterial)
+        {
+            var sheet = particleSystem.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.numTilesX = sheet.numTilesY = 4;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0.999f));
+        }
         renderer.sortingFudge = additive ? -1f : 0f;
         return particleSystem;
     }
@@ -344,6 +373,7 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
         ParticleSystem.VelocityOverLifetimeModule velocity = particleSystem.velocityOverLifetime;
         velocity.enabled = true;
         velocity.space = ParticleSystemSimulationSpace.Local;
+        velocity.x = new ParticleSystem.MinMaxCurve(0f, 0f);
         velocity.y = new ParticleSystem.MinMaxCurve(0.35f, 1.05f);
         velocity.z = new ParticleSystem.MinMaxCurve(0.25f, 1.15f);
 
@@ -352,12 +382,32 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
         rotation.z = new ParticleSystem.MinMaxCurve(-0.7f, 0.7f);
     }
 
-    private void ConfigureRange(ParticleSystem particleSystem, float speed, float desiredRange)
+    private static void ConfigureJet(ParticleSystem particles, float reach, float speed, bool core)
     {
-        if (particleSystem == null) return;
-        ParticleSystem.MainModule main = particleSystem.main;
-        float lifetime = Mathf.Clamp(desiredRange / Mathf.Max(speed, 0.1f), 0.35f, 1.45f);
-        main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime * 0.72f, lifetime * 1.28f);
+        var main = particles.main;
+        main.startSpeed = speed;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(reach / speed * 0.84f, reach / speed);
+        var limit = particles.limitVelocityOverLifetime;
+        limit.enabled = false;
+        var noise = particles.noise;
+        noise.strength = core ? 0.12f : 0.43f;
+        noise.frequency = 0.84f;
+        var spin = particles.rotationOverLifetime;
+        spin.enabled = true;
+        spin.z = new ParticleSystem.MinMaxCurve(-1.9f, 1.9f);
+        var size = particles.sizeOverLifetime;
+        size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+            new Keyframe(0f, 0.18f), new Keyframe(0.36f, 0.72f), new Keyframe(1f, 1.36f)));
+        var gradient = new Gradient();
+        gradient.SetKeys(new[] {
+            new GradientColorKey(core ? new Color(0.47f, 0.67f, 1f) : new Color(1f, 0.77f, 0.34f), 0f),
+            new GradientColorKey(core ? new Color(1f, 0.94f, 0.67f) : new Color(1f, 0.85f, 0.48f), 0.28f),
+            new GradientColorKey(new Color(1f, 0.59f, 0.16f), 0.7f),
+            new GradientColorKey(new Color(0.83f, 0.24f, 0.045f), 1f) },
+            new[] { new GradientAlphaKey(0.82f, 0f), new GradientAlphaKey(1f, 0.55f),
+                new GradientAlphaKey(0.65f, 0.86f), new GradientAlphaKey(0f, 1f) });
+        var color = particles.colorOverLifetime;
+        color.color = gradient;
     }
 
     private Material CreateParticleMaterial(bool additive)
@@ -412,14 +462,14 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
         return texture;
     }
 
-    private void StopAllVisuals()
+    private void StopAllVisuals(ParticleSystemStopBehavior behavior = ParticleSystemStopBehavior.StopEmittingAndClear)
     {
-        Stop(preheatSparks);
-        Stop(sprayParticles);
-        Stop(flameCore);
-        Stop(smoke);
-        Stop(embers);
-        Stop(cooldownSmoke);
+        Stop(preheatSparks, behavior);
+        Stop(sprayParticles, behavior);
+        Stop(flameCore, behavior);
+        Stop(smoke, behavior);
+        Stop(embers, behavior);
+        Stop(cooldownSmoke, behavior);
     }
 
     private static void Play(ParticleSystem particleSystem)
@@ -427,9 +477,9 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
         if (particleSystem != null) particleSystem.Play(true);
     }
 
-    private static void Stop(ParticleSystem particleSystem)
+    private static void Stop(ParticleSystem particleSystem, ParticleSystemStopBehavior behavior)
     {
-        if (particleSystem != null) particleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        if (particleSystem != null) particleSystem.Stop(true, behavior);
     }
 
     private void SetLight(float intensity)

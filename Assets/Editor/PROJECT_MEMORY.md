@@ -107,6 +107,7 @@
 
 - 新增 `Assets/Scripts/TowerDefense/GameEventFeedbackUI.cs`，运行时自建常驻反馈 HUD：波次等待最后十秒逐秒提示/音调、首只敌人生成时开波提示、击杀确认与连杀提示、敌人进入核心 14 m 范围时预警、实际漏怪时强烈提示。视觉由屏幕横幅与短色闪组成，音效由短音调运行时合成，无新增资源依赖。
 - `EnemyInstance.Spawned` / `Resolved` 提供唯一生命周期事件；地面和飞行怪都通过同一 `Initialize` / `TryResolve` 路径接入。预警每只敌人仅出现一次，重开场景或波次清理计时状态。
+- 击杀和连杀提示在右上角列表显示。每条保留 4 秒，最多 5 条，新击杀置顶，最旧条目从底部移除。列表与波次、核心预警横幅独立显示，切换场景时清空。
 - 验证：项目指定 Unity `6000.6.11f1` 执行 `DoubleLayerFacilityAuthoring.ValidateSavedScene` 成功，日志含 `Exiting batchmode successfully now!` 与 `FACILITY_WING_WALK_PASS`；编译阶段无本次脚本错误，输出为既有弃用 API/未使用字段警告。未做人工 Play Mode 听觉与视觉验收。
 
 ## 密集阵外观与部署动作（2026-11-29）
@@ -1513,3 +1514,11 @@
 - `Betty7JumpMineTrap` 的护板与镜头跟随购买部署进度；放置预览固定为收拢姿态。被选中的弹舱将周边灯改为琥珀色，在原有逐槽状态机的起爆点生成 `Assets/Resources/Betty7Burst.prefab`。独立特效包含五组粒子和短时点光源。
 - 13 项逐槽回归和 1 项进入 Play Mode 的购买、部署、空爆验证均通过。实测地面外廓 1.97 × 1.97 m，单次起爆使地面目标生命从 100 降至 45。测试源码与 meta 已移出 Assets。
 
+
+## FW-19 墙面火焰喷射器（2026-12-05）
+
+- 正式预制体为 `Assets/Resources/Flamethrower.prefab`。Unity 实测安装外廓为 1.82 × 1.69 × 0.79 米，底板贴在 2×2 墙面格的安装面上。四个网格共用一套 2K 底色、法线和金属度/光滑度图集。
+- 模型分为 WallSlab、ShieldA、ShieldB、BarrelSlide。FlamethrowerTrap 将一秒部署进度映射到左右护板与喷头，Flame Origin 同步跟随。TrapPlacementController 对放置预览应用收拢姿态并停用攻击。
+- 运行时从喷口到攻击盒远端计算火流长度，焰心和外焰使用同一张十六帧图集。停喷后已发射粒子继续运动，冷却烟从喷口升起。
+- 桌面制作目录为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Flamethrower\FW19\`。依次运行 paint.py、Blender build.py，将定稿 FBX 和四张 PNG 复制至 Assets/Models/Flamethrower，然后用图形模式执行 FlamethrowerModelAuthoring.BuildAndPreview，重建预制体、材质和选卡图标。
+- 隔离 Play Mode 从放置预览进入付费购买，验证护板先行、喷头前伸 0.30 米、部署期间目标满血、喷射和余焰；目标最终 100→75。放置、时序、范围和反馈共 426 项断言通过。实机动画为 FW19-deployment-and-fire.gif，测试探针保存在桌面制作目录。

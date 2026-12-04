@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -14,47 +13,8 @@ public static class FlamethrowerModelAuthoring
     public const string MaterialFolder = "Assets/Models/Flamethrower/Materials";
     public const string ModelRootName = "Model";
 
-    /// <summary>
-    /// The modelled concrete pad sits behind the mounting plane, so the whole
-    /// model is pushed forward by this much to keep the pad visible instead of
-    /// buried inside the map wall.
-    /// </summary>
-    public const float WallOffset = 0.08f;
-
-    /// <summary>Width the model is normalised to, in metres (2x1 m trap cells).</summary>
+    /// <summary>Width of the backplate within the two-metre wall footprint.</summary>
     public const float TargetWidth = 1.82f;
-
-    private readonly struct MaterialSpec
-    {
-        public readonly Color BaseColor;
-        public readonly float Metallic;
-        public readonly float Smoothness;
-
-        public MaterialSpec(float r, float g, float b, float metallic, float smoothness)
-        {
-            BaseColor = new Color(r, g, b, 1f);
-            Metallic = metallic;
-            Smoothness = smoothness;
-        }
-    }
-
-    // Keys are the Blender material names carried by the FBX. The FBX only ships
-    // built-in Standard materials, which render magenta under URP, so every slot
-    // is replaced with a generated URP Lit material.
-    private static readonly Dictionary<string, MaterialSpec> Specs =
-        new Dictionary<string, MaterialSpec>
-        {
-            { "Concrete", new MaterialSpec(0.300f, 0.298f, 0.285f, 0.00f, 0.08f) },
-            { "SteelPlate", new MaterialSpec(0.360f, 0.370f, 0.378f, 0.25f, 0.40f) },
-            { "DarkFrame", new MaterialSpec(0.040f, 0.043f, 0.048f, 0.30f, 0.45f) },
-            { "WhiteArmor", new MaterialSpec(0.800f, 0.798f, 0.775f, 0.05f, 0.58f) },
-            { "WhiteArmorWorn", new MaterialSpec(0.610f, 0.608f, 0.582f, 0.05f, 0.40f) },
-            { "HazardOrange", new MaterialSpec(0.900f, 0.290f, 0.015f, 0.00f, 0.56f) },
-            { "GunMetal", new MaterialSpec(0.105f, 0.110f, 0.118f, 0.55f, 0.60f) },
-            { "BlackRubber", new MaterialSpec(0.018f, 0.018f, 0.020f, 0.00f, 0.12f) },
-            { "NozzleBore", new MaterialSpec(0.004f, 0.004f, 0.005f, 0.20f, 0.40f) },
-            { "VentSlat", new MaterialSpec(0.185f, 0.190f, 0.198f, 0.45f, 0.55f) },
-        };
 
     [MenuItem("Tools/塔防/生成火焰喷射器模型预制体")]
     public static void CreateModelPrefab()
@@ -95,11 +55,19 @@ public static class FlamethrowerModelAuthoring
 
             FitToInstallBounds(container);
             AssignMaterials(container);
+            Transform barrel = FindByName(container, "BarrelSlide");
+            Transform left = FindByName(container, "ShieldA");
+            Transform right = FindByName(container, "ShieldB");
+            if (!barrel || !left || !right) throw new System.InvalidOperationException("Missing FW-19 carriage parts.");
+            if (left.position.x > right.position.x) (left, right) = (right, left);
             RemoveColliders(container);
 
             Bounds bounds = MeasureBounds(container);
             Transform flame = EnsureMount(root.transform, "Flame Origin",
-                new Vector3(0f, 0f, bounds.max.z + 0.02f));
+                new Vector3(barrel.position.x, barrel.position.y, bounds.max.z + 0.005f));
+            root.GetComponent<FlamethrowerTrap>().ConfigureMechanism(barrel, left, right, flame);
+            root.GetComponent<FlamethrowerFeedback>().ConfigureMaterials(
+                ParticleMaterial("RollingPlume", false), ParticleMaterial("HotCore", true));
             EnsureMount(root.transform, "Attack Origin", Vector3.zero);
             foreach (string fxName in new[] { "Preheat Fx", "Spray Fx", "Cooldown Fx" })
             {
@@ -126,6 +94,14 @@ public static class FlamethrowerModelAuthoring
             PrefabUtility.UnloadPrefabContents(root);
         }
         AssetDatabase.Refresh();
+    }
+
+    public static void BuildAndPreview()
+    {
+        CreateModelPrefab();
+        TrapSelectionMenuAuthoring.RegenerateFlamethrowerIconBatch();
+        RenderModelPreview();
+        FlamethrowerPlacementPreview.RenderFeedback();
     }
 
     public static void CreateModelPrefabBatch() => CreateModelPrefab();
@@ -156,7 +132,7 @@ public static class FlamethrowerModelAuthoring
         wall.name = "Preview wall";
         Object.DestroyImmediate(wall.GetComponent<Collider>());
         wall.transform.SetParent(root.transform, false);
-        wall.transform.localPosition = new Vector3(0f, 0f, 0.02f);
+        wall.transform.localPosition = new Vector3(0f, 0f, -0.05f);
         wall.transform.localScale = new Vector3(3.4f, 3.4f, 0.10f);
         wall.GetComponent<Renderer>().sharedMaterial = wallMaterial;
 
@@ -192,7 +168,7 @@ public static class FlamethrowerModelAuthoring
 
         string folder = Path.Combine(
             System.Environment.GetFolderPath(System.Environment.SpecialFolder.DesktopDirectory),
-            "陷阱素材文件夹", "Flamethrower");
+            "陷阱素材文件夹", "Flamethrower", "FW19");
         Directory.CreateDirectory(folder);
 
         // URP needs one render to upload light data; without this warm-up the
@@ -250,24 +226,9 @@ public static class FlamethrowerModelAuthoring
         container.localRotation = Quaternion.identity;
         container.localScale = Vector3.one;
 
-        Bounds raw = MeasureBounds(container);
-        Debug.Log($"FLAMETHROWER_MODEL_RAW: size={raw.size} center={raw.center}");
-
-        // A Z-up import would land the 1.8 m width on Y; stand it back up.
-        if (raw.size.y < raw.size.x && raw.size.y < raw.size.z)
-        {
-            container.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            raw = MeasureBounds(container);
-        }
-
-        // Barrels must point forward: flip until they sit in front of the
-        // concrete pad, rather than trusting FBX node order or axis conventions.
         if (!FacesForward(container))
-        {
-            container.localRotation = container.localRotation * Quaternion.Euler(0f, 180f, 0f);
-            raw = MeasureBounds(container);
-        }
-
+            container.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        Bounds raw = MeasureBounds(container);
         float scale = TargetWidth / Mathf.Max(0.0001f, raw.size.x);
         container.localScale = Vector3.one * scale;
 
@@ -275,7 +236,7 @@ public static class FlamethrowerModelAuthoring
         container.position += new Vector3(
             -scaled.center.x,
             -scaled.center.y,
-            WallOffset - scaled.min.z);
+            -scaled.min.z);
 
         Debug.Log($"FLAMETHROWER_ORIENT: barrelsZ={ZOf(container, "Barrel")} slabZ={ZOf(container, "Slab")} facesForward={FacesForward(container)}");
     }
@@ -345,46 +306,63 @@ public static class FlamethrowerModelAuthoring
 
     private static void AssignMaterials(Transform container)
     {
-        Dictionary<string, Material> cache = new Dictionary<string, Material>();
-        foreach (Renderer renderer in container.GetComponentsInChildren<Renderer>(true))
-        {
-            Material[] slots = renderer.sharedMaterials;
-            bool changed = false;
-            for (int i = 0; i < slots.Length; i++)
-            {
-                if (slots[i] == null) continue;
-                string key = slots[i].name.Replace(" (Instance)", string.Empty);
-                if (!Specs.TryGetValue(key, out MaterialSpec spec)) continue;
-                if (!cache.TryGetValue(key, out Material material))
-                {
-                    material = EnsureMaterial(key, spec);
-                    cache[key] = material;
-                }
-                slots[i] = material;
-                changed = true;
-            }
-            if (changed) renderer.sharedMaterials = slots;
-        }
+        Material surface = GetMaterial("FoundrySurface", "Universal Render Pipeline/Lit");
+        surface.SetColor("_BaseColor", Color.white);
+        surface.SetTexture("_BaseMap", SurfaceMap("FieldColor"));
+        surface.SetTexture("_BumpMap", SurfaceMap("FieldNormal", TextureImporterType.NormalMap));
+        surface.SetTexture("_MetallicGlossMap", SurfaceMap("FieldMetal", linear: true));
+        surface.SetFloat("_Smoothness", 1f);
+        surface.SetFloat("_Metallic", 1f);
+        surface.SetFloat("_BumpScale", 0.55f);
+        surface.EnableKeyword("_NORMALMAP");
+        surface.EnableKeyword("_METALLICSPECGLOSSMAP");
+        EditorUtility.SetDirty(surface);
+        foreach (MeshRenderer renderer in container.GetComponentsInChildren<MeshRenderer>(true))
+            renderer.sharedMaterial = surface;
     }
 
-    private static Material EnsureMaterial(string name, MaterialSpec spec)
+    private static Texture2D SurfaceMap(string name, TextureImporterType type = TextureImporterType.Default,
+        bool linear = false)
     {
-        Directory.CreateDirectory(MaterialFolder);
+        string path = $"Assets/Models/Flamethrower/{name}.png";
+        var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (importer == null) throw new FileNotFoundException(path);
+        bool srgb = !linear && type != TextureImporterType.NormalMap;
+        if (importer.textureType != type || importer.sRGBTexture != srgb)
+        {
+            importer.textureType = type;
+            importer.sRGBTexture = srgb;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+    }
+
+    private static Material GetMaterial(string name, string shaderName)
+    {
         string path = $"{MaterialFolder}/{name}.mat";
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        if (shader == null) throw new System.InvalidOperationException("找不到 URP Lit 着色器");
         if (material == null)
         {
-            material = new Material(shader) { name = name };
+            material = new Material(Shader.Find(shaderName)) { name = name };
             AssetDatabase.CreateAsset(material, path);
         }
-        if (material.shader != shader) material.shader = shader;
-        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", spec.BaseColor);
-        if (material.HasProperty("_Color")) material.SetColor("_Color", spec.BaseColor);
-        if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", spec.Metallic);
-        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", spec.Smoothness);
-        if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", spec.Smoothness);
+        return material;
+    }
+
+    private static Material ParticleMaterial(string name, bool additive)
+    {
+        var material = GetMaterial(name, "Universal Render Pipeline/Particles/Unlit");
+        material.SetTexture("_BaseMap", SurfaceMap("RollingFire"));
+        material.SetColor("_BaseColor", Color.white);
+        material.SetFloat("_Surface", 1f);
+        material.SetFloat("_Blend", additive ? 2f : 0f);
+        material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        material.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One
+            : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+        material.SetFloat("_ZWrite", 0f);
+        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        material.SetOverrideTag("RenderType", "Transparent");
+        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         EditorUtility.SetDirty(material);
         return material;
     }

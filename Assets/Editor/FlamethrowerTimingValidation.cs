@@ -231,22 +231,22 @@ public static class FlamethrowerTimingValidation
         State(trap, FlamethrowerTrap.AttackState.Ready, "invalid deltas do not trigger or hang");
         trap.Tick(0.06f);
         trap.enabled = false;
-        trap.gameObject.SendMessage("OnDisable", SendMessageOptions.DontRequireReceiver);
+        InvokeInEditMode(trap, "OnDisable");
         trap.Tick(5f);
         Near(enemy.CurrentHealth, 100f, "disabled trap cannot damage");
         trap.enabled = true;
-        trap.gameObject.SendMessage("OnEnable", SendMessageOptions.DontRequireReceiver);
+        InvokeInEditMode(trap, "OnEnable");
         trap.Tick(0.05f);
         State(trap, FlamethrowerTrap.AttackState.Delay, "reenabling clears previous preheat time");
         Near(enemy.CurrentHealth, 100f, "fresh preheat is required after reenabling");
         trap.Tick(0.05f);
         Near(enemy.CurrentHealth, 80f, "fresh preheat ends at 0.1 seconds");
         trap.enabled = false;
-        trap.gameObject.SendMessage("OnDisable", SendMessageOptions.DontRequireReceiver);
+        InvokeInEditMode(trap, "OnDisable");
         enemy.GetComponent<FireStatusEffect>().Tick(2f);
         Near(enemy.CurrentHealth, 75f, "trap disable does not stop enemy-owned burning");
         trap.enabled = true;
-        trap.gameObject.SendMessage("OnEnable", SendMessageOptions.DontRequireReceiver);
+        InvokeInEditMode(trap, "OnEnable");
         trap.Tick(0.1f);
         Near(enemy.CurrentHealth, 55f, "reenabling clears previous burst hit records");
         var settings = new SerializedObject(trap);
@@ -262,8 +262,22 @@ public static class FlamethrowerTimingValidation
         GameObject root = NewObject("Step 6 trap");
         FlamethrowerTrap trap = root.AddComponent<FlamethrowerTrap>();
         // Edit mode does not invoke ordinary MonoBehaviour Awake automatically.
-        if (!Application.isPlaying) root.SendMessage("Awake", SendMessageOptions.DontRequireReceiver);
+        InitializeInEditMode(trap);
         return trap;
+    }
+
+    internal static void InitializeInEditMode(FlamethrowerTrap trap)
+    {
+        InvokeInEditMode(trap.GetComponent<TrapInstance>(), "Awake");
+        InvokeInEditMode(trap, "Awake");
+    }
+
+    private static void InvokeInEditMode(MonoBehaviour behaviour, string method)
+    {
+        if (Application.isPlaying) return;
+        const System.Reflection.BindingFlags flags =
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        behaviour.GetType().GetMethod(method, flags).Invoke(behaviour, null);
     }
 
     private static EnemyHealth Enemy(string name, Vector3 position)

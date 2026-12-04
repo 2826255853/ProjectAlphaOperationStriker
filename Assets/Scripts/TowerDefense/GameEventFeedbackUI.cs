@@ -6,15 +6,21 @@ using UnityEngine.SceneManagement;
 public sealed class GameEventFeedbackUI : MonoBehaviour
 {
     private const float LeakWarningDistance = 14f;
+    private const int MaxKillFeedEntries = 5;
+    private const float KillFeedDuration = 4f;
+    private static readonly Color KillTint = new Color(0.4f, 1f, 0.72f);
     private static GameEventFeedbackUI instance;
     private readonly HashSet<EnemyInstance> warnedEnemies = new HashSet<EnemyInstance>();
     private readonly Dictionary<int, int> countdownSeconds = new Dictionary<int, int>();
     private readonly List<EnemyInstance> resolvedEnemies = new List<EnemyInstance>();
+    private readonly List<(string Text, float ExpiresAt)> killFeed = new List<(string, float)>(MaxKillFeedEntries);
     private GUIStyle bannerStyle;
+    private GUIStyle killFeedStyle;
     private Texture2D pixel;
     private AudioSource audioSource;
     private string message;
     private Color tint;
+    private Color flashTint;
     private float messageUntil;
     private float flashUntil;
     private float nextCountdownPoll;
@@ -64,6 +70,8 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
     {
         warnedEnemies.Clear();
         countdownSeconds.Clear();
+        killFeed.Clear();
+        killStreak = 0;
     }
 
     private void HandleSpawned(EnemyInstance enemy)
@@ -86,7 +94,9 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
             killStreak = Time.time - lastKillTime <= 2.5f ? killStreak + 1 : 1;
             lastKillTime = Time.time;
             string suffix = killStreak >= 3 ? $"  连杀 ×{killStreak}" : string.Empty;
-            Show($"击杀确认{suffix}", new Color(0.4f, 1f, 0.72f), 0.8f, 1080f + killStreak * 35f, 0.1f);
+            if (killFeed.Count == MaxKillFeedEntries) killFeed.RemoveAt(killFeed.Count - 1);
+            killFeed.Insert(0, ($"击杀确认{suffix}", Time.unscaledTime + KillFeedDuration));
+            FlashAndPlayTone(KillTint, 1080f + killStreak * 35f, 0.1f);
         }
         else if (result == EnemyInstance.ResolutionState.Leaked)
         {
@@ -96,6 +106,9 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
 
     private void Update()
     {
+        while (killFeed.Count > 0 && killFeed[killFeed.Count - 1].ExpiresAt <= Time.unscaledTime)
+            killFeed.RemoveAt(killFeed.Count - 1);
+
         if (Time.unscaledTime >= nextCountdownPoll)
         {
             nextCountdownPoll = Time.unscaledTime + 0.1f;
@@ -137,6 +150,12 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         message = text;
         tint = color;
         messageUntil = Time.unscaledTime + duration;
+        FlashAndPlayTone(color, frequency, volume);
+    }
+
+    private void FlashAndPlayTone(Color color, float frequency, float volume)
+    {
+        flashTint = color;
         flashUntil = Time.unscaledTime + 0.18f;
         PlayTone(frequency, volume, 0.12f);
     }
@@ -159,13 +178,21 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
 
     private void OnGUI()
     {
+        Color previousColor = GUI.color;
         if (Time.unscaledTime < flashUntil)
         {
-            Color flash = tint;
+            Color flash = flashTint;
             flash.a = 0.2f * (flashUntil - Time.unscaledTime) / 0.18f;
             GUI.color = flash;
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), pixel);
         }
+        DrawBanner();
+        DrawKillFeed();
+        GUI.color = previousColor;
+    }
+
+    private void DrawBanner()
+    {
         if (Time.unscaledTime >= messageUntil || string.IsNullOrEmpty(message)) return;
         if (bannerStyle == null)
         {
@@ -183,6 +210,39 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         GUI.DrawTexture(new Rect(Screen.width * 0.25f, Screen.height * 0.17f, Screen.width * 0.5f, 58f), pixel);
         bannerStyle.normal.textColor = new Color(Color.white.r, Color.white.g, Color.white.b, alpha);
         GUI.Label(new Rect(Screen.width * 0.25f, Screen.height * 0.17f, Screen.width * 0.5f, 58f), message, bannerStyle);
-        GUI.color = Color.white;
+    }
+
+    private void DrawKillFeed()
+    {
+        if (killFeed.Count == 0) return;
+
+        killFeedStyle ??= new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleRight,
+            fontStyle = FontStyle.Bold,
+            normal = { textColor = Color.white },
+            padding = new RectOffset(10, 12, 0, 0)
+        };
+
+        float scale = Mathf.Clamp(Screen.height / 1080f, 0.75f, 1.5f);
+        float margin = 24f * scale;
+        float rowHeight = 30f * scale;
+        float width = Mathf.Min(236f * scale, Screen.width - 2f * margin);
+        float right = Screen.width - margin;
+        float now = Time.unscaledTime;
+        killFeedStyle.fontSize = Mathf.RoundToInt(16f * scale);
+
+        for (int i = 0; i < killFeed.Count; i++)
+        {
+            var entry = killFeed[i];
+            float alpha = Mathf.Clamp01((entry.ExpiresAt - now) * 2f);
+            var row = new Rect(right - width, margin + i * (rowHeight + 4f * scale), width, rowHeight);
+            GUI.color = new Color(0.06f, 0.09f, 0.11f, 0.88f * alpha);
+            GUI.DrawTexture(row, pixel);
+            GUI.color = new Color(KillTint.r, KillTint.g, KillTint.b, alpha);
+            GUI.DrawTexture(new Rect(right - 3f * scale, row.y, 3f * scale, row.height), pixel);
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.Label(row, entry.Text, killFeedStyle);
+        }
     }
 }

@@ -135,7 +135,7 @@ public static class FlamethrowerAttackVolumeValidation
     {
         GameObject root = NewObject("Existing spray path validation");
         FlamethrowerTrap trap = root.AddComponent<FlamethrowerTrap>();
-        root.SendMessage("Awake", SendMessageOptions.DontRequireReceiver);
+        FlamethrowerTimingValidation.InitializeInEditMode(trap);
         EnemyHealth first = Enemy("Collider-free damage target", new Vector3(0f, 0f, 6f));
         EnemyHealth second = Enemy("Multi-hitbox damage target", new Vector3(0.5f, 0f, 8f));
         for (int i = 0; i < 3; i++)

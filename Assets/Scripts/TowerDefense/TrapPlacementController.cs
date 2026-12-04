@@ -751,6 +751,11 @@ public sealed class TrapPlacementController : MonoBehaviour
         // And the firing half would otherwise launch real missiles from a ghost.
         MissileLauncherWeapon launcherWeapon = preview.GetComponent<MissileLauncherWeapon>();
         if (launcherWeapon != null) launcherWeapon.enabled = false;
+        if (preview.TryGetComponent(out FlamethrowerTrap flame))
+        {
+            flame.enabled = false;
+            flame.SetDeploymentPose(0f);
+        }
         foreach (GroundSpikeTrap spikes in preview.GetComponentsInChildren<GroundSpikeTrap>(true))
         {
             spikes.enabled = false;
@@ -797,7 +802,8 @@ public sealed class TrapPlacementController : MonoBehaviour
             && placed.OriginCell == hoveredCell && placed.Definition == selectedTrap
             && (placed.TryGetComponent<XM777DeploymentAnimation>(out _) || placed.TryGetComponent<ThroatLampTrap>(out _)
                 || placed.TryGetComponent<MissileLauncherDeployment>(out _) || placed.TryGetComponent<AutoSentryTurret>(out _)
-                || placed.TryGetComponent<GroundSpikeTrap>(out _) || placed.TryGetComponent<RepairStationDeployment>(out _));
+                || placed.TryGetComponent<GroundSpikeTrap>(out _) || placed.TryGetComponent<RepairStationDeployment>(out _)
+                || placed.TryGetComponent<FlamethrowerTrap>(out _));
         SetPreviewVisible(!coversDeployingTrap);
     }
 

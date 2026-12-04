@@ -34,7 +34,7 @@ public static class FlamethrowerPlacementPreview
             throw new InvalidOperationException("Generate the flamethrower definition first.");
 
         string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-            "陷阱素材文件夹", "Flamethrower");
+            "陷阱素材文件夹", "Flamethrower", "FW19");
         Directory.CreateDirectory(directory);
         var root = new GameObject("Disposable feedback preview");
         Material wallMaterial = Unlit(new Color(0.09f, 0.11f, 0.14f));
@@ -61,8 +61,8 @@ public static class FlamethrowerPlacementPreview
             feedback.Bind(trap);
             feedback.SetState(FlamethrowerTrap.AttackState.Spraying);
             ParticleSystem[] systems = instance.GetComponentsInChildren<ParticleSystem>(true);
-            for (int i = 0; i < systems.Length; i++)
-                systems[i].Simulate(0.82f, true, true, false);
+            foreach (ParticleSystem system in systems)
+                if (system.isPlaying) system.Simulate(0.82f, false, true, false);
 
             Camera camera = new GameObject("Feedback preview camera").AddComponent<Camera>();
             camera.transform.SetParent(root.transform, false);
@@ -115,7 +115,7 @@ public static class FlamethrowerPlacementPreview
         if (definition == null || definition.Prefab == null)
             throw new InvalidOperationException("Generate the flamethrower definition first.");
         string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-            "陷阱素材文件夹", "Flamethrower");
+            "陷阱素材文件夹", "Flamethrower", "FW19");
         Directory.CreateDirectory(directory);
         var root = new GameObject("Disposable placement preview");
         Material wallMaterial = Unlit(new Color(0.12f, 0.17f, 0.23f));

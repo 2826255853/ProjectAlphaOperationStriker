@@ -25,6 +25,9 @@ public sealed class FlamethrowerTrap : MonoBehaviour
     [SerializeField, Min(0.01f)] private float height = 2f;
     [SerializeField, Min(0.01f)] private float burnDuration = 1f;
     [SerializeField, Min(0f)] private float burnDamagePerSecond = 5f;
+    [SerializeField] private Transform slide, leftShield, rightShield, outlet;
+    [SerializeField, HideInInspector] private Vector3 slideOpen, leftOpen, rightOpen, outletOpen;
+    private bool deploying;
 
     private TrapInstance trap;
     private FlamethrowerFeedback feedback;
@@ -64,15 +67,59 @@ public sealed class FlamethrowerTrap : MonoBehaviour
         hitThisBurst.Clear();
         attackTargets.Clear();
         feedback.ResetFeedback();
+        trap.DeploymentStarted += BeginDeployment;
+        BeginDeployment();
     }
     private void OnDisable()
     {
+        if (trap != null) trap.DeploymentStarted -= BeginDeployment;
         state = AttackState.Ready;
         stateTime = 0f;
         hitThisBurst.Clear();
         feedback?.ResetFeedback();
     }
-    private void Update() => Tick(Time.deltaTime);
+    public void ConfigureMechanism(Transform barrel, Transform left, Transform right, Transform origin)
+    {
+        slide = barrel;
+        leftShield = left;
+        rightShield = right;
+        outlet = origin;
+        slideOpen = transform.InverseTransformPoint(slide.position);
+        leftOpen = transform.InverseTransformPoint(left.position);
+        rightOpen = transform.InverseTransformPoint(right.position);
+        outletOpen = transform.InverseTransformPoint(origin.position);
+    }
+
+    private void BeginDeployment()
+    {
+        deploying = trap.DeploymentProgress < 1f;
+        SetDeploymentPose(trap.DeploymentProgress);
+    }
+
+    public void SetDeploymentPose(float progress)
+    {
+        if (!slide || !leftShield || !rightShield || !outlet) return;
+        float closed = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.46f, progress));
+        float recessed = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.34f, 0.96f, progress));
+        Vector3 shieldTravel = new Vector3(0.295f, 0f, 0.155f);
+        leftShield.position = transform.TransformPoint(leftOpen + shieldTravel * closed);
+        shieldTravel.x = -shieldTravel.x;
+        rightShield.position = transform.TransformPoint(rightOpen + shieldTravel * closed);
+        Vector3 slideTravel = Vector3.back * (0.30f * recessed);
+        slide.position = transform.TransformPoint(slideOpen + slideTravel);
+        outlet.position = transform.TransformPoint(outletOpen + slideTravel);
+    }
+
+    private void Update()
+    {
+        if (deploying)
+        {
+            float progress = trap.DeploymentProgress;
+            SetDeploymentPose(progress);
+            deploying = progress < 1f;
+        }
+        Tick(Time.deltaTime);
+    }
 
     public void Tick(float deltaTime)
     {

@@ -62,6 +62,8 @@ public static class TrapSelectionMenuAuthoring
 
     public static void RegenerateRepairStationIconBatch() => GenerateIcons(true, "repair-station");
 
+    public static void RegenerateFlamethrowerIconBatch() => GenerateIcons(true, "flamethrower");
+
     public static void RegenerateBetty7IconBatch() => GenerateIcons(true, "betty7");
 
     public static void RegenerateThroatLampIconBatch() => GenerateIcons(true, "throat-lamp");
@@ -574,7 +576,8 @@ public static class TrapSelectionMenuAuthoring
                 Vector3 center = bounds.center;
                 float radius = Mathf.Max(bounds.extents.magnitude, .25f);
                 float cameraHeight = ceilingLamp ? -1.8f : .92f;
-                Vector3 view = missileLauncher ? new Vector3(-1.55f, 1.05f, -0.78f)
+                Vector3 view = group.Key == "flamethrower" ? new Vector3(1.60f, 0.85f, 1.20f)
+                    : missileLauncher ? new Vector3(-1.55f, 1.05f, -0.78f)
                     : new Vector3(1.25f, cameraHeight, -1.65f);
                 if (group.Key == "auto_sentry_turret")
                     view = visualRoot.transform.TransformDirection(new Vector3(1.4f, .96f, 1.7f));
@@ -653,7 +656,7 @@ public static class TrapSelectionMenuAuthoring
             "auto_sentry_turret" => SentryMachineGunAuthoring.SentryPrefabPath,
             "ground-spike" => "Assets/Models/GroundSpike/GroundSpike.fbx",
             "dual_missile_launcher_loaded" => "Assets/Prefabs/DualMissileLauncher.prefab",
-            "flamethrower" => "Assets/Models/Flamethrower/Flamethrower.fbx",
+            "flamethrower" => FlamethrowerTrapAuthoring.PrefabPath,
             "betty7" => "Assets/Prefabs/Betty7.prefab",
             "throat-lamp" => "Assets/Models/ThroatLamp/ThroatLamp.fbx",
             "repair-station" => RepairStationAuthoring.PrefabPath,
