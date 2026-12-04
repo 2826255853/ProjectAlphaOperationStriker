@@ -22,6 +22,8 @@ public sealed class TrapSelectionMenu : MonoBehaviour
     private bool restoreWeaponInputPending;
     private static int cursorReleasedFrame = -1;
     private readonly EconomyUIState economy = new EconomyUIState();
+    private (TrapPlacementController Placement, int Slot, TrapDefinition OldTrap, TrapDefinition NewTrap,
+        int Count, long Refund)? pendingReplacement;
 
     public string BalanceText => economy.BalanceText;
     public static bool IsOpen { get; private set; }
@@ -104,7 +106,8 @@ public sealed class TrapSelectionMenu : MonoBehaviour
         UpdatePendingWeaponInputRestore();
         if (GameStartMenu.CursorOwned || Keyboard.current == null) return;
         if (toggleKey == KeyCode.N && Keyboard.current.nKey.wasPressedThisFrame) SetOpen(!open);
-        if (open && Keyboard.current.escapeKey.wasPressedThisFrame && !view.BackFromUpgrade()) SetOpen(false);
+        else if (open && Keyboard.current.escapeKey.wasPressedThisFrame &&
+            !CancelReplacement() && !view.BackFromUpgrade()) SetOpen(false);
     }
 
     private void Refresh()
@@ -155,6 +158,7 @@ public sealed class TrapSelectionMenu : MonoBehaviour
         }
         else
         {
+            CancelReplacement();
             // Do not re-enable a weapon action while the menu-picking mouse click is still held.
             restoreWeaponInputPending = true;
             UpdatePendingWeaponInputRestore();
@@ -199,7 +203,7 @@ public sealed class TrapSelectionMenu : MonoBehaviour
 
     internal void SelectSlot(int slot)
     {
-        if (view != null && view.UpgradeDialogOpen) return;
+        if (view != null && view.DialogOpen) return;
         TrapPlacementController target = GetPlacement();
         if (target == null) return;
         target.SelectTrapSlot(slot);
@@ -208,7 +212,7 @@ public sealed class TrapSelectionMenu : MonoBehaviour
 
     internal void SelectFilter(int filter)
     {
-        if (view != null && view.UpgradeDialogOpen) return;
+        if (view != null && view.DialogOpen) return;
         view?.ResetHoveredTrap();
         mountFilter = Mathf.Clamp(filter, 0, MountFilters.Length - 1);
         currentPage = 0;
@@ -218,7 +222,7 @@ public sealed class TrapSelectionMenu : MonoBehaviour
 
     internal void ChangePage(int delta)
     {
-        if (view != null && view.UpgradeDialogOpen) return;
+        if (view != null && view.DialogOpen) return;
         view?.ResetHoveredTrap();
         int pages = Mathf.Max(1, Mathf.CeilToInt(filtered.Count / 54f));
         currentPage = Mathf.Clamp(currentPage + delta, 0, pages - 1);
@@ -229,21 +233,83 @@ public sealed class TrapSelectionMenu : MonoBehaviour
 
     internal void AssignTrap(TrapDefinition trap)
     {
-        if (view != null && view.UpgradeDialogOpen) return;
         TrapPlacementController target = GetPlacement();
-        if (target == null || trap == null) return;
-        int slot = target.SelectedSlot;
-        if (!target.AssignTrapToSlot(slot, trap)) return;
-        target.SelectTrapSlot(slot);
-        SetOpen(false);
+        if (target != null && trap != null) ChangeSlot(target, target.SelectedSlot, trap);
     }
 
-    internal void ClearSelectedSlot()
+    internal void SellSlot(int slot)
     {
-        if (view != null && view.UpgradeDialogOpen) return;
         TrapPlacementController target = GetPlacement();
-        if (target == null) return;
-        target.AssignTrapToSlot(target.SelectedSlot, null);
+        if (target != null && target.GetTrapSlot(slot) != null) ChangeSlot(target, slot, null);
+    }
+
+    private void ChangeSlot(TrapPlacementController target, int slot, TrapDefinition replacement)
+    {
+        if (view != null && view.DialogOpen) return;
+        TrapDefinition current = target.GetTrapSlot(slot);
+        if (current != null && !TrapSaleService.IsSameTrapType(current, replacement))
+        {
+            var traps = new List<TrapInstance>();
+            TrapSaleService.CollectPlacedTraps(current, traps);
+            if (traps.Count > 0)
+            {
+                long refund = TrapSaleService.TotalRefundFor(traps);
+                pendingReplacement = (target, slot, current, replacement, traps.Count, refund);
+                view.ShowReplacementConfirmation(current, replacement, traps.Count, refund);
+                return;
+            }
+        }
+        ApplySlotChange(target, slot, replacement);
+    }
+
+    internal void ConfirmReplacement()
+    {
+        if (!pendingReplacement.HasValue) return;
+        var request = pendingReplacement.Value;
+        if (request.Placement == null || request.Placement != GetPlacement() ||
+            request.Placement.GetTrapSlot(request.Slot) != request.OldTrap)
+        {
+            view.ShowReplacementFeedback("原槽位已变更，请取消后重新选择。");
+            return;
+        }
+
+        var traps = new List<TrapInstance>();
+        TrapSaleService.CollectPlacedTraps(request.OldTrap, traps);
+        long refund = TrapSaleService.TotalRefundFor(traps);
+        if (traps.Count > 0 && (traps.Count != request.Count || refund != request.Refund))
+        {
+            pendingReplacement = (request.Placement, request.Slot, request.OldTrap, request.NewTrap, traps.Count, refund);
+            view.ShowReplacementConfirmation(request.OldTrap, request.NewTrap, traps.Count, refund);
+            view.ShowReplacementFeedback("出售数量或返还金额已更新，请重新确认。");
+            return;
+        }
+
+        if (!TrapSaleService.TrySellPlacedTraps(traps, refund, out string failure))
+        {
+            view.ShowReplacementFeedback(failure);
+            return;
+        }
+        ApplySlotChange(request.Placement, request.Slot, request.NewTrap);
+    }
+
+    internal bool CancelReplacement()
+    {
+        if (!pendingReplacement.HasValue) return false;
+        pendingReplacement = null;
+        view.HideReplacementConfirmation();
+        return true;
+    }
+
+    private void ApplySlotChange(TrapPlacementController target, int slot, TrapDefinition replacement)
+    {
+        if (target == null || !target.AssignTrapToSlot(slot, replacement)) return;
+        if (replacement == null)
+        {
+            CancelReplacement();
+            view.ResetHoveredTrap();
+            RefreshPresentation();
+            return;
+        }
         SetOpen(false);
     }
 

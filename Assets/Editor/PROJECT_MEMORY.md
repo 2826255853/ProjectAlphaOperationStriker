@@ -1,3 +1,11 @@
+## 更换已放置的陷阱（2026-12-05）
+
+- `TrapPlacementController` 启动和切换单场景地图时将五个陷阱槽重置为空。选陷阱菜单只在已装备的槽位右上角显示 ×，直接操作对应槽位；无已部署实例时立即清空，有实例时沿用出售确认，完成后留在选卡页。经济 UI 回归源码位于 `Tests~/Editor/EconomyUITests.cs`。
+- `EconomyUITests` 通过 8/8，覆盖开局空槽、地图加载回调、出售未选中槽位、取消、退款与无部署直接清空。运行截图和测试报告位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapSelectionMenu\slot-sale\`，临时测试源码及 meta 已移出 Assets。
+- `TrapSelectionMenu` 在更换或清空槽位前，按 `TrapId` 跨放置网格检查要换下的陷阱。Canvas 确认弹窗显示待售数量和金币，取消或按 Esc 回到原槽位与筛选页。确认时重新统计，数量或返还金额有变化时更新报价。
+- `TrapSaleService` 沿用单个陷阱的回收比例，整批校验后一次返还并释放全部占格，再完成槽位更换。编辑器探针经过正式购买服务和卡片按钮，覆盖跨网格批量出售、取消恢复、余额溢出、清空槽位与弹窗期间最后一个陷阱被销毁。
+- 隔离 Play Mode 验证确认和取消按钮、售出陷阱同帧停用与下一帧销毁。预览和验证日志位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapSelectionMenu\replacement-sale\`。键盘输入未通过批处理注入验证，临时探针源码及其 meta 已移出 Assets。
+
 ## RS-04 四臂维修站（2026-12-04）
 
 - 正式预制体为 `Assets/Resources/RepairStation.prefab`。底座、升降送丝头、卷盘和四套焊臂共 38,146 个三角面。定稿 FBX 和三张 2K 表面贴图位于 `Assets/Models/RepairStation/`。

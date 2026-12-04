@@ -157,6 +157,11 @@ public sealed class EconomyUITests
         try
         {
             Assert.That(controller != null && menu != null && hud != null, Is.True);
+            Assert.That(controller.TrapSlotCount, Is.EqualTo(5));
+            Assert.That(Enumerable.Range(0, 5).Select(controller.GetTrapSlot), Is.All.Null);
+            Assert.That(controller.SelectedTrap, Is.Null);
+            var startMenu = Object.FindAnyObjectByType<GameStartMenu>();
+            if (startMenu != null) Invoke(startMenu, "Close");
             EconomyManager wallet = EconomyManager.GetOrCreate();
             wallet.BeginRun(39);
             Set(definition, "displayName", "测试陷阱");
@@ -254,10 +259,33 @@ public sealed class EconomyUITests
             Assert.That(wallet.Balance, Is.Zero, "Choosing a trap does not spend currency.");
             Assert.That(TrapSelectionMenu.CursorOwned, Is.True, "The menu close frame must still own the cursor.");
             Invoke(menu, "SetOpen", true);
-            menuCanvas.transform.Find("Menu Panel/Slot 5").GetComponent<Button>().onClick.Invoke();
-            menuCanvas.transform.Find("Menu Panel/Clear Selected Slot").GetComponent<Button>().onClick.Invoke();
-            Assert.That(controller.GetTrapSlot(1), Is.Null, "Clear must remove only the selected slot's trap.");
-            Assert.That(wallet.Balance, Is.Zero, "Clearing a slot does not spend currency.");
+            menuCanvas.transform.Find("Menu Panel/Slot 4").GetComponent<Button>().onClick.Invoke();
+            var sell = menuCanvas.transform.Find("Menu Panel/Slot 5/Sell Slot").GetComponent<Button>();
+            var emptySell = menuCanvas.transform.Find("Menu Panel/Slot 6/Sell Slot").GetComponent<Button>();
+            Assert.That(sell.gameObject.activeInHierarchy, Is.True);
+            Assert.That(emptySell.gameObject.activeInHierarchy, Is.False);
+            yield return CapturePreview("slot-sale-available.png");
+            sell.onClick.Invoke();
+            Transform confirmation = menuCanvas.transform.Find("Replacement Modal/Confirmation");
+            yield return CapturePreview("slot-sale-confirmation.png");
+            confirmation.Find("Cancel Sale").GetComponent<Button>().onClick.Invoke();
+            Assert.That(controller.GetTrapSlot(1), Is.SameAs(definition));
+            Assert.That(wallet.Balance, Is.Zero);
+            sell.onClick.Invoke();
+            confirmation.Find("Confirm Sale").GetComponent<Button>().onClick.Invoke();
+            Assert.That(controller.GetTrapSlot(1), Is.Null, "Selling must clear the clicked slot.");
+            Assert.That(controller.SelectedSlot, Is.Zero);
+            Assert.That(controller.GetTrapSlot(0), Is.SameAs(definition));
+            Assert.That(grid.PlacedTraps, Is.Empty);
+            Assert.That(wallet.Balance, Is.EqualTo(TrapSaleService.RefundFor(definition)));
+            Assert.That(sell.gameObject.activeInHierarchy, Is.False);
+            Assert.That(TrapSelectionMenu.IsOpen, Is.True);
+            menuCanvas.transform.Find("Menu Panel/Slot 4/Sell Slot").GetComponent<Button>().onClick.Invoke();
+            Assert.That(controller.GetTrapSlot(0), Is.Null);
+            Assert.That(controller.SelectedTrap, Is.Null);
+            Assert.That(wallet.Balance, Is.EqualTo(TrapSaleService.RefundFor(definition)));
+            yield return CapturePreview("slot-sale-empty.png");
+            menuCanvas.transform.Find("Menu Panel/Close Menu").GetComponent<Button>().onClick.Invoke();
             Assert.That(TrapSelectionMenu.CursorOwned, Is.True, "The close frame must still own the cursor.");
             int count = ListenerCount(wallet);
             hud.enabled = false;
@@ -270,7 +298,8 @@ public sealed class EconomyUITests
             Assert.That(hud.BalanceText, Is.EqualTo("金币：55"));
             Assert.That(menu.BalanceText, Is.EqualTo(hud.BalanceText));
 
-            // Unload the actual wallet scene while the persistent UI survives.
+            // Isolate the HUD's no-wallet state from the menu's upgrade service, which creates a wallet on refresh.
+            menu.enabled = false;
             walletScene = SceneManager.CreateScene("Economy UI old wallet scene");
             SceneManager.MoveGameObjectToScene(wallet.gameObject, walletScene);
             yield return SceneManager.UnloadSceneAsync(walletScene);
@@ -280,16 +309,27 @@ public sealed class EconomyUITests
             SceneManager.SetActiveScene(nextScene);
             EconomyManager replacement = EconomyManager.GetOrCreate();
             replacement.BeginRun(23);
+            menu.enabled = true;
             yield return null;
             Assert.That(hud.BalanceText, Is.EqualTo("金币：23"));
             Assert.That(menu.BalanceText, Is.EqualTo(hud.BalanceText));
             replacement.Grant(7);
             Assert.That(hud.BalanceText, Is.EqualTo("金币：30"));
             Assert.That(menu.BalanceText, Is.EqualTo(hud.BalanceText));
+
+            controller.AssignTrapToSlot(3, definition);
+            Invoke(controller, "OnSceneLoaded", nextScene, LoadSceneMode.Additive);
+            Assert.That(controller.GetTrapSlot(3), Is.SameAs(definition));
+            Invoke(controller, "OnSceneLoaded", nextScene, LoadSceneMode.Single);
+            Assert.That(Enumerable.Range(0, 5).Select(controller.GetTrapSlot), Is.All.Null);
         }
         finally
         {
-            if (menu != null) Invoke(menu, "SetOpen", false);
+            if (menu != null)
+            {
+                menu.enabled = true;
+                Invoke(menu, "SetOpen", false);
+            }
             if (controller != null) Invoke(controller, "SetPlacementMode", false);
             if (originalScene.IsValid() && originalScene.isLoaded) SceneManager.SetActiveScene(originalScene);
             for (int i = objects.Count - 1; i >= 0; i--)

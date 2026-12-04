@@ -105,7 +105,7 @@ public sealed partial class TrapSelectionMenuView
 
     public void SetUpgradePage(bool value)
     {
-        if (UpgradeDialogOpen) return;
+        if (DialogOpen) return;
         upgradePage = value;
         Refresh();
     }
@@ -136,11 +136,16 @@ public sealed partial class TrapSelectionMenuView
     }
 
     private void OnTrapUpgraded(string id, TrapUpgradeState state) => Refresh();
-    private void OnUpgradeRunReset(Guid runId) { CancelUpgrade(); Refresh(); }
+    private void OnUpgradeRunReset(Guid runId)
+    {
+        owner?.CancelReplacement();
+        CancelUpgrade();
+        Refresh();
+    }
 
     public void OpenUpgrade(TrapDefinition trap)
     {
-        if (UpgradeDialogOpen || trap == null) return;
+        if (DialogOpen || trap == null) return;
         BindUpgradeService();
         upgradeSession.Open(trap);
         RefreshUpgradeDialog();
@@ -201,13 +206,19 @@ public sealed partial class TrapSelectionMenuView
         RefreshUpgradeDialog();
     }
 
+    private void RefreshDialogBackground()
+    {
+        if (upgradeBackgroundGroup == null) return;
+        upgradeBackgroundGroup.interactable = !DialogOpen;
+        upgradeBackgroundGroup.blocksRaycasts = !DialogOpen;
+    }
+
     private void RefreshUpgradeDialog()
     {
         if (upgradeModal == null) return;
         bool visible = UpgradeDialogOpen;
         upgradeModal.SetActive(visible);
-        if (upgradeBackgroundGroup != null)
-        { upgradeBackgroundGroup.interactable = !visible; upgradeBackgroundGroup.blocksRaycasts = !visible; }
+        RefreshDialogBackground();
         if (selectionTab != null) selectionTab.interactable = upgradePage;
         if (upgradeTab != null) upgradeTab.interactable = upgradePage == false;
         if (!visible) return;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -40,6 +41,67 @@ public static class TrapSaleService
     }
 
     public static int RefundFor(TrapInstance instance) => instance == null ? 0 : RefundFor(instance.Definition);
+
+    internal static void CollectPlacedTraps(TrapDefinition definition, List<TrapInstance> results)
+    {
+        results.Clear();
+        if (definition == null) return;
+
+        foreach (TrapPlacementGrid grid in UnityEngine.Object.FindObjectsByType<TrapPlacementGrid>(FindObjectsInactive.Include))
+        {
+            foreach (TrapInstance instance in grid.PlacedTraps)
+            {
+                if (instance != null && instance.OwnerGrid == grid && IsSameTrapType(instance.Definition, definition))
+                    results.Add(instance);
+            }
+        }
+    }
+
+    internal static bool IsSameTrapType(TrapDefinition first, TrapDefinition second)
+        => first == second || (first != null && second != null && !string.IsNullOrEmpty(first.TrapId)
+            && string.Equals(first.TrapId, second.TrapId, StringComparison.Ordinal));
+
+    internal static long TotalRefundFor(IReadOnlyList<TrapInstance> traps)
+    {
+        long total = 0;
+        foreach (TrapInstance trap in traps) total += RefundFor(trap);
+        return total;
+    }
+
+    internal static bool TrySellPlacedTraps(IReadOnlyList<TrapInstance> traps, long refund, out string failure)
+    {
+        failure = string.Empty;
+        if (traps.Count == 0) return true;
+
+        EconomyManager wallet = EconomyManager.Instance;
+        if (wallet == null || !wallet.IsInitialized || wallet.IsBeginningRun)
+        {
+            failure = "经济系统尚未就绪，无法出售陷阱。";
+            return false;
+        }
+        if (refund > int.MaxValue - wallet.Balance)
+        {
+            failure = "金币余额将超过上限，无法出售陷阱。";
+            return false;
+        }
+        foreach (TrapInstance trap in traps)
+        {
+            if (trap == null || trap.OwnerGrid == null || !trap.OwnerGrid.OwnsTrap(trap) ||
+                trap.Definition == null || trap.Definition.Cost < 0)
+            {
+                failure = "有陷阱已失效或价格配置无效，出售已取消。";
+                return false;
+            }
+        }
+
+        Guid runId = wallet.RunId;
+        wallet.Grant((int)refund, notify: false);
+        // Release every placement before a trap's OnDisable can run game logic.
+        foreach (TrapInstance trap in traps) trap.OwnerGrid.ForgetTrap(trap);
+        foreach (TrapInstance trap in traps) TrapPlacementGrid.DestroyRemovedTrap(trap);
+        if (refund > 0 && wallet != null && wallet.RunId == runId) wallet.NotifyBalanceChanged();
+        return true;
+    }
 
     /// <summary>Sells at the resolved rate (progression overrides honoured).</summary>
     public static bool TrySell(TrapPlacementGrid grid, TrapInstance instance, out int refund, out string failure)

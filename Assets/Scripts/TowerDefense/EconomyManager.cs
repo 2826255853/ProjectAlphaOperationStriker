@@ -141,7 +141,9 @@ public sealed class EconomyManager : MonoBehaviour
     }
 
     /// <summary>Reject invalid rewards instead of silently losing money to overflow.</summary>
-    public void Grant(int amount)
+    public void Grant(int amount) => Grant(amount, true);
+
+    internal void Grant(int amount, bool notify)
     {
         if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
         if (!IsInitialized) throw new InvalidOperationException("The economy has not started a run.");
@@ -149,7 +151,7 @@ public sealed class EconomyManager : MonoBehaviour
         if (amount == 0) return;
 
         Balance += amount;
-        BalanceChanged?.Invoke(Balance);
+        if (notify) BalanceChanged?.Invoke(Balance);
     }
 
     /// <summary>Idempotent startup; multiple entrances must share the same balance.</summary>

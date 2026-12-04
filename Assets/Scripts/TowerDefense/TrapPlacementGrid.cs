@@ -1009,10 +1009,16 @@ public sealed class TrapPlacementGrid : MonoBehaviour
     public bool RemoveTrap(TrapInstance instance)
     {
         if (!ForgetTrap(instance)) return false;
+        DestroyRemovedTrap(instance);
+        return true;
+    }
+
+    internal static void DestroyRemovedTrap(TrapInstance instance)
+    {
+        if (instance == null) return;
         // Destroy is deferred in Play Mode; disable immediately, including on rollback.
         instance.gameObject.SetActive(false);
         if (Application.isPlaying) Destroy(instance.gameObject); else DestroyImmediate(instance.gameObject);
-        return true;
     }
 
     internal bool ForgetTrap(TrapInstance instance)

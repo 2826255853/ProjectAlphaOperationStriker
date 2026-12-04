@@ -10,6 +10,7 @@ using UnityEngine.UI;
 public sealed partial class TrapSelectionMenuView : MonoBehaviour
 {
     private const int PageCapacity = 54;
+    private const string SlotInstructions = "选择槽位后点选陷阱 · 放置时支付 · 槽位右上角 × 出售 · 卡片右下角 ↑ 升级 · N / Esc 关闭";
     [SerializeField] private TrapSelectionMenuCardView[] cards = Array.Empty<TrapSelectionMenuCardView>();
     [SerializeField] private Button[] slotButtons = Array.Empty<Button>();
     [SerializeField] private TextMeshProUGUI[] slotLabels = Array.Empty<TextMeshProUGUI>();
@@ -37,6 +38,14 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
     private TrapDefinition hovered;
     private string previewHint;
     private bool initialized;
+    private Button[] slotSaleButtons;
+    private GameObject replacementModal;
+    private GameObject focusBeforeReplacement;
+    private TextMeshProUGUI replacementBody;
+    private TextMeshProUGUI replacementFeedback;
+    private Button cancelReplacementButton;
+
+    internal bool DialogOpen => UpgradeDialogOpen || (replacementModal != null && replacementModal.activeSelf);
 
     public void Initialize(TrapSelectionMenu menu)
     {
@@ -52,17 +61,18 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
                 cards[i].ConfigureUpgrade(OpenUpgrade);
             }
         InitializeUpgrades();
+        EnsureSlotSaleButtons();
         for (int i = 0; i < slotButtons.Length; i++)
         {
             int slot = i;
             slotButtons[i].onClick.AddListener(() => owner.SelectSlot(slot));
+            slotSaleButtons[i].onClick.AddListener(() => owner.SellSlot(slot));
         }
         for (int i = 0; i < filterButtons.Length; i++)
         {
             int filter = i;
             filterButtons[i].onClick.AddListener(() => owner.SelectFilter(filter));
         }
-        if (clearButton != null) clearButton.onClick.AddListener(owner.ClearSelectedSlot);
         if (closeButton != null) closeButton.onClick.AddListener(owner.CloseMenu);
         if (previousPageButton != null) previousPageButton.onClick.AddListener(() => owner.ChangePage(-1));
         if (nextPageButton != null) nextPageButton.onClick.AddListener(() => owner.ChangePage(1));
@@ -101,35 +111,119 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
                 ? upgradeService.GetState(trap.TrapId).Level : 1;
             cards[i]?.SetUpgradeState(true, level);
         }
-        for (int i = 0; i < slotLabels.Length; i++)
+        for (int i = 0; i < slotButtons.Length; i++)
         {
-            if (i < slotButtons.Length && slotButtons[i] != null) slotButtons[i].interactable = placement != null;
-            TrapDefinition trap = placement != null ? placement.GetTrapSlot(i) : null;
-            if (slotLabels[i] != null) slotLabels[i].text = $"{i + 4}  ·  {(trap != null ? trap.DisplayName : "空槽")}";
-            if (i < slotHighlights.Length && slotHighlights[i] != null)
-                slotHighlights[i].enabled = i == selectedSlot;
+            slotButtons[i].interactable = placement != null;
+            SetSlotDisplay(i, placement != null ? placement.GetTrapSlot(i) : null, i == selectedSlot);
         }
         if (balanceLabel != null) balanceLabel.text = owner.BalanceText;
         if (instructionLabel != null)
             instructionLabel.text = placement == null
                 ? "未检测到陷阱放置控制器，当前无法分配"
-                : "选择目标槽位，再点选陷阱分配 · 选择不扣款，放置时支付 · 点击卡片右下角 ↑ 升级 · N / Esc 关闭";
+                : SlotInstructions;
         for (int i = 0; i < filterLabels.Length; i++)
             if (filterLabels[i] != null) filterLabels[i].color = owner.FilterIndex == i
                 ? selectedFilterColor : idleFilterColor;
         if (pageLabel != null) pageLabel.text = $"{owner.CurrentPage + 1} / {pageCount}";
         if (previousPageButton != null) previousPageButton.interactable = owner.CurrentPage > 0;
         if (nextPageButton != null) nextPageButton.interactable = owner.CurrentPage + 1 < pageCount;
-        if (clearButton != null) clearButton.interactable = placement != null;
         ShowDetails(hovered != null ? hovered : current);
         RefreshUpgradeDialog();
     }
 
     public void ResetHoveredTrap() => hovered = null;
 
+    private void EnsureSlotSaleButtons()
+    {
+        if (slotSaleButtons != null) return;
+        if (clearButton != null) clearButton.gameObject.SetActive(false);
+
+        slotSaleButtons = new Button[slotButtons.Length];
+        Vector2 topRight = Vector2.one;
+        for (int i = 0; i < slotButtons.Length; i++)
+        {
+            Button sale = TrapUpgradeMenuUI.Button(slotButtons[i].transform, "Sell Slot", instructionLabel,
+                topRight, topRight, new Vector2(-6, -6), new Vector2(32, 32), "×", out TextMeshProUGUI label);
+            sale.image.color = new Color(.34f, .13f, .12f);
+            label.color = Color.white;
+            sale.gameObject.SetActive(false);
+            slotSaleButtons[i] = sale;
+        }
+    }
+
+    private void SetSlotDisplay(int slot, TrapDefinition trap, bool selected)
+    {
+        bool occupied = trap != null;
+        if (slot < slotLabels.Length && slotLabels[slot] != null)
+        {
+            TextMeshProUGUI label = slotLabels[slot];
+            label.text = $"{slot + 4}  ·  {(occupied ? trap.DisplayName : "空槽")}";
+            label.margin = occupied ? new Vector4(36, 0, 36, 0) : Vector4.zero;
+        }
+        if (slot < slotHighlights.Length && slotHighlights[slot] != null) slotHighlights[slot].enabled = selected;
+        slotSaleButtons[slot].gameObject.SetActive(occupied);
+    }
+
+    internal void ShowReplacementConfirmation(TrapDefinition current, TrapDefinition replacement, int count, long refund)
+    {
+        EnsureReplacementUI();
+        string change = replacement != null ? $"更换为「{replacement.DisplayName}」" : "清空该槽位";
+        replacementBody.text = $"已放置 {count} 个「{current.DisplayName}」。\n出售全部后将返还 {refund} 金币，并{change}。";
+        replacementFeedback.text = string.Empty;
+        if (replacementModal.activeSelf) return;
+
+        EventSystem eventSystem = EventSystem.current;
+        focusBeforeReplacement = eventSystem != null ? eventSystem.currentSelectedGameObject : null;
+        replacementModal.SetActive(true);
+        RefreshDialogBackground();
+        eventSystem?.SetSelectedGameObject(cancelReplacementButton.gameObject);
+    }
+
+    internal void ShowReplacementFeedback(string message) => replacementFeedback.text = message;
+
+    internal void HideReplacementConfirmation()
+    {
+        replacementModal.SetActive(false);
+        RefreshDialogBackground();
+        EventSystem.current?.SetSelectedGameObject(focusBeforeReplacement);
+        focusBeforeReplacement = null;
+    }
+
+    private void EnsureReplacementUI()
+    {
+        if (replacementModal != null) return;
+        RectTransform overlay = TrapUpgradeMenuUI.Rect(transform, "Replacement Modal", Vector2.zero,
+            Vector2.zero, Vector2.zero, Vector2.zero);
+        overlay.anchorMax = Vector2.one;
+        overlay.offsetMin = overlay.offsetMax = Vector2.zero;
+        overlay.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, .78f);
+        replacementModal = overlay.gameObject;
+        replacementModal.SetActive(false);
+
+        Vector2 center = new Vector2(.5f, .5f);
+        RectTransform panel = TrapUpgradeMenuUI.Rect(overlay, "Confirmation", center, center,
+            Vector2.zero, new Vector2(700, 310));
+        panel.gameObject.AddComponent<Image>().color = TrapUpgradeMenuUI.Background;
+        TrapUpgradeMenuUI.Label(panel, "Title", detailName, center, new Vector2(0, 110),
+            new Vector2(636, 44), "出售已放置陷阱？", 27);
+        replacementBody = TrapUpgradeMenuUI.Label(panel, "Sale Details", detailName, center,
+            new Vector2(0, 32), new Vector2(636, 100), "", 21);
+        replacementFeedback = TrapUpgradeMenuUI.Label(panel, "Result", instructionLabel, center,
+            new Vector2(0, -50), new Vector2(636, 45), "", 18);
+        Button confirm = TrapUpgradeMenuUI.Button(panel, "Confirm Sale", instructionLabel, new Vector2(1, 0),
+            new Vector2(1, 0), new Vector2(-32, 25), new Vector2(290, 48), "出售并继续", out _);
+        cancelReplacementButton = TrapUpgradeMenuUI.Button(panel, "Cancel Sale", instructionLabel, Vector2.zero,
+            Vector2.zero, new Vector2(32, 25), new Vector2(290, 48), "取消", out _);
+        confirm.image.color = new Color(.08f, .36f, .42f);
+        cancelReplacementButton.image.color = new Color(.08f, .23f, .29f);
+        confirm.onClick.AddListener(owner.ConfirmReplacement);
+        cancelReplacementButton.onClick.AddListener(() => owner.CancelReplacement());
+    }
+
     public void SetPreview(IReadOnlyList<TrapDefinition> traps, int selectedIndex, TrapDefinition detail, string balance, string hint)
     {
         HideUpgradeTabs();
+        EnsureSlotSaleButtons();
         previewHint = hint;
         for (int i = 0; i < cards.Length; i++)
         {
@@ -138,23 +232,24 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
             cards[i]?.SetUpgradeState(trap != null, 1);
         }
         if (balanceLabel != null) balanceLabel.text = balance;
-        if (instructionLabel != null) instructionLabel.text = "选择目标槽位，再点选陷阱分配 · 选择不扣款，放置时支付 · 点击卡片右下角 ↑ 升级 · N / Esc 关闭";
-        for (int i = 0; i < slotLabels.Length; i++)
+        if (instructionLabel != null) instructionLabel.text = SlotInstructions;
+        for (int i = 0; i < slotButtons.Length; i++)
         {
-            if (slotLabels[i] != null) slotLabels[i].text = $"{i + 4}  ·  {(i == 0 && selectedIndex >= 0 && selectedIndex < traps.Count ? traps[selectedIndex].DisplayName : "空槽")}";
-            if (i < slotHighlights.Length && slotHighlights[i] != null) slotHighlights[i].enabled = i == 0;
+            TrapDefinition equipped = i == 0 && selectedIndex >= 0 && selectedIndex < traps.Count ? traps[selectedIndex] : null;
+            SetSlotDisplay(i, equipped, i == 0);
         }
         ShowDetails(detail);
     }
 
     private void HandleTrapClick(TrapDefinition trap)
     {
-        if (UpgradeDialogOpen) return;
+        if (DialogOpen) return;
         owner?.AssignTrap(trap);
     }
 
     private void HandleHover(TrapDefinition trap)
     {
+        if (replacementModal != null && replacementModal.activeSelf) return;
         hovered = trap;
         ShowDetails(hovered != null ? hovered : owner?.SelectedTrap);
     }

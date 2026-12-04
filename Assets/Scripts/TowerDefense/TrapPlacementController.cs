@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Runtime trap placement, placement confirmation (left click), and
@@ -160,47 +161,6 @@ public sealed class TrapPlacementController : MonoBehaviour
         return true;
     }
 
-    private void InitializeTrapSlots()
-    {
-        if (trapSlots == null || trapSlots.Length != 5)
-        {
-            TrapDefinition[] previous = trapSlots;
-            trapSlots = new TrapDefinition[5];
-            if (previous != null)
-                for (int i = 0; i < Mathf.Min(previous.Length, trapSlots.Length); i++) trapSlots[i] = previous[i];
-        }
-
-        // Discard stale defaults for support assets before filling empty slots.
-        if (!IsStandaloneTrap(selectedTrap)) selectedTrap = null;
-        for (int i = 0; i < trapSlots.Length; i++)
-            if (!IsStandaloneTrap(trapSlots[i])) trapSlots[i] = null;
-
-        bool hasAssignedSlot = false;
-        for (int i = 0; i < trapSlots.Length; i++) hasAssignedSlot |= trapSlots[i] != null;
-        if (!hasAssignedSlot && selectedTrap != null) trapSlots[0] = selectedTrap;
-        if (!hasAssignedSlot && selectedTrap == null) trapSlots[0] = Resources.Load<TrapDefinition>("AutoSentryTurret");
-
-        // Fill only empty slots so Inspector assignments remain authoritative.
-        TrapDefinition[] available = Resources.LoadAll<TrapDefinition>("");
-        System.Array.Sort(available, (a, b) => string.Compare(a != null ? a.DisplayName : string.Empty,
-            b != null ? b.DisplayName : string.Empty, System.StringComparison.Ordinal));
-        for (int i = 0; i < trapSlots.Length; i++)
-        {
-            if (trapSlots[i] != null) continue;
-            for (int j = 0; j < available.Length; j++)
-            {
-                if (!IsStandaloneTrap(available[j])) continue;
-                bool alreadyUsed = false;
-                for (int k = 0; k < i; k++) alreadyUsed |= trapSlots[k] == available[j];
-                if (!alreadyUsed) { trapSlots[i] = available[j]; break; }
-            }
-        }
-        selectedSlot = Mathf.Clamp(selectedSlot, 0, trapSlots.Length - 1);
-        if (trapSlots[selectedSlot] == null)
-            for (int i = 0; i < trapSlots.Length; i++)
-                if (trapSlots[i] != null) { selectedSlot = i; break; }
-    }
-
     internal static bool IsStandaloneTrap(TrapDefinition definition)
     {
         return definition != null &&
@@ -231,14 +191,27 @@ public sealed class TrapPlacementController : MonoBehaviour
 #else
         if (placementCamera == null) placementCamera = Camera.main;
 #endif
-        InitializeTrapSlots();
         RefreshGrids();
-        SelectTrapSlot(selectedSlot);
+        ResetTrapSlots();
         SetPlacementMode(placementMode);
+    }
+
+    private void ResetTrapSlots()
+    {
+        trapSlots = new TrapDefinition[5];
+        SelectTrapSlot(0);
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode != LoadSceneMode.Single) return;
+        RefreshGrids();
+        ResetTrapSlots();
     }
 
     private void OnEnable()
     {
+        SceneManager.sceneLoaded += OnSceneLoaded;
         IsPlacementModeActive = placementMode;
         economy.Changed += RefreshPurchaseFeedback;
         economy.Enable();
@@ -921,6 +894,7 @@ public sealed class TrapPlacementController : MonoBehaviour
 
     private void OnDisable()
     {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
 #if ENABLE_DRONE_CODE
         if (droneControlSubscribed)
         {
