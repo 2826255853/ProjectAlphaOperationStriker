@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Four independent repair arms. Only real, grid-owned ground traps can operate.</summary>
@@ -7,46 +8,16 @@ using UnityEngine;
 public sealed class RepairStationTrap : MonoBehaviour
 {
     public float BaseRepairAmount => repairAmount;
-    [Serializable]
-    public sealed class ArmRig
-    {
-        public Transform yaw, pitch, elbow, wrist;
-        public Renderer torchRenderer;
-        public int emissiveMaterialIndex = -1;
-        public Vector3 yawWorkEuler, pitchWorkEuler, elbowWorkEuler, wristWorkEuler;
-        [NonSerialized] public Quaternion yawRest, pitchRest, elbowRest, wristRest;
-        [NonSerialized] private MaterialPropertyBlock emissionBlock;
-
-        public bool IsBound => yaw != null && pitch != null && elbow != null && wrist != null;
-        public void CaptureRest()
-        {
-            if (!IsBound) return;
-            yawRest = yaw.localRotation; pitchRest = pitch.localRotation;
-            elbowRest = elbow.localRotation; wristRest = wrist.localRotation;
-        }
-        public void Pose(float blend)
-        {
-            if (!IsBound) return;
-            yaw.localRotation = Quaternion.Slerp(yawRest, yawRest * Quaternion.Euler(yawWorkEuler), blend);
-            pitch.localRotation = Quaternion.Slerp(pitchRest, pitchRest * Quaternion.Euler(pitchWorkEuler), blend);
-            elbow.localRotation = Quaternion.Slerp(elbowRest, elbowRest * Quaternion.Euler(elbowWorkEuler), blend);
-            wrist.localRotation = Quaternion.Slerp(wristRest, wristRest * Quaternion.Euler(wristWorkEuler), blend);
-            if (torchRenderer != null && emissiveMaterialIndex >= 0)
-            {
-                if (emissionBlock == null) emissionBlock = new MaterialPropertyBlock();
-                torchRenderer.GetPropertyBlock(emissionBlock, emissiveMaterialIndex);
-                emissionBlock.SetColor("_EmissionColor", new Color(0.1f, 0.85f, 1f) * (6f * blend));
-                torchRenderer.SetPropertyBlock(emissionBlock, emissiveMaterialIndex);
-            }
-        }
-    }
-
     [SerializeField, Min(0.01f)] private float repairAmount = 25f;
     [SerializeField, Min(0.01f)] private float cooldownSeconds = 4f;
     [SerializeField, Min(0.01f)] private float deploySeconds = 0.3f;
     [SerializeField, Min(0f)] private float holdSeconds = 0.4f;
     [SerializeField, Min(0.01f)] private float retractSeconds = 0.3f;
-    [SerializeField] private ArmRig[] arms = new ArmRig[4];
+    [SerializeField] private RepairStationArm[] arms = new RepairStationArm[4];
+    [SerializeField] private Transform wireReel;
+    [SerializeField] private Material weldMaterial;
+    [SerializeField] private RepairContactSurfaces contactSurfaces;
+    private readonly List<MeshRenderer> targetMeshes = new List<MeshRenderer>();
 
     private TrapInstance self;
     private readonly TrapInstance[] targets = new TrapInstance[4];
@@ -71,10 +42,13 @@ public sealed class RepairStationTrap : MonoBehaviour
         CaptureRest();
     }
 
-    public void ConfigureArms(ArmRig[] bindings)
+    public void ConfigureArms(RepairStationArm[] bindings, Transform reel, Material weld, RepairContactSurfaces surfaces)
     {
         if (bindings == null || bindings.Length != 4) throw new ArgumentException("Four arm rigs required.");
         arms = bindings;
+        wireReel = reel;
+        weldMaterial = weld;
+        contactSurfaces = surfaces;
         restCaptured = false;
         CaptureRest();
     }
@@ -82,9 +56,8 @@ public sealed class RepairStationTrap : MonoBehaviour
     private void CaptureRest()
     {
         if (restCaptured || !HasBoundArms) return;
-        foreach (ArmRig arm in arms) arm.CaptureRest();
+        foreach (RepairStationArm arm in arms) arm.CaptureRest();
         restCaptured = true;
-        foreach (ArmRig arm in arms) arm.Pose(0f);
     }
 
     private void Update()
@@ -92,6 +65,12 @@ public sealed class RepairStationTrap : MonoBehaviour
         // Scaled game time pauses both cooldown and pose, including the first repair.
         if (Time.deltaTime <= 0f) return;
         Tick(Time.time);
+        if (wireReel && restCaptured)
+        {
+            int working = 0;
+            foreach (var arm in arms) if (arm.Welding) working++;
+            wireReel.Rotate(Vector3.right, 95f * Time.deltaTime * working, Space.Self);
+        }
     }
 
     // Explicit time input keeps deterministic editor acceptance on the same runtime path.
@@ -124,17 +103,31 @@ public sealed class RepairStationTrap : MonoBehaviour
                 animationAt[i] = now;
                 animatingTargets[i] = target;
                 repairCounts[i]++;
+                if (restCaptured) arms[i].BindContact(target, targetMeshes, contactSurfaces);
             }
             // A fully repaired target may finish its action; removed/displaced targets may not.
-            if (animatingTargets[i] != null
-                && TrapPlacementGeometry.FindSharedGroundSide(self, animatingTargets[i], sourceCorners, targetCorners) != i)
+            if (float.IsNegativeInfinity(animationAt[i])) continue;
+            if (!animatingTargets[i] || TrapPlacementGeometry.FindSharedGroundSide(self, animatingTargets[i], sourceCorners, targetCorners) != i)
+            {
+                if (restCaptured) arms[i].Stop();
                 animationAt[i] = float.NegativeInfinity;
-            else if (animatingTargets[i] == null) animationAt[i] = float.NegativeInfinity;
+                animatingTargets[i] = null;
+                continue;
+            }
             float elapsed = now - animationAt[i];
+            if (elapsed >= deploySeconds + holdSeconds + retractSeconds)
+            {
+                if (restCaptured) arms[i].Stop();
+                animatingTargets[i] = null;
+                animationAt[i] = float.NegativeInfinity;
+                continue;
+            }
             float blend = elapsed < deploySeconds ? Mathf.Clamp01(elapsed / Mathf.Max(0.01f, deploySeconds))
                 : elapsed < deploySeconds + holdSeconds ? 1f
                 : 1f - Mathf.Clamp01((elapsed - deploySeconds - holdSeconds) / Mathf.Max(0.01f, retractSeconds));
-            if (restCaptured) arms[i].Pose(Mathf.SmoothStep(0f, 1f, blend));
+            if (restCaptured)
+                arms[i].Work(Mathf.SmoothStep(0f, 1f, blend), elapsed >= deploySeconds && elapsed < deploySeconds + holdSeconds,
+                    elapsed - deploySeconds, transform.up, weldMaterial);
         }
     }
 
@@ -158,7 +151,7 @@ public sealed class RepairStationTrap : MonoBehaviour
         for (int i = 0; i < 4; i++)
         {
             animationAt[i] = float.NegativeInfinity;
-            if (restCaptured) arms[i].Pose(0f);
+            if (restCaptured) arms[i].Stop();
         }
         // Deliberately preserve readyAt: toggling a component cannot bypass cooldown.
     }

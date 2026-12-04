@@ -7,48 +7,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: RS_BlueArmor
-    second: {fileID: 2100000, guid: 6450bd5c7ff8add4296d15a04cb8e639, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: RS_BlueDark
-    second: {fileID: 2100000, guid: 67a19d050bfc5904bb9b1153c13a6771, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: RS_CopperTip
-    second: {fileID: 2100000, guid: 366e883fc56faff4ebfe30872d7662d0, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: RS_CyanEmission
     second: {fileID: 2100000, guid: aa1ebae3d57a8bc448092ec166737594, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: RS_DarkStructure
-    second: {fileID: 2100000, guid: c208ffbdc8e2b6646858f3629697cc56, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: RS_JointMetal
-    second: {fileID: 2100000, guid: 52da9089ef58128448e9c77a3c27c8fb, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: RS_Rubber
-    second: {fileID: 2100000, guid: 67d03fd64f78da2448f38bd1ad6cd6cd, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: RS_WhiteShell
-    second: {fileID: 2100000, guid: 1ae0d10b5c4002b4982db6d36af2b686, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: RS_WhiteTrim
-    second: {fileID: 2100000, guid: f2d7b05841699d14bb3c701cd7426e40, type: 2}
+      name: RS_ServiceFinish
+    second: {fileID: 2100000, guid: 1b7442af67bf2b84e97eac68f13a86eb, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0

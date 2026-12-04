@@ -1,3 +1,11 @@
+## RS-04 四臂维修站（2026-12-04）
+
+- 正式预制体为 `Assets/Resources/RepairStation.prefab`。底座、升降送丝头、卷盘和四套焊臂共 38,146 个三角面。定稿 FBX 和三张 2K 表面贴图位于 `Assets/Models/RepairStation/`。
+- `RepairStationDeployment` 使用购买后的一秒部署进度。预览与购买首帧共用收起姿态，四脚分别向外移动 0.16 米，冷却头上升 0.21 米。工作中的卷盘按同时焊接的工具头数量转动。
+- `RepairStationTrap` 在实际回血后锁定该侧目标，`RepairStationArm` 驱动肩、肘和腕部，`RepairWeldEffect` 在工具头与工件之间显示弧光，在接触面生成飞溅和短暂蒸气。编辑器从地面陷阱的网格三角面采样到 `RepairContacts.asset`，运行时将采样点绑定到所选零件。更换地面陷阱模型后执行 `RepairStationAuthoring.CreateAssetsBatch` 刷新表面点库。图形模式下的 `GenerateAndPreviewBatch` 也会重新渲染维修站选卡图标。
+- 桌面制作目录为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\RepairStation\service-cell\`。先以 Python 执行 `surfaces.py`，再用 Blender 执行 `assembly.py`。该目录保存旧资产备份、工作室渲染、工程源和 `RS-04-unity.gif`。
+- 隔离 Play Mode 通过正式预览和付费放置入口，验证占格、首帧姿态、伸脚升降、目标表面焊点、送丝转动、邻接哨戒机枪 30→55→80 耐久和销毁目标时熄弧。编辑器另验四向维修及买卖。临时探针及其 meta 已移出 Assets。
+
 ## XM777 命中爆炸（2026-12-04）
 
 - 正式炮塔与 RG777 分支共用 `Assets/Prefabs/Effects/XM777_Impact.prefab`。从 `XM777VfxAuthoring.CreateImpactPrefab` 可单独重建六层效果。翻滚破片、短闪和烟尘复用 `Assets/Models/DualMissileExhaust/` 下的网格与粒子材质。

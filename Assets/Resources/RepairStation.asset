@@ -19,6 +19,7 @@ MonoBehaviour:
   cost: 40
   footprintWidth: 2
   footprintHeight: 2
+  allowPlacementRotation: 0
   localRotation: {x: 0, y: 0, z: 0}
   walkableFloorTrap: 0
   worldFootprint: {x: 2, y: 2}
@@ -26,3 +27,5 @@ MonoBehaviour:
   installBoundsCenter: {x: 0, y: 0.625, z: 0}
   installBoundsSize: {x: 1.9, y: 1.25, z: 1.9}
   skipMonsterClearanceCheck: 0
+  splashAffectsGround: 1
+  splashAffectsFlying: 0

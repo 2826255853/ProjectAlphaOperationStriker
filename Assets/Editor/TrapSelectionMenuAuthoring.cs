@@ -60,6 +60,8 @@ public static class TrapSelectionMenuAuthoring
 
     public static void RegenerateSentryIconBatch() => GenerateIcons(true, "auto_sentry_turret");
 
+    public static void RegenerateRepairStationIconBatch() => GenerateIcons(true, "repair-station");
+
     public static void RegenerateThroatLampIconBatch() => GenerateIcons(true, "throat-lamp");
 
     /// <summary>Batch entry for the anti-air launcher: its icon is rendered from the prefab,
@@ -652,7 +654,7 @@ public static class TrapSelectionMenuAuthoring
             "flamethrower" => "Assets/Models/Flamethrower/Flamethrower.fbx",
             "betty7" => "Assets/Prefabs/Betty7.prefab",
             "throat-lamp" => "Assets/Models/ThroatLamp/ThroatLamp.fbx",
-            "repair-station" => "Assets/Models/RepairStation/RepairStation.fbx",
+            "repair-station" => RepairStationAuthoring.PrefabPath,
             "xm777" => "Assets/Prefabs/XM777.prefab",
             _ => null
         };

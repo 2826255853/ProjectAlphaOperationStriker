@@ -758,6 +758,12 @@ public sealed class TrapPlacementController : MonoBehaviour
         }
         foreach (Betty7JumpMineTrap mines in preview.GetComponentsInChildren<Betty7JumpMineTrap>(true)) mines.enabled = false;
         foreach (RepairStationTrap station in preview.GetComponentsInChildren<RepairStationTrap>(true)) station.enabled = false;
+        var repairDeployment = preview.GetComponentInChildren<RepairStationDeployment>(true);
+        if (repairDeployment != null)
+        {
+            repairDeployment.enabled = false;
+            repairDeployment.Apply(0f);
+        }
         foreach (ThroatLampTrap lamp in preview.GetComponentsInChildren<ThroatLampTrap>(true))
         {
             lamp.enabled = false;
@@ -787,7 +793,7 @@ public sealed class TrapPlacementController : MonoBehaviour
             && placed.OriginCell == hoveredCell && placed.Definition == selectedTrap
             && (placed.TryGetComponent<XM777DeploymentAnimation>(out _) || placed.TryGetComponent<ThroatLampTrap>(out _)
                 || placed.TryGetComponent<MissileLauncherDeployment>(out _) || placed.TryGetComponent<AutoSentryTurret>(out _)
-                || placed.TryGetComponent<GroundSpikeTrap>(out _));
+                || placed.TryGetComponent<GroundSpikeTrap>(out _) || placed.TryGetComponent<RepairStationDeployment>(out _));
         SetPreviewVisible(!coversDeployingTrap);
     }
 

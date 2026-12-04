@@ -14,31 +14,40 @@ public static class RepairStationAuthoring
     public const string MaterialDir = "Assets/Models/RepairStation/Materials";
     public const string PrefabPath = "Assets/Resources/RepairStation.prefab";
     public const string DefinitionPath = "Assets/Resources/RepairStation.asset";
-    public const string PreviewDir = @"C:\Users\ASUS\Desktop\陷阱素材文件夹\RepairStation\unity-previews";
+    public const string PreviewDir = @"C:\Users\ASUS\Desktop\陷阱素材文件夹\RepairStation\service-cell\unity";
     private const string Lit = "Universal Render Pipeline/Lit";
-    private static readonly string[] ArmNames = { "Arm_Front", "Arm_Right", "Arm_Back", "Arm_Left" };
+    private const string ModelDir = "Assets/Models/RepairStation/";
+    private const string FinishName = "RS_ServiceFinish";
+    private const string LensName = "RS_CyanEmission";
 
-    private readonly struct MaterialSpec
+    private static Material MaterialAsset(string name, Shader shader)
     {
-        public readonly Color color;
-        public readonly float metallic, smoothness;
-        public MaterialSpec(float r, float g, float b, float metal, float smooth)
-        { color = new Color(r, g, b); metallic = metal; smoothness = smooth; }
+        if (!shader) throw new InvalidOperationException("Missing shader for " + name);
+        string path = MaterialDir + "/" + name + ".mat";
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!material)
+        {
+            material = new Material(shader);
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.shader = shader;
+        EditorUtility.SetDirty(material);
+        return material;
     }
 
-    // Frozen from the model's materials.json; rebuilding never needs a desktop input file.
-    private static readonly Dictionary<string, MaterialSpec> Palette = new Dictionary<string, MaterialSpec>
+    private static Texture2D SurfaceMap(string name, TextureImporterType type, bool color)
     {
-        { "RS_WhiteShell", new MaterialSpec(.8f, .82f, .845f, .12f, .6f) },
-        { "RS_WhiteTrim", new MaterialSpec(.46f, .48f, .5f, .55f, .67f) },
-        { "RS_BlueArmor", new MaterialSpec(.085f, .175f, .44f, .25f, .66f) },
-        { "RS_BlueDark", new MaterialSpec(.045f, .085f, .22f, .3f, .6f) },
-        { "RS_DarkStructure", new MaterialSpec(.065f, .072f, .082f, .55f, .58f) },
-        { "RS_JointMetal", new MaterialSpec(.3f, .325f, .35f, .85f, .71f) },
-        { "RS_Rubber", new MaterialSpec(.028f, .028f, .032f, 0f, .38f) },
-        { "RS_CopperTip", new MaterialSpec(.62f, .36f, .17f, 1f, .72f) },
-        { "RS_CyanEmission", new MaterialSpec(.1f, .8f, .92f, 0f, .75f) }
-    };
+        string path = ModelDir + name + ".png";
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        if (!importer) throw new InvalidOperationException("Missing surface map " + path);
+        if (importer.textureType != type || importer.sRGBTexture != color)
+        {
+            importer.textureType = type;
+            importer.sRGBTexture = color;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+    }
 
     [MenuItem("Tools/塔防/维修站/生成材质、Prefab 与陷阱定义")]
     public static void CreateAssetsBatch()
@@ -47,28 +56,21 @@ public static class RepairStationAuthoring
         if (shader == null) throw new InvalidOperationException("URP/Lit shader missing.");
         EnsureFolder(MaterialDir);
         EnsureFolder("Assets/Resources");
-        foreach (var entry in Palette)
-        {
-            string path = MaterialDir + "/" + entry.Key + ".mat";
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(shader) { name = entry.Key };
-                AssetDatabase.CreateAsset(material, path);
-            }
-            material.shader = shader;
-            material.SetColor("_BaseColor", entry.Value.color);
-            material.SetFloat("_Metallic", entry.Value.metallic);
-            material.SetFloat("_Smoothness", entry.Value.smoothness);
-            material.SetFloat("_Surface", 0f);
-            material.SetFloat("_ZWrite", 1f);
-            material.renderQueue = (int)RenderQueue.Geometry;
-            bool emission = entry.Key == "RS_CyanEmission";
-            material.SetColor("_EmissionColor", emission ? new Color(.1f, .85f, 1f) * 6f : Color.black);
-            if (emission) material.EnableKeyword("_EMISSION"); else material.DisableKeyword("_EMISSION");
-            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            EditorUtility.SetDirty(material);
-        }
+        var finish = MaterialAsset(FinishName, shader);
+        finish.SetColor("_BaseColor", Color.white);
+        finish.SetTexture("_BaseMap", SurfaceMap("ServiceColor", TextureImporterType.Default, true));
+        finish.SetTexture("_BumpMap", SurfaceMap("ServiceNormal", TextureImporterType.NormalMap, false));
+        finish.SetTexture("_MetallicGlossMap", SurfaceMap("ServiceMetalSmooth", TextureImporterType.Default, false));
+        finish.SetFloat("_BumpScale", .55f);
+        finish.SetFloat("_Metallic", 1f);
+        finish.SetFloat("_Smoothness", 1f);
+        finish.EnableKeyword("_NORMALMAP");
+        finish.EnableKeyword("_METALLICSPECGLOSSMAP");
+        var lens = MaterialAsset(LensName, shader);
+        lens.SetColor("_BaseColor", new Color(.17f, .37f, .37f));
+        lens.SetColor("_EmissionColor", new Color(.12f, .64f, .63f));
+        lens.EnableKeyword("_EMISSION");
+        var weld = MaterialAsset("RS_WeldArc", Shader.Find("AlphaStriker/Repair Weld"));
         AssetDatabase.SaveAssets();
         var importer = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
         if (importer == null) throw new InvalidOperationException("RepairStation FBX importer missing.");
@@ -82,7 +84,8 @@ public static class RepairStationAuthoring
         importer.bakeAxisConversion = true;
         importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
         importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
-        foreach (string name in Palette.Keys)
+        foreach (var entry in importer.GetExternalObjectMap()) importer.RemoveRemap(entry.Key);
+        foreach (string name in new[] { FinishName, LensName })
             importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name),
                 AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/" + name + ".mat"));
         importer.SaveAndReimport();
@@ -95,13 +98,11 @@ public static class RepairStationAuthoring
         {
             GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
             PrefabUtility.UnpackPrefabInstance(visual, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-            // The exported Front lies on Unity -Z; face it along the prefab's +Z.
-            visual.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * visual.transform.localRotation;
             Bounds bounds = RendererBounds(root);
             visual.transform.localPosition -= new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
             bounds = RendererBounds(root);
-            if (Mathf.Abs(bounds.size.x - 1.902f) > .025f || Mathf.Abs(bounds.size.z - 1.902f) > .025f
-                || Mathf.Abs(bounds.size.y - 1.2495f) > .025f)
+            if (Mathf.Abs(bounds.size.x - 1.916f) > .025f || Mathf.Abs(bounds.size.z - 1.916f) > .025f
+                || Mathf.Abs(bounds.size.y - 1.256f) > .025f)
                 throw new InvalidOperationException("Unexpected imported dimensions: " + bounds.size);
             var body = root.AddComponent<BoxCollider>();
             body.center = new Vector3(0f, .625f, 0f);
@@ -112,7 +113,13 @@ public static class RepairStationAuthoring
             var repair = root.AddComponent<RepairStationTrap>();
             if (existingPrefab != null && existingPrefab.TryGetComponent(out RepairStationTrap previousRepair))
                 CopyManualRepairTuning(previousRepair, repair);
-            repair.ConfigureArms(BindArms(root));
+            var head = Pivot(visual.transform, root.transform, "Cooling_Head");
+            var reel = Pivot(visual.transform, head, "Wire_Reel");
+            var shoes = new Transform[4];
+            for (int i = 0; i < shoes.Length; i++)
+                shoes[i] = Pivot(visual.transform, root.transform, "Shoe_" + i);
+            root.AddComponent<RepairStationDeployment>().Configure(shoes, head);
+            repair.ConfigureArms(BindArms(visual.transform, root.transform), reel, weld, RepairContactSurfaceBaker.Build(root));
             if (PrefabUtility.SaveAsPrefabAsset(root, PrefabPath) == null)
                 throw new InvalidOperationException("Could not save RepairStation prefab.");
         }
@@ -165,45 +172,35 @@ public static class RepairStationAuthoring
         destinationSettings.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static RepairStationTrap.ArmRig[] BindArms(GameObject root)
+    // Give the rig metre-scale, upright pivots while retaining the imported meshes' FBX basis.
+    private static Transform Pivot(Transform model, Transform parent, string name)
     {
-        var rigs = new RepairStationTrap.ArmRig[4];
-        for (int i = 0; i < 4; i++)
-        {
-            Transform arm = Find(root.transform, ArmNames[i]);
-            var rig = new RepairStationTrap.ArmRig
-            {
-                yaw = Find(arm, "Shoulder_Yaw"), pitch = Find(arm, "Shoulder_Pitch"),
-                elbow = Find(arm, "Elbow"), wrist = Find(arm, "Wrist")
-            };
-            // Blender reference: yaw Z=-90, pitch Y=-52, elbow Y=-72, wrist Y=55.
-            // Convert each Blender axis through the imported model's basis into the joint's local space.
-            // FBX reflects the local Z coordinate: axial rotations about X/Y change sign, Z does not.
-            rig.yawWorkEuler = new Vector3(0f, 0f, -90f);
-            rig.pitchWorkEuler = new Vector3(0f, 52f, 0f);
-            rig.elbowWorkEuler = new Vector3(0f, 72f, 0f);
-            rig.wristWorkEuler = new Vector3(0f, -55f, 0f);
-            // See probe report for imported axes; graphical acceptance verifies the reference pose.
-            var torch = Find(arm, "Torch");
-            rig.torchRenderer = torch.GetComponent<Renderer>();
-            Material[] mats = rig.torchRenderer.sharedMaterials;
-            rig.emissiveMaterialIndex = Array.FindIndex(mats, m => m != null && m.name == "RS_CyanEmission");
-            if (!rig.IsBound || rig.emissiveMaterialIndex < 0) throw new InvalidOperationException("Unbound arm " + i);
-            Vector3 face = root.transform.InverseTransformDirection(-arm.up);
-            int side = Mathf.Abs(face.z) >= Mathf.Abs(face.x) ? (face.z >= 0f ? 0 : 2) : (face.x >= 0f ? 1 : 3);
-            if (rigs[side] != null) throw new InvalidOperationException("Duplicate arm side " + side);
-            rigs[side] = rig;
-        }
-        return rigs;
+        Transform part = model.Find(name);
+        if (!part) throw new InvalidOperationException("Missing FBX part " + name);
+        var pivot = new GameObject(name + " Pivot").transform;
+        pivot.SetParent(parent, false);
+        pivot.position = part.position;
+        part.SetParent(pivot, true);
+        return pivot;
     }
 
-    private static Transform Find(Transform root, string name)
+    private static RepairStationArm[] BindArms(Transform model, Transform root)
     {
-        Transform match = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name
-            || t.name.StartsWith(name + ".", StringComparison.Ordinal)
-            || t.name.StartsWith(name + "_", StringComparison.Ordinal));
-        if (match == null) throw new InvalidOperationException("Missing model node " + name);
-        return match;
+        var rigs = new RepairStationArm[4];
+        for (int i = 0; i < rigs.Length; i++)
+        {
+            var arm = new RepairStationArm();
+            arm.yaw = Pivot(model, root, "Yaw_" + i);
+            arm.shoulder = Pivot(model, arm.yaw, "Upper_" + i);
+            arm.elbow = Pivot(model, arm.shoulder, "Fore_" + i);
+            arm.wrist = Pivot(model, arm.elbow, "Torch_" + i);
+            arm.outlet = Pivot(model, arm.wrist, "Outlet_" + i);
+            Vector3 pos = root.InverseTransformPoint(arm.yaw.position);
+            int side = Mathf.Abs(pos.z) > Mathf.Abs(pos.x) ? (pos.z > 0f ? 0 : 2) : (pos.x > 0f ? 1 : 3);
+            if (rigs[side] != null) throw new InvalidOperationException("Duplicate repair arm side " + side);
+            rigs[side] = arm;
+        }
+        return rigs;
     }
 
     public static Bounds RendererBounds(GameObject root)
@@ -225,14 +222,18 @@ public static class RepairStationAuthoring
             || definition.MountType != TrapMountType.Ground || definition.WorldFootprint != new Vector2(2f, 2f))
             throw new InvalidOperationException("RepairStation asset wiring invalid.");
         Material[] materials = prefab.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Distinct().ToArray();
-        if (materials.Length != 9 || materials.Any(m => m == null || m.shader.name != Lit))
-            throw new InvalidOperationException("Expected nine URP materials.");
+        Material finish = materials.Single(m => m && m.name == FinishName);
+        if (materials.Length != 2 || materials.Any(m => !m || m.shader.name != Lit)
+            || !finish.GetTexture("_BaseMap") || !finish.GetTexture("_BumpMap") || !finish.GetTexture("_MetallicGlossMap"))
+            throw new InvalidOperationException("Repair station surface materials or textures missing.");
         Directory.CreateDirectory(PreviewDir);
-        var report = new List<string> { "REPAIR_STATION_VALIDATION_PASS", "Materials=9; arms=4; repair=25; cooldown=4", "Bounds=" + RendererBounds(prefab) };
-        foreach (Transform t in prefab.GetComponentsInChildren<Transform>(true))
-            if (t.name.StartsWith("Arm_") || t.name == "Shoulder_Yaw" || t.name == "Shoulder_Pitch")
-                report.Add(t.name + " pos=" + t.position + " rot=" + t.rotation.eulerAngles + " local=" + t.localRotation.eulerAngles
-                    + " scale=" + t.lossyScale + " up=" + t.up + " forward=" + t.forward + " localPos=" + t.localPosition);
+        long triangles = prefab.GetComponentsInChildren<MeshFilter>(true).Sum(filter =>
+            Enumerable.Range(0, filter.sharedMesh.subMeshCount).Sum(i => (long)filter.sharedMesh.GetIndexCount(i) / 3));
+        Bounds bounds = RendererBounds(prefab);
+        if (bounds.size.x > definition.WorldFootprint.x || bounds.size.z > definition.WorldFootprint.y
+            || Mathf.Abs(bounds.min.y) > .002f)
+            throw new InvalidOperationException("Repair station extends beyond its mounting surface.");
+        var report = new List<string> { "REPAIR_STATION_VALIDATION_PASS", $"Arms=4; maps=3; triangles={triangles}", "Bounds=" + bounds };
         File.WriteAllLines(Path.Combine(PreviewDir, "asset-validation.txt"), report);
         Debug.Log("REPAIR_STATION_VALIDATION_PASS: " + string.Join("; ", report.Take(3)));
     }
@@ -264,23 +265,25 @@ public static class RepairStationAuthoring
             camera.backgroundColor = new Color(.23f, .26f, .32f);
             rt = new RenderTexture(1200, 1000, 24) { antiAliasing = 4 };
             camera.targetTexture = rt;
-            MakeLight(root, new Vector3(45f, -30f, 0f), 2.5f);
-            MakeLight(root, new Vector3(60f, 150f, 0f), 1.5f);
+            MakeLight(root, new Vector3(45f, -30f, 0f), 1.25f);
+            MakeLight(root, new Vector3(60f, 150f, 0f), .55f);
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.GetComponent<Collider>().enabled = false;
             floor.transform.SetParent(root.transform, false);
             floor.transform.position = new Vector3(0f, -.1f, 0f);
             floor.transform.localScale = new Vector3(12f, .2f, 12f);
             var floorMat = new Material(Shader.Find(Lit));
             floorMat.SetColor("_BaseColor", new Color(.38f, .4f, .44f));
             floor.GetComponent<Renderer>().sharedMaterial = floorMat;
-            camera.transform.position = new Vector3(4.3f, 3.4f, 4.8f);
+            camera.transform.position = new Vector3(3.0f, 2.45f, 3.25f);
             camera.transform.LookAt(new Vector3(0f, .6f, 0f));
             camera.Render(); camera.Render();
             SaveFrame(camera, rt, "01_idle");
-            RepairStationTrap.ArmRig[] rigs = BindArms(model);
-            foreach (var rig in rigs) { rig.CaptureRest(); rig.Pose(1f); }
-            SaveFrame(camera, rt, "02_four_arms_working");
-            foreach (var rig in rigs) rig.Pose(0f);
+            var deployment = model.GetComponent<RepairStationDeployment>();
+            deployment.Apply(0f);
+            SaveFrame(camera, rt, "02_packed");
+            deployment.Apply(.48f);
+            SaveFrame(camera, rt, "02a_supports");
             // Real purchase/placement and runtime tick; this shot is also an integration acceptance probe.
             Object.DestroyImmediate(model);
             IntegrationPreview(root, camera, rt);
@@ -301,6 +304,7 @@ public static class RepairStationAuthoring
     {
         CreateAssetsBatch();
         RenderPreviewBatch();
+        TrapSelectionMenuAuthoring.RegenerateRepairStationIconBatch();
     }
 
     private static void IntegrationPreview(GameObject root, Camera camera, RenderTexture rt)
@@ -344,7 +348,7 @@ public static class RepairStationAuthoring
                 throw new InvalidOperationException("Four-way repair or paid placement failed.");
             // At a mid-action time no extra healing may occur.
             repair.Tick(.5f);
-            camera.transform.position = new Vector3(7f, 6.5f, 8f);
+            camera.transform.position = new Vector3(4.0f, 3.4f, 4.8f);
             camera.transform.LookAt(new Vector3(0f, .5f, 0f));
             SaveFrame(camera, rt, "03_adjacent_targets_repaired");
             repair.Tick(3.99f);
