@@ -62,6 +62,8 @@ public static class TrapSelectionMenuAuthoring
 
     public static void RegenerateRepairStationIconBatch() => GenerateIcons(true, "repair-station");
 
+    public static void RegenerateBetty7IconBatch() => GenerateIcons(true, "betty7");
+
     public static void RegenerateThroatLampIconBatch() => GenerateIcons(true, "throat-lamp");
 
     /// <summary>Batch entry for the anti-air launcher: its icon is rendered from the prefab,

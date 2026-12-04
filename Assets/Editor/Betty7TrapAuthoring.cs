@@ -27,11 +27,11 @@ public static class Betty7TrapAuthoring
     /// <summary>Blender material name -> URP Lit settings (kept in sync with build_betty7.py).</summary>
     private static readonly (string Name, string Hex, float Metallic, float Smoothness, float Emission)[] MaterialSpecs =
     {
-        ("ArmorPlate", "#4B5461", 0.72f, 0.54f, 0f),
+        ("ArmorPlate", "#FFFFFF", 0.36f, 0.40f, 0f),
         ("ArmorDark", "#22262D", 0.66f, 0.42f, 0f),
-        ("SafetyTrim", "#E2701C", 0.30f, 0.62f, 0.55f),
-        ("DetectorGlass", "#39DCEF", 0.00f, 0.88f, 2.6f),
-        ("MineBody", "#A2501D", 0.58f, 0.60f, 0f),
+        ("SafetyTrim", "#D59A43", 0.26f, 0.45f, 0f),
+        ("DetectorGlass", "#65DFCF", 0.28f, 0.90f, 1.3f),
+        ("MineBody", "#FFFFFF", 0.46f, 0.52f, 0f),
         ("Steel", "#98A1A9", 0.88f, 0.72f, 0f),
     };
 
@@ -90,6 +90,11 @@ public static class Betty7TrapAuthoring
             mineArray.arraySize = mines.Count;
             for (int i = 0; i < mines.Count; i++) mineArray.GetArrayElementAtIndex(i).objectReferenceValue = mines[i];
             settings.FindProperty("detectorDome").objectReferenceValue = dome;
+            SerializedProperty slides = settings.FindProperty("slides");
+            slides.arraySize = 4;
+            for (int i = 0; i < slides.arraySize; i++)
+                slides.GetArrayElementAtIndex(i).objectReferenceValue = FindPart(root.transform, $"Slide_{i:00}", true);
+            settings.FindProperty("burstPrefab").objectReferenceValue = Betty7BurstAuthoring.Build();
             settings.ApplyModifiedPropertiesWithoutUndo();
 
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath, out bool saved);
@@ -113,6 +118,9 @@ public static class Betty7TrapAuthoring
     {
         CreateAssets();
         RenderPreview();
+        TrapSelectionMenuAuthoring.RegenerateBetty7IconBatch();
+        RepairContactSurfaceBaker.Build(AssetDatabase.LoadAssetAtPath<GameObject>(RepairStationAuthoring.PrefabPath));
+        AssetDatabase.SaveAssets();
     }
 
     private static void WireDefinition()
@@ -152,6 +160,9 @@ public static class Betty7TrapAuthoring
         if (lit == null) throw new InvalidOperationException("No usable lit shader found for Betty7 materials.");
 
         var result = new Dictionary<string, Material>();
+        Texture2D coating = ImportSurface("FieldCoating", true);
+        Texture2D normal = ImportSurface("FieldNormal", false, TextureImporterType.NormalMap);
+        Texture2D response = ImportSurface("FieldResponse", false);
         foreach (var spec in MaterialSpecs)
         {
             string path = MaterialDirectory + "/" + spec.Name + ".mat";
@@ -170,6 +181,15 @@ public static class Betty7TrapAuthoring
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", spec.Metallic);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", spec.Smoothness);
             if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", spec.Smoothness);
+            if (spec.Name == "ArmorPlate" || spec.Name == "MineBody")
+            {
+                material.SetTexture("_BaseMap", coating);
+                material.SetTexture("_BumpMap", normal);
+                material.SetTexture("_MetallicGlossMap", response);
+                material.SetFloat("_Smoothness", .94f);
+                material.EnableKeyword("_NORMALMAP");
+                material.EnableKeyword("_METALLICSPECGLOSSMAP");
+            }
             if (material.HasProperty("_EmissionColor"))
             {
                 material.EnableKeyword("_EMISSION");
@@ -183,6 +203,20 @@ public static class Betty7TrapAuthoring
         }
         AssetDatabase.SaveAssets();
         return result;
+    }
+
+    private static Texture2D ImportSurface(string name, bool srgb, TextureImporterType type = TextureImporterType.Default)
+    {
+        string path = $"Assets/Models/Betty7/{name}.png";
+        var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (!importer) throw new FileNotFoundException("Missing Betty7 surface", path);
+        if (importer.textureType != type || importer.sRGBTexture != srgb)
+        {
+            importer.textureType = type;
+            importer.sRGBTexture = srgb;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
     private static void ApplyMaterials(GameObject root, Dictionary<string, Material> materials)
@@ -304,8 +338,10 @@ public static class Betty7TrapAuthoring
             RenderPose(preview, root, "preview_unity_hero", new Vector3(2.6f, 2.1f, -2.9f), new Vector3(0f, 0.22f, 0f), false);
             RenderPose(preview, root, "preview_unity_top", new Vector3(0f, 4.4f, 0f), Vector3.zero, true);
 
-            for (int i = 0; i < mines.Count; i++)
-                mines[i].localPosition = restPositions[i] + Vector3.up * launchHeight;
+            root.GetComponent<Betty7JumpMineTrap>().SetDeploymentPose(0f);
+            RenderPose(preview, root, "preview_unity_folded", new Vector3(2.6f, 2.1f, -2.9f), new Vector3(0f, .22f, 0f), false);
+            root.GetComponent<Betty7JumpMineTrap>().SetDeploymentPose(1f);
+            mines[0].localPosition = restPositions[0] + Vector3.up * launchHeight;
             RenderPose(preview, root, "preview_unity_launch", new Vector3(3.2f, 3.0f, -3.6f), new Vector3(0f, 0.9f, 0f), false);
         }
         finally

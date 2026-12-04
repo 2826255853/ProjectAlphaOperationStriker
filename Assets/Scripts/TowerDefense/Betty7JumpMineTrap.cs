@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 /// <summary>
 /// Betty No.7 (贝蒂7号): a two metre walkable floor trap. The centre detector
@@ -55,7 +54,11 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
     [SerializeField, Min(0f)] private float flashLightIntensity = 6f;
     [SerializeField, Min(0f)] private float domePulseScale = 0.12f;
 
-    private readonly List<BurstFlash> flashes = new List<BurstFlash>();
+    [SerializeField] private Betty7Burst burstPrefab;
+    [SerializeField] private Transform[] slides = Array.Empty<Transform>();
+    private Vector3[] deployedSlides;
+    private Vector3 deployedDome;
+    private bool deploying;
     private readonly List<MineSlot> slots = new List<MineSlot>();
     private TrapInstance trap;
     private Vector3 domeRestScale = Vector3.one;
@@ -107,11 +110,19 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
     {
         if (trap == null) trap = GetComponent<TrapInstance>();
         trap.Destroyed += HandleDestroyed;
+        trap.DeploymentStarted += BeginDeployment;
+        if (trap.DeploymentProgress < 1f) BeginDeployment();
     }
 
     private void OnDisable()
     {
-        if (trap != null) trap.Destroyed -= HandleDestroyed;
+        if (trap != null)
+        {
+            trap.Destroyed -= HandleDestroyed;
+            trap.DeploymentStarted -= BeginDeployment;
+        }
+        if (deploying) SetDeploymentPose(1f);
+        deploying = false;
         ResetToReady();
     }
 
@@ -148,7 +159,41 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
 
     private void HandleDestroyed(TrapInstance unused) => ResetToReady();
 
-    private void LateUpdate() => Tick(Time.deltaTime);
+    private void BeginDeployment()
+    {
+        deploying = true;
+        SetDeploymentPose(0f);
+    }
+
+    public void SetDeploymentPose(float progress)
+    {
+        if (slides.Length == 0 || !detectorDome) return;
+        if (deployedSlides == null)
+        {
+            deployedSlides = Array.ConvertAll(slides, s => s.localPosition);
+            deployedDome = detectorDome.localPosition;
+        }
+        for (int i = 0; i < slides.Length; i++)
+        {
+            float start = (i % 2) * 0.12f;
+            float travel = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, start + .60f, progress));
+            Vector3 radial = Vector3.ProjectOnPlane(deployedSlides[i], Vector3.up).normalized;
+            slides[i].localPosition = deployedSlides[i] - radial * (.21f * (1f - travel));
+        }
+        float lift = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.40f, .96f, progress));
+        detectorDome.localPosition = deployedDome - Vector3.up * (.16f * (1f - lift));
+    }
+
+    private void LateUpdate()
+    {
+        if (deploying)
+        {
+            float progress = trap.DeploymentProgress;
+            SetDeploymentPose(progress);
+            deploying = progress < 1f;
+        }
+        Tick(Time.deltaTime);
+    }
 
     /// <summary>Explicit simulation entry point so editor tests need no frame timing.</summary>
     public void Tick(float deltaTime)
@@ -165,7 +210,6 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
             TickSlot(slots[i], i == launchSlot ? target : null, dt);
 
         UpdateDomePulse();
-        UpdateFlashes(deltaTime);
     }
 
     /// <summary>
@@ -222,6 +266,7 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
         slot.State = AttackState.Arming;
         slot.Elapsed = 0f;
         LastLaunchedMineIndex = slot.Index;
+        slot.SetSignal(true);
         LastLaunchDirection = FlatDirectionTo(target);
         return true;
     }
@@ -383,7 +428,12 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
             DamageAround(MineBlastCenter(slot), slot.LaunchDamage);
         }
         SetMineVisible(slot, false);
-        SpawnFlash(MineBlastCenter(slot));
+        slot.SetSignal(false);
+        if (burstPrefab && Application.isPlaying)
+        {
+            Betty7Burst burst = Instantiate(burstPrefab, MineBlastCenter(slot), Quaternion.identity);
+            burst.Play(flashRadius, flashLightIntensity);
+        }
     }
 
     private Vector3 MineBlastCenter(MineSlot slot)
@@ -499,26 +549,6 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------------ burst fx
-    private void SpawnFlash(Vector3 worldPosition)
-    {
-        BurstFlash flash = BurstFlash.Create(worldPosition, flashRadius, flashLightIntensity, detonateHoldSeconds);
-        if (flash != null) flashes.Add(flash);
-    }
-
-    private void UpdateFlashes(float deltaTime)
-    {
-        for (int i = flashes.Count - 1; i >= 0; i--)
-        {
-            BurstFlash flash = flashes[i];
-            if (flash == null || !flash.Tick(deltaTime))
-            {
-                if (flash != null) flash.Destroy();
-                flashes.RemoveAt(i);
-            }
-        }
-    }
-
     private void ResetToReady()
     {
         foreach (MineSlot slot in slots)
@@ -528,11 +558,9 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
             slot.DamageApplied = false;
             SetMineRise(slot, 0f);
             SetMineVisible(slot, true);
+            slot.SetSignal(false);
         }
         SetDomePulse(0f);
-        for (int i = flashes.Count - 1; i >= 0; i--)
-            if (flashes[i] != null) flashes[i].Destroy();
-        flashes.Clear();
     }
 
     /// <summary>One corner canister plus its own reload timer.</summary>
@@ -541,6 +569,9 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
         public readonly int Index;
         public readonly Transform Root;
         public readonly Vector3 RestLocalPosition;
+        private readonly Renderer housing;
+        private readonly int signalIndex;
+        private readonly MaterialPropertyBlock signal;
 
         public AttackState State = AttackState.Ready;
         public float Elapsed;
@@ -553,110 +584,22 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
             Index = index;
             Root = root;
             RestLocalPosition = root.localPosition;
+            housing = root.GetComponent<Renderer>();
+            signalIndex = housing ? Array.FindIndex(housing.sharedMaterials,
+                m => m && m.name == "DetectorGlass") : -1;
+            if (signalIndex >= 0) signal = new MaterialPropertyBlock();
         }
-    }
 
-    /// <summary>
-    /// A pooled, additive-looking flash sphere plus a short light. Deliberately
-    /// collider-free and shader-light so it works before any VFX pipeline exists.
-    /// </summary>
-    private sealed class BurstFlash
-    {
-        private static Mesh sphereMesh;
-        private static Material flashMaterial;
-
-        private GameObject root;
-        private Transform sphere;
-        private Light light;
-        private float lifetime;
-        private float age;
-        private float radius;
-
-        public static BurstFlash Create(Vector3 position, float radius, float lightIntensity, float lifetime)
+        public void SetSignal(bool warning)
         {
-            Material material = ResolveMaterial();
-            if (material == null) return null;
-            var flash = new BurstFlash
+            if (!housing || signal == null) return;
+            if (warning)
             {
-                lifetime = Mathf.Max(0.02f, lifetime),
-                radius = Mathf.Max(0.05f, radius)
-            };
-            flash.root = new GameObject("Betty7 Burst Flash");
-            flash.root.transform.position = position;
-
-            var sphereObject = new GameObject("Flash");
-            sphereObject.transform.SetParent(flash.root.transform, false);
-            sphereObject.AddComponent<MeshFilter>().sharedMesh = ResolveMesh();
-            var renderer = sphereObject.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            flash.sphere = sphereObject.transform;
-
-            var lightObject = new GameObject("Flash Light");
-            lightObject.transform.SetParent(flash.root.transform, false);
-            flash.light = lightObject.AddComponent<Light>();
-            flash.light.type = LightType.Point;
-            flash.light.color = new Color(1f, 0.62f, 0.22f);
-            flash.light.range = flash.radius * 6f;
-            flash.light.intensity = lightIntensity;
-            flash.light.shadows = LightShadows.None;
-
-            flash.Apply(0f);
-            return flash;
-        }
-
-        /// <summary>Returns false once the flash has expired.</summary>
-        public bool Tick(float deltaTime)
-        {
-            age += Mathf.Max(0f, deltaTime);
-            float t = Mathf.Clamp01(age / lifetime);
-            Apply(t);
-            return t < 1f;
-        }
-
-        private void Apply(float t)
-        {
-            // Grow then collapse so the sphere never pops out at full size.
-            float grow = Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);
-            float scale = radius * (0.35f + 0.9f * grow);
-            if (sphere != null) sphere.localScale = Vector3.one * scale;
-            if (light != null) light.intensity = Mathf.Max(0f, 6f) * (1f - t) * (1f - t);
-        }
-
-        public void Destroy()
-        {
-            // EditMode previews and editor tests also drive this trap; Destroy
-            // itself logs an error outside play mode.
-            if (root == null) return;
-            if (Application.isPlaying) UnityEngine.Object.Destroy(root);
-            else UnityEngine.Object.DestroyImmediate(root);
-            root = null;
-        }
-
-        private static Mesh ResolveMesh()
-        {
-            if (sphereMesh != null) return sphereMesh;
-            GameObject probe = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            sphereMesh = probe.GetComponent<MeshFilter>().sharedMesh;
-            if (Application.isPlaying) UnityEngine.Object.Destroy(probe);
-            else UnityEngine.Object.DestroyImmediate(probe);
-            return sphereMesh;
-        }
-
-        private static Material ResolveMaterial()
-        {
-            if (flashMaterial != null) return flashMaterial;
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit")
-                            ?? Shader.Find("Unlit/Color")
-                            ?? Shader.Find("Sprites/Default");
-            if (shader == null) return null;
-            flashMaterial = new Material(shader) { name = "Betty7 Burst Flash (runtime)" };
-            if (flashMaterial.HasProperty("_BaseColor"))
-                flashMaterial.SetColor("_BaseColor", new Color(4.5f, 2.1f, 0.5f, 1f));
-            if (flashMaterial.HasProperty("_Color"))
-                flashMaterial.SetColor("_Color", new Color(4.5f, 2.1f, 0.5f, 1f));
-            return flashMaterial;
+                Color amber = new Color(1f, .24f, .025f);
+                signal.SetColor("_BaseColor", amber);
+                signal.SetColor("_EmissionColor", amber * 3f);
+            }
+            housing.SetPropertyBlock(warning ? signal : null, signalIndex);
         }
     }
 }

@@ -1506,3 +1506,10 @@
 
 - `TrapDefinition` 的 `SplashAffectsGround` / `SplashAffectsFlying` 控制陷阱溅射目标类别，缺少字段的旧定义和没有定义的试验实例均默认只伤害地面敌人。`TrapSplashTargetFilter` 根据 `EnemyInstance.MonsterType` 并回退到 `MonsterPathFollower.IsFlying` 统一判定。双联防空导弹的两个定义副本与预制体生成器显式配置为地面关闭、空中开启。
 - 喉灯等离子弹、贝蒂跳雷和 XM777（含 RG777 分支）的溅射默认只伤害地面敌人。喉灯的索敌和直击也检查飞行移动模式。防空 `MissileProjectile` 的范围伤害固定只结算空中敌人，直击仍由原目标命中逻辑处理。回归覆盖见 `Tests~/Editor/MissileLauncherWeaponTests.cs` 的超程爆炸用例。
+## 贝蒂七号模型、部署与空爆（2026-12-05）
+
+- 正式模型在 `Assets/Models/Betty7/`。四颗编号弹舱、四块护板和中央探头独立分件。三张 2K 图集分别保存底色、法线和金属度/光滑度。选卡图标取自正式预制体。
+- 桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Betty7\FieldUnit\` 保存贴图脚本 `paint.py`、建模脚本 `field_unit.py`、Blender 源、旧资源备份和实机动图。更新 FBX 和贴图后用图形模式执行 `Betty7TrapAuthoring.BuildAndPreview`，可同时重建预制体、空爆、图标和维修接触点。
+- `Betty7JumpMineTrap` 的护板与镜头跟随购买部署进度；放置预览固定为收拢姿态。被选中的弹舱将周边灯改为琥珀色，在原有逐槽状态机的起爆点生成 `Assets/Resources/Betty7Burst.prefab`。独立特效包含五组粒子和短时点光源。
+- 13 项逐槽回归和 1 项进入 Play Mode 的购买、部署、空爆验证均通过。实测地面外廓 1.97 × 1.97 m，单次起爆使地面目标生命从 100 降至 45。测试源码与 meta 已移出 Assets。
+

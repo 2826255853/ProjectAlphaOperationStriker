@@ -154,7 +154,7 @@ public static class XM777VfxAuthoring
         return asset;
     }
 
-    private static ParticleSystem ImpactBurst(Transform parent, string name, Material material, short count,
+    internal static ParticleSystem ImpactBurst(Transform parent, string name, Material material, short count,
         float lifetime, float speed, float minSize, float maxSize, float angle, Color start, Color end)
     {
         var system = AddBurst(parent, name, material, ParticleSystemRenderMode.Billboard,
@@ -167,7 +167,7 @@ public static class XM777VfxAuthoring
         return system;
     }
 
-    private static void ConfigureBillows(ParticleSystem system, float drag)
+    internal static void ConfigureBillows(ParticleSystem system, float drag)
     {
         var limit = system.limitVelocityOverLifetime;
         limit.enabled = true;

@@ -756,7 +756,11 @@ public sealed class TrapPlacementController : MonoBehaviour
             spikes.enabled = false;
             spikes.SetDeploymentPose(0f);
         }
-        foreach (Betty7JumpMineTrap mines in preview.GetComponentsInChildren<Betty7JumpMineTrap>(true)) mines.enabled = false;
+        foreach (Betty7JumpMineTrap mines in preview.GetComponentsInChildren<Betty7JumpMineTrap>(true))
+        {
+            mines.enabled = false;
+            mines.SetDeploymentPose(0f);
+        }
         foreach (RepairStationTrap station in preview.GetComponentsInChildren<RepairStationTrap>(true)) station.enabled = false;
         var repairDeployment = preview.GetComponentInChildren<RepairStationDeployment>(true);
         if (repairDeployment != null)
