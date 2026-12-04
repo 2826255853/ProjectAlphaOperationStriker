@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>2x2 wall trap: delayed forward box burst, then a short recharge.</summary>
 [DisallowMultipleComponent]
@@ -12,6 +13,7 @@ public sealed class FlamethrowerTrap : MonoBehaviour
     public enum AttackState { Ready, Delay, Spraying, Cooldown }
 
     // 0.01 mm absorbs floating-point roundoff at closed faces after wall rotation.
+    internal const float DefaultRange = 8f;
     private const float VolumeBoundaryTolerance = 0.00001f;
     // Sub-microsecond tolerance keeps split frames on the same state boundary.
     private const double StateBoundaryTolerance = 0.0000001;
@@ -20,7 +22,7 @@ public sealed class FlamethrowerTrap : MonoBehaviour
     [SerializeField, Min(0.001f)] private float triggerDelay = 0.1f;
     [SerializeField, Min(0.001f)] private float sprayDuration = 2f;
     [SerializeField, Min(0.001f)] private float cooldownDuration = 1.9f;
-    [SerializeField, Min(0.01f)] private float range = 8f;
+    [SerializeField, Min(0.01f)] private float range = DefaultRange;
     [SerializeField, Min(0.01f)] private float width = 2f;
     [SerializeField, Min(0.01f)] private float height = 2f;
     [SerializeField, Min(0.01f)] private float burnDuration = 1f;
@@ -35,6 +37,9 @@ public sealed class FlamethrowerTrap : MonoBehaviour
     private double stateTime;
     private readonly HashSet<EnemyHealth> hitThisBurst = new HashSet<EnemyHealth>();
     private readonly List<EnemyHealth> attackTargets = new List<EnemyHealth>();
+    private readonly List<Collider> bodyColliders = new List<Collider>();
+    private readonly HashSet<Collider> overlaps = new HashSet<Collider>();
+    private Collider[] overlapBuffer = new Collider[32];
 
     public AttackState State => state;
     public float Range => range;
@@ -171,7 +176,7 @@ public sealed class FlamethrowerTrap : MonoBehaviour
         for (int i = 0; i < attackTargets.Count; i++)
         {
             EnemyHealth enemy = attackTargets[i];
-            if (!IsInAttackVolume(enemy) || !hitThisBurst.Add(enemy)) continue;
+            if (!IsLivingTarget(enemy) || !hitThisBurst.Add(enemy)) continue;
             // Sample on application; the independent burn retains this DPS after upgrades.
             float effectiveDirectDamage = trap.GetEffectiveDamage(directDamage);
             float effectiveBurnDps = trap.GetEffectiveDamage(burnDamagePerSecond);
@@ -180,28 +185,68 @@ public sealed class FlamethrowerTrap : MonoBehaviour
         }
     }
 
-    /// <summary>Replace results with unique living targets, without requiring any Collider.</summary>
+    /// <summary>Replace results with unique living targets touching the spray volume.</summary>
     public int CollectAttackTargets(List<EnemyHealth> results)
     {
         if (results == null) throw new System.ArgumentNullException(nameof(results));
         results.Clear();
-        // Query health components once rather than colliders: each health is one damage target,
-        // regardless of how many child hitboxes or visual meshes the enemy has.
         EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        if (enemies.Length == 0) return 0;
+        CollectBodyOverlaps();
+        Matrix4x4 toLocal = AttackVolumeMatrix.inverse;
         for (int i = 0; i < enemies.Length; i++)
         {
-            if (IsInAttackVolume(enemies[i])) results.Add(enemies[i]);
+            if (IsLivingTarget(enemies[i]) && BodyTouchesSpray(enemies[i], toLocal)) results.Add(enemies[i]);
         }
+        overlaps.Clear();
         return results.Count;
     }
 
-    /// <summary>Inclusive forward box bounds, measured from the enemy body/root.</summary>
+    /// <summary>Check the enemy's body colliders, falling back to its root for collider-free targets.</summary>
     public bool IsInAttackVolume(EnemyHealth enemy)
     {
-        if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead) return false;
+        if (!IsLivingTarget(enemy)) return false;
+        CollectBodyOverlaps();
+        bool touches = BodyTouchesSpray(enemy, AttackVolumeMatrix.inverse);
+        overlaps.Clear();
+        return touches;
+    }
+
+    private static bool IsLivingTarget(EnemyHealth enemy) => enemy != null && enemy.isActiveAndEnabled && !enemy.IsDead;
+
+    private void CollectBodyOverlaps()
+    {
+        // Authored routes move enemies by Transform in Update, before the next physics step.
+        Physics.SyncTransforms();
+        var physicsScene = gameObject.scene.GetPhysicsScene();
+        Vector3 center = transform.position + transform.forward * (range * 0.5f);
+        Vector3 halfExtents = AttackVolumeSize * 0.5f + Vector3.one * VolumeBoundaryTolerance;
+        int count;
+        while ((count = physicsScene.OverlapBox(center, halfExtents, overlapBuffer, transform.rotation,
+            Physics.AllLayers, QueryTriggerInteraction.Ignore)) == overlapBuffer.Length)
+        {
+            overlapBuffer = new Collider[overlapBuffer.Length * 2];
+        }
+        for (int i = 0; i < count; i++) overlaps.Add(overlapBuffer[i]);
+        System.Array.Clear(overlapBuffer, 0, count);
+    }
+
+    private bool BodyTouchesSpray(EnemyHealth enemy, Matrix4x4 toLocal)
+    {
         EnemyInstance identity = enemy.GetComponentInParent<EnemyInstance>();
-        Vector3 position = identity != null ? identity.transform.position : enemy.transform.position;
-        Vector3 local = AttackVolumeMatrix.inverse.MultiplyPoint3x4(position);
+        Transform body = identity != null ? identity.transform : enemy.transform;
+        body.GetComponentsInChildren(false, bodyColliders);
+        bool hasBodyCollider = false;
+        foreach (Collider collider in bodyColliders)
+        {
+            // Sensor triggers do not define the enemy's exposed body.
+            if (!collider.enabled || collider.isTrigger) continue;
+            hasBodyCollider = true;
+            if (overlaps.Contains(collider)) return true;
+        }
+        if (hasBodyCollider) return false;
+
+        Vector3 local = toLocal.MultiplyPoint3x4(body.position);
         return local.z >= -VolumeBoundaryTolerance && local.z <= range + VolumeBoundaryTolerance
             && Mathf.Abs(local.x) <= width * 0.5f + VolumeBoundaryTolerance
             && Mathf.Abs(local.y) <= height * 0.5f + VolumeBoundaryTolerance;

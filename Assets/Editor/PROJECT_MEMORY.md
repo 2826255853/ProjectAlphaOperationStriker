@@ -831,7 +831,7 @@
 - 哨戒机枪的激光线挂在 `Aim Pivot` 下（`SentryLaserSight` 用 `laserEmitter.forward`），因此会跟随新增俯仰一起摆动，这符合弹道，不要为了“看起来水平”再把它拉平。
 - 导弹弹道有持续修正预测与冻结拦截点两种模式，伤害归 `Explosive`；命中/溅射自行结算，不应为“没有 Collider”擅自补物理体。
 - 地刺状态：`Ready → Extending → Holding → Retracting → Cooldown`；记录上一帧位置以检测快速穿越，每轮攻击去重，伤害归 `Melee`。
-- 喷火器状态：`Ready → Delay → Spraying → Cooldown`。攻击是向前的盒形体积，世界尺寸不随父级缩放；按 `EnemyHealth` 去重选靶，不要求目标有 Collider。每轮喷射对同一目标直接伤害一次，并施加燃烧。
+- 喷火器状态为 `Ready → Delay → Spraying → Cooldown`。触发和伤害共用向前的盒形体积，世界尺寸不随父级缩放。敌人的实体碰撞体与盒体重叠时命中。仅在没有启用的实体碰撞体时才使用怪物根节点作为判定点。每轮喷射按 `EnemyHealth` 对同一目标直接伤害一次，并施加燃烧。
 - 燃烧在怪物上只有一份，重燃刷新时长并保留较高 DPS，不把不同来源的 DPS 简单相加；只积分有效剩余时间，死亡、重置和禁用时清理。
 - 伤害抗性已落地（步骤 1–3，见本文下方专节）：`EnemyHealth` 上有七项可序列化抗性百分比、唯一分类结算入口 `TakeDamage(float, DamageType)` 与事件 `TypedDamaged`；玩家枪械/发射器经 `WeaponDamageProfile` 声明类别进入该入口，陷阱与燃烧经 `TrapDamageType` 兼容映射进入，旧 `Physical` 与无类别调用保持原始伤害。**新增伤害来源一律先选 `DamageType` 再调用分类入口，不要绕开它自行扣血。**
 - 血条先射线选靶，失败时用 `FindTrapNearRay` 兜底，并尊重遮挡、身后过滤和菜单光标所有权。部分炮塔无 Collider，因此不能删掉近射线兜底。

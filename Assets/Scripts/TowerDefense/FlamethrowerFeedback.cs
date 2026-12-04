@@ -209,7 +209,7 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
 
         // Measure from the outlet to the far face of the trap's actual attack box.
         float reach = trap ? Mathf.Max(0.1f, trap.Range -
-            Vector3.Dot(flameOrigin.position - trap.transform.position, trap.transform.forward)) : 8f;
+            Vector3.Dot(flameOrigin.position - trap.transform.position, trap.transform.forward)) : FlamethrowerTrap.DefaultRange;
         if (sprayParticles == null)
         {
             sprayParticles = CreateParticles("Runtime Flame Stream", sprayMount, 86f, 0.46f, 0.56f,
