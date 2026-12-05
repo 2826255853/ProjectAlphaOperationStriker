@@ -1,3 +1,9 @@
+## 导弹追踪类型（2026-12-05）
+
+- `MissileTrackingType` 提供 `Infrared` 与 `Radar`。`MissileLauncherWeapon` 在发射时把配置复制到每枚 `MissileProjectile`，后续干扰物可读取 `MissileProjectile.TrackingType`。双联防空导弹由生成器指定为红外，旧资产缺少该字段时也默认为红外。
+- `MissileGuidanceMode` 继续决定是否在飞行中刷新拦截点。追踪类型目前用于标记导弹的传感器类别，干扰效果留待后续实现。
+- Unity 编辑器探针覆盖正式预制体的红外出弹、后备模型和自定义预制体的雷达出弹，以及雷达搭配固定拦截点。`MissileLauncherWeaponTests` 18/18 通过，临时探针和测试源码均已移出 Assets。
+
 ## 地面步兵命名（2026-12-05）
 
 - 普通地面小怪为「蒙面突击兵 / Masked Assault Trooper」，快速小怪为「轻装追击兵 / Light Pursuit Trooper」。`MonsterSpeciesCatalog` 统一提供名称，`EnemySpawnPoint` 根据本次实际使用的预制体接入运行时对象名、击杀提示和核心预警。

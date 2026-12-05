@@ -11,6 +11,13 @@ public enum MissileGuidanceMode
     FrozenLeadShot = 1
 }
 
+/// <summary>Seeker type used to determine which countermeasures can affect the missile.</summary>
+public enum MissileTrackingType
+{
+    Infrared = 0,
+    Radar = 1
+}
+
 /// <summary>
 /// Guided anti-air missile fired by <see cref="MissileLauncherWeapon"/>.
 ///
@@ -39,6 +46,7 @@ public sealed class MissileProjectile : MonoBehaviour
     [SerializeField, Min(0.01f)] private float maxLifetime = 8f;
 
     [Header("Guidance")]
+    [SerializeField] private MissileTrackingType trackingType = MissileTrackingType.Infrared;
     [SerializeField] private MissileGuidanceMode guidanceMode = MissileGuidanceMode.ContinuousLeadRefine;
     [SerializeField, Min(0.01f)] private float leadRefreshSeconds = 0.1f;
     [Tooltip("Exponential smoothing applied to the sampled target velocity during flight.")]
@@ -73,6 +81,7 @@ public sealed class MissileProjectile : MonoBehaviour
     public float Speed => speed;
     public float TurnRateDegrees => turnRateDegrees;
     public float ProximityFuseRadius => proximityFuseRadius;
+    public MissileTrackingType TrackingType => trackingType;
     public MissileGuidanceMode GuidanceMode => guidanceMode;
     public bool UseTurretRangeAsMaxFlightRange => useTurretRangeAsMaxFlightRange;
 
@@ -115,7 +124,8 @@ public sealed class MissileProjectile : MonoBehaviour
         float turnRate,
         float flightRange,
         MissileGuidanceMode mode,
-        float leadRefresh)
+        float leadRefresh,
+        MissileTrackingType? tracking = null)
     {
         damage = Mathf.Max(0f, damagePerMissile);
         splashRadius = Mathf.Max(0f, splashRadiusMetres);
@@ -125,6 +135,7 @@ public sealed class MissileProjectile : MonoBehaviour
         maxFlightRange = Mathf.Max(0.01f, flightRange);
         guidanceMode = mode;
         leadRefreshSeconds = Mathf.Max(0.01f, leadRefresh);
+        trackingType = tracking ?? trackingType;
     }
 
     /// <summary>

@@ -40,6 +40,8 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
 
     [Header("Projectile")]
     [SerializeField] private MissileProjectile projectilePrefab;
+    [Tooltip("Seeker type copied to each fired missile for countermeasure matching.")]
+    [SerializeField] private MissileTrackingType trackingType = MissileTrackingType.Infrared;
     [SerializeField] private Transform muzzleA;
     [SerializeField] private Transform muzzleB;
     [Tooltip("Optional reload art: the tube's round disappears on launch and returns when the reload finishes. Added at runtime when missing.")]
@@ -89,6 +91,7 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
     public float TurnRateDegrees => turnRateDegrees;
     public float MaxFlightRange => maxFlightRange;
     public bool FlightRangeFollowsDetection => flightRangeFollowsDetection;
+    public MissileTrackingType TrackingType => trackingType;
     public MissileGuidanceMode GuidanceMode => guidanceMode;
     public float LeadRefreshSeconds => leadRefreshSeconds;
     public MissileLauncherTurret Turret => turret;
@@ -463,7 +466,7 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
         TrapInstance trap = GetComponent<TrapInstance>();
         float shotDamage = trap != null ? trap.GetEffectiveDamage(damagePerMissile) : damagePerMissile;
         missile.ConfigureTuning(shotDamage, splashRadius, splashDamageRatio, projectileSpeed,
-            turnRateDegrees, maxFlightRange, guidanceMode, leadRefreshSeconds);
+            turnRateDegrees, maxFlightRange, guidanceMode, leadRefreshSeconds, trackingType);
         // The mount's detection sphere and the missile's flight range are two
         // different limits: the missile may keep chasing a target that already
         // left the sphere, and detonates at its own range instead.

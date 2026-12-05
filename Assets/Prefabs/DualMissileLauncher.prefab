@@ -431,6 +431,7 @@ MonoBehaviour:
   launchInterval: 0.25
   reloadTime: 4
   projectilePrefab: {fileID: 0}
+  trackingType: 0
   muzzleA: {fileID: 328739328421969165}
   muzzleB: {fileID: 6431839320609496174}
   reloadVisual: {fileID: 7718179429025466212}

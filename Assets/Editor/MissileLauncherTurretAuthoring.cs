@@ -673,6 +673,7 @@ public static class MissileLauncherTurretAuthoring
 
         var serialized = new SerializedObject(weapon);
         SetObjectReference(serialized, "turret", turret);
+        serialized.FindProperty("trackingType").intValue = (int)MissileTrackingType.Infrared;
 
         Transform muzzleA = FindDeepChild(root.transform, "Missile_01");
         Transform muzzleB = FindDeepChild(root.transform, "Missile_02");
