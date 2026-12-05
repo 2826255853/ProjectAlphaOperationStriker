@@ -1,3 +1,9 @@
+## 地面步兵命名（2026-12-05）
+
+- 普通地面小怪为「蒙面突击兵 / Masked Assault Trooper」，快速小怪为「轻装追击兵 / Light Pursuit Trooper」。`MonsterSpeciesCatalog` 统一提供名称，`EnemySpawnPoint` 根据本次实际使用的预制体接入运行时对象名、击杀提示和核心预警。
+- `Assets/Prefabs/MaskedAssaultTrooper.prefab` 和 `Assets/Prefabs/LightPursuitTrooper.prefab` 是对应的游戏预制体。通过 Unity 原地重命名，已核对两个 GUID 与根对象 fileID。现有 `MaskedSoldierAuthoring` 和 `FastRunnerAuthoring` 批处理入口生成新名称的预制体，Unity 菜单使用正式中文名。
+- 雷鸣工厂构建场景有蒙面突击兵的引用，轻装追击兵通过隔离混刷验证。Play Mode 探针通过运行时对象名、击杀、接近核心和突破文案的断言。`Tests~/Editor/FastRunnerTests.cs` 使用现行预制体路径与名称。
+
 ## 更换已放置的陷阱（2026-12-05）
 
 - `TrapPlacementController` 启动和切换单场景地图时将五个陷阱槽重置为空。选陷阱菜单只在已装备的槽位右上角显示 ×，直接操作对应槽位；无已部署实例时立即清空，有实例时沿用出售确认，完成后留在选卡页。经济 UI 回归源码位于 `Tests~/Editor/EconomyUITests.cs`。

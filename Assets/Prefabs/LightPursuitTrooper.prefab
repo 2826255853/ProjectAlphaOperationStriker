@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 7594977200586896256}
   - component: {fileID: 7291892408885305448}
   m_Layer: 0
-  m_Name: FastRunner
+  m_Name: LightPursuitTrooper
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -276,7 +276,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: f0ff83e6b5413114b99d6dd302ac4039, type: 2}
     - target: {fileID: 919132149155446097, guid: eed2b5014e7682544aacf35d6659c3ec, type: 3}
       propertyPath: m_Name
-      value: FastRunner_Model
+      value: LightPursuitTrooper_Model
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

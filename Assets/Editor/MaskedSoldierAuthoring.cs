@@ -7,8 +7,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// 蒙面士兵（普通小怪）模型导入工具。
-/// 生成 URP 材质并把模型封装成可直接作为地面怪预制体使用的 Assets/Prefabs/MaskedSoldier.prefab。
+/// 蒙面突击兵模型导入工具，生成 URP 材质和地面敌人预制体。
 /// 警棍是独立的蒙皮网格对象（MaskedSoldier_Baton，沿用右手的 Knife 挂点），
 /// 后续可以单独隐藏/替换/掉落，不会和身体网格混在一起。
 /// </summary>
@@ -18,7 +17,11 @@ public static class MaskedSoldierAuthoring
     public const string TexturePath = "Assets/Models/MaskedSoldier/Textures/MaskedSoldier_Camo.png";
     const string WeavePath = "Assets/Models/MaskedSoldier/Textures/MaskedSoldier_Weave.png";
     public const string MaterialDir = "Assets/Models/MaskedSoldier/Materials";
-    public const string PrefabPath = "Assets/Prefabs/MaskedSoldier.prefab";
+    public const string PrefabName = MonsterSpeciesCatalog.MaskedAssaultTrooperPrefabName;
+    public const string PrefabPath = "Assets/Prefabs/" + PrefabName + ".prefab";
+    public const string DisplayName = MonsterSpeciesCatalog.MaskedAssaultTrooperName;
+    public const string MenuPath = "Tools/塔防/" + DisplayName + "/";
+    internal const string LogPrefix = "[" + PrefabName + "] ";
 
     sealed class MatSpec
     {
@@ -47,25 +50,25 @@ public static class MaskedSoldierAuthoring
         new MatSpec { Name = "MS_Baton_Grip", BaseColor = new Color32(41, 44, 44, 255), Metallic = 0f, Smoothness = 0.23f },
     };
 
-    [MenuItem("Tools/塔防/蒙面士兵/生成材质与预制体")]
+    [MenuItem(MenuPath + "生成材质与预制体")]
     public static void CreateAssetsMenu()
     {
         CreateAssetsBatch();
-        EditorUtility.DisplayDialog("蒙面士兵", "材质与预制体已生成：\n" + PrefabPath, "好");
+        EditorUtility.DisplayDialog(DisplayName, "材质与预制体已生成：\n" + PrefabPath, "好");
     }
 
-    [MenuItem("Tools/塔防/蒙面士兵/探针：模型与骨骼导入检查")]
+    [MenuItem(MenuPath + "探针：模型与骨骼导入检查")]
     public static void ProbeMenu()
     {
         ProbeModel();
-        EditorUtility.DisplayDialog("蒙面士兵", "检查结果已写入日志与临时目录。", "好");
+        EditorUtility.DisplayDialog(DisplayName, "检查结果已写入日志与临时目录。", "好");
     }
 
-    [MenuItem("Tools/塔防/蒙面士兵/渲染预览图")]
+    [MenuItem(MenuPath + "渲染预览图")]
     public static void RenderPreviewMenu()
     {
         RenderPreview();
-        EditorUtility.DisplayDialog("蒙面士兵", "预览图已输出到桌面素材目录。", "好");
+        EditorUtility.DisplayDialog(DisplayName, "预览图已输出到桌面素材目录。", "好");
     }
 
     /// <summary>批处理入口（需要 -WithGraphics）：渲染前后 3/4 视角的 Unity 实机材质预览。</summary>
@@ -95,7 +98,7 @@ public static class MaskedSoldierAuthoring
             created.Add(instance);
 
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "MaskedSoldierPreviewGround";
+            ground.name = PrefabName + "PreviewGround";
             ground.transform.position = Vector3.zero;
             ground.transform.localScale = new Vector3(2.2f, 1f, 2.2f);
             groundMat.SetColor("_BaseColor", new Color(0.30f, 0.31f, 0.33f));
@@ -105,7 +108,7 @@ public static class MaskedSoldierAuthoring
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.30f, 0.33f, 0.37f);
 
-            var keyGo = new GameObject("MaskedSoldierPreviewKey");
+            var keyGo = new GameObject(PrefabName + "PreviewKey");
             var key = keyGo.AddComponent<Light>();
             key.type = LightType.Directional;
             key.intensity = 2.0f;
@@ -114,7 +117,7 @@ public static class MaskedSoldierAuthoring
             keyGo.transform.rotation = Quaternion.Euler(38f, 200f, 0f);
             created.Add(keyGo);
 
-            var rimGo = new GameObject("MaskedSoldierPreviewRim");
+            var rimGo = new GameObject(PrefabName + "PreviewRim");
             var rim = rimGo.AddComponent<Light>();
             rim.type = LightType.Directional;
             rim.intensity = 0.7f;
@@ -161,7 +164,7 @@ public static class MaskedSoldierAuthoring
                 File.WriteAllBytes(path, tex.EncodeToPNG());
                 UnityEngine.Object.DestroyImmediate(tex);
                 RenderTexture.active = null;
-                Debug.Log("[MaskedSoldier] preview " + path);
+                Debug.Log(LogPrefix + "preview " + path);
             }
 
             foreach (var shot in shots)
@@ -192,7 +195,7 @@ public static class MaskedSoldierAuthoring
                 }
 
                 walkAnimator.RestoreRestPose();
-                Debug.Log("[MaskedSoldier] walk previews rendered, missingBones=" + walkAnimator.MissingBones.Count);
+                Debug.Log(LogPrefix + "walk previews rendered, missingBones=" + walkAnimator.MissingBones.Count);
 
                 // 挥棍姿态预览：起手 / 接触 / 收招三个关键帧，
                 // 再补一张斜前方机位检查警棍与胸前装备的间距。
@@ -212,7 +215,7 @@ public static class MaskedSoldierAuthoring
                 }
 
                 walkAnimator.RestoreRestPose();
-                Debug.Log("[MaskedSoldier] attack previews rendered");
+                Debug.Log(LogPrefix + "attack previews rendered");
             }
 
             cam.targetTexture = null;
@@ -249,14 +252,14 @@ public static class MaskedSoldierAuthoring
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
         if (model == null)
         {
-            throw new FileNotFoundException("找不到蒙面士兵模型: " + ModelPath);
+            throw new FileNotFoundException("找不到" + DisplayName + "模型: " + ModelPath);
         }
 
         var shader = Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null)
         {
             shader = Shader.Find("Standard");
-            Debug.LogWarning("[MaskedSoldier] 未找到 URP/Lit，退回 Standard");
+            Debug.LogWarning(LogPrefix + "未找到 URP/Lit，退回 Standard");
         }
 
         if (!Directory.Exists(MaterialDir))
@@ -273,7 +276,7 @@ public static class MaskedSoldierAuthoring
         AssetDatabase.SaveAssets();
 
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
-        instance.name = "MaskedSoldier_Model";
+        instance.name = PrefabName + "_Model";
         instance.transform.localPosition = Vector3.zero;
         instance.transform.localRotation = Quaternion.identity;
         instance.transform.localScale = Vector3.one;
@@ -313,7 +316,7 @@ public static class MaskedSoldierAuthoring
             }
         }
 
-        var root = new GameObject("MaskedSoldier");
+        var root = new GameObject(PrefabName);
         instance.transform.SetParent(root.transform, false);
 
         var capsule = root.AddComponent<CapsuleCollider>();
@@ -336,7 +339,7 @@ public static class MaskedSoldierAuthoring
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
-        Debug.Log("[MaskedSoldier] prefab=" + PrefabPath
+        Debug.Log(LogPrefix + "prefab=" + PrefabPath
                   + " materialsRemapped=" + remapped
                   + " batonObjects=" + string.Join(",", batonObjects)
                   + " shader=" + shader.name
@@ -350,7 +353,7 @@ public static class MaskedSoldierAuthoring
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
         if (model == null)
         {
-            throw new FileNotFoundException("找不到蒙面士兵模型: " + ModelPath);
+            throw new FileNotFoundException("找不到" + DisplayName + "模型: " + ModelPath);
         }
 
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
@@ -448,7 +451,7 @@ public static class MaskedSoldierAuthoring
         var outPath = Path.Combine(outDir, "probe.json");
         File.WriteAllText(outPath, sb.ToString(), new UTF8Encoding(false));
 
-        Debug.Log("[MaskedSoldier] probe " + outPath + " size=" + bounds.size + " smrs=" + smrs.Length
+        Debug.Log(LogPrefix + "probe " + outPath + " size=" + bounds.size + " smrs=" + smrs.Length
                   + " baton=" + string.Join(",", smrs.Where(s => s.name.IndexOf("Baton", StringComparison.OrdinalIgnoreCase) >= 0).Select(s => s.name)));
 
         UnityEngine.Object.DestroyImmediate(instance);
@@ -518,7 +521,7 @@ public static class MaskedSoldierAuthoring
             }
             else
             {
-                Debug.LogWarning("[MaskedSoldier] camo texture missing: " + TexturePath);
+                Debug.LogWarning(LogPrefix + "camo texture missing: " + TexturePath);
             }
         }
 

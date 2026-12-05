@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 普通地面小怪（蒙面士兵）的走路 / 待机 / 近战挥刀程序化骨骼动画。
+/// 蒙面突击兵和轻装追击兵的走路 / 待机 / 近战程序化骨骼动画。
 /// 不依赖 Animator、AnimationClip 或外部动画资源：在 LateUpdate 里按实际移动速度
 /// 围绕角色本地右轴摆动大腿、小腿和上臂，并给髋部做起伏；停下来时自动过渡为呼吸/轻微摇摆。
 /// 进入近战时（<see cref="GroundEnemyCombat.IsAttacking"/>）叠加一段右臂举刀 → 下劈 → 收招的挥刀姿态，

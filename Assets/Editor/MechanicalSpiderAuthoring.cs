@@ -15,7 +15,7 @@ public static class MechanicalSpiderAuthoring
     public const float MaxLength = 7.5f;
     public const float MaxWidth = 5f;
 
-    // TODO(确认): 电易伤暂沿用快速小怪的 30% 易伤幅度。
+    // TODO(确认): 电易伤暂沿用轻装追击兵的 30% 易伤幅度。
     private const float ElectricResistancePercent = -30f;
 
     [MenuItem("Tools/Tower Defense/Mechanical Spider/Build Prefab")]

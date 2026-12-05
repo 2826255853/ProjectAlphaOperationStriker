@@ -81,6 +81,12 @@ public sealed class MonsterSpecies
 public static class MonsterSpeciesCatalog
 {
     public const string FastRunnerId = "fast_runner";
+    public const string MaskedAssaultTrooperName = "蒙面突击兵";
+    public const string MaskedAssaultTrooperEnglishName = "Masked Assault Trooper";
+    public const string MaskedAssaultTrooperPrefabName = "MaskedAssaultTrooper";
+    public const string LightPursuitTrooperName = "轻装追击兵";
+    public const string LightPursuitTrooperEnglishName = "Light Pursuit Trooper";
+    public const string LightPursuitTrooperPrefabName = "LightPursuitTrooper";
 
     /// <summary>
     /// 轻装追击兵：攻击 8、血量 40、移速快、光属性易伤（关卡设计文档“怪物详细介绍·普通怪·地面”）。
@@ -88,7 +94,7 @@ public static class MonsterSpeciesCatalog
     /// </summary>
     public static readonly MonsterSpecies FastRunner = new MonsterSpecies(
         FastRunnerId,
-        "轻装追击兵",
+        LightPursuitTrooperName,
         maxHealth: 40f,
         attackDamage: 8f,
         attackInterval: 0.8f,
@@ -100,12 +106,12 @@ public static class MonsterSpeciesCatalog
     /// <summary>全部已定义种类；顺序稳定，便于测试与图鉴遍历。</summary>
     public static readonly IReadOnlyList<MonsterSpecies> All = new[] { FastRunner };
 
-    // 使用选中的原始预制体名，兼容已保存的地图和混刷配置。
-    internal static string GetBilingualDisplayName(string prefabName) => prefabName switch
+    // 根据原始预制体名识别兵种，旧版预制体也能显示现行名称。
+    internal static (string Chinese, string English) GetNamesForPrefab(string prefabName) => prefabName switch
     {
-        "MaskedSoldier" => "蒙面突击兵 / Masked Assault Trooper",
-        "FastRunner" => $"{FastRunner.DisplayName} / Light Pursuit Trooper",
-        _ => string.Empty
+        MaskedAssaultTrooperPrefabName or "MaskedSoldier" => (MaskedAssaultTrooperName, MaskedAssaultTrooperEnglishName),
+        LightPursuitTrooperPrefabName or "FastRunner" => (LightPursuitTrooperName, LightPursuitTrooperEnglishName),
+        _ => default
     };
 
     /// <summary>按标识查找；未定义时返回 null。</summary>

@@ -24,7 +24,7 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         [Min(0f)] public float flightHeight = 3f;
 
         [Header("混刷（同一波两种怪）")]
-        [Tooltip("混刷用的第二种怪物预制体（例如快速小怪）。留空时整波只用主预制体。")]
+        [Tooltip("混刷用的第二种怪物预制体（例如" + MonsterSpeciesCatalog.LightPursuitTrooperName + "）。留空时整波只用主预制体。")]
         public GameObject alternateEnemyPrefab;
 
         [Range(0f, 1f), Tooltip("第二种怪物在本波中的占比。0.5 表示一半主预制体、一半第二种；按生成顺序均匀交错，不会扎堆。")]
@@ -448,11 +448,14 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         EnemyInstance instance = enemy.GetComponent<EnemyInstance>() ?? enemy.AddComponent<EnemyInstance>();
         MonsterPathFollower follower = enemy.GetComponent<MonsterPathFollower>() ?? enemy.AddComponent<MonsterPathFollower>();
         instance.MonsterType = selectedType;
-        instance.DisplayName = MonsterSpeciesCatalog.GetBilingualDisplayName(selectedPrefab != null ? selectedPrefab.name : null);
+        var names = MonsterSpeciesCatalog.GetNamesForPrefab(selectedPrefab != null ? selectedPrefab.name : null);
+        instance.DisplayName = names.English == null ? string.Empty : $"{names.Chinese} / {names.English}";
+        if (names.English != null)
+            enemy.name = names.English;
         instance.Initialize(this, spawnSequence, waveNumber, indexInWave);
         follower.enabled = true;
         float selectedHeight = settings?.flightHeight ?? flightHeight;
-        // 第二种怪物可以带自己的速度（快速小怪 = 4），0 表示沿用出怪口速度。
+        // 第二种怪物可以带自己的速度，0 表示沿用出怪口速度。
         float selectedSpeed = useAlternate && settings.alternateMoveSpeed > 0f
             ? settings.alternateMoveSpeed
             : moveSpeed;

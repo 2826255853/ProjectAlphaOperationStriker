@@ -5,18 +5,18 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// 快速小怪（新怪物种类）的编辑期检查：数值表、预制体接线、程序化步态骨骼、
-/// 右手警棍网格与“比普通小怪更小”的体型约束。
+/// 轻装追击兵的编辑期检查：数值表、预制体接线、程序化步态骨骼、
+/// 右手警棍网格与“比蒙面突击兵更小”的体型约束。
 /// 运行方式：-runTests -testPlatform EditMode -testFilter FastRunnerTests
 /// </summary>
 public sealed class FastRunnerTests
 {
-    private const string PrefabPath = "Assets/Prefabs/FastRunner.prefab";
+    private const string PrefabPath = FastRunnerAuthoring.PrefabPath;
 
     private static GameObject LoadPrefab()
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-        Assert.That(prefab, Is.Not.Null, "缺少快速小怪预制体，请先执行 Tools/塔防/快速小怪/生成材质与预制体");
+        Assert.That(prefab, Is.Not.Null, "缺少轻装追击兵预制体，请先执行 Tools/塔防/轻装追击兵/生成材质与预制体");
         return prefab;
     }
 
@@ -25,12 +25,12 @@ public sealed class FastRunnerTests
     {
         var species = MonsterSpeciesCatalog.FastRunner;
         Assert.That(species.Id, Is.EqualTo(MonsterSpeciesCatalog.FastRunnerId));
-        Assert.That(species.DisplayName, Is.EqualTo("快速小怪"));
+        Assert.That(species.DisplayName, Is.EqualTo("轻装追击兵"));
         Assert.That(species.MaxHealth, Is.EqualTo(40f), "设计文档：血量 40");
         Assert.That(species.AttackDamage, Is.EqualTo(8f), "设计文档：攻击 8");
         Assert.That(species.MoveSpeed, Is.GreaterThan(3f), "设计文档：移速快");
         Assert.That(species.GetResistancePercent(DamageType.Light), Is.LessThan(0f), "设计文档：光属性易伤");
-        Assert.That(species.ModelScale, Is.LessThan(1f), "快速小怪体型小于普通小怪");
+        Assert.That(species.ModelScale, Is.LessThan(1f), "轻装追击兵体型小于蒙面突击兵");
     }
 
     [Test]
@@ -66,7 +66,7 @@ public sealed class FastRunnerTests
         var prefab = LoadPrefab();
         var gait = prefab.GetComponent<MonsterWalkAnimator>();
         Assert.That(gait, Is.Not.Null, "预制体缺少 MonsterWalkAnimator");
-        Assert.That(prefab.GetComponentInChildren<Animator>(true), Is.Null, "快速小怪不应依赖 Animator 资源");
+        Assert.That(prefab.GetComponentInChildren<Animator>(true), Is.Null, "轻装追击兵不应依赖 Animator 资源");
 
         gait.EnsureInitialized();
         Assert.That(gait.MissingBones, Is.Empty, "缺少骨骼: " + string.Join(",", gait.MissingBones));
@@ -90,11 +90,11 @@ public sealed class FastRunnerTests
         var capsule = prefab.GetComponent<CapsuleCollider>();
         Assert.That(capsule, Is.Not.Null, "预制体缺少碰撞体");
         Assert.That(prefab.transform.localScale.x, Is.LessThan(1f), "预制体缩放应小于 1");
-        Assert.That(capsule.height, Is.LessThan(1.8f), "碰撞体应低于普通小怪（1.8 m）");
+        Assert.That(capsule.height, Is.LessThan(1.8f), "碰撞体应低于蒙面突击兵（1.8 m）");
         Assert.That(capsule.radius, Is.LessThanOrEqualTo(0.32f));
     }
 
-    // ---- 接入刷怪：50% 普通 + 50% 快速 ----
+    // 等比例混刷。
 
     [Test]
     public void AlternateShareSplitsEveryWaveInHalf()
@@ -106,14 +106,14 @@ public sealed class FastRunnerTests
             Assert.That(alternates, Is.EqualTo(EnemySpawnPoint.GetAlternateCount(count, 0.5f)),
                 "第 " + count + " 只的波次：交替数量应与占比一致");
             Assert.That(alternates, Is.EqualTo(Mathf.FloorToInt(count * 0.5f)),
-                "第 " + count + " 只的波次：一半是快速小怪");
+                "波次数量为 " + count + " 时，轻装追击兵占一半");
         }
     }
 
     [Test]
     public void AlternateShareInterleavesInsteadOfClumping()
     {
-        // 0.5 时应该是 普通/快速/普通/快速……，不允许连续两只快速。
+        // 占比为 0.5 时，两种预制体交替生成。
         var sequence = Enumerable.Range(1, 10)
             .Select(index => EnemySpawnPoint.UseAlternatePrefab(index, 0.5f))
             .ToArray();
@@ -166,16 +166,16 @@ public sealed class FastRunnerTests
                 Assert.That(instance, Is.Not.Null);
                 spawned.Add(instance.gameObject);
 
-                var isFast = instance.gameObject.name.StartsWith("FastRunner");
+                var isFast = instance.gameObject.name == MonsterSpeciesCatalog.LightPursuitTrooperEnglishName;
                 if (!isFast) continue;
                 fastCount++;
                 Assert.That(instance.PathFollower, Is.Not.Null);
                 Assert.That(instance.PathFollower.MoveSpeed,
                     Is.EqualTo(MonsterSpeciesCatalog.FastRunner.MoveSpeed).Within(0.01f),
-                    "快速小怪应使用数值表里的移速");
+                    "轻装追击兵应使用数值表里的移速");
             }
 
-            Assert.That(fastCount, Is.EqualTo(5), "10 只里应正好 5 只快速小怪");
+            Assert.That(fastCount, Is.EqualTo(5), "10 只里应正好有 5 名轻装追击兵");
         }
         finally
         {
@@ -209,7 +209,7 @@ public sealed class FastRunnerTests
                 var element = waves.GetArrayElementAtIndex(i);
                 element.FindPropertyRelative("enabled").boolValue = true;
                 element.FindPropertyRelative("enemyCount").intValue = 10;
-                // 第 1 波：旧配置整波快速小怪；第 2 波：普通小怪。
+                // 第 1 波为旧配置，全是轻装追击兵。第 2 波为蒙面突击兵。
                 element.FindPropertyRelative("enemyPrefab").objectReferenceValue = i == 0 ? fastPrefab : normalPrefab;
             }
 
@@ -226,7 +226,7 @@ public sealed class FastRunnerTests
             {
                 var element = checkedWaves.GetArrayElementAtIndex(i);
                 Assert.That(element.FindPropertyRelative("enemyPrefab").objectReferenceValue, Is.SameAs(normalPrefab),
-                    "第 " + (i + 1) + " 波的主预制体应是普通小怪");
+                    "第 " + (i + 1) + " 波的主预制体应是蒙面突击兵");
                 Assert.That(element.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue, Is.SameAs(fastPrefab));
                 Assert.That(element.FindPropertyRelative("alternateShare").floatValue, Is.EqualTo(0.5f).Within(0.001f));
                 Assert.That(element.FindPropertyRelative("alternateMoveSpeed").floatValue,

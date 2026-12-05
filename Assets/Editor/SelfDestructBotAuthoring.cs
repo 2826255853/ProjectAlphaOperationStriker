@@ -34,7 +34,7 @@ public static class SelfDestructBotAuthoring
 
     /// <summary>血量：比小怪硬，但远低于飞行怪物（无人机 260）。</summary>
     public const float EnemyMaxHealth = 130f;
-    /// <summary>移动速度：负重炸弹的双足机器人，比普通小怪慢。</summary>
+    /// <summary>移动速度：负重炸弹的双足机器人，比蒙面突击兵慢。</summary>
     public const float EnemyMoveSpeed = 1.8f;
 
     public const string HandAnchorName = "SDB_Hand";

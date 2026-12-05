@@ -9,7 +9,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 把普通小怪预制体（蒙面士兵）接入主场景的地面出怪点。
+/// 把蒙面突击兵预制体接入主场景的地面出怪点。
 /// 只改 EnemySpawnPoint 的 enemyPrefab / 逐波覆盖里的占位预制体，不碰飞行出怪口和路径、网格、经济数据。
 /// 改动前把主场景复制到桌面素材目录，并输出一份 JSON 报告（改前/改后、跳过的对象）。
 /// </summary>
@@ -18,11 +18,11 @@ public static class MaskedSoldierSceneWiring
     public const string ScenePath = DoubleLayerFacilityAuthoring.ScenePath;
     const string PlaceholderPrefabName = "TestMonster";
 
-    [MenuItem("Tools/塔防/蒙面士兵/一键接入地面出怪点（含场景备份）")]
+    [MenuItem(MaskedSoldierAuthoring.MenuPath + "一键接入地面出怪点（含场景备份）")]
     public static void WireMenu()
     {
         var summary = WireGroundSpawners(true);
-        EditorUtility.DisplayDialog("蒙面士兵", summary, "好");
+        EditorUtility.DisplayDialog(MaskedSoldierAuthoring.DisplayName, summary, "好");
     }
 
     /// <summary>批处理入口：-executeMethod MaskedSoldierSceneWiring.WireGroundSpawnersBatch</summary>
@@ -37,7 +37,7 @@ public static class MaskedSoldierSceneWiring
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MaskedSoldierAuthoring.PrefabPath);
         if (prefab == null)
         {
-            throw new FileNotFoundException("找不到蒙面士兵预制体: " + MaskedSoldierAuthoring.PrefabPath);
+            throw new FileNotFoundException("找不到" + MaskedSoldierAuthoring.DisplayName + "预制体: " + MaskedSoldierAuthoring.PrefabPath);
         }
 
         if (!File.Exists(ScenePath))
@@ -146,7 +146,7 @@ public static class MaskedSoldierSceneWiring
             }
 
             so.ApplyModifiedPropertiesWithoutUndo();
-            rows.Add(Row(point, rootChanged ? "root->MaskedSoldier" : "root-kept",
+            rows.Add(Row(point, rootChanged ? "root->" + MaskedSoldierAuthoring.PrefabName : "root-kept",
                 beforePath, MaskedSoldierAuthoring.PrefabPath, pointWaveChanges));
         }
 
@@ -178,7 +178,7 @@ public static class MaskedSoldierSceneWiring
         json.AppendLine("}");
 
         File.WriteAllText(reportPath, json.ToString(), new UTF8Encoding(false));
-        Debug.Log("[MaskedSoldier] 接入完成 points=" + spawnPoints.Length
+        Debug.Log(MaskedSoldierAuthoring.LogPrefix + "接入完成 points=" + spawnPoints.Length
                   + " changed=" + changedPoints
                   + " flyingSkipped=" + skippedFlying
                   + " waveOverrides=" + waveOverrides
@@ -189,11 +189,11 @@ public static class MaskedSoldierSceneWiring
                       + "\n\n出怪口总数：" + spawnPoints.Length
                       + "\n已接入：" + changedPoints
                       + "\n跳过飞行出怪口：" + skippedFlying
-                      + "\n逐波覆盖改为蒙面士兵：" + waveOverrides
+                      + "\n逐波覆盖改为" + MaskedSoldierAuthoring.DisplayName + "：" + waveOverrides
                       + "\n\n报告：" + reportPath;
         if (interactive)
         {
-            Debug.Log("[MaskedSoldier] " + summary);
+            Debug.Log(MaskedSoldierAuthoring.LogPrefix + summary);
         }
 
         return summary;

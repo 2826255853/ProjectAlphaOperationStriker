@@ -10,19 +10,23 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 快速小怪（防暴警棍兵）的模型导入工具。
+/// 轻装追击兵的模型导入工具。
 /// 从 <see cref="ModelPath"/> 的 FBX 生成 URP 材质与可直接出怪的地面怪预制体
 /// <see cref="PrefabPath"/>，数值来自 <see cref="MonsterSpeciesCatalog.FastRunner"/>，
 /// 因此改平衡只改数值表，再重跑本工具即可，不需要手改预制体。
 ///
-/// 预制体结构：FastRunner（根，带碰撞体/血量/近战/程序化步态） → FastRunner_Model（FBX 实例）。
+/// 预制体结构：LightPursuitTrooper（根，带碰撞体/血量/近战/程序化步态） → LightPursuitTrooper_Model（FBX 实例）。
 /// 警棍是独立蒙皮网格 FastRunner_Baton，权重全在 Baton 骨骼上，可单独隐藏或替换。
 /// </summary>
 public static class FastRunnerAuthoring
 {
     public const string ModelPath = "Assets/Models/FastRunner/FastRunner.fbx";
     public const string MaterialDir = "Assets/Models/FastRunner/Materials";
-    public const string PrefabPath = "Assets/Prefabs/FastRunner.prefab";
+    public const string PrefabName = MonsterSpeciesCatalog.LightPursuitTrooperPrefabName;
+    public const string PrefabPath = "Assets/Prefabs/" + PrefabName + ".prefab";
+    private const string DisplayName = MonsterSpeciesCatalog.LightPursuitTrooperName;
+    private const string MenuPath = "Tools/塔防/" + DisplayName + "/";
+    private const string LogPrefix = "[" + PrefabName + "] ";
     public const string SpeciesId = MonsterSpeciesCatalog.FastRunnerId;
 
     /// <summary>预制体根缩放后仍然使用的碰撞体尺寸（未乘缩放，随 Transform 自动缩放）。</summary>
@@ -61,25 +65,25 @@ public static class FastRunnerAuthoring
         new MatSpec { Name = "FR_Shoulder_Patch", BaseColor = new Color32(255, 255, 255, 255), Metallic = 0f, Smoothness = 0.16f, BaseMap = "FR_UnitTab" },
     };
 
-    [MenuItem("Tools/塔防/快速小怪/生成材质与预制体")]
+    [MenuItem(MenuPath + "生成材质与预制体")]
     public static void CreateAssetsMenu()
     {
         CreateAssetsBatch();
-        EditorUtility.DisplayDialog("快速小怪", "材质与预制体已生成：\n" + PrefabPath, "好");
+        EditorUtility.DisplayDialog(DisplayName, "材质与预制体已生成：\n" + PrefabPath, "好");
     }
 
-    [MenuItem("Tools/塔防/快速小怪/探针：模型与骨骼导入检查")]
+    [MenuItem(MenuPath + "探针：模型与骨骼导入检查")]
     public static void ProbeMenu()
     {
         var report = ProbeModel();
-        EditorUtility.DisplayDialog("快速小怪", "探针完成，见 Console 与临时目录。\n骨骼 " + report.boneCount + " 根", "好");
+        EditorUtility.DisplayDialog(DisplayName, "探针完成，见 Console 与临时目录。\n骨骼 " + report.boneCount + " 根", "好");
     }
 
-    [MenuItem("Tools/塔防/快速小怪/渲染预览图")]
+    [MenuItem(MenuPath + "渲染预览图")]
     public static void RenderPreviewMenu()
     {
         RenderPreview();
-        EditorUtility.DisplayDialog("快速小怪", "预览图已输出到桌面素材目录。", "好");
+        EditorUtility.DisplayDialog(DisplayName, "预览图已输出到桌面素材目录。", "好");
     }
 
     /// <summary>批处理入口：-executeMethod FastRunnerAuthoring.CreateAssetsBatch</summary>
@@ -90,7 +94,7 @@ public static class FastRunnerAuthoring
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
         if (model == null)
         {
-            throw new FileNotFoundException("找不到快速小怪模型: " + ModelPath);
+            throw new FileNotFoundException("找不到" + DisplayName + "模型: " + ModelPath);
         }
 
         var species = MonsterSpeciesCatalog.FastRunner;
@@ -98,7 +102,7 @@ public static class FastRunnerAuthoring
         if (shader == null)
         {
             shader = Shader.Find("Standard");
-            Debug.LogWarning("[FastRunner] 未找到 URP/Lit，退回 Standard");
+            Debug.LogWarning(LogPrefix + "未找到 URP/Lit，退回 Standard");
         }
 
         if (!Directory.Exists(MaterialDir))
@@ -115,7 +119,7 @@ public static class FastRunnerAuthoring
         AssetDatabase.SaveAssets();
 
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
-        instance.name = "FastRunner_Model";
+        instance.name = PrefabName + "_Model";
         instance.transform.localPosition = Vector3.zero;
         instance.transform.localRotation = Quaternion.identity;
         instance.transform.localScale = Vector3.one;
@@ -148,7 +152,7 @@ public static class FastRunnerAuthoring
             renderer.receiveShadows = true;
         }
 
-        var root = new GameObject("FastRunner");
+        var root = new GameObject(PrefabName);
         instance.transform.SetParent(root.transform, false);
         root.transform.localScale = Vector3.one * species.ModelScale;
 
@@ -167,7 +171,7 @@ public static class FastRunnerAuthoring
             health.SetResistancePercent(type, species.GetResistancePercent(type));
         }
 
-        // 近战：攻击 8、间隔 0.8 秒，比普通小怪更频繁。
+        // 近战：攻击 8、间隔 0.8 秒，比蒙面突击兵更频繁。
         var combat = root.AddComponent<GroundEnemyCombat>();
         SetSerializedFloat(combat, "attackDamage", species.AttackDamage);
         SetSerializedFloat(combat, "attackInterval", species.AttackInterval);
@@ -175,7 +179,7 @@ public static class FastRunnerAuthoring
         SetSerializedFloat(combat, "playerDetectionDistance", 9f);
         SetSerializedFloat(combat, "trapDetectionDistance", 7f);
 
-        // 程序化步态：快速小怪步频更高、摆幅更大，看起来像在快走/小跑。
+        // 程序化步态：轻装追击兵步频更高、摆幅更大，看起来像在快走/小跑。
         var gait = root.AddComponent<MonsterWalkAnimator>();
         SetSerializedFloat(gait, "fullWalkSpeed", 3.2f);
         SetSerializedFloat(gait, "strideFrequency", 2.45f);
@@ -197,7 +201,7 @@ public static class FastRunnerAuthoring
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
-        Debug.Log("[FastRunner] prefab=" + PrefabPath
+        Debug.Log(LogPrefix + "prefab=" + PrefabPath
                   + " species=" + species.Id
                   + " hp=" + species.MaxHealth
                   + " attack=" + species.AttackDamage
@@ -214,7 +218,7 @@ public static class FastRunnerAuthoring
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
         if (model == null)
         {
-            throw new FileNotFoundException("找不到快速小怪模型: " + ModelPath);
+            throw new FileNotFoundException("找不到" + DisplayName + "模型: " + ModelPath);
         }
 
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
@@ -292,7 +296,7 @@ public static class FastRunnerAuthoring
         var outPath = Path.Combine(outDir, "probe.json");
         File.WriteAllText(outPath, sb.ToString(), new UTF8Encoding(false));
 
-        Debug.Log("[FastRunner] probe " + outPath + " size=" + bounds.size + " smrs=" + smrs.Length
+        Debug.Log(LogPrefix + "probe " + outPath + " size=" + bounds.size + " smrs=" + smrs.Length
                   + " bones=" + boneNames.Count
                   + " baton=" + string.Join(",", smrs.Where(s => s.name.IndexOf("Baton", StringComparison.OrdinalIgnoreCase) >= 0).Select(s => s.name)));
 
@@ -334,7 +338,7 @@ public static class FastRunnerAuthoring
             Check(combat != null, "挂载 GroundEnemyCombat");
             Check(gait != null, "挂载 MonsterWalkAnimator");
             Check(capsule != null && capsule.height < 1.8f && capsule.radius <= 0.32f,
-                "碰撞体小于普通小怪（高 " + (capsule != null ? capsule.height : -1f) + "，半径 " + (capsule != null ? capsule.radius : -1f) + "）");
+                "碰撞体小于" + MonsterSpeciesCatalog.MaskedAssaultTrooperName + "（高 " + (capsule != null ? capsule.height : -1f) + "，半径 " + (capsule != null ? capsule.radius : -1f) + "）");
             Check(animator == null, "不依赖 Animator（程序化步态）");
             Check(batonRenderer != null, "警棍是独立蒙皮网格（右手）");
             Check(prefab.transform.localScale.x < 1f, "预制体缩放小于 1（体型更小）");
@@ -376,11 +380,11 @@ public static class FastRunnerAuthoring
         var outPath = Path.Combine(outDir, "validation.json");
         File.WriteAllText(outPath, report.ToString(), new UTF8Encoding(false));
 
-        Debug.Log("[FastRunner] validation " + (failures.Count == 0 ? "PASS" : "FAIL")
+        Debug.Log(LogPrefix + "validation " + (failures.Count == 0 ? "PASS" : "FAIL")
                   + " checks=" + checks.Count + " failures=" + failures.Count + " report=" + outPath);
         foreach (var failure in failures)
         {
-            Debug.LogError("[FastRunner] 校验失败: " + failure);
+            Debug.LogError(LogPrefix + "校验失败: " + failure);
         }
 
         return failures.Count;
@@ -392,18 +396,18 @@ public static class FastRunnerAuthoring
         var failures = Validate();
         if (failures > 0)
         {
-            throw new InvalidOperationException("快速小怪预制体校验失败：" + failures + " 项");
+            throw new InvalidOperationException(DisplayName + "预制体校验失败：" + failures + " 项");
         }
     }
 
-    /// <summary>快速小怪在地面波次中的默认占比：一半普通小怪、一半快速小怪。</summary>
+    /// <summary>轻装追击兵作为第二种预制体时的默认占比。</summary>
     public const float DefaultFastShare = 0.5f;
 
     /// <summary>
-    /// 把快速小怪按占比混进指定地面出怪口的每一波（默认 50% 普通 + 50% 快速）。
+    /// 把轻装追击兵按占比混进指定地面出怪口的每一波。
     /// 只写「第二种预制体 / 占比 / 速度」，不动数量与主预制体，因此波次节奏保持原样。
     /// </summary>
-    [MenuItem("Tools/塔防/快速小怪/写入选中出怪口的 50% 快速小怪")]
+    [MenuItem(MenuPath + "给选中出怪口加入 50% " + DisplayName)]
     public static void AssignToSelectedEntrance()
     {
         var spawn = Selection.activeGameObject != null
@@ -411,7 +415,7 @@ public static class FastRunnerAuthoring
             : null;
         if (spawn == null)
         {
-            EditorUtility.DisplayDialog("快速小怪", "请先在 Hierarchy 中选中一个带 EnemySpawnPoint 的出怪口。", "好");
+            EditorUtility.DisplayDialog(DisplayName, "请先在 Hierarchy 中选中一个带 EnemySpawnPoint 的出怪口。", "好");
             return;
         }
 
@@ -422,19 +426,19 @@ public static class FastRunnerAuthoring
         }
 
         int changed = ApplyMixedWaves(spawn, prefab, DefaultFastShare);
-        Debug.Log("[FastRunner] 已把 " + spawn.name + " 的 " + changed + " 个波次改为 "
-                  + Mathf.RoundToInt(DefaultFastShare * 100f) + "% 快速小怪");
+        Debug.Log(LogPrefix + "已把 " + spawn.name + " 的 " + changed + " 个波次改为 "
+                  + Mathf.RoundToInt(DefaultFastShare * 100f) + "% " + DisplayName);
     }
 
     /// <summary>
     /// 把主场景（构建场景列表第一个）里所有地面出怪口的每一波改成 50% 普通 + 50% 快速。
     /// 会打开并保存场景，所以先备份场景再执行。
     /// </summary>
-    [MenuItem("Tools/塔防/快速小怪/把主场景地面出怪口改为 50% 普通 + 50% 快速")]
+    [MenuItem(MenuPath + "给主场景地面出怪口加入 50% " + DisplayName)]
     public static void ApplyMixedWavesToMainSceneMenu()
     {
         int entrances = ApplyMixedWavesToMainScene();
-        EditorUtility.DisplayDialog("快速小怪", "已改写 " + entrances + " 个地面出怪口（50% 普通 + 50% 快速）并保存场景。", "好");
+        EditorUtility.DisplayDialog(DisplayName, "已给 " + entrances + " 个地面出怪口加入 50% " + DisplayName + "，并保存场景。", "好");
     }
 
     /// <summary>批处理入口：-executeMethod FastRunnerAuthoring.ApplyMixedWavesToMainScene</summary>
@@ -473,14 +477,14 @@ public static class FastRunnerAuthoring
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
-        Debug.Log("[FastRunner] 主场景 " + scenePath + " 已改写 " + entrances.Length
+        Debug.Log(LogPrefix + "主场景 " + scenePath + " 已改写 " + entrances.Length
                   + " 个地面出怪口、共 " + totalWaves + " 个波次（50% 普通 + 50% 快速）");
         return entrances.Length;
     }
 
     /// <summary>
-    /// 把快速小怪按占比混进一个出怪口的每一波，返回改写的波次数。
-    /// 主预制体保持不变（空则运行时回落到出怪口默认预制体）；若某波原本整波都是快速小怪，
+    /// 把轻装追击兵按占比混进一个出怪口的每一波，返回改写的波次数。
+    /// 主预制体保持不变（空则运行时回落到出怪口默认预制体）；若某波原本整波都是轻装追击兵，
     /// 则把主预制体还原成出怪口默认预制体，避免变成 100% 快速。
     /// </summary>
     public static int ApplyMixedWaves(EnemySpawnPoint spawn, GameObject fastPrefab, float share)
@@ -490,7 +494,7 @@ public static class FastRunnerAuthoring
 
         if (spawn.IsFlyingEntrance)
         {
-            Debug.LogWarning("[FastRunner] " + spawn.name + " 是飞行出怪口，跳过混刷");
+            Debug.LogWarning(LogPrefix + spawn.name + " 是飞行出怪口，跳过混刷");
             return 0;
         }
 
@@ -506,7 +510,7 @@ public static class FastRunnerAuthoring
         float clampedShare = Mathf.Clamp01(share);
         int changed = 0;
 
-        Undo.RecordObject(spawn, "Mix Fast Runner Waves");
+        Undo.RecordObject(spawn, "Mix " + MonsterSpeciesCatalog.LightPursuitTrooperEnglishName + " Waves");
         for (var i = 0; i < waves.arraySize; i++)
         {
             var element = waves.GetArrayElementAtIndex(i);
@@ -520,7 +524,7 @@ public static class FastRunnerAuthoring
             var alternateSpeed = element.FindPropertyRelative("alternateMoveSpeed");
             if (alternate == null || alternateShare == null || alternateSpeed == null) continue;
 
-            // 旧配置若把整波写成快速小怪，先把主预制体还原成出怪口默认值，否则会变成 100% 快速。
+            // 如果主预制体也是轻装追击兵，先还原为出怪口默认值，使混刷比例生效。
             var primary = element.FindPropertyRelative("enemyPrefab");
             if (primary != null && primary.objectReferenceValue == fastPrefab)
             {
@@ -573,7 +577,7 @@ public static class FastRunnerAuthoring
             created.Add(instance);
 
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "FastRunnerPreviewGround";
+            ground.name = PrefabName + "PreviewGround";
             ground.transform.position = Vector3.zero;
             ground.transform.localScale = new Vector3(2.2f, 1f, 2.2f);
             groundMat.SetColor("_BaseColor", new Color(0.30f, 0.31f, 0.33f));
@@ -583,7 +587,7 @@ public static class FastRunnerAuthoring
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.30f, 0.33f, 0.37f);
 
-            var keyGo = new GameObject("FastRunnerPreviewKey");
+            var keyGo = new GameObject(PrefabName + "PreviewKey");
             var key = keyGo.AddComponent<Light>();
             key.type = LightType.Directional;
             key.intensity = 2.0f;
@@ -592,7 +596,7 @@ public static class FastRunnerAuthoring
             keyGo.transform.rotation = Quaternion.Euler(38f, 200f, 0f);
             created.Add(keyGo);
 
-            var rimGo = new GameObject("FastRunnerPreviewRim");
+            var rimGo = new GameObject(PrefabName + "PreviewRim");
             var rim = rimGo.AddComponent<Light>();
             rim.type = LightType.Directional;
             rim.intensity = 0.8f;
@@ -600,7 +604,7 @@ public static class FastRunnerAuthoring
             rimGo.transform.rotation = Quaternion.Euler(25f, 20f, 0f);
             created.Add(rimGo);
 
-            var camGo = new GameObject("FastRunnerPreviewCam");
+            var camGo = new GameObject(PrefabName + "PreviewCam");
             var cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.34f, 0.36f, 0.39f);
@@ -624,7 +628,7 @@ public static class FastRunnerAuthoring
                 File.WriteAllBytes(path, tex.EncodeToPNG());
                 UnityEngine.Object.DestroyImmediate(tex);
                 RenderTexture.active = null;
-                Debug.Log("[FastRunner] preview " + path);
+                Debug.Log(LogPrefix + "preview " + path);
             }
 
             var shots = new (string name, Vector3 pos, Vector3 target)[]
@@ -670,7 +674,7 @@ public static class FastRunnerAuthoring
                 walkAnimator.ApplyPose(0f, 0f, 0.44f);
                 SaveShot("attack_pose_contact.png");
                 walkAnimator.RestoreRestPose();
-                Debug.Log("[FastRunner] walk previews rendered, missingBones=" + walkAnimator.MissingBones.Count);
+                Debug.Log(LogPrefix + "walk previews rendered, missingBones=" + walkAnimator.MissingBones.Count);
             }
 
             cam.targetTexture = null;
@@ -722,7 +726,7 @@ public static class FastRunnerAuthoring
         var property = so.FindProperty(fieldName);
         if (property == null)
         {
-            Debug.LogWarning("[FastRunner] 找不到字段 " + fieldName + " on " + target.GetType().Name);
+            Debug.LogWarning(LogPrefix + "找不到字段 " + fieldName + " on " + target.GetType().Name);
             return;
         }
 
@@ -734,7 +738,7 @@ public static class FastRunnerAuthoring
     {
         var path = TextureDir + name + ".png";
         return AssetDatabase.LoadAssetAtPath<Texture2D>(path)
-            ?? throw new FileNotFoundException("找不到快速小怪贴图", path);
+            ?? throw new FileNotFoundException("找不到" + DisplayName + "贴图", path);
     }
 
     static Material GetOrCreateMaterial(MatSpec spec, Shader shader)

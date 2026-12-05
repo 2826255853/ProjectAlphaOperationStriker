@@ -57,7 +57,7 @@ public static partial class DoubleLayerFacilityAuthoring
         var shortSpearPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ShortSpearDroneAuthoring.PrefabPath);
         var houndPrefab = Resources.Load<GameObject>("CrackjawHound");
         if (groundPrefab == null || flyingPrefab == null || shortSpearPrefab == null || houndPrefab == null)
-            throw new InvalidOperationException("Facility requires MaskedSoldier, HurricaneDroneEnemy, ShortSpearDroneEnemy and CrackjawHound prefabs.");
+            throw new InvalidOperationException($"Facility requires {MaskedSoldierAuthoring.PrefabName}, HurricaneDroneEnemy, ShortSpearDroneEnemy and CrackjawHound prefabs.");
         var authored = document.objects.Where(node => node.id.StartsWith("route-cargo-", StringComparison.Ordinal))
             .ToDictionary(node => node.id);
 

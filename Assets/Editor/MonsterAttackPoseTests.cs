@@ -3,10 +3,10 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
-/// <summary>蒙面士兵挥刀攻击姿态的编辑期检查（姿态由 MonsterWalkAnimator 在同一趟骨骼写入里叠加）。</summary>
+/// <summary>蒙面突击兵近战攻击姿态的编辑期检查（姿态由 MonsterWalkAnimator 在同一趟骨骼写入里叠加）。</summary>
 public sealed class MonsterAttackPoseTests
 {
-    const string PrefabPath = "Assets/Prefabs/MaskedSoldier.prefab";
+    const string PrefabPath = MaskedSoldierAuthoring.PrefabPath;
 
     static GameObject InstantiatePrefab()
     {

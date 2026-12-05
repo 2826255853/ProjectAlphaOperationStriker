@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 5236376105194722691}
   - component: {fileID: 8412497238878573512}
   m_Layer: 0
-  m_Name: MaskedSoldier
+  m_Name: MaskedAssaultTrooper
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -147,7 +147,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: f44bc071bc3aff246858e0e505c9dae7, type: 3}
       propertyPath: m_Name
-      value: MaskedSoldier_Model
+      value: MaskedAssaultTrooper_Model
       objectReference: {fileID: 0}
     - target: {fileID: 2967748070114620254, guid: f44bc071bc3aff246858e0e505c9dae7, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'

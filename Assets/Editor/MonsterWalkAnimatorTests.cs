@@ -3,10 +3,10 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
-/// <summary>蒙面士兵走路/待机程序化骨骼动画的编辑期检查。</summary>
+/// <summary>蒙面突击兵走路/待机程序化骨骼动画的编辑期检查。</summary>
 public sealed class MonsterWalkAnimatorTests
 {
-    const string PrefabPath = "Assets/Prefabs/MaskedSoldier.prefab";
+    const string PrefabPath = MaskedSoldierAuthoring.PrefabPath;
 
     static GameObject InstantiatePrefab()
     {
@@ -31,7 +31,7 @@ public sealed class MonsterWalkAnimatorTests
     }
 
     [Test]
-    public void MaskedSoldierPrefabCarriesWalkAnimator()
+    public void MaskedAssaultTrooperPrefabCarriesWalkAnimator()
     {
         var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         Assert.IsNotNull(prefab);

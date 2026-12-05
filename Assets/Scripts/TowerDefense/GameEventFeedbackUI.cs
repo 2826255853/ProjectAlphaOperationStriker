@@ -14,6 +14,7 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
     private readonly Dictionary<int, int> countdownSeconds = new Dictionary<int, int>();
     private readonly List<EnemyInstance> resolvedEnemies = new List<EnemyInstance>();
     private readonly List<(string Text, float ExpiresAt)> killFeed = new List<(string, float)>(MaxKillFeedEntries);
+    private readonly GUIContent bannerContent = new GUIContent();
     private readonly GUIContent killFeedContent = new GUIContent();
     private GUIStyle bannerStyle;
     private GUIStyle killFeedStyle;
@@ -102,9 +103,12 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         }
         else if (result == EnemyInstance.ResolutionState.Leaked)
         {
-            Show("敌人已突破防线", new Color(1f, 0.2f, 0.16f), 1.7f, 145f, 0.42f);
+            Show($"{GetWarningSubject(enemy)}已突破防线", new Color(1f, 0.2f, 0.16f), 1.7f, 145f, 0.42f);
         }
     }
+
+    private static string GetWarningSubject(EnemyInstance enemy) =>
+        string.IsNullOrEmpty(enemy.DisplayName) ? "敌人" : enemy.DisplayName + " ";
 
     private void Update()
     {
@@ -127,7 +131,7 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
             EnemyCore core = enemy.SpawnPoint != null ? enemy.SpawnPoint.Core : null;
             if (core == null || Vector3.Distance(enemy.transform.position, core.transform.position) > LeakWarningDistance) continue;
             resolvedEnemies.Add(enemy);
-            Show("敌人即将抵达核心", new Color(1f, 0.48f, 0.18f), 1.1f, 480f, 0.2f);
+            Show($"{GetWarningSubject(enemy)}即将抵达核心", new Color(1f, 0.48f, 0.18f), 1.1f, 480f, 0.2f);
         }
         foreach (EnemyInstance enemy in resolvedEnemies) warnedEnemies.Remove(enemy);
     }
@@ -208,10 +212,17 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         }
         float remaining = messageUntil - Time.unscaledTime;
         float alpha = Mathf.Clamp01(Mathf.Min(remaining * 4f, 1f));
+        bannerContent.text = message;
+        bannerStyle.fontSize = 30;
+        float textWidth = bannerStyle.CalcSize(bannerContent).x;
+        float width = Mathf.Clamp(textWidth + 32f, Screen.width * 0.5f, Screen.width * 0.94f);
+        if (textWidth > width - 32f && textWidth > 0f)
+            bannerStyle.fontSize = Mathf.Max(1, Mathf.FloorToInt(30f * (width - 32f) / textWidth));
+        var rect = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.17f, width, 58f);
         GUI.color = new Color(tint.r, tint.g, tint.b, alpha * 0.86f);
-        GUI.DrawTexture(new Rect(Screen.width * 0.25f, Screen.height * 0.17f, Screen.width * 0.5f, 58f), pixel);
+        GUI.DrawTexture(rect, pixel);
         bannerStyle.normal.textColor = new Color(Color.white.r, Color.white.g, Color.white.b, alpha);
-        GUI.Label(new Rect(Screen.width * 0.25f, Screen.height * 0.17f, Screen.width * 0.5f, 58f), message, bannerStyle);
+        GUI.Label(rect, bannerContent, bannerStyle);
     }
 
     private void DrawKillFeed()
