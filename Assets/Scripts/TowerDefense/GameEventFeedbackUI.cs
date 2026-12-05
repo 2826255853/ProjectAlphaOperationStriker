@@ -14,6 +14,7 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
     private readonly Dictionary<int, int> countdownSeconds = new Dictionary<int, int>();
     private readonly List<EnemyInstance> resolvedEnemies = new List<EnemyInstance>();
     private readonly List<(string Text, float ExpiresAt)> killFeed = new List<(string, float)>(MaxKillFeedEntries);
+    private readonly GUIContent killFeedContent = new GUIContent();
     private GUIStyle bannerStyle;
     private GUIStyle killFeedStyle;
     private Texture2D pixel;
@@ -94,8 +95,9 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
             killStreak = Time.time - lastKillTime <= 2.5f ? killStreak + 1 : 1;
             lastKillTime = Time.time;
             string suffix = killStreak >= 3 ? $"  连杀 ×{killStreak}" : string.Empty;
+            string label = string.IsNullOrEmpty(enemy.DisplayName) ? "击杀确认" : $"击杀 {enemy.DisplayName}";
             if (killFeed.Count == MaxKillFeedEntries) killFeed.RemoveAt(killFeed.Count - 1);
-            killFeed.Insert(0, ($"击杀确认{suffix}", Time.unscaledTime + KillFeedDuration));
+            killFeed.Insert(0, (label + suffix, Time.unscaledTime + KillFeedDuration));
             FlashAndPlayTone(KillTint, 1080f + killStreak * 35f, 0.1f);
         }
         else if (result == EnemyInstance.ResolutionState.Leaked)
@@ -227,7 +229,6 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         float scale = Mathf.Clamp(Screen.height / 1080f, 0.75f, 1.5f);
         float margin = 24f * scale;
         float rowHeight = 30f * scale;
-        float width = Mathf.Min(236f * scale, Screen.width - 2f * margin);
         float right = Screen.width - margin;
         float now = Time.unscaledTime;
         killFeedStyle.fontSize = Mathf.RoundToInt(16f * scale);
@@ -236,13 +237,15 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         {
             var entry = killFeed[i];
             float alpha = Mathf.Clamp01((entry.ExpiresAt - now) * 2f);
+            killFeedContent.text = entry.Text;
+            float width = Mathf.Min(Mathf.Max(236f * scale, killFeedStyle.CalcSize(killFeedContent).x), right - margin);
             var row = new Rect(right - width, margin + i * (rowHeight + 4f * scale), width, rowHeight);
             GUI.color = new Color(0.06f, 0.09f, 0.11f, 0.88f * alpha);
             GUI.DrawTexture(row, pixel);
             GUI.color = new Color(KillTint.r, KillTint.g, KillTint.b, alpha);
             GUI.DrawTexture(new Rect(right - 3f * scale, row.y, 3f * scale, row.height), pixel);
             GUI.color = new Color(1f, 1f, 1f, alpha);
-            GUI.Label(row, entry.Text, killFeedStyle);
+            GUI.Label(row, killFeedContent, killFeedStyle);
         }
     }
 }

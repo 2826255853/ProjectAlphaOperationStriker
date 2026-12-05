@@ -448,6 +448,7 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         EnemyInstance instance = enemy.GetComponent<EnemyInstance>() ?? enemy.AddComponent<EnemyInstance>();
         MonsterPathFollower follower = enemy.GetComponent<MonsterPathFollower>() ?? enemy.AddComponent<MonsterPathFollower>();
         instance.MonsterType = selectedType;
+        instance.DisplayName = MonsterSpeciesCatalog.GetBilingualDisplayName(selectedPrefab != null ? selectedPrefab.name : null);
         instance.Initialize(this, spawnSequence, waveNumber, indexInWave);
         follower.enabled = true;
         float selectedHeight = settings?.flightHeight ?? flightHeight;

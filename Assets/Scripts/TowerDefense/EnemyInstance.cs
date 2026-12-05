@@ -18,6 +18,7 @@ public sealed class EnemyInstance : MonoBehaviour
     public int WaveNumber { get; private set; }
     public int SpawnIndexInWave { get; private set; }
     public MonsterType MonsterType { get; internal set; }
+    internal string DisplayName { get; set; }
     private MonsterPathFollower pathFollower;
     private EnemyHealth health;
     private EconomyManager economy;
