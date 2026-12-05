@@ -1,3 +1,11 @@
+## 飓风无人机机炮外观与开火表现（2026-12-06）
+
+- `Assets/Models/HurricaneDrone/HurricaneDrone.fbx` 更新机炮的分段炮管、内凹炮口、后坐滑轨和抛壳槽。炮口仍挂在 `Gun_Recoil/BoreTip` 下，`Gun_Pitch/CaseOutlet` 标记抛壳点。空弹壳模型和表面贴图为同目录的 `SpentCase.fbx` 与 `SpentCase.png`。
+- 30 mm 机炮外形参考现实直升机机炮收紧：炮口内径 30 mm，机炮总长约 1.7 m。源脚本在桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\HurricaneDrone\cannon-pass\build_cannon.py`，重新导出后运行 `HurricaneDroneAuthoring.CreateAll` 更新 FBX 导入和预制体。
+- `HurricaneDroneAuthoring.CreateAll` 生成共用开火特效 `Assets/Prefabs/Effects/HurricaneDroneGunfire.prefab`，并绑定到表现和敌人预制体。逐发事件在最新骨骼姿态下生成短闪、火星、炮口烟、抛壳口烟及一枚弹壳。世界坐标粒子保留原位，弹壳按重力下落并与静态表面碰撞。无人机停用后存活粒子继续播放至回收。
+- 桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\HurricaneDrone\cannon-pass\` 保存 `build_cannon.py`、`build_spent_case.py`、Blender 源、实机连发动图和日志。临时探针源码已移出 Assets。
+- 隔离 Play Mode 使用正式怪物预制体对横移陷阱完成两组三连发，六次炮口闪光、目标生命 100→64、后坐行程 0.135 m、发射时最大跟瞄偏差 0.473°。验证了侧后方逐发抛壳、触地弹跳、目标丢失后恢复飞行、重新捕获、停用后残留粒子播放和回收。
+
 ## 导弹追踪类型（2026-12-05）
 
 - `MissileTrackingType` 提供 `Infrared` 与 `Radar`。`MissileLauncherWeapon` 在发射时把配置复制到每枚 `MissileProjectile`，后续干扰物可读取 `MissileProjectile.TrackingType`。双联防空导弹由生成器指定为红外，旧资产缺少该字段时也默认为红外。

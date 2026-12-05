@@ -31,6 +31,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7236473292340861346}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6885187107249952710
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4785786489147506263}
+  m_Layer: 0
+  m_Name: Ejection Port
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4785786489147506263
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6885187107249952710}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.14832856, y: -0.7362107, z: -0.64729035, w: 0.13041313}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6087648565226482556}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &7505700802174816918
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -86,6 +117,9 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -4876774968781489686, guid: 7c1307b3a46ed84418e3f85233d13c10, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4785786489147506263}
     - targetCorrespondingSourceObject: {fileID: 883977673316666164, guid: 7c1307b3a46ed84418e3f85233d13c10, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1948311093055318745}
@@ -105,6 +139,11 @@ Transform:
 --- !u!4 &5647092933528707964 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2771712711617573354, guid: 7c1307b3a46ed84418e3f85233d13c10, type: 3}
+  m_PrefabInstance: {fileID: 7505700802174816918}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6087648565226482556 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4876774968781489686, guid: 7c1307b3a46ed84418e3f85233d13c10, type: 3}
   m_PrefabInstance: {fileID: 7505700802174816918}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &7236473292340861346 stripped
@@ -155,7 +194,8 @@ MonoBehaviour:
   muzzle: {fileID: 1948311093055318745}
   gunYaw: {fileID: 3012850973684281829}
   gunPitch: {fileID: 5647092933528707964}
-  muzzleFlashTemplate: {fileID: 1510171613340402720, guid: 95c9b19e49e0ec44b9eb351cf59ce3be, type: 3}
+  ejectionPort: {fileID: 4785786489147506263}
+  gunEffectsPrefab: {fileID: 1542082771601346599, guid: 4a83c2b95fe0d2c4e9cecc997ab97e39, type: 3}
   mode: 0
   crossFadeSeconds: 0.25
   attackClipSeconds: 2.97

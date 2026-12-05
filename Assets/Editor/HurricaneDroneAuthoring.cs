@@ -8,7 +8,7 @@ using UnityEngine;
 /// 飓风无人机：导入设置 / URP 材质 / 动画控制器 / 预制体 的生成入口。
 ///
 /// 模型与动画由桌面素材目录的 Blender 脚本产出：
-///   C:\Users\ASUS\Desktop\陷阱素材文件夹\HurricaneDrone\airframe-revision\build_airframe.py
+///   C:\Users\ASUS\Desktop\陷阱素材文件夹\HurricaneDrone\cannon-pass\build_cannon.py
 /// 该脚本重新导出后，本工具可重复运行（幂等）：材质按名字补齐、导入设置按名字回填、
 /// 预制体整体重建。手工改预制体会在下次重建时丢失，要改请改这里。
 ///
@@ -111,8 +111,9 @@ public static class HurricaneDroneAuthoring
         }
 
         var controller = BuildController(clips);
-        var prefab = BuildPrefab(controller);
-        BuildEnemyPrefab(controller);
+        var gunEffects = HurricaneDroneGunEffectsAuthoring.Build();
+        BuildPrefab(controller, gunEffects);
+        BuildEnemyPrefab(controller, gunEffects);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -357,7 +358,7 @@ public static class HurricaneDroneAuthoring
 
     // ------------------------------------------------------------ 预制体
     /// <summary>从 FBX 建一个装配好 Animator / Muzzle / HurricaneDroneUnit 的实例（未存成资产）。</summary>
-    static GameObject CreateDroneInstance(AnimatorController controller)
+    static GameObject CreateDroneInstance(AnimatorController controller, HurricaneDroneGunEffects gunEffects)
     {
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
@@ -375,11 +376,18 @@ public static class HurricaneDroneAuthoring
 
         var pitch = FindDeep(instance.transform, "Gun_Pitch");
         var tip = FindDeep(instance.transform, "BoreTip");
-        if (pitch == null || tip == null || !tip.IsChildOf(pitch))
-            throw new InvalidDataException("HurricaneDrone 缺少机炮骨骼或管口标记");
+        var outlet = FindDeep(instance.transform, "CaseOutlet");
+        if (pitch == null || tip == null || outlet == null || !tip.IsChildOf(pitch) || outlet.parent != pitch)
+            throw new InvalidDataException("HurricaneDrone 缺少机炮骨骼、炮口或抛壳口标记");
         var muzzle = new GameObject(MuzzleObjectName).transform;
         muzzle.SetParent(tip, false);
         muzzle.rotation = Quaternion.LookRotation(tip.position - pitch.position, instance.transform.up);
+        var ejectionPort = new GameObject("Ejection Port").transform;
+        ejectionPort.SetParent(outlet, false);
+        Vector3 right = instance.transform.right;
+        Vector3 outward = Mathf.Sign(Vector3.Dot(outlet.position - pitch.position, right)) * right;
+        ejectionPort.rotation = Quaternion.LookRotation(outward - muzzle.forward * 0.42f -
+            instance.transform.up * 0.14f, instance.transform.up);
 
         var unit = instance.GetComponent<HurricaneDroneUnit>();
         if (unit == null)
@@ -391,19 +399,16 @@ public static class HurricaneDroneAuthoring
         var rig = new SerializedObject(unit);
         rig.FindProperty("gunYaw").objectReferenceValue = pitch.parent;
         rig.FindProperty("gunPitch").objectReferenceValue = pitch;
-        var fxPrefab = XM777VfxAuthoring.LoadMuzzlePrefab();
-        var flash = fxPrefab != null ? fxPrefab.transform.Find("Muzzle Flash") : null;
-        if (flash == null || !flash.TryGetComponent<ParticleSystem>(out var emitter))
-            throw new InvalidDataException("找不到共享的 Muzzle Flash 粒子，请检查 " + XM777VfxAuthoring.MuzzlePrefabPath);
-        rig.FindProperty("muzzleFlashTemplate").objectReferenceValue = emitter;
+        rig.FindProperty("ejectionPort").objectReferenceValue = ejectionPort;
+        rig.FindProperty("gunEffectsPrefab").objectReferenceValue = gunEffects;
         rig.ApplyModifiedPropertiesWithoutUndo();
         return instance;
     }
 
-    static GameObject BuildPrefab(AnimatorController controller)
+    static GameObject BuildPrefab(AnimatorController controller, HurricaneDroneGunEffects gunEffects)
     {
         Directory.CreateDirectory("Assets/Prefabs");
-        var instance = CreateDroneInstance(controller);
+        var instance = CreateDroneInstance(controller, gunEffects);
         PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath);
         Object.DestroyImmediate(instance);
         return AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
@@ -415,10 +420,10 @@ public static class HurricaneDroneAuthoring
     /// + HurricaneDroneEnemy（索敌/机炮/动画驱动）。
     /// **不加 GroundEnemyCombat**：近战追击依赖地面网格可达性，飞行怪必须缺席（见 FlyingSpawnPointTests）。
     /// </summary>
-    static GameObject BuildEnemyPrefab(AnimatorController controller)
+    static GameObject BuildEnemyPrefab(AnimatorController controller, HurricaneDroneGunEffects gunEffects)
     {
         Directory.CreateDirectory("Assets/Resources");
-        var instance = CreateDroneInstance(controller);
+        var instance = CreateDroneInstance(controller, gunEffects);
         instance.name = EnemyPrefabResourceName;
 
         var health = instance.GetComponent<EnemyHealth>() ?? instance.AddComponent<EnemyHealth>();

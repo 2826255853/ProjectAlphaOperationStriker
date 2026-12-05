@@ -45,8 +45,9 @@ public class HurricaneDroneUnit : MonoBehaviour
 
     [SerializeField] Transform gunYaw;
     [SerializeField] Transform gunPitch;
-    [SerializeField] ParticleSystem muzzleFlashTemplate;
-    ParticleSystem muzzleFlash;
+    [SerializeField] Transform ejectionPort;
+    [SerializeField] HurricaneDroneGunEffects gunEffectsPrefab;
+    HurricaneDroneGunEffects gunEffects;
     Quaternion yawRest, pitchRest, sightFrame;
     Quaternion animatedYaw, animatedPitch;
     Vector3? aimPoint;
@@ -201,8 +202,9 @@ public class HurricaneDroneUnit : MonoBehaviour
     {
         SetFlightPoseEnabled(false);
         RestoreWeaponPose();
-        if (muzzleFlash != null)
-            muzzleFlash.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+        if (gunEffects != null)
+            Destroy(gunEffects.gameObject, gunEffects.RemainingLifetime);
+        gunEffects = null;
         aimPoint = null;
         pendingShots = 0;
         aimWeight = yawAngle = pitchAngle = yawVelocity = pitchVelocity = 0f;
@@ -373,29 +375,16 @@ public class HurricaneDroneUnit : MonoBehaviour
     void EmitShot()
     {
         ShotsThisBurst++;
-        if (Application.isPlaying && muzzle != null && muzzleFlashTemplate != null)
-            FlashMuzzle();
-        ShotFired?.Invoke(this);
-    }
-
-    void FlashMuzzle()
-    {
-        if (muzzleFlash == null)
+        if (Application.isPlaying && muzzle != null && ejectionPort != null && gunEffectsPrefab != null)
         {
-            muzzleFlash = Instantiate(muzzleFlashTemplate, muzzle, false);
-            var main = muzzleFlash.main;
-            main.scalingMode = ParticleSystemScalingMode.Shape;
-            main.startLifetime = 0.06f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.26f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(3f, 6f);
-            var shape = muzzleFlash.shape;
-            shape.angle = 8f;
-            shape.radius = 0.025f;
-            var emission = muzzleFlash.emission;
-            emission.enabled = false;
+            if (gunEffects == null)
+            {
+                gunEffects = Instantiate(gunEffectsPrefab);
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(gunEffects.gameObject, gameObject.scene);
+            }
+            gunEffects.Emit(muzzle, ejectionPort);
         }
-        if (!muzzleFlash.isPlaying) muzzleFlash.Play(false);
-        muzzleFlash.Emit(5);
+        ShotFired?.Invoke(this);
     }
 
     void OnDrawGizmosSelected()
