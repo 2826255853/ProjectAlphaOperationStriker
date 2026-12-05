@@ -58,6 +58,7 @@ public static partial class DoubleLayerFacilityAuthoring
         var houndPrefab = Resources.Load<GameObject>("CrackjawHound");
         if (groundPrefab == null || flyingPrefab == null || shortSpearPrefab == null || houndPrefab == null)
             throw new InvalidOperationException($"Facility requires {MaskedSoldierAuthoring.PrefabName}, HurricaneDroneEnemy, ShortSpearDroneEnemy and CrackjawHound prefabs.");
+        float groundHalfWidth = GetMaximumGroundEnemyHalfWidth(groundPrefab, houndPrefab);
         var authored = document.objects.Where(node => node.id.StartsWith("route-cargo-", StringComparison.Ordinal))
             .ToDictionary(node => node.id);
 
@@ -72,6 +73,13 @@ public static partial class DoubleLayerFacilityAuthoring
             entrance.EnemyPrefab = shortSpear ? shortSpearPrefab : flying ? flyingPrefab : groundPrefab;
             entrance.MonsterType = flying ? MonsterType.Flying : MonsterType.Ground;
             entrance.IsFlyingEntrance = flying;
+            if (!flying)
+            {
+                entrance.GroundSpawnAreaSize = new Vector2(6f, 4f);
+                float corridorHalfWidth = node.id == PumpSpawnId || node.id == WorkshopSpawnId
+                    ? SideLaneHalfWidth : 6f;
+                entrance.GroundRouteLateralSpread = Mathf.Clamp(corridorHalfWidth - groundHalfWidth - 0.5f, 0f, 3f);
+            }
             entrance.EntranceAltitude = mapping.entranceAltitude;
             entrance.FlightHeight = mapping.flightHeight;
             entrance.FlyingSpawnSpread = 2f;
@@ -142,9 +150,57 @@ public static partial class DoubleLayerFacilityAuthoring
         entrance.gameObject.AddComponent<FacilityPumpIntake>().Configure(entrance, rear, beacon, warning, spawnId == WorkshopSpawnId);
     }
 
+    [MenuItem("MapForge/Update Facility Ground Spawn Distribution")]
+    public static void UpdateFacilityGroundSpawnDistribution()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new InvalidOperationException("Stop Play Mode before updating facility spawn distribution.");
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        Directory.CreateDirectory(OutputDirectory);
+        string backupDirectory = Path.Combine(OutputDirectory, "ground-spawn-distribution", "backup",
+            DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+        Directory.CreateDirectory(backupDirectory);
+        File.Copy(ScenePath, Path.Combine(backupDirectory, Path.GetFileName(ScenePath)));
+        if (File.Exists(ScenePath + ".meta"))
+            File.Copy(ScenePath + ".meta", Path.Combine(backupDirectory, Path.GetFileName(ScenePath) + ".meta"));
+
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        var entrances = world.GetComponentsInChildren<EnemySpawnPoint>(true);
+        var groundEntrances = entrances.Where(item => !item.IsFlyingEntrance).ToArray();
+        if (groundEntrances.Length != 7)
+            throw new InvalidOperationException("Expected seven ground entrances before updating spawn distribution.");
+
+        GameObject groundPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MaskedSoldierAuthoring.PrefabPath);
+        GameObject houndPrefab = Resources.Load<GameObject>("CrackjawHound");
+        float groundHalfWidth = GetMaximumGroundEnemyHalfWidth(groundPrefab, houndPrefab);
+        foreach (EnemySpawnPoint entrance in groundEntrances)
+        {
+            string id = entrance.GetComponent<MapForgeObjectProperties>().objectId;
+            float corridorHalfWidth = id == PumpSpawnId || id == WorkshopSpawnId ? SideLaneHalfWidth : 6f;
+            entrance.GroundSpawnAreaSize = new Vector2(6f, 4f);
+            entrance.GroundRouteLateralSpread = Mathf.Clamp(corridorHalfWidth - groundHalfWidth - 0.5f, 0f, 3f);
+            EditorUtility.SetDirty(entrance);
+        }
+
+        Physics.SyncTransforms();
+        ValidateFacilityGameplay(world);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene, ScenePath))
+            throw new IOException("Could not save facility ground spawn distribution.");
+        AssetDatabase.SaveAssets();
+        ValidateSavedScene();
+        Debug.Log("FACILITY_GROUND_SPAWN_DISTRIBUTION_UPDATED: seven ground entrances, " +
+            "6 x 4 m spawn areas, five balanced lanes.");
+    }
+
     private static void ValidateFacilityGameplay(GameObject world)
     {
         var entrances = world.GetComponentsInChildren<EnemySpawnPoint>(true);
+        float groundHalfWidth = GetMaximumGroundEnemyHalfWidth(
+            AssetDatabase.LoadAssetAtPath<GameObject>(MaskedSoldierAuthoring.PrefabPath),
+            Resources.Load<GameObject>("CrackjawHound"));
         var cores = world.GetComponentsInChildren<EnemyCore>(true);
         var grids = world.GetComponentsInChildren<TrapPlacementGrid>(true);
         var ceilingGrids = grids.Where(grid => grid.IsCeilingSurface).ToArray();
@@ -216,6 +272,9 @@ public static partial class DoubleLayerFacilityAuthoring
             var mission = entrance.GetComponent<AuthoredMonsterRoute>();
             if (mission == null || mission.Routes.Count != (rear ? 1 : 2))
                 throw new InvalidOperationException("Ground entrance has an unexpected number of cargo branches: " + entrance.name);
+            if (entrance.GroundSpawnAreaSize != new Vector2(6f, 4f) || entrance.GroundRouteLateralSpread <= 0f)
+                throw new InvalidOperationException("Ground entrance is missing its spawn area or safe lane spread: " + entrance.name);
+            ValidateGroundSpawnAndRouteDistribution(entrance, cores[0], groundHalfWidth);
             if (rear && (entrance.TravelDirection != Vector3.back || entrance.IsWaveEnabled(1) ||
                 !entrance.IsWaveEnabled(2) || entrance.GetEnemiesPerWave(2) != 1 ||
                 !entrance.IsWaveEnabled(3) || entrance.GetEnemiesPerWave(3) != 2))
@@ -273,6 +332,84 @@ public static partial class DoubleLayerFacilityAuthoring
             for (int x = 0; x < grid.Columns && !canPlace; x++)
                 canPlace = grid.CanPlaceTrap(new Vector2Int(x, y), trap, out _);
             if (!canPlace) throw new InvalidOperationException("No valid ceiling trap footprint on " + grid.name);
+        }
+    }
+
+    private static float GetMaximumGroundEnemyHalfWidth(params GameObject[] prefabs)
+    {
+        float maximum = 0.3f;
+        foreach (GameObject prefab in prefabs)
+        {
+            string path = AssetDatabase.GetAssetPath(prefab);
+            if (string.IsNullOrEmpty(path)) continue;
+            GameObject contents = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                Physics.SyncTransforms();
+                foreach (Collider collider in contents.GetComponentsInChildren<Collider>(true))
+                {
+                    if (collider.isTrigger) continue;
+                    Vector3 scale = collider.transform.lossyScale;
+                    scale = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+                    float halfWidth = collider switch
+                    {
+                        CapsuleCollider capsule when capsule.direction == 1 => capsule.radius * Mathf.Max(scale.x, scale.z),
+                        SphereCollider sphere => sphere.radius * Mathf.Max(scale.x, scale.z),
+                        BoxCollider box => box.size.x * scale.x * 0.5f,
+                        MeshCollider mesh when mesh.sharedMesh != null => mesh.sharedMesh.bounds.extents.x * scale.x,
+                        _ => 0.3f
+                    };
+                    maximum = Mathf.Max(maximum, halfWidth);
+                }
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
+        }
+        return maximum;
+    }
+
+    private static void ValidateGroundSpawnAndRouteDistribution(EnemySpawnPoint entrance, EnemyCore core,
+        float groundHalfWidth)
+    {
+        const int sampleCount = 9;
+        const int seed = 918273;
+        EnemySpawnPoint.BuildGroundSpawnDistribution(entrance.PathGrid, entrance.transform.position,
+            entrance.TravelDirection, entrance.GroundSpawnAreaSize, entrance.GroundRouteLateralSpread,
+            sampleCount, seed, out Vector3[] spawnPositions, out _);
+        if (spawnPositions.Length != sampleCount || spawnPositions.Distinct().Count() != sampleCount)
+            throw new InvalidOperationException("Ground spawn area cannot provide nine distinct positions: " + entrance.name);
+        for (int i = 0; i < spawnPositions.Length; i++)
+        {
+            if (!entrance.PathGrid.TryWorldToCell(spawnPositions[i], out Vector2Int cell)
+                || !entrance.PathGrid.IsOpen(cell))
+                throw new InvalidOperationException("Ground spawn sample is outside an open lane cell: " + entrance.name);
+        }
+
+        AuthoredMonsterRoute mission = entrance.GetComponent<AuthoredMonsterRoute>();
+        Vector3 forward = Vector3.ProjectOnPlane(entrance.TravelDirection, Vector3.up).normalized;
+        Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+        foreach (float offset in EnemySpawnPoint.BuildBalancedLaneOffsets(5,
+                     entrance.GroundRouteLateralSpread, seed))
+        for (int branch = 1; branch <= mission.Routes.Count; branch++)
+        {
+            Vector3 routeStart = entrance.transform.position + right * offset;
+            List<Vector3> route = mission.GetRoute(branch, core, routeStart, offset, entrance.PathGrid);
+            foreach (Vector3 point in route)
+            {
+                if (point.y > 0.1f) continue;
+                if (!entrance.PathGrid.TryWorldToCell(point, out Vector2Int cell)
+                    || !entrance.PathGrid.IsOpen(cell)) continue;
+
+                Vector3 bottom = point + Vector3.up * (groundHalfWidth + 0.02f);
+                Vector3 top = point + Vector3.up * (Mathf.Max(groundHalfWidth, 1.8f - groundHalfWidth) + 0.02f);
+                Collider[] blockers = Physics.OverlapCapsule(bottom, top, groundHalfWidth,
+                    ~0, QueryTriggerInteraction.Ignore);
+                if (blockers.Length > 0)
+                    throw new InvalidOperationException($"Lateral lane collides at {entrance.name}: {point}. " +
+                        string.Join(", ", blockers.Select(collider => collider.name + " (" + collider.GetType().Name + ")")));
+            }
         }
     }
 

@@ -1,3 +1,11 @@
+## 雷鸣工厂地面刷怪区域与车道分散（2026-12-06）
+
+- `EnemySpawnPoint.GroundSpawnAreaSize` 定义按 `TravelDirection` 定向的出生矩形，`GroundRouteLateralSpread` 控制每波五档横向车道。候选出生点只取 `MonsterPathGrid` 开放格，先按入口/波次本地随机排序，再用最大间距选点，同波位置在候选格耗尽前不重复；零值保留旧单点行为。飞行刷怪仍沿用原有空中散布。
+- `AuthoredMonsterRoute.GetRoute` 对长度至少 12 米的水平直线路段生成每米一个的横移采样点，并在路段末端 4 米平滑回中。带路径网格的入口只有在整段偏移采样格均开放时才启用该车道，坡道、楼内及网格未覆盖路段使用原路线。`MonsterPathFollower` 的任务路线仍用于战斗后恢复。
+- `DoubleLayerFacilityAuthoring.Gameplay.cs` 在构建时为七个地面入口设置 6×4 米出生区域。车道上限取主路/侧路半宽减去当前地面预制体的横向碰撞半宽和 0.5 米净距，再限制在 3 米内。菜单 `MapForge/Update Facility Ground Spawn Distribution` 可定向更新现有场景，先备份 scene 与 meta，再运行玩法校验、保存和 `ValidateSavedScene`。本次备份为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\ground-spawn-distribution\backup\20261206-020658-798\`。
+- `AuthoredMonsterRouteTests`、`EnemySpawnDistributionTests` 与 `GroundEnemyCombatTests` 共 29/29 EditMode 用例通过，覆盖五档均衡、九只实际实例的刷怪、出生格有效性、路段回中、坡道保留、战斗后路线恢复、中心和两侧陷阱线覆盖，以及现有道路侧边陷阱攻击回归。测试结果和生成日志位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\EnemySpawnDistribution\`。
+- 现有雷鸣工厂场景已定向更新并保存后重载校验通过，七个地面入口参数为 `6×4` 米 / `3` 米，四个空中入口保留 `0` 值。最终修正后未再次运行全量 `DoubleLayerFacilityAuthoring.Build`，后续完整重建仍应按项目规则验证。
+
 ## 飓风无人机机炮外观与开火表现（2026-12-06）
 
 - `Assets/Models/HurricaneDrone/HurricaneDrone.fbx` 更新机炮的分段炮管、内凹炮口、后坐滑轨和抛壳槽。炮口仍挂在 `Gun_Recoil/BoreTip` 下，`Gun_Pitch/CaseOutlet` 标记抛壳点。空弹壳模型和表面贴图为同目录的 `SpentCase.fbx` 与 `SpentCase.png`。

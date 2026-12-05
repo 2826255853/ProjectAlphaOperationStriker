@@ -16473,6 +16473,8 @@ MonoBehaviour:
   targetPosition: {x: 0, y: 0, z: 0}
   travelDirection: {x: 0, y: 0, z: 1}
   moveSpeed: 2.2
+  groundSpawnAreaSize: {x: 6, y: 4}
+  groundRouteLateralSpread: 3
   monsterType: 0
   flightHeight: 3
   flyingEntrance: 0
@@ -89177,6 +89179,8 @@ MonoBehaviour:
   targetPosition: {x: 0, y: 0, z: 0}
   travelDirection: {x: 0, y: 0, z: -1}
   moveSpeed: 2.2
+  groundSpawnAreaSize: {x: 6, y: 4}
+  groundRouteLateralSpread: 3
   monsterType: 0
   flightHeight: 3
   flyingEntrance: 0
@@ -89549,6 +89553,8 @@ MonoBehaviour:
   targetPosition: {x: 0, y: 0, z: 0}
   travelDirection: {x: 0, y: 0, z: 1}
   moveSpeed: 2.2
+  groundSpawnAreaSize: {x: 6, y: 4}
+  groundRouteLateralSpread: 3
   monsterType: 0
   flightHeight: 3
   flyingEntrance: 0
@@ -155445,6 +155451,8 @@ MonoBehaviour:
   targetPosition: {x: 0, y: 0, z: 0}
   travelDirection: {x: 0, y: 0, z: -1}
   moveSpeed: 2.2
+  groundSpawnAreaSize: {x: 6, y: 4}
+  groundRouteLateralSpread: 3
   monsterType: 0
   flightHeight: 3
   flyingEntrance: 0
@@ -209995,6 +210003,8 @@ MonoBehaviour:
   targetPosition: {x: 0, y: 0, z: 0}
   travelDirection: {x: 0, y: 0, z: 1}
   moveSpeed: 2.2
+  groundSpawnAreaSize: {x: 6, y: 4}
+  groundRouteLateralSpread: 3
   monsterType: 0
   flightHeight: 3
   flyingEntrance: 0
@@ -397701,6 +397711,8 @@ MonoBehaviour:
   targetPosition: {x: 0, y: 0, z: 0}
   travelDirection: {x: 1, y: 0, z: 0}
   moveSpeed: 2.2
+  groundSpawnAreaSize: {x: 6, y: 4}
+  groundRouteLateralSpread: 3
   monsterType: 0
   flightHeight: 3
   flyingEntrance: 0
@@ -435770,6 +435782,8 @@ MonoBehaviour:
   targetPosition: {x: 0, y: 0, z: 0}
   travelDirection: {x: -1, y: 0, z: 0}
   moveSpeed: 2.2
+  groundSpawnAreaSize: {x: 6, y: 4}
+  groundRouteLateralSpread: 3
   monsterType: 0
   flightHeight: 3
   flyingEntrance: 0
@@ -446517,6 +446531,8 @@ MonoBehaviour:
   targetPosition: {x: 0, y: 0, z: 0}
   travelDirection: {x: -36, y: 0, z: -112}
   moveSpeed: 8
+  groundSpawnAreaSize: {x: 0, y: 0}
+  groundRouteLateralSpread: 0
   monsterType: 1
   flightHeight: 7.3
   flyingEntrance: 1
@@ -462710,6 +462726,8 @@ MonoBehaviour:
   targetPosition: {x: 0, y: 0, z: 0}
   travelDirection: {x: -36, y: 0, z: 112}
   moveSpeed: 2.2
+  groundSpawnAreaSize: {x: 0, y: 0}
+  groundRouteLateralSpread: 0
   monsterType: 1
   flightHeight: 7.3
   flyingEntrance: 1
@@ -466453,6 +466471,8 @@ MonoBehaviour:
   targetPosition: {x: 0, y: 0, z: 0}
   travelDirection: {x: 36, y: 0, z: -112}
   moveSpeed: 8
+  groundSpawnAreaSize: {x: 0, y: 0}
+  groundRouteLateralSpread: 0
   monsterType: 1
   flightHeight: 7.3
   flyingEntrance: 1
@@ -514612,6 +514632,8 @@ MonoBehaviour:
   targetPosition: {x: 0, y: 0, z: 0}
   travelDirection: {x: 36, y: 0, z: 112}
   moveSpeed: 2.2
+  groundSpawnAreaSize: {x: 0, y: 0}
+  groundRouteLateralSpread: 0
   monsterType: 1
   flightHeight: 7.3
   flyingEntrance: 1

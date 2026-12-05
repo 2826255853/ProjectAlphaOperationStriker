@@ -109,6 +109,12 @@ public sealed class EnemySpawnPoint : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("Monster movement speed in world units per second.")]
     private float moveSpeed = 2f;
 
+    [SerializeField, Tooltip("地面怪物的出生矩形尺寸，X 为道路横向宽度，Y 为沿行进方向的纵深。零值保持单点刷怪。")]
+    private Vector2 groundSpawnAreaSize;
+
+    [SerializeField, Min(0f), Tooltip("地面怪物沿宽阔直线路段分布的最大横向偏移。零值关闭路线横移。")]
+    private float groundRouteLateralSpread;
+
     [SerializeField, Tooltip("Default movement type for spawned monsters.")]
     private MonsterType monsterType = MonsterType.Ground;
 
@@ -134,6 +140,10 @@ public sealed class EnemySpawnPoint : MonoBehaviour
     private int waitingForWaveResolution;
     private bool allWavesCompleted;
     private WaveManager waveManager;
+    private int preparedDistributionWave = int.MinValue;
+    private int preparedDistributionCount = -1;
+    private Vector3[] preparedSpawnPositions = Array.Empty<Vector3>();
+    private float[] preparedRouteOffsets = Array.Empty<float>();
 
     /// <summary>Raised after the final wave has been fully resolved.</summary>
     public event Action<EnemySpawnPoint> AllWavesCompleted;
@@ -169,6 +179,16 @@ public sealed class EnemySpawnPoint : MonoBehaviour
     public Vector3 TargetPosition { get => targetPosition; set => targetPosition = value; }
     public Vector3 TravelDirection { get => travelDirection; set => travelDirection = value; }
     public float MoveSpeed { get => moveSpeed; set => moveSpeed = Mathf.Max(0f, value); }
+    public Vector2 GroundSpawnAreaSize
+    {
+        get => groundSpawnAreaSize;
+        set => groundSpawnAreaSize = Vector2.Max(Vector2.zero, value);
+    }
+    public float GroundRouteLateralSpread
+    {
+        get => groundRouteLateralSpread;
+        set => groundRouteLateralSpread = Mathf.Max(0f, value);
+    }
     public MonsterType MonsterType { get => monsterType; set => monsterType = value; }
     public float FlightHeight { get => flightHeight; set => flightHeight = Mathf.Max(0f, value); }
     /// <summary>True when this entrance only produces airborne monsters.</summary>
@@ -296,6 +316,8 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         enemiesPerWave = Mathf.Max(1, enemiesPerWave);
         initialWaveDelay = Mathf.Max(0f, initialWaveDelay);
         moveSpeed = Mathf.Max(0f, moveSpeed);
+        groundSpawnAreaSize = Vector2.Max(Vector2.zero, groundSpawnAreaSize);
+        groundRouteLateralSpread = Mathf.Max(0f, groundRouteLateralSpread);
         flightHeight = Mathf.Max(0f, flightHeight);
         entranceAltitude = Mathf.Max(0f, entranceAltitude);
         flyingSpawnSpread = Mathf.Max(0f, flyingSpawnSpread);
@@ -441,6 +463,19 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         if (selectedPrefab == null) selectedPrefab = enemyPrefab;
         if (selectedPrefab == null && flyingEntrance) selectedPrefab = GetFlyingMonsterPrefab();
         Vector3 spawnPosition = GetSpawnPosition();
+        float routeLateralOffset = 0f;
+        if (selectedType == MonsterType.Ground && (groundSpawnAreaSize.sqrMagnitude > 0f || groundRouteLateralSpread > 0f))
+        {
+            int distributionWave = waveNumber > 0 ? waveNumber : -spawnSequence;
+            int distributionCount = waveNumber > 0 ? GetEnemiesPerWave(waveNumber) : 1;
+            EnsureGroundDistribution(distributionWave, distributionCount);
+            int distributionIndex = waveNumber > 0 ? indexInWave - 1 : 0;
+            if (distributionIndex >= 0 && distributionIndex < preparedSpawnPositions.Length)
+            {
+                spawnPosition = preparedSpawnPositions[distributionIndex];
+                routeLateralOffset = preparedRouteOffsets[distributionIndex];
+            }
+        }
         GameObject enemy = selectedPrefab != null
             ? Instantiate(selectedPrefab, spawnPosition, transform.rotation, enemyParent)
             : CreatePlaceholderEnemy(spawnPosition);
@@ -468,7 +503,8 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         }
         else if (TryGetComponent<AuthoredMonsterRoute>(out var authoredRoute))
         {
-            follower.InitializeAuthoredRoute(authoredRoute.GetRoute(spawnSequence, core), selectedSpeed, core, pathGrid);
+            follower.InitializeAuthoredRoute(authoredRoute.GetRoute(spawnSequence, core,
+                spawnPosition, routeLateralOffset, pathGrid), selectedSpeed, core, pathGrid);
         }
         else if (core != null && useTargetWaypoint)
         {
@@ -495,6 +531,10 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         waitingForWaveResolution = 0;
         allWavesCompleted = false;
         timeUntilNextSpawn = initialWaveDelay;
+        preparedDistributionWave = int.MinValue;
+        preparedDistributionCount = -1;
+        preparedSpawnPositions = Array.Empty<Vector3>();
+        preparedRouteOffsets = Array.Empty<float>();
     }
 
     private WaveSpawnSettings GetWaveSettings(int waveNumber)
@@ -604,6 +644,171 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         return origin;
     }
 
+    private void EnsureGroundDistribution(int waveNumber, int enemyCount)
+    {
+        if (preparedDistributionWave == waveNumber && preparedDistributionCount == enemyCount) return;
+
+        preparedDistributionWave = waveNumber;
+        preparedDistributionCount = enemyCount;
+        int positionSeed = unchecked(Mathf.RoundToInt(transform.position.x * 1000f) * 73856093
+            ^ Mathf.RoundToInt(transform.position.z * 1000f) * 19349663);
+        int seed = unchecked(Environment.TickCount ^ positionSeed ^ waveNumber * 7919);
+        BuildGroundSpawnDistribution(pathGrid, transform.position, travelDirection, groundSpawnAreaSize,
+            groundRouteLateralSpread, enemyCount, seed, out preparedSpawnPositions, out preparedRouteOffsets);
+    }
+
+    /// <summary>Builds deterministic, evenly spaced spawn positions and balanced lane assignments for one wave.</summary>
+    public static void BuildGroundSpawnDistribution(MonsterPathGrid grid, Vector3 origin, Vector3 direction,
+        Vector2 areaSize, float maximumLateralOffset, int enemyCount, int seed,
+        out Vector3[] positions, out float[] routeOffsets)
+    {
+        enemyCount = Mathf.Max(0, enemyCount);
+        areaSize = Vector2.Max(Vector2.zero, areaSize);
+        maximumLateralOffset = Mathf.Min(Mathf.Max(0f, maximumLateralOffset), areaSize.x * 0.5f);
+        positions = new Vector3[enemyCount];
+        routeOffsets = BuildBalancedLaneOffsets(enemyCount, maximumLateralOffset, seed);
+        if (enemyCount == 0) return;
+
+        if (grid == null || areaSize.x <= 0f || areaSize.y <= 0f)
+        {
+            for (int i = 0; i < enemyCount; i++) positions[i] = origin;
+            for (int i = 0; i < routeOffsets.Length; i++) routeOffsets[i] = 0f;
+            return;
+        }
+
+        Vector3 forward = Vector3.ProjectOnPlane(direction, Vector3.up);
+        if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
+        forward.Normalize();
+        Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+        var random = new System.Random(seed);
+        var candidateCells = new List<Vector3>();
+        for (int y = 0; y < grid.Rows; y++)
+        for (int x = 0; x < grid.Columns; x++)
+        {
+            var cell = new Vector2Int(x, y);
+            if (!grid.IsOpen(cell)) continue;
+            Vector3 candidate = grid.CellToWorld(cell);
+            Vector3 relative = candidate - origin;
+            float lateral = Vector3.Dot(relative, right);
+            float depth = Vector3.Dot(relative, forward);
+            if (Mathf.Abs(lateral) > areaSize.x * 0.5f || Mathf.Abs(depth) > areaSize.y * 0.5f) continue;
+            candidate.y = origin.y;
+            candidateCells.Add(candidate);
+        }
+
+        if (candidateCells.Count == 0)
+        {
+            for (int i = 0; i < enemyCount; i++)
+            {
+                positions[i] = origin;
+                routeOffsets[i] = 0f;
+            }
+            return;
+        }
+
+        float laneBand = maximumLateralOffset > 0f ? Mathf.Max(0.25f, areaSize.x / 10f) : areaSize.x;
+        var assignedByLane = new Dictionary<float, List<int>>();
+        for (int index = 0; index < routeOffsets.Length; index++)
+        {
+            float laneOffset = routeOffsets[index];
+            if (!assignedByLane.TryGetValue(laneOffset, out List<int> indices))
+            {
+                indices = new List<int>();
+                assignedByLane.Add(laneOffset, indices);
+            }
+            indices.Add(index);
+        }
+
+        foreach (var lane in assignedByLane)
+        {
+            List<Vector3> laneCandidates = candidateCells.FindAll(candidate =>
+                Mathf.Abs(Vector3.Dot(candidate - origin, right) - lane.Key) <= laneBand);
+            if (laneCandidates.Count == 0)
+            {
+                float nearestLateral = float.PositiveInfinity;
+                foreach (Vector3 candidate in candidateCells)
+                    nearestLateral = Mathf.Min(nearestLateral,
+                        Mathf.Abs(Vector3.Dot(candidate - origin, right) - lane.Key));
+                laneCandidates = candidateCells.FindAll(candidate =>
+                    Mathf.Abs(Vector3.Dot(candidate - origin, right) - lane.Key) <= nearestLateral + 0.001f);
+            }
+
+            Vector3[] selected = SelectSpreadPositions(laneCandidates, lane.Value.Count, random);
+            for (int i = 0; i < lane.Value.Count; i++) positions[lane.Value[i]] = selected[i];
+        }
+    }
+
+    /// <summary>Returns a shuffled set of lane offsets with per-lane counts differing by at most one.</summary>
+    public static float[] BuildBalancedLaneOffsets(int enemyCount, float maximumLateralOffset, int seed)
+    {
+        enemyCount = Mathf.Max(0, enemyCount);
+        var offsets = new float[enemyCount];
+        if (enemyCount == 0 || maximumLateralOffset <= 0f) return offsets;
+
+        int[] slots = enemyCount switch
+        {
+            1 => new[] { 2 },
+            2 => new[] { 0, 4 },
+            3 => new[] { 0, 2, 4 },
+            4 => new[] { 0, 1, 3, 4 },
+            _ => new[] { 0, 1, 2, 3, 4 }
+        };
+        var random = new System.Random(seed);
+        for (int i = 0; i < enemyCount; i++)
+        {
+            int slot = slots[i % slots.Length];
+            offsets[i] = Mathf.Lerp(-maximumLateralOffset, maximumLateralOffset, slot * 0.25f);
+        }
+        for (int i = offsets.Length - 1; i > 0; i--)
+        {
+            int swapIndex = random.Next(i + 1);
+            (offsets[i], offsets[swapIndex]) = (offsets[swapIndex], offsets[i]);
+        }
+        return offsets;
+    }
+
+    private static Vector3[] SelectSpreadPositions(List<Vector3> candidates, int count, System.Random random)
+    {
+        var result = new Vector3[count];
+        if (candidates.Count == 0) return result;
+        var remaining = new List<Vector3>(candidates);
+        result[0] = remaining[random.Next(remaining.Count)];
+        remaining.Remove(result[0]);
+        int selected = 1;
+        while (selected < count && remaining.Count > 0)
+        {
+            float greatestDistance = -1f;
+            var farthest = new List<int>();
+            for (int candidateIndex = 0; candidateIndex < remaining.Count; candidateIndex++)
+            {
+                float nearestDistance = float.PositiveInfinity;
+                for (int previousIndex = 0; previousIndex < selected; previousIndex++)
+                    nearestDistance = Mathf.Min(nearestDistance,
+                        (remaining[candidateIndex] - result[previousIndex]).sqrMagnitude);
+                if (nearestDistance > greatestDistance + 0.001f)
+                {
+                    greatestDistance = nearestDistance;
+                    farthest.Clear();
+                    farthest.Add(candidateIndex);
+                }
+                else if (Mathf.Abs(nearestDistance - greatestDistance) <= 0.001f)
+                {
+                    farthest.Add(candidateIndex);
+                }
+            }
+            int chosenIndex = farthest[random.Next(farthest.Count)];
+            result[selected++] = remaining[chosenIndex];
+            remaining.RemoveAt(chosenIndex);
+        }
+        int uniqueCount = selected;
+        while (selected < count)
+        {
+            result[selected] = result[selected % uniqueCount];
+            selected++;
+        }
+        return result;
+    }
+
     /// <summary>Keeps an airborne entrance above the ground even if it was authored at Y = 0.</summary>
     private void LiftEntranceIntoAir()
     {
@@ -652,6 +857,15 @@ public sealed class EnemySpawnPoint : MonoBehaviour
             Gizmos.color = new Color(0.15f, 0.55f, 1f, 0.5f);
             Gizmos.DrawLine(ground, transform.position);
             Gizmos.DrawWireCube(transform.position, new Vector3(flyingSpawnSpread * 2f, 0.1f, flyingSpawnSpread * 2f));
+        }
+        else if (groundSpawnAreaSize.sqrMagnitude > 0f)
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(travelDirection, Vector3.up);
+            if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
+            Gizmos.matrix = Matrix4x4.TRS(transform.position, Quaternion.LookRotation(forward.normalized), Vector3.one);
+            Gizmos.color = new Color(0.25f, 1f, 0.45f, 0.65f);
+            Gizmos.DrawWireCube(Vector3.zero, new Vector3(groundSpawnAreaSize.x, 0.1f, groundSpawnAreaSize.y));
+            Gizmos.matrix = Matrix4x4.identity;
         }
     }
 }
