@@ -13,6 +13,7 @@ public sealed class GameStartMenu : MonoBehaviour
     private bool mapSelection;
     private bool statistics;
     private bool configuringWeapons;
+    private bool trapCodex;
     private PlayerWeaponCategorySwitcher weaponSwitcher;
     private bool started;
     private bool loading;
@@ -85,6 +86,7 @@ public sealed class GameStartMenu : MonoBehaviour
             else if (mapSelection) CloseMapSelection();
             else if (statistics) CloseStatistics();
             else if (configuringWeapons) CloseWeaponLoadout();
+            else if (trapCodex) CloseTrapCodex();
             else if (started) Close();
         }
         else if (!TrapSelectionMenu.CursorOwned) Open();
@@ -100,7 +102,7 @@ public sealed class GameStartMenu : MonoBehaviour
 
     public void BeginOrResume()
     {
-        if (!open || loading || settings || mapSelection || statistics || configuringWeapons) return;
+        if (!open || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex) return;
         if (started) Close();
         else OpenMapSelection();
     }
@@ -138,7 +140,7 @@ public sealed class GameStartMenu : MonoBehaviour
     public void CloseSettings() => ShowSettings(false);
     public void OpenStatistics()
     {
-        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons) return;
+        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex) return;
         statistics = true;
         RefreshView();
     }
@@ -154,7 +156,7 @@ public sealed class GameStartMenu : MonoBehaviour
 
     public void OpenWeaponLoadout()
     {
-        if (!open || started || loading || settings || mapSelection || statistics) return;
+        if (!open || started || loading || settings || mapSelection || statistics || trapCodex) return;
         weaponSwitcher = FindAnyObjectByType<PlayerWeaponCategorySwitcher>();
         configuringWeapons = true;
         RefreshView();
@@ -164,6 +166,20 @@ public sealed class GameStartMenu : MonoBehaviour
     {
         if (!configuringWeapons) return;
         configuringWeapons = false;
+        RefreshView();
+    }
+
+    public void OpenTrapCodex()
+    {
+        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex) return;
+        trapCodex = true;
+        RefreshView();
+    }
+
+    public void CloseTrapCodex()
+    {
+        if (!trapCodex) return;
+        trapCodex = false;
         RefreshView();
     }
 
@@ -256,6 +272,7 @@ public sealed class GameStartMenu : MonoBehaviour
         mapSelection = false;
         statistics = false;
         configuringWeapons = false;
+        trapCodex = false;
         started = true;
         CursorOwned = false;
         cursorReleasedFrame = Time.frameCount;
@@ -269,7 +286,7 @@ public sealed class GameStartMenu : MonoBehaviour
 
     private void ShowSettings(bool show)
     {
-        if (!open || loading || configuringWeapons || settings == show) return;
+        if (!open || loading || configuringWeapons || trapCodex || settings == show) return;
         settings = show;
         if (show)
         {
@@ -309,7 +326,7 @@ public sealed class GameStartMenu : MonoBehaviour
         view.SetVisible(open);
         if (open)
             view.SetState(started, settings, mapSelection, AudioListener.volume, Screen.fullScreen,
-                loading, MapSceneCatalog.GetMaps(), statistics, configuringWeapons);
+                loading, MapSceneCatalog.GetMaps(), statistics, configuringWeapons, trapCodex);
         if (configuringWeapons) view.ShowWeapons(weaponSwitcher != null ? weaponSwitcher.Loadout : null);
     }
 

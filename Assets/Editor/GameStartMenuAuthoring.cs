@@ -5,6 +5,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 public static class GameStartMenuAuthoring
@@ -17,7 +18,7 @@ public static class GameStartMenuAuthoring
         "陷阱素材文件夹", "GameStartMenu", "command-lobby");
     private const string RuntimeLabels = "继续游戏0123456789,.%" + GameStartMenuView.MapLoadingMessage
         + GameStartMenuView.EmptyMapMessage + GameStartMenuView.PauseTitle + GameStartMenuView.PauseDescription
-        + GameStartMenuView.PauseQuitLabel + GameStartMenuView.PauseFooter + " · 设置大厅地图选择雷鸣工厂双层设施地空防守";
+        + GameStartMenuView.PauseQuitLabel + GameStartMenuView.PauseFooter + " · 设置大厅地图选择雷鸣工厂双层设施地空防守陷阱图鉴返回大厅";
 
     [MenuItem("Tools/行动打击/生成战术主菜单")]
     public static void Generate()
@@ -65,6 +66,18 @@ public static class GameStartMenuAuthoring
         if (prefab.transform.Find("Main Panel/Weapon Loadout") == null || loadout == null || loadout.gameObject.activeSelf
             || loadout.Find("Loadout Back") == null)
             throw new InvalidOperationException("Menu prefab is missing the weapon loadout page.");
+        Transform codex = prefab.transform.Find("Trap Codex Panel");
+        Transform codexGrid = prefab.transform.Find("Trap Codex Panel/Trap Codex Viewport/Trap Codex Grid");
+        if (prefab.transform.Find("Main Panel/Trap Codex") == null || codex == null || codex.gameObject.activeSelf
+            || codex.Find("Trap Codex Back") == null || codexGrid == null || codexGrid.childCount == 0)
+            throw new InvalidOperationException("Menu prefab is missing the trap codex page or entries.");
+        foreach (Transform card in codexGrid)
+        {
+            Image icon = card.Find("Trap Icon")?.GetComponent<Image>();
+            if (icon == null || icon.sprite == null)
+                throw new InvalidOperationException("Trap codex entry has no icon: " + card.name);
+        }
+
         var resourcesValue = new SerializedObject(prefab.GetComponent<GameStartMenuView>())
             .FindProperty("strategicResourcesValue").objectReferenceValue as TextMeshProUGUI;
         if (resources == null || resourcesValue == null || !resourcesValue.transform.IsChildOf(resources))
@@ -126,12 +139,13 @@ public static class GameStartMenuAuthoring
             string directory = PreviewDirectory;
             Directory.CreateDirectory(directory);
             string[] names = { "font-main-menu.png", "font-settings.png", "font-map-selection.png",
-                "pause-menu.png", "pause-settings.png", "font-statistics.png", "weapon-loadout.png" };
+                "pause-menu.png", "pause-settings.png", "font-statistics.png", "weapon-loadout.png", "trap-codex.png" };
             for (int page = 0; page < names.Length; page++)
             {
                 bool paused = page == 3 || page == 4;
                 camera.backgroundColor = paused ? new Color(.25f, .32f, .38f) : Color.black;
-                view.SetState(paused, page == 1 || page == 4, page == 2, 1f, true, false, MapSceneCatalog.GetMaps(), page == 5, page == 6);
+                view.SetState(paused, page == 1 || page == 4, page == 2, 1f, true, false,
+                    MapSceneCatalog.GetMaps(), page == 5, page == 6, page == 7);
                 if (page == 6)
                 {
                     var sample = new PlayerWeaponLoadout();

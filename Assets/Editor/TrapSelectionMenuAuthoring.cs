@@ -26,7 +26,7 @@ public static class TrapSelectionMenuAuthoring
     private static readonly HashSet<string> OfficialTrapIds = new HashSet<string>(StringComparer.Ordinal)
     {
         "auto_sentry_turret", "ground-spike", "dual_missile_launcher_loaded", "flamethrower",
-        "betty7", "throat-lamp", "repair-station", "xm777"
+        "betty7", "throat-lamp", "repair-station", "xm777", "phalanx"
     };
 
     [MenuItem("Tools/行动打击/陷阱菜单/创建 Canvas 预制体（缺失时）")]
@@ -59,6 +59,8 @@ public static class TrapSelectionMenuAuthoring
     public static void RegenerateXM777IconBatch() => GenerateIcons(false, "xm777");
 
     public static void RegenerateSentryIconBatch() => GenerateIcons(true, "auto_sentry_turret");
+
+    public static void RegeneratePhalanxIconBatch() => GenerateIcons(true, "phalanx");
 
     public static void RegenerateRepairStationIconBatch() => GenerateIcons(true, "repair-station");
 

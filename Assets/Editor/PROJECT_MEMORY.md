@@ -1,3 +1,9 @@
+## 主菜单陷阱图鉴（2026-12-06）
+
+- `GameStartMenuView` 在主菜单增加“陷阱图鉴”入口和独立可滚动图标网格；页面只显示 `Resources` 下有预制体的正式 `TrapDefinition`，按 `TrapId` 去重并按名称排序，过滤 `ceiling_test`。图鉴只从未开局的主菜单打开，返回按钮和 Escape 均回大厅。
+- 图标直接使用定义的 `MenuIcon`。密集阵 `phalanx` 是正式可放置定义但原先缺少选卡图标，已加入 `TrapSelectionMenuAuthoring` 图标生成清单并生成 `Assets/Models/TrapMenu/Icons/phalanx.png`。
+- `GameStartMenuAuthoring.GenerateAndValidate` 会校验入口、页面、有效图标和中文字体，并输出 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GameStartMenu\command-lobby\trap-codex.png`。Unity `6000.6.12f1` 图形模式生成/验证通过，预览已确认九张图标和名称正常显示。
+
 ## 玩家陷阱槽位 HUD（2026-12-06）
 
 - `TrapPlacementController` 挂载 `TrapSlotHUD`，在屏幕底部居中呈现五张卡片。图标直接读取当前槽位的 `TrapDefinition.MenuIcon`，放置模式下的高亮读取 `SelectedSlot`，空槽用短横线表示。暂停和选卡菜单打开时隐藏。

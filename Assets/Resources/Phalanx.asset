@@ -15,7 +15,7 @@ MonoBehaviour:
   trapId: phalanx
   displayName: "\u5BC6\u96C6\u9635\u8FD1\u9632\u70AE"
   prefab: {fileID: 8297299256576898325, guid: bec654e2ec8265a47b0faca97cf09ef5, type: 3}
-  menuIcon: {fileID: 0}
+  menuIcon: {fileID: 21300000, guid: 529ec1890818e4f4eba385301faba70e, type: 3}
   cost: 55
   footprintWidth: 2
   footprintHeight: 2

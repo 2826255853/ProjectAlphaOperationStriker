@@ -62,6 +62,9 @@ public sealed class GameStartMenuView : MonoBehaviour
     [SerializeField] private TextMeshProUGUI pageLabel;
     [SerializeField] private TextMeshProUGUI volumeValue;
     [SerializeField] private TextMeshProUGUI strategicResourcesValue;
+    [SerializeField] private GameObject trapCodexPanel;
+    [SerializeField] private Button trapCodexButton;
+    [SerializeField] private Button trapCodexBackButton;
     private readonly List<Button> mapButtons = new List<Button>();
     private bool initialized;
 
@@ -110,7 +113,10 @@ public sealed class GameStartMenuView : MonoBehaviour
         BuildStatistics(view, view.statisticsPanel.transform);
         view.loadoutPanel = PanelObject(root.transform, "Weapon Loadout Panel");
         BuildWeaponLoadout(view, view.loadoutPanel.transform);
+        view.trapCodexPanel = PanelObject(root.transform, "Trap Codex Panel");
+        BuildTrapCodex(view, view.trapCodexPanel.transform);
         view.loadoutPanel.SetActive(false);
+        view.trapCodexPanel.SetActive(false);
         view.settingsPanel.SetActive(false);
         view.mapPanel.SetActive(false);
         view.statisticsPanel.SetActive(false);
@@ -120,7 +126,8 @@ public sealed class GameStartMenuView : MonoBehaviour
     public void Initialize(GameStartMenu owner)
     {
         if (primaryButton == null || mapPanel == null || pageLabel == null || statisticsButton == null
-            || loadoutPanel == null || weaponPortraits == null || weaponPortraits.Length != PlayerWeaponLoadout.SlotCount)
+            || loadoutPanel == null || weaponPortraits == null || weaponPortraits.Length != PlayerWeaponLoadout.SlotCount
+            || trapCodexPanel == null || trapCodexButton == null || trapCodexBackButton == null)
         {
             foreach (Transform child in transform)
             {
@@ -146,6 +153,8 @@ public sealed class GameStartMenuView : MonoBehaviour
         statisticsBackButton.onClick.AddListener(owner.CloseStatistics);
         loadoutButton.onClick.AddListener(owner.OpenWeaponLoadout);
         loadoutBackButton.onClick.AddListener(owner.CloseWeaponLoadout);
+        trapCodexButton.onClick.AddListener(owner.OpenTrapCodex);
+        trapCodexBackButton.onClick.AddListener(owner.CloseTrapCodex);
         for (int i = 0; i < weaponNames.Length; i++)
         {
             int slot = i;
@@ -166,7 +175,8 @@ public sealed class GameStartMenuView : MonoBehaviour
     }
 
     public void SetState(bool started, bool showSettings, bool showMaps, float volume, bool fullscreen,
-        bool loading, IReadOnlyList<MapSceneCatalog.Entry> maps, bool showStatistics = false, bool showLoadout = false)
+        bool loading, IReadOnlyList<MapSceneCatalog.Entry> maps, bool showStatistics = false, bool showLoadout = false,
+        bool showTrapCodex = false)
     {
         primaryLabel.text = started ? "继续游戏" : "开始游戏";
         primaryButton.interactable = !loading;
@@ -176,6 +186,8 @@ public sealed class GameStartMenuView : MonoBehaviour
         statisticsButton.interactable = !loading;
         loadoutButton.gameObject.SetActive(!started);
         loadoutButton.interactable = !loading;
+        trapCodexButton.gameObject.SetActive(!started);
+        trapCodexButton.interactable = !loading;
         quitLabel.text = started ? PauseQuitLabel : "退出游戏";
         mainTitle.text = started ? PauseTitle : ColoredLobbyTitle;
         mainTitle.fontSize = started ? 69 : 80;
@@ -183,7 +195,8 @@ public sealed class GameStartMenuView : MonoBehaviour
         mainFooter.text = loading ? MapLoadingMessage : PauseFooter;
         mainFooter.gameObject.SetActive(started);
         pageLabel.text = showMaps ? "大厅   /   地图选择" : showSettings ? "大厅   /   设置"
-            : showStatistics ? "大厅   /   " + StatisticsTitle : showLoadout ? "大厅   /   " + LoadoutTitle : "作战大厅";
+            : showStatistics ? "大厅   /   " + StatisticsTitle : showLoadout ? "大厅   /   " + LoadoutTitle
+            : showTrapCodex ? "大厅   /   陷阱图鉴" : "作战大厅";
         settingsTitle.text = started ? PauseTitle + " · 设置" : "设置";
         settingsTitle.fontSize = started ? 46 : 65;
         backdrop.gameObject.SetActive(!started);
@@ -192,11 +205,12 @@ public sealed class GameStartMenuView : MonoBehaviour
         Color panelColor = new Color(Panel.r, Panel.g, Panel.b, started ? .72f : Panel.a);
         mainPanel.GetComponent<Image>().color = started ? panelColor : Color.clear;
         settingsPanel.GetComponent<Image>().color = panelColor;
-        mainPanel.SetActive(!showSettings && !showMaps && !showStatistics && !showLoadout);
+        mainPanel.SetActive(!showSettings && !showMaps && !showStatistics && !showLoadout && !showTrapCodex);
         settingsPanel.SetActive(showSettings);
         mapPanel.SetActive(showMaps);
         statisticsPanel.SetActive(showStatistics);
         loadoutPanel.SetActive(showLoadout);
+        trapCodexPanel.SetActive(showTrapCodex);
         bool showResources = !started && mainPanel.activeSelf;
         strategicResourcesValue.transform.parent.gameObject.SetActive(showResources);
         volumeSlider.SetValueWithoutNotify(Mathf.Clamp01(volume));
@@ -253,6 +267,7 @@ public sealed class GameStartMenuView : MonoBehaviour
         view.quitLabel = view.quitButton.GetComponentInChildren<TextMeshProUGUI>();
         view.loadoutButton = Button(panel, "Weapon Loadout", new Vector2(44, -563), LoadoutTitle, Cyan, 244);
         view.statisticsButton = Button(panel, "Statistics", new Vector2(300, -563), StatisticsTitle, Body, 246);
+        view.trapCodexButton = Button(panel, "Trap Codex", new Vector2(44, -633), "陷阱图鉴", Body, 502);
         view.mainFooter = Footer(panel, PauseFooter);
         view.mainFooter.gameObject.SetActive(false);
     }
@@ -343,6 +358,75 @@ public sealed class GameStartMenuView : MonoBehaviour
                 new Vector2(20, -104), new Vector2(-20, -53), Color.white);
         }
         view.statisticsBackButton = Button(panel, "Statistics Back", new Vector2(44, -507), "返回", Amber, 502, true);
+    }
+
+    private static void BuildTrapCodex(GameStartMenuView view, Transform panel)
+    {
+        panel.GetComponent<RectTransform>().sizeDelta = new Vector2(1500, 850);
+        Text(panel, "陷阱图鉴", new Vector2(40, -106), new Vector2(-40, -28), 56, Color.white).fontStyle = FontStyles.Bold;
+
+        GameObject viewport = Obj(panel, "Trap Codex Viewport");
+        RectTransform viewportRect = viewport.GetComponent<RectTransform>();
+        viewportRect.anchorMin = Vector2.up;
+        viewportRect.anchorMax = Vector2.one;
+        viewportRect.offsetMin = new Vector2(40, -742);
+        viewportRect.offsetMax = new Vector2(-40, -132);
+        viewport.AddComponent<Image>().color = Color.clear;
+        viewport.AddComponent<RectMask2D>();
+        ScrollRect scroll = viewport.AddComponent<ScrollRect>();
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 64;
+        GameObject grid = Obj(viewport.transform, "Trap Codex Grid");
+        RectTransform gridRect = grid.GetComponent<RectTransform>();
+        gridRect.anchorMin = Vector2.up;
+        gridRect.anchorMax = Vector2.one;
+        gridRect.pivot = new Vector2(.5f, 1);
+        gridRect.sizeDelta = Vector2.zero;
+        scroll.content = gridRect;
+        scroll.viewport = viewportRect;
+        grid.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        GridLayoutGroup layout = grid.AddComponent<GridLayoutGroup>();
+        layout.cellSize = new Vector2(264, 218);
+        layout.spacing = new Vector2(12, 12);
+        layout.padding = new RectOffset(2, 2, 2, 2);
+        layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        layout.constraintCount = 5;
+        layout.childAlignment = TextAnchor.UpperCenter;
+
+        List<TrapDefinition> definitions = new List<TrapDefinition>(Resources.LoadAll<TrapDefinition>(string.Empty));
+        definitions.RemoveAll(definition => definition == null || definition.Prefab == null
+            || string.Equals(definition.TrapId, "ceiling_test", StringComparison.Ordinal));
+        definitions.Sort((left, right) => string.Compare(left.DisplayName, right.DisplayName, StringComparison.Ordinal));
+        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (TrapDefinition definition in definitions)
+        {
+            if (string.IsNullOrWhiteSpace(definition.TrapId) || !seen.Add(definition.TrapId)) continue;
+            BuildTrapCodexCard(grid.transform, definition);
+        }
+
+        view.trapCodexBackButton = Button(panel, "Trap Codex Back", new Vector2(40, -770), "返回大厅", Amber, 220);
+    }
+
+    private static void BuildTrapCodexCard(Transform parent, TrapDefinition definition)
+    {
+        GameObject card = Obj(parent, "Trap Card " + definition.TrapId);
+        Image background = card.AddComponent<Image>();
+        background.color = ButtonColor;
+        LayoutElement element = card.AddComponent<LayoutElement>();
+        element.preferredWidth = 264;
+        element.preferredHeight = 218;
+        Image icon = Image(card.transform, "Trap Icon", Vector2.up, Vector2.up,
+            new Vector2(18, -156), new Vector2(246, -14), definition.MenuIcon, Color.white);
+        icon.preserveAspect = true;
+        icon.enabled = definition.MenuIcon != null;
+        Image(card.transform, "Icon Frame", Vector2.up, Vector2.up,
+            new Vector2(16, -158), new Vector2(248, -12), null, new Color32(18, 25, 29, 255)).transform.SetAsFirstSibling();
+        var label = Text(card.transform, definition.DisplayName, new Vector2(14, -207), new Vector2(-14, -164),
+            22, Color.white, TextAlignmentOptions.Center);
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 15;
+        label.fontSizeMax = 22;
     }
 
     private static TextMeshProUGUI BuildStatValue(Transform parent, string value, Vector2 bottomLeft, Vector2 topRight, Color color)
