@@ -12,7 +12,7 @@ using UnityEngine;
 /// </summary>
 public sealed class PhalanxTurretRigTests
 {
-    private const string PrefabPath = "Assets/Prefabs/Phalanx.prefab";
+    private const string PrefabPath = "Assets/Resources/PhalanxVisual.prefab";
 
     [Test]
     public void GeneratedPrefabConvergesOnAWorldTarget()

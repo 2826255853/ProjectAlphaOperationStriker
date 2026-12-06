@@ -5,24 +5,15 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Builds the Phalanx CIWS (密集阵) trap prefab, materials and definition from
-/// the finished FBX. The prefab is authored at the gameplay scale (2 m × 2 m
-/// grid footprint) and wires the yaw -> pitch -> barrel -> muzzle rig that
-/// PhalanxTurretRig drives.
-///
-/// Gameplay (targeting, burst timing, damage, upgrade branch, menu icon) is a
-/// separate programmer task; see Assets/Editor/PHALANX_HANDOFF.md.
+/// Builds the sentry's Phalanx branch visual prefab, including its rig and firing effects.
 /// </summary>
 public static class PhalanxTrapAuthoring
 {
     public const string ModelPath = "Assets/Models/Phalanx/Phalanx.fbx";
-    public const string PrefabPath = "Assets/Prefabs/Phalanx.prefab";
     public const string VisualPrefabPath = "Assets/Resources/PhalanxVisual.prefab";
-    public const string DefinitionPath = "Assets/Resources/Phalanx.asset";
     public const string MaterialFolder = "Assets/Models/Phalanx/Materials";
-    public const string TrapId = "phalanx";
 
-    /// <summary>Grid occupancy stays at 2 m × 2 m for this trap.</summary>
+    /// <summary>World-space footprint inherited from the sentry.</summary>
     public const float FootprintMeters = 2f;
 
     private const string YawName = "PHX_Yaw_Root";
@@ -62,7 +53,7 @@ public static class PhalanxTrapAuthoring
         { "Glass", new PartStyle("M_PHX_Glass", "#1B2A2E", 0.10f, 0.80f) },
     };
 
-    [MenuItem("Tools/塔防/生成密集阵近防炮陷阱")]
+    [MenuItem("Tools/塔防/生成哨戒机枪密集阵分支外观")]
     public static void CreateAssets()
     {
         AssetDatabase.Refresh();
@@ -74,13 +65,10 @@ public static class PhalanxTrapAuthoring
             return;
         }
 
-        Directory.CreateDirectory("Assets/Prefabs");
         Directory.CreateDirectory("Assets/Resources");
         Directory.CreateDirectory(MaterialFolder);
 
         Dictionary<string, Material> materials = EnsureMaterials();
-        TrapDefinition definition = LoadOrCreateDefinition();
-
         GameObject root = UnityEngine.Object.Instantiate(model);
         if (PrefabUtility.IsPartOfPrefabInstance(root))
             PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
@@ -101,7 +89,7 @@ public static class PhalanxTrapAuthoring
         // The imported model node keeps the FBX axis rotation. It becomes a
         // child of a clean gameplay root so placement can own the root
         // transform without tipping the model over.
-        GameObject prefabRoot = new GameObject("Phalanx");
+        GameObject prefabRoot = new GameObject("PhalanxVisual");
         prefabRoot.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
         baseRoot.SetParent(prefabRoot.transform, true);
 
@@ -120,24 +108,6 @@ public static class PhalanxTrapAuthoring
             FindDeepChild(baseRoot, "PHX_Base_Plate"), yaw, pitch, muzzle);
         AssignMaterials(prefabRoot, materials);
         EnsureGroundContact(baseRoot);
-
-        TrapInstance trapInstance = prefabRoot.GetComponent<TrapInstance>();
-        if (trapInstance == null) trapInstance = prefabRoot.AddComponent<TrapInstance>();
-        SetObjectReference(trapInstance, "definition", definition);
-
-        PhalanxDeploymentAnimation deployment = prefabRoot.GetComponent<PhalanxDeploymentAnimation>();
-        if (deployment == null) deployment = prefabRoot.AddComponent<PhalanxDeploymentAnimation>();
-        var deploymentSerialized = new SerializedObject(deployment);
-        var legs = deploymentSerialized.FindProperty("legs");
-        var feet = deploymentSerialized.FindProperty("feet");
-        legs.arraySize = 4;
-        feet.arraySize = 4;
-        for (int i = 0; i < 4; i++)
-        {
-            legs.GetArrayElementAtIndex(i).objectReferenceValue = FindDeepChild(baseRoot, $"PHX_Leg_{i + 1}");
-            feet.GetArrayElementAtIndex(i).objectReferenceValue = FindDeepChild(baseRoot, $"PHX_Foot_{i + 1}");
-        }
-        deploymentSerialized.ApplyModifiedPropertiesWithoutUndo();
 
         PhalanxTurretRig rig = prefabRoot.GetComponent<PhalanxTurretRig>();
         if (rig == null) rig = prefabRoot.AddComponent<PhalanxTurretRig>();
@@ -172,34 +142,17 @@ public static class PhalanxTrapAuthoring
         Debug.Log($"[Phalanx] 预制体尺寸 {bounds.size.x:F2} × {bounds.size.y:F2} × {bounds.size.z:F2} m"
             + $"（占用格 2×2 m；炮管前伸按设计保留）。");
 
-        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(prefabRoot, PrefabPath);
-        GameObject visualRoot = UnityEngine.Object.Instantiate(prefabRoot);
-        visualRoot.name = "PhalanxVisual";
-        PhalanxDeploymentAnimation visualDeployment = visualRoot.GetComponent<PhalanxDeploymentAnimation>();
-        if (visualDeployment != null) UnityEngine.Object.DestroyImmediate(visualDeployment);
-        TrapInstance visualTrap = visualRoot.GetComponent<TrapInstance>();
-        if (visualTrap != null) UnityEngine.Object.DestroyImmediate(visualTrap);
-        GameObject visualPrefab = PrefabUtility.SaveAsPrefabAsset(visualRoot, VisualPrefabPath);
-        UnityEngine.Object.DestroyImmediate(visualRoot);
+        GameObject visualPrefab = PrefabUtility.SaveAsPrefabAsset(prefabRoot, VisualPrefabPath);
         UnityEngine.Object.DestroyImmediate(prefabRoot);
-        if (prefab == null)
-        {
-            Debug.LogError($"生成密集阵预制体失败：{PrefabPath}");
-            return;
-        }
         if (visualPrefab == null)
         {
             Debug.LogError($"Failed to create Phalanx visual prefab: {VisualPrefabPath}");
             return;
         }
 
-        var definitionSerialized = new SerializedObject(definition);
-        definitionSerialized.FindProperty("prefab").objectReferenceValue = prefab;
-        definitionSerialized.ApplyModifiedPropertiesWithoutUndo();
-        EditorUtility.SetDirty(definition);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log($"PHALANX_CREATED prefab={PrefabPath} definition={DefinitionPath} "
+        Debug.Log($"PHALANX_CREATED prefab={VisualPrefabPath} "
             + $"size={bounds.size.x:F2}x{bounds.size.y:F2}x{bounds.size.z:F2}m");
     }
 
@@ -239,8 +192,8 @@ public static class PhalanxTrapAuthoring
     /// <summary>Read-only probe: verifies the yaw/pitch/barrel grouping and aim math.</summary>
     public static void ProbeRigBatch()
     {
-        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-        if (prefab == null) throw new InvalidOperationException($"Missing prefab: {PrefabPath}");
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(VisualPrefabPath);
+        if (prefab == null) throw new InvalidOperationException($"Missing prefab: {VisualPrefabPath}");
         GameObject root = UnityEngine.Object.Instantiate(prefab);
         try
         {
@@ -283,8 +236,8 @@ public static class PhalanxTrapAuthoring
     /// <summary>Read-only probe: prints the widest parts so footprint trimming is data-driven.</summary>
     public static void ProbeBoundsBatch()
     {
-        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-        if (prefab == null) throw new InvalidOperationException($"Missing prefab: {PrefabPath}");
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(VisualPrefabPath);
+        if (prefab == null) throw new InvalidOperationException($"Missing prefab: {VisualPrefabPath}");
         Debug.Log($"PHX_ROOT pos={prefab.transform.position} rot={prefab.transform.localEulerAngles} scale={prefab.transform.localScale}");
         var renderers = new List<Renderer>(prefab.GetComponentsInChildren<Renderer>(true));
         renderers.Sort((a, b) => b.bounds.size.x.CompareTo(a.bounds.size.x));
@@ -318,37 +271,15 @@ public static class PhalanxTrapAuthoring
         }
     }
 
-    /// <summary>Read-only probe used before handing the asset to gameplay code.</summary>
+    /// <summary>Checks the sentry branch's visual prefab and its fit on the sentry base.</summary>
     public static void ValidateBatch()
     {
         var problems = new List<string>();
-        TrapDefinition definition = AssetDatabase.LoadAssetAtPath<TrapDefinition>(DefinitionPath);
-        if (definition == null)
-        {
-            throw new InvalidOperationException($"Missing trap definition: {DefinitionPath}");
-        }
-        if (definition.TrapId != TrapId) problems.Add($"trapId={definition.TrapId}, expected {TrapId}");
-        if (definition.Footprint != new Vector2Int(2, 2))
-            problems.Add($"grid footprint={definition.Footprint}, expected 2x2");
-        if (definition.WorldFootprint != new Vector2(FootprintMeters, FootprintMeters))
-            problems.Add($"world footprint={definition.WorldFootprint}, expected {FootprintMeters}x{FootprintMeters}");
-        if (definition.MountType != TrapMountType.Ground) problems.Add("mount type must be Ground");
-
-        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-        if (prefab == null) throw new InvalidOperationException($"Missing prefab: {PrefabPath}");
-        if (definition.Prefab != prefab) problems.Add("definition.prefab does not point at the generated prefab");
-
-        GameObject visualPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(VisualPrefabPath);
-        if (visualPrefab == null) problems.Add($"missing visual prefab: {VisualPrefabPath}");
-        else
-        {
-            if (visualPrefab.GetComponent<TrapInstance>() != null)
-                problems.Add("visual prefab must not contain TrapInstance");
-            if (visualPrefab.GetComponent<PhalanxDeploymentAnimation>() != null)
-                problems.Add("visual prefab must not contain PhalanxDeploymentAnimation");
-            if (visualPrefab.GetComponent<PhalanxTurretRig>() == null)
-                problems.Add("visual prefab is missing PhalanxTurretRig");
-        }
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(VisualPrefabPath);
+        if (prefab == null) throw new InvalidOperationException($"Missing prefab: {VisualPrefabPath}");
+        if (prefab.GetComponentsInChildren<TrapInstance>(true).Length != 0
+            || prefab.GetComponentsInChildren<Collider>(true).Length != 0)
+            problems.Add("branch visual prefab contains trap or collider components");
 
         if (prefab.GetComponentsInChildren<Camera>(true).Length != 0
             || prefab.GetComponentsInChildren<Light>(true).Length != 0
@@ -376,10 +307,6 @@ public static class PhalanxTrapAuthoring
                     problems.Add($"yaw pivot is off the base centre ({yawOffset})");
             }
         }
-
-        PhalanxDeploymentAnimation deployment = prefab.GetComponent<PhalanxDeploymentAnimation>();
-        if (deployment == null || !deployment.IsWired)
-            problems.Add("deployment animation is missing or has incomplete leg/foot references");
 
         Renderer[] renderers = prefab.GetComponentsInChildren<Renderer>(true);
         if (renderers.Length == 0) problems.Add("no renderers in prefab");
@@ -427,8 +354,7 @@ public static class PhalanxTrapAuthoring
 
         Debug.Log($"PHALANX_PASS rig/materials/footprint OK; renderers={renderers.Length}, "
             + $"materialSlots={generatedMaterialSlots}, "
-            + $"size={bounds.size.x:F2}x{bounds.size.y:F2}x{bounds.size.z:F2}m, "
-            + $"footprint={definition.Footprint}, world={definition.WorldFootprint}");
+            + $"size={bounds.size.x:F2}x{bounds.size.y:F2}x{bounds.size.z:F2}m");
     }
 
     private static void ConfigureModelImporter()
@@ -709,40 +635,6 @@ public static class PhalanxTrapAuthoring
             }
         }
         return bounds;
-    }
-
-    private static TrapDefinition LoadOrCreateDefinition()
-    {
-        TrapDefinition definition = AssetDatabase.LoadAssetAtPath<TrapDefinition>(DefinitionPath);
-        bool created = definition == null;
-        if (created)
-        {
-            definition = ScriptableObject.CreateInstance<TrapDefinition>();
-            AssetDatabase.CreateAsset(definition, DefinitionPath);
-        }
-
-        var serialized = new SerializedObject(definition);
-        serialized.FindProperty("trapId").stringValue = TrapId;
-        serialized.FindProperty("displayName").stringValue = "密集阵近防炮";
-        // TODO(确认): 价格是占位值；四级分支的报价由升级目录拥有，基础价按平衡另调。
-        if (created) serialized.FindProperty("cost").intValue = 55;
-        serialized.FindProperty("footprintWidth").intValue = 2;
-        serialized.FindProperty("footprintHeight").intValue = 2;
-        serialized.FindProperty("worldFootprint").vector2Value = new Vector2(FootprintMeters, FootprintMeters);
-        serialized.FindProperty("localRotation").vector3Value = Vector3.zero;
-        serialized.FindProperty("mountType").enumValueIndex = (int)TrapMountType.Ground;
-        serialized.ApplyModifiedPropertiesWithoutUndo();
-        EditorUtility.SetDirty(definition);
-        return definition;
-    }
-
-    private static void SetObjectReference(UnityEngine.Object target, string propertyName, UnityEngine.Object value)
-    {
-        var serialized = new SerializedObject(target);
-        SerializedProperty property = serialized.FindProperty(propertyName);
-        if (property == null) throw new MissingFieldException(target.GetType().Name, propertyName);
-        property.objectReferenceValue = value;
-        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static Transform FindDeepChild(Transform root, string childName)

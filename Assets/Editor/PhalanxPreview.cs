@@ -1,9 +1,10 @@
 using System.IO;
+using Environment = System.Environment;
 using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Batch-mode visual verification for the Phalanx CIWS trap prefab.
+/// Batch-mode visual verification for the sentry's Phalanx branch prefab.
 /// Renders the authored prefab from several angles (plus one aiming pose driven
 /// through PhalanxTurretRig) so the model, materials and rig can be checked by
 /// eye instead of trusting numbers.
@@ -16,17 +17,19 @@ public static class PhalanxPreview
     private const int Width = 900;
     private const int Height = 720;
 
-    [MenuItem("Tools/塔防/预览密集阵近防炮")]
+    [MenuItem("Tools/塔防/预览哨戒机枪密集阵分支")]
     public static void RenderPreview()
     {
-        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PhalanxTrapAuthoring.PrefabPath);
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PhalanxTrapAuthoring.VisualPrefabPath);
         if (prefab == null)
         {
-            Debug.LogError($"找不到预制体：{PhalanxTrapAuthoring.PrefabPath}，请先生成。");
+            Debug.LogError($"找不到分支外观预制体：{PhalanxTrapAuthoring.VisualPrefabPath}，请先生成。");
             return;
         }
 
-        string outputDirectory = Path.Combine(Path.GetTempPath(), "alpha-striker-unity", "phalanx-preview");
+        string outputDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            "陷阱素材文件夹", "Phalanx", "branch-only", "preview");
         Directory.CreateDirectory(outputDirectory);
 
         GameObject root = Object.Instantiate(prefab);

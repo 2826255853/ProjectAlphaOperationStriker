@@ -285,7 +285,24 @@ public sealed partial class TrapSelectionMenuView
 
     private void RefreshDirectionOptions()
     {
-        if (directionOptionsContent == null || upgradeSession == null) return;
+        if (upgradeSession == null) return;
+        if (directionOptionsContent == null)
+        {
+            directionOptionControls.Clear();
+            EnsureDirectionOptionsUI();
+        }
+        if (directionOptionsContent == null) return;
+        if (directionOptionControls.Count == 0)
+        {
+            foreach (Transform child in directionOptionsContent)
+            {
+                if (!child.TryGetComponent(out Button button)) continue;
+                TextMeshProUGUI label = child.Find("Label")?.GetComponent<TextMeshProUGUI>();
+                Image icon = child.Find("Direction Trap Icon")?.GetComponent<Image>();
+                if (label == null || icon == null) continue;
+                directionOptionControls.Add(new DirectionOptionControl { Button = button, Label = label, Icon = icon });
+            }
+        }
         IReadOnlyList<TrapUpgradeCatalog.Branch> branches = upgradeSession.Branches;
         int count = 1 + branches.Count;
         const float rowHeight = 150f;

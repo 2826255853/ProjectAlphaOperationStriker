@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Environment = System.Environment;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -11,7 +12,7 @@ using Object = UnityEngine.Object;
 /// the weapon uses at runtime (<see cref="PhalanxFireFx.PlayShot"/> + <see cref="PhalanxFireFx.Tick"/>,
 /// <see cref="SentryShellEjector.Eject"/> + <see cref="SentryShellEjector.Step"/>).
 ///
-/// Menu: Tools/塔防/预览密集阵开火特效
+/// Menu: Tools/塔防/预览哨戒机枪密集阵分支开火特效
 /// Batch (needs graphics): -executeMethod PhalanxFireFxPreview.RenderPreviewBatch -WithGraphics
 /// </summary>
 public static class PhalanxFireFxPreview
@@ -20,7 +21,7 @@ public static class PhalanxFireFxPreview
     private const int Height = 600;
     private const string PrefabPath = "Assets/Resources/PhalanxVisual.prefab";
 
-    [MenuItem("Tools/塔防/预览密集阵开火特效")]
+    [MenuItem("Tools/塔防/预览哨戒机枪密集阵分支开火特效")]
     public static void RenderPreview()
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
@@ -30,7 +31,9 @@ public static class PhalanxFireFxPreview
             return;
         }
 
-        string outputDirectory = Path.Combine(Path.GetTempPath(), "alpha-striker-unity", "phalanx-fx-preview");
+        string outputDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            "陷阱素材文件夹", "Phalanx", "branch-only", "fire-fx-preview");
         Directory.CreateDirectory(outputDirectory);
 
         GameObject instance = Object.Instantiate(prefab);

@@ -1,9 +1,9 @@
 ## 正式陷阱与四级分支图标（2026-12-06）
 
 - 基础陷阱在 `TrapDefinition.MenuIcon` 配置 Sprite，四级分支在 `TrapUpgradeCatalog.Branch.menuIcon` 配置 Sprite。图鉴、升级方向、确认、结果、选卡与槽位 HUD 共用 `TrapDefinition.ResolveMenuIcon`。运行时遇到缺少分支图标时显示基础图标，正式集成分支缺图会使编辑器验证失败。付费提交分支后，选卡列表、详情与 HUD 显示本局分支图标。
-- `TrapSelectionMenuAuthoring.GenerateMissingIcons` 分别扫描陷阱定义与已集成升级分支。基础图标写入 `TrapDefinition.MenuIcon`，分支图标写入 `TrapUpgradeCatalog.Branch.menuIcon`；每个集成分支在目录中配置 `iconSourcePrefab`，分支 Sprite 独立保存到 `Assets/Resources/UI/TrapCodex/Branches/<TrapId>_<BranchId>.png`。RG777 与密集阵分别从自己的视觉预制体生成图标，不依赖分支 ID 与基础 `TrapId` 相同，也不覆盖基础密集阵图标。两份定义目录中同一 `TrapId` 的基础图标由验证器检查是否引用同一 Sprite。
+- `TrapSelectionMenuAuthoring.GenerateMissingIcons` 分别扫描陷阱定义与已集成升级分支。基础图标写入 `TrapDefinition.MenuIcon`，分支图标写入 `TrapUpgradeCatalog.Branch.menuIcon`。RG777 与密集阵均从目录配置的 `iconSourcePrefab` 生成分支 Sprite，保存到 `Assets/Resources/UI/TrapCodex/Branches/<TrapId>_<BranchId>.png`。两份定义目录中同一 `TrapId` 的基础图标由验证器检查是否引用同一 Sprite。
 - Unity 编辑器批处理验证八个可选陷阱和两个已接入分支的图鉴、卡片及详情。通过正式菜单支付两次分支升级并核对方向、确认、结果及升级后的 HUD，同时验证分支缺图时回退和空槽。天花板测试件 `ceiling_test` 用于内部测试。预览、日志、预制体备份与已移出的探针源码位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapMenuIcons/shared-references/`。
-- 图标生成器现对基础陷阱和分支分别生成资源。`TrapSelectionMenuAuthoring.RegeneratePhalanxIconBatch` 可分别更新独立密集阵图标与哨戒机枪的密集阵分支图标。Unity `6000.6.12f1` 下 RG777、密集阵分支图标生成，`ValidateAndPreviewBatch` 与 `TrapUpgradeCatalogAuthoring.ValidateAll` 均通过。分支预览与日志位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapMenuIcons/branch-icon-ownership/`。
+- `TrapSelectionMenuAuthoring.RegeneratePhalanxIconBatch` 更新哨戒机枪的四级密集阵分支图标。RG777、密集阵分支预览与图标生成日志位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapMenuIcons/branch-icon-ownership/`。
 
 ## 主菜单陷阱图鉴（2026-12-06）
 
@@ -165,12 +165,12 @@
 - 击杀和连杀提示在右上角列表显示。每条保留 4 秒，最多 5 条，新击杀置顶，最旧条目从底部移除。列表与波次、核心预警横幅独立显示，切换场景时清空。
 - 验证：项目指定 Unity `6000.6.11f1` 执行 `DoubleLayerFacilityAuthoring.ValidateSavedScene` 成功，日志含 `Exiting batchmode successfully now!` 与 `FACILITY_WING_WALK_PASS`；编译阶段无本次脚本错误，输出为既有弃用 API/未使用字段警告。未做人工 Play Mode 听觉与视觉验收。
 
-## 密集阵外观与部署动作（2026-11-29）
+## 哨戒机枪密集阵分支外观（2026-12-06）
 
 - Phalanx Blender 生成源仍位于桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\phalanx_build.py`，定稿模型 `Assets/Models/Phalanx/Phalanx.fbx` 更新为 160 个网格、约 3.01 万三角面。细节含六管加工炮口、底座检修缝/紧固件、炮塔侧板螺栓与雷达阵面格栅；支脚横向尺寸收至 1.72 m，炮组后移后最终包围盒 1.72×2.12×1.98 m。
 - `PhalanxTrapAuthoring.EnsureMaterials` 生成 256 px 中性涂层颗粒/磨损表面图并绑定 URP/Lit 材质，重复生成会覆盖贴图。材质调为低饱和浅军绿与工业金属色。`PhalanxFireFx` 枪口火光使用径向火舌纹理，`SentryShellEjector` 的弹壳网格含锥肩、抽壳缘、弹口和黄铜颗粒纹理。
-- 新增 `Assets/Scripts/TowerDefense/PhalanxDeploymentAnimation.cs`，按陷阱 1 秒部署进度展开支腿、脚垫并落地；`TrapPlacementController` 让预览维持收拢姿态。独立 `PhalanxVisual.prefab` 剥离部署组件与 TrapInstance，避免四级外观实例附带陷阱生命周期。
-- Unity `6000.6.11f1` 下 `PhalanxTrapAuthoring.ValidateBatch` 通过，顶点包围盒 1.72×2.12×1.98 m、占格 (2,2)、世界占地 (2,2)。`ProbeFireFxBatch` 通过（火光、曳光、弹壳生命周期），`PhalanxPreview.RenderPreviewBatch -WithGraphics` 通过且 rig 预览 `aimed=True`。最终四视图与备份在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\realism-pass-20261129\`。
+- `PhalanxTrapAuthoring.CreateAssetsBatch` 生成 `Assets/Resources/PhalanxVisual.prefab`，由哨戒机枪四级分支适配器加载。该视觉预制体复用哨戒机枪的陷阱实例和占格。目录以 `auto_sentry_turret` / `phalanx` 注册分支。
+- 使用 `PhalanxTrapAuthoring.ValidateBatch` 校验视觉预制体、轴系、材质和安装范围。`PhalanxPreview.RenderPreviewBatch -WithGraphics` 将预览写入 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\branch-only\preview\`。
 
 ## 投影枪模拟输入上升沿回归（2026-11-29）
 
@@ -611,27 +611,25 @@
 - `Assets/Editor/ColorPillarPortalAuthoring.cs` 的 `CreateAssetsAndPlaceInMainScene` 会生成 `Assets/Prefabs/ColorPillarPortal.prefab` 和 URP 材质，并在 `Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity` 放置 Blue A/B 示例；入口为 `Tools/行动打击/生成颜色传送门并放入主场景`。新增颜色可复制该预制体并修改 `colorId`、材质及灯光颜色。
 - 验证：项目 Unity 批处理 `ColorPillarPortalAuthoring.CreateAssetsAndPlaceInMainScene` 成功，脚本编译无错误，写入主场景两处预制体实例。未执行主场景 PlayMode 实机走入与传送验收。
 
-## 密集阵 · 开火特效（枪口火光 / 曳光弹 / 抛壳）（2026-10-31）
+## 哨戒机枪密集阵分支开火特效（2026-10-31）
 
 - 新增运行时 `Assets/Scripts/TowerDefense/PhalanxFireFx.cs`：枪口火光 + 曳光弹，只由 `PhalanxAutoCannon` 的事件驱动。两者都是**程序化生成**（3 个交叉 quad + LineRenderer 池 + 运行时加法混合材质），所以 `PhalanxVisual.prefab` 里只挂组件、不需要美术 FX 网格，重生成预制体不会丢。
 - `PhalanxAutoCannon` 新增 `ShotTraced(muzzle, aimPoint)` 事件（`ShotFired(muzzle)` 保持不变，火光与抛壳仍走它）。曳光弹必须走 `ShotTraced`，因为只有它带落点。
 - 抛壳复用既有 `SentryShellEjector`（**没有**新写一份）：`BindWeapon()` 先找 `AutoSentryTurret`，再退回 `PhalanxAutoCannon`；`ejectionPort` / `casingPrefab` 为空时自动合成——抛壳口挂在 `PhalanxTurretRig.PitchPivot` 下（**不能挂 barrel cluster**，否则 1500°/s 自转会把弹壳甩成绕轴喷泉），弹壳是程序化黄铜圆柱。
 - 50 发/秒的调参：`tracerEveryNthRound=1`、`tracerSpeed=240`、`tracerLength=2.4`（单发飞行约 0.23 s，约 11 条同时在天上）；抛壳 `poolSize=96`、`lifetime=1.2`（约 60 个同时存活）。
 - 生成器 `PhalanxTrapAuthoring.CreateAssets` 现在会挂 `PhalanxFireFx` + `SentryShellEjector` 并写入 `muzzle` / `poolSize` / `lifetime` / `localVelocity`。**手改预制体会被覆盖**。
-- 校验：`PhalanxTrapAuthoring.ProbeFireFxBatch` → `PHALANX_FX_PASS flash=on->off tracer=1->0 casing=1->1`；既有 `ValidateBatch` 复跑仍 `PHALANX_PASS`（107 渲染器 / 107 材质槽不变）。预制体改动前备份在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\fire-fx-20261031\backup\`。
-- 预览入口：`PhalanxFireFxPreview.RenderPreview`（菜单 `Tools/塔防/预览密集阵开火特效`，批处理需 `-WithGraphics`），输出三张 PNG 到 `%TEMP%\alpha-striker-unity\phalanx-fx-preview`：01 枪口火光、02 曳光连发、03 抛壳。它同时打印 `PHALANX_FX_PREVIEW_CASINGS total=12 onScreen=12`，用 `WorldToViewportPoint` 数值确认弹壳真的在画面里（弹壳只有 2 cm，肉眼看图容易误判）。留档图在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\fire-fx-20261031\preview\`。
+- 校验：`PhalanxTrapAuthoring.ProbeFireFxBatch` → `PHALANX_FX_PASS flash=on->off tracer=1->0 casing=1->1`。分支模型与特效资源仍由 `PhalanxVisual.prefab` 承载，视觉实例不创建第二个陷阱或占格。
+- 预览入口：`PhalanxFireFxPreview.RenderPreview`（菜单 `Tools/塔防/预览哨戒机枪密集阵分支开火特效`，批处理需 `-WithGraphics`），输出三张 PNG 到 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\branch-only\fire-fx-preview\`。它同时打印 `PHALANX_FX_PREVIEW_CASINGS total=12 onScreen=12`，用 `WorldToViewportPoint` 数值确认弹壳在画面里。
 - 抛壳口坐标系坑：`muzzle` 是 FBX 里的节点，局部轴**不是**世界上/右（`PHX_Base_Root` 带 X=270°）。合成抛壳口时用 `Quaternion.LookRotation(rig.BarrelDirection, Vector3.up)` 重建一个干净坐标系，否则 `localVelocity` 的 y 分量会变成水平甚至向下，弹壳一出膛就落地回收。
 - 未做：主场景 PlayMode 实机观察 50 发/秒下的观感（火光亮度、曳光密度是否过密），未做完整 Player 构建。
-## 密集阵近防炮 · 建模完善 + 转向轴系修复（2026-10-31）
+## 哨戒机枪密集阵分支模型 · 转向轴系修复（2026-10-31）
 
 - 建模完善（Blender 侧，脚本 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\phalanx_build.py`）：按参考图 `密集阵.jpg` 补齐 ① 炮管加长到 0.62 m 并加**中段摇架套筒** `PHX_Barrel_Jacket` + 过渡颈筒 `PHX_Barrel_Neck`（原来炮组与炮座之间有可见悬空）② 楔形前装甲 `PHX_Turret_Cheek_L/R`（±22° 颊板）+ `PHX_Turret_Glacis`（-26° 首上装甲）③ 雷达背板 X 加强筋 `PHX_Radar_Brace_Clamp_L/R` ④ 前部光学镜 `PHX_Front_Optic` + `PHX_Front_Optic_Lens` ⑤ 圆柱供弹鼓 `PHX_Ammo_Drum` / `_Cap` / `_Hub`。
 - **两个踩过的坑**：警示件原来用**实心圆柱**（`PHX_Barrel_Jacket_Band`、`PHX_Muzzle_Ring`），从正面把炮口轴线堵成一块橙色圆盘——炮口细节全看不见；改成 `primitive_torus_add` 圆环后才露出六根身管。另外炮组前移后必须先加颈筒，否则侧视图上炮管与 gun housing 之间出现悬空断口。
-- 规模：115 网格 / 约 1.99 万三角面；预制体包围盒 **1.76 × 2.12 × 2.34 m**，2×2 占格 + 炮管前伸 0.34 m（预算 0.40）。`PhalanxTrapAuthoring.CreateAssetsBatch` 重新生成后 `ValidateBatch` → `PHALANX_PASS`（107 渲染器 / 107 材质槽全部 `M_PHX_*` URP/Lit）。
-- **转向轴系 bug（关键）**：`PHX_Base_Root` 带 FBX 的 `X=270°` 节点旋转，子节点局部 `Vector3.up` 实际对应世界 **-Z**；`PhalanxTurretRig` 原先用 `Vector3.up`/`Vector3.right` 当局部旋转轴，偏航变成绕水平轴侧倾。实测 60 帧后 `barrelDir` 与目标夹角 **15.92°**、`aimed=False`。修复：`EnsureRestPose()` 解析 `yawAxisLocal = Inverse(yawPivot.parent.rotation) * Vector3.up` 与 `pitchAxisLocal = Inverse(pitchPivot.parent.rotation) * Vector3.right`，两处 `AngleAxis` 改用它们；修复后 `angle=0.00, aimed=True`。与 XM777 的 `yawAxisWorld` 修复同一类问题——**不要在局部旋转里写死世界轴**。
+- 模型含六管炮口和前伸摇架。历史调姿后最终 FBX 有 160 个网格、约 3.01 万三角面；当前分支视觉外廓在 `branch-only` 目录记录的校验结果中确认。
+- **转向轴系**：`PHX_Base_Root` 带 FBX 的 `X=270°` 节点旋转，子节点局部 `Vector3.up` 实际对应世界 **-Z**；`PhalanxTurretRig` 的偏航与俯仰必须先将世界轴换算到 pivot 父节点局部空间。用 `yawAxisLocal = Inverse(yawPivot.parent.rotation) * Vector3.up` 与 `pitchAxisLocal = Inverse(pitchPivot.parent.rotation) * Vector3.right`，修复后 `angle=0.00, aimed=True`。
 - 材质解析表 `PhalanxTrapAuthoring.ResolveStyleKey` 增加 `Optic` → `MetalDark` 令牌（新增件走生成器而不是手改预制体）。
-- 回归：新增持久用例 `Tests~/Editor/PhalanxTurretRigTests.cs`（2 例：真实预制体 120 帧收敛 + `IsAimedAt`；复刻 X=270 父节点时偏航轴必须竖直且不把仰角混进偏航）。临时暂存到 `Assets/Editor` 跑 `-runTests -testPlatform EditMode -testFilter PhalanxTurretRigTests` → **2/2 PASS**，XML `C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\modeling-pass2-20261031\tests\phalanx-rig.xml`；跑完已删除暂存源码与 `.meta`，随后正常 Unity 编译 + `ValidateBatch` 复跑仍 `PHALANX_PASS`。
-- 交接文档补写：`Assets/Editor/PHALANX_HANDOFF.md`（两份代码注释一直引用它但此前不存在），记录层级约定、轴系坑、rig 契约、未接入项与校验入口。
-- 未做：`TrapSelectionMenuAuthoring` 与 `TrapUpgradeCatalogAuthoring` 里**没有** `phalanx` 条目（菜单图标、升级四级/分支、主场景摆放均未接入），索敌/射击/伤害组件未写，未做主场景人工 PlayMode 验收，未做完整 Player 构建。价格 `cost = 55` 仍是占位值。
+- 回归：`Tests~/Editor/PhalanxTurretRigTests.cs` 验证分支视觉 120 帧收敛及旋转父节点下偏航轴方向。
 - 中间态：`C:\Users\ASUS\Desktop\陷阱素材文件夹\Phalanx\`（脚本、`.blend`、FBX、`preview\*.png`、`modeling-pass2-20261031\backup\` 改动前备份）。
 
 ## 防空导弹发射架 · 配色修复（2026-10-30）
@@ -1537,8 +1535,8 @@
 - 新增 `Assets/Scripts/TowerDefense/PhalanxAutoCannon.cs`：50 m 射程、空中优先、无空中目标时选地面目标，50 发/秒，基础单发伤害 0.5，命中使用 `TrapDamageType.Bullet`。
 - 新增 `Assets/Scripts/TowerDefense/SentryPhalanxBranchAdapter.cs`：保留原 `TrapInstance`，监听升级状态，在 `auto_sentry_turret` 四级 `phalanx` 分支原地切换哨戒逻辑、密集阵视觉和 `PhalanxTurretRig`。
 - `Assets/Resources/TrapUpgradeCatalog.asset` 已加入集成分支 `phalanx`，默认四级分支价格为基础价格的 1.5 倍；`TrapUpgradeRuntime` 注册分支效果适配器。
-- `Assets/Prefabs/AutoSentryTurret.prefab` 已挂载分支适配器，密集阵视觉从 `Resources/Phalanx.asset` 的预制体实例化并去除嵌套 `TrapInstance`/Collider。
-- 验证：`SentryPhalanxBranchTests` 2/2、`PhalanxTurretRigTests` 2/2，`TrapUpgradeCatalogAuthoring.ValidateAll` 与 `PhalanxTrapAuthoring.ValidateBatch` 均通过。测试源码保留在 `Tests~/Editor`，未留在 `Assets/Editor`。- 后续补充：`PhalanxTrapAuthoring.CreateAssetsBatch` 现在同时生成 `Assets/Resources/PhalanxVisual.prefab`，该资源只含密集阵视觉与 `PhalanxTurretRig`，不含 `TrapInstance`；分支适配器优先加载该资源。
+- `Assets/Prefabs/AutoSentryTurret.prefab` 的分支适配器从 `Resources/PhalanxVisual` 实例化分支外观，原 `TrapInstance` 持续拥有占格和耐久。
+- 分支、选卡和转向回归源码位于 `Tests~/Editor`。用 `RunEnemyDamageResistanceTests.ps1 -Fixtures SentryPhalanxMenuRegressionTests,SentryPhalanxBranchTests,PhalanxTurretRigTests` 暂存并运行 EditMode 回归。
 ### XM777 四级 RG777「雷锤」分支（2026-10-31）
 
 - `Assets/Scripts/TowerDefense/RG777BranchAdapter.cs` 注册 `xm777/rg777` 分支并在原陷阱实例上切换模型；`TrapInstance`、陷阱等级/血量和 `XM777Trap` 的待命中炮弹均保留。离开分支时恢复 XM777 原显示与瞄准 rig。

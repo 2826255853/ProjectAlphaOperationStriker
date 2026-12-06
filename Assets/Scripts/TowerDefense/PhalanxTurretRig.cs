@@ -1,12 +1,12 @@
 using UnityEngine;
 
 /// <summary>
-/// Motion scaffolding for the Phalanx CIWS (密集阵) trap model.
+/// Aiming and barrel rotation for the sentry's Phalanx branch model.
 ///
 /// This component only turns the authored rig: traverse (yaw), elevation
 /// (pitch) and the six-barrel rotary cluster. It deliberately contains NO
 /// target selection, burst timing, ammo, damage or upgrade logic — those are
-/// the follow-up gameplay tasks described in Assets/Editor/PHALANX_HANDOFF.md.
+/// the weapon logic in PhalanxAutoCannon.
 ///
 /// The yaw -> pitch -> barrel -> muzzle hierarchy is wired by
 /// PhalanxTrapAuthoring so a gameplay component can drive the same rig through

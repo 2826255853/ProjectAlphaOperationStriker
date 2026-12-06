@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using TMPro;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -40,13 +41,18 @@ public sealed class SentryPhalanxMenuRegressionTests
         TrapUpgradeCatalog catalog = Resources.Load<TrapUpgradeCatalog>(TrapUpgradeCatalog.ResourcePath);
         Assert.That(catalog, Is.Not.Null);
         TrapUpgradeCatalog.Branch branch = catalog.GetBranch(SentryId, SentryPhalanxBranchAdapter.BranchId);
-        Assert.That(branch, Is.Not.Null, "Hiding a standalone trap must not remove its upgrade branch.");
+        Assert.That(branch, Is.Not.Null);
         Assert.That(branch.integrated, Is.True);
     }
 
     [Test]
-    public void HiddenStandalonePhalanxStillAppearsAndUpgradesThroughSentryMenu()
+    public void PhalanxIsOnlyOfferedThroughSentryBranchAndCanBePurchased()
     {
+        var definitionPaths = AssetDatabase.FindAssets("t:TrapDefinition").Select(AssetDatabase.GUIDToAssetPath);
+        var definitions = definitionPaths.Select(AssetDatabase.LoadAssetAtPath<TrapDefinition>);
+        Assert.That(definitions.Any(item => item != null && item.TrapId == SentryPhalanxBranchAdapter.BranchId),
+            Is.False);
+
         TrapSelectionMenuView view = OpenSentryDirections(out TrapDefinition definition);
         TrapSelectionMenu owner = menuHost.GetComponent<TrapSelectionMenu>();
         List<TrapDefinition> available = Field<List<TrapDefinition>>(owner, "available");

@@ -164,8 +164,7 @@ public sealed class TrapPlacementController : MonoBehaviour
     internal static bool IsStandaloneTrap(TrapDefinition definition)
     {
         return definition != null &&
-            !string.Equals(definition.TrapId, "ceiling_test", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(definition.TrapId, SentryPhalanxBranchAdapter.BranchId, StringComparison.Ordinal);
+            !string.Equals(definition.TrapId, "ceiling_test", StringComparison.OrdinalIgnoreCase);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -742,8 +741,6 @@ public sealed class TrapPlacementController : MonoBehaviour
         foreach (XM777Trap artillery in preview.GetComponentsInChildren<XM777Trap>(true)) artillery.enabled = false;
         foreach (XM777DeploymentAnimation deployment in preview.GetComponentsInChildren<XM777DeploymentAnimation>(true))
             deployment.enabled = false; // Keep the folded pose initialized by Awake while hovering.
-        var phalanxDeployment = preview.GetComponent<PhalanxDeploymentAnimation>();
-        if (phalanxDeployment != null) phalanxDeployment.HoldPlacementPose();
         foreach (RG777DeploymentAnimation deployment in preview.GetComponentsInChildren<RG777DeploymentAnimation>(true))
             deployment.Begin(true);
         foreach (TrapInstance trap in preview.GetComponentsInChildren<TrapInstance>(true)) trap.enabled = false;

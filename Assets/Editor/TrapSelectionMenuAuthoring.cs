@@ -56,7 +56,7 @@ public static class TrapSelectionMenuAuthoring
 
     public static void RegenerateSentryIconBatch() => GenerateIcons(true, "auto_sentry_turret");
 
-    public static void RegeneratePhalanxIconBatch() => GenerateIcons(true, "phalanx");
+    public static void RegeneratePhalanxIconBatch() => GenerateIcons(true, SentryPhalanxBranchAdapter.BranchId);
 
     public static void RegenerateRepairStationIconBatch() => GenerateIcons(true, "repair-station");
 
