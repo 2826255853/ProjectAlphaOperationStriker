@@ -63,6 +63,10 @@ public sealed class GameStartMenuView : MonoBehaviour
     [SerializeField] private TextMeshProUGUI volumeValue;
     [SerializeField] private TextMeshProUGUI strategicResourcesValue;
     [SerializeField] private GameObject trapCodexPanel;
+    [SerializeField] private GameObject trapCodexListPanel;
+    [SerializeField] private Transform trapCodexMainGrid;
+    [SerializeField] private Transform trapCodexDetailPagesRoot;
+    private GameObject[] trapCodexDetailsPages;
     [SerializeField] private Button trapCodexButton;
     [SerializeField] private Button trapCodexBackButton;
     private readonly List<Button> mapButtons = new List<Button>();
@@ -127,7 +131,8 @@ public sealed class GameStartMenuView : MonoBehaviour
     {
         if (primaryButton == null || mapPanel == null || pageLabel == null || statisticsButton == null
             || loadoutPanel == null || weaponPortraits == null || weaponPortraits.Length != PlayerWeaponLoadout.SlotCount
-            || trapCodexPanel == null || trapCodexButton == null || trapCodexBackButton == null)
+            || trapCodexPanel == null || trapCodexButton == null || trapCodexBackButton == null
+            || trapCodexListPanel == null || trapCodexMainGrid == null || trapCodexDetailPagesRoot == null)
         {
             foreach (Transform child in transform)
             {
@@ -168,6 +173,21 @@ public sealed class GameStartMenuView : MonoBehaviour
     }
 
     public void SetVisible(bool visible) => gameObject.SetActive(visible);
+
+    public void ShowTrapCodexList()
+    {
+        EnsureTrapCodexEntries();
+        trapCodexListPanel.SetActive(true);
+        foreach (GameObject page in trapCodexDetailsPages)
+            page.SetActive(false);
+    }
+
+    private void ShowTrapCodexDetails(int pageIndex)
+    {
+        trapCodexListPanel.SetActive(false);
+        for (int i = 0; i < trapCodexDetailsPages.Length; i++)
+            trapCodexDetailsPages[i].SetActive(i == pageIndex);
+    }
 
     public void SetState(bool started, bool showSettings, float volume, bool fullscreen)
     {
@@ -363,9 +383,61 @@ public sealed class GameStartMenuView : MonoBehaviour
     private static void BuildTrapCodex(GameStartMenuView view, Transform panel)
     {
         panel.GetComponent<RectTransform>().sizeDelta = new Vector2(1500, 850);
-        Text(panel, "陷阱图鉴", new Vector2(40, -106), new Vector2(-40, -28), 56, Color.white).fontStyle = FontStyles.Bold;
+        view.trapCodexListPanel = Obj(panel, "Trap Codex Main List");
+        StretchToParent(view.trapCodexListPanel.GetComponent<RectTransform>());
+        Text(view.trapCodexListPanel.transform, "陷阱图鉴", new Vector2(40, -106), new Vector2(-40, -28), 56, Color.white)
+            .fontStyle = FontStyles.Bold;
+        BuildCodexGrid(view.trapCodexListPanel.transform, "Trap Codex Main Grid", out view.trapCodexMainGrid);
+        GameObject detailPagesRoot = Obj(panel, "Trap Codex Detail Pages");
+        StretchToParent(detailPagesRoot.GetComponent<RectTransform>());
+        view.trapCodexDetailPagesRoot = detailPagesRoot.transform;
+        view.trapCodexBackButton = Button(panel, "Trap Codex Back", new Vector2(40, -770), "返回大厅", Amber, 220);
+    }
 
-        GameObject viewport = Obj(panel, "Trap Codex Viewport");
+    private void EnsureTrapCodexEntries()
+    {
+        if (trapCodexDetailsPages != null) return;
+
+        List<TrapDefinition> definitions = LoadTrapCodexDefinitions();
+        TrapUpgradeCatalog catalog = Resources.Load<TrapUpgradeCatalog>(TrapUpgradeCatalog.ResourcePath);
+        HashSet<string> branchIds = GetAvailableCodexBranchIds(catalog);
+        definitions.RemoveAll(definition => branchIds.Contains(definition.TrapId));
+        trapCodexDetailsPages = new GameObject[definitions.Count];
+        for (int i = 0; i < definitions.Count; i++)
+        {
+            TrapDefinition definition = definitions[i];
+            int page = i;
+            BuildTrapCodexCard(trapCodexMainGrid, definition, clickable: true).onClick.AddListener(() => ShowTrapCodexDetails(page));
+            GameObject details = Obj(trapCodexDetailPagesRoot, "Trap Codex Details " + definition.TrapId);
+            StretchToParent(details.GetComponent<RectTransform>());
+            trapCodexDetailsPages[i] = details;
+            Text(details.transform, definition.DisplayName, new Vector2(40, -106), new Vector2(-40, -28), 56, Color.white)
+                .fontStyle = FontStyles.Bold;
+            BuildCodexGrid(details.transform, "Trap Codex Entries " + definition.TrapId, out Transform entryGrid);
+            BuildTrapCodexCard(entryGrid, definition);
+            if (catalog != null)
+                foreach (TrapUpgradeCatalog.Branch branch in catalog.GetBranches(definition.TrapId))
+                {
+                    if (!branch.integrated || !TrapUpgradeRuntime.IsIntegratedBranchAvailable(definition.TrapId, branch.branchId)) continue;
+                    BuildTrapCodexCard(entryGrid, definition, branch);
+                }
+            Button(details.transform, "Trap Codex Back To List", new Vector2(300, -770), "返回主陷阱", Amber, 220)
+                .onClick.AddListener(ShowTrapCodexList);
+            details.SetActive(false);
+        }
+    }
+
+    private static void StretchToParent(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+    }
+
+    private static void BuildCodexGrid(Transform parent, string name, out Transform gridTransform)
+    {
+        GameObject viewport = Obj(parent, "Trap Codex Viewport");
         RectTransform viewportRect = viewport.GetComponent<RectTransform>();
         viewportRect.anchorMin = Vector2.up;
         viewportRect.anchorMax = Vector2.one;
@@ -377,7 +449,7 @@ public sealed class GameStartMenuView : MonoBehaviour
         scroll.horizontal = false;
         scroll.movementType = ScrollRect.MovementType.Clamped;
         scroll.scrollSensitivity = 64;
-        GameObject grid = Obj(viewport.transform, "Trap Codex Grid");
+        GameObject grid = Obj(viewport.transform, name);
         RectTransform gridRect = grid.GetComponent<RectTransform>();
         gridRect.anchorMin = Vector2.up;
         gridRect.anchorMax = Vector2.one;
@@ -393,40 +465,60 @@ public sealed class GameStartMenuView : MonoBehaviour
         layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         layout.constraintCount = 5;
         layout.childAlignment = TextAnchor.UpperCenter;
+        gridTransform = grid.transform;
+    }
 
+    private static List<TrapDefinition> LoadTrapCodexDefinitions()
+    {
         List<TrapDefinition> definitions = new List<TrapDefinition>(Resources.LoadAll<TrapDefinition>(string.Empty));
         definitions.RemoveAll(definition => definition == null || definition.Prefab == null
             || string.Equals(definition.TrapId, "ceiling_test", StringComparison.Ordinal));
         definitions.Sort((left, right) => string.Compare(left.DisplayName, right.DisplayName, StringComparison.Ordinal));
         HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (TrapDefinition definition in definitions)
-        {
-            if (string.IsNullOrWhiteSpace(definition.TrapId) || !seen.Add(definition.TrapId)) continue;
-            BuildTrapCodexCard(grid.transform, definition);
-        }
-
-        view.trapCodexBackButton = Button(panel, "Trap Codex Back", new Vector2(40, -770), "返回大厅", Amber, 220);
+        definitions.RemoveAll(definition => string.IsNullOrWhiteSpace(definition.TrapId) || !seen.Add(definition.TrapId));
+        return definitions;
     }
 
-    private static void BuildTrapCodexCard(Transform parent, TrapDefinition definition)
+    private static HashSet<string> GetAvailableCodexBranchIds(TrapUpgradeCatalog catalog)
     {
-        GameObject card = Obj(parent, "Trap Card " + definition.TrapId);
+        HashSet<string> branchIds = new HashSet<string>(StringComparer.Ordinal);
+        if (catalog == null) return branchIds;
+        foreach (TrapUpgradeCatalog.Entry entry in catalog.Entries)
+            foreach (TrapUpgradeCatalog.Branch branch in entry.branches)
+                if (branch.integrated && TrapUpgradeRuntime.IsIntegratedBranchAvailable(entry.trapId, branch.branchId))
+                    branchIds.Add(branch.branchId);
+        return branchIds;
+    }
+
+    private static Button BuildTrapCodexCard(Transform parent, TrapDefinition definition,
+        TrapUpgradeCatalog.Branch branch = null, bool clickable = false)
+    {
+        string displayName = branch != null ? branch.displayName : definition.DisplayName;
+        Sprite sprite = TrapDefinition.ResolveMenuIcon(definition, branch);
+        GameObject card = Obj(parent, branch != null ? "Trap Branch Card " + branch.branchId : "Trap Card " + definition.TrapId);
         Image background = card.AddComponent<Image>();
         background.color = ButtonColor;
+        Button button = null;
+        if (clickable)
+        {
+            button = card.AddComponent<Button>();
+            button.targetGraphic = background;
+        }
         LayoutElement element = card.AddComponent<LayoutElement>();
         element.preferredWidth = 264;
         element.preferredHeight = 218;
         Image icon = Image(card.transform, "Trap Icon", Vector2.up, Vector2.up,
-            new Vector2(18, -156), new Vector2(246, -14), definition.MenuIcon, Color.white);
+            new Vector2(18, -156), new Vector2(246, -14), sprite, Color.white);
         icon.preserveAspect = true;
-        icon.enabled = definition.MenuIcon != null;
+        icon.enabled = sprite != null;
         Image(card.transform, "Icon Frame", Vector2.up, Vector2.up,
             new Vector2(16, -158), new Vector2(248, -12), null, new Color32(18, 25, 29, 255)).transform.SetAsFirstSibling();
-        var label = Text(card.transform, definition.DisplayName, new Vector2(14, -207), new Vector2(-14, -164),
+        var label = Text(card.transform, displayName, new Vector2(14, -207), new Vector2(-14, -164),
             22, Color.white, TextAlignmentOptions.Center);
         label.enableAutoSizing = true;
         label.fontSizeMin = 15;
         label.fontSizeMax = 22;
+        return button;
     }
 
     private static TextMeshProUGUI BuildStatValue(Transform parent, string value, Vector2 bottomLeft, Vector2 topRight, Color color)

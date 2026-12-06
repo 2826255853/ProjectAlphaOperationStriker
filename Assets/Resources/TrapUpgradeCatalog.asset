@@ -18,6 +18,8 @@ MonoBehaviour:
     costs: []
     branches:
     - branchId: phalanx
+      menuIcon: {fileID: 21300000, guid: 930cc86ef74ae7042b9d9dfe84e3ed69, type: 3}
+      iconSourcePrefab: {fileID: 4633361185930191845, guid: 73122d9cd3e9b57439fbadcc84036ddf, type: 3}
       displayName: "\u5BC6\u96C6\u9635\u8FD1\u9632\u70AE"
       description: "50\u7C73\u5C04\u7A0B\uFF0C\u4F18\u5148\u653B\u51FB\u7A7A\u4E2D\u602A\u7269\uFF0C\u6BCF\u79D2\u53D1\u5C0450\u53D1\u5B50\u5F39\u3002"
       integrated: 1
@@ -60,6 +62,8 @@ MonoBehaviour:
     costs: []
     branches:
     - branchId: rg777
+      menuIcon: {fileID: 21300000, guid: a5a5d7ea3469af8418a2a2b5bf0ccf2b, type: 3}
+      iconSourcePrefab: {fileID: 9070031556595441632, guid: 9ab1f3697771b014bbf5c402c2304f51, type: 3}
       displayName: "RG777 \u96F7\u9524\u7535\u78C1\u70AE"
       description: "\u5C04\u7A0B 5\u2013200 \u7C73\uFF0C\u70AE\u7BA1\u4EF0\u89D2\u968F\u654C\u8DDD\u5728\u7EBF\u6027 0\xB0\u201330\xB0 \u95F4\u8C03\u6574\uFF1B2 \u79D2\u4E00\u53D1\uFF0C\u4F24\u5BB3\u4E3A XM777 \u4E00\u7EA7\u72B6\u6001\u7684 5 \u500D\u3002"
       integrated: 1

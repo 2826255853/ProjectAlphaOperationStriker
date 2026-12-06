@@ -106,7 +106,7 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
             TrapDefinition trap = start + i < items.Count ? items[start + i] : null;
             bool affordable = trap == null || owner.CanAfford(trap);
             string status = trap == null ? string.Empty : owner.StatusFor(trap);
-            cards[i]?.SetCard(trap, trap == current, affordable, status);
+            cards[i]?.SetCard(trap, trap == current, affordable, status, upgradeService.GetMenuIcon(trap));
             int level = trap != null && TrapUpgradeCatalog.IsValidId(trap.TrapId)
                 ? upgradeService.GetState(trap.TrapId).Level : 1;
             cards[i]?.SetUpgradeState(true, level);
@@ -256,16 +256,17 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
 
     private void ShowDetails(TrapDefinition trap)
     {
+        Sprite sprite = upgradeService != null ? upgradeService.GetMenuIcon(trap) : TrapDefinition.ResolveMenuIcon(trap);
         if (detailIcon != null)
         {
-            detailIcon.sprite = trap != null ? trap.MenuIcon : null;
-            detailIcon.enabled = trap != null && trap.MenuIcon != null;
+            detailIcon.sprite = sprite;
+            detailIcon.enabled = sprite != null;
         }
         if (detailFallbackIcon != null)
         {
-            detailFallbackIcon.text = trap == null ? "—" : trap.MenuIcon != null ? string.Empty
+            detailFallbackIcon.text = trap == null ? "—" : sprite != null ? string.Empty
                 : trap.MountType == TrapMountType.Ground ? "GROUND" : trap.MountType == TrapMountType.Wall ? "WALL" : "CEILING";
-            detailFallbackIcon.enabled = trap == null || trap.MenuIcon == null;
+            detailFallbackIcon.enabled = sprite == null;
         }
         if (detailName != null) detailName.text = trap != null ? trap.DisplayName : "选择一个防御设施";
         if (detailMount != null) detailMount.text = trap != null ? trap.MountType.DisplayName() : "将鼠标移到卡片上查看详情";

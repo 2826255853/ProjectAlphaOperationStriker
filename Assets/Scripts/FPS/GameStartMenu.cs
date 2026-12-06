@@ -173,6 +173,7 @@ public sealed class GameStartMenu : MonoBehaviour
     {
         if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex) return;
         trapCodex = true;
+        view.ShowTrapCodexList();
         RefreshView();
     }
 

@@ -268,6 +268,8 @@ public static class RG777BranchAuthoring
         }
 
         rgBranch.FindPropertyRelative("branchId").stringValue = XM777Trap.RG777BranchId;
+        rgBranch.FindPropertyRelative("iconSourcePrefab").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<GameObject>(VisualPrefabPath);
         rgBranch.FindPropertyRelative("displayName").stringValue = "RG777 雷锤电磁炮";
         rgBranch.FindPropertyRelative("description").stringValue =
             "射程 0–180 米，炮管仰角随敌距在线性 0°–30° 间调整；2 秒一发，伤害为 XM777 一级状态的 5 倍。";

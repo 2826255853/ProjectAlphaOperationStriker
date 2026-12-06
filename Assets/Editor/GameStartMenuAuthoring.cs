@@ -18,7 +18,7 @@ public static class GameStartMenuAuthoring
         "陷阱素材文件夹", "GameStartMenu", "command-lobby");
     private const string RuntimeLabels = "继续游戏0123456789,.%" + GameStartMenuView.MapLoadingMessage
         + GameStartMenuView.EmptyMapMessage + GameStartMenuView.PauseTitle + GameStartMenuView.PauseDescription
-        + GameStartMenuView.PauseQuitLabel + GameStartMenuView.PauseFooter + " · 设置大厅地图选择雷鸣工厂双层设施地空防守陷阱图鉴返回大厅";
+        + GameStartMenuView.PauseQuitLabel + GameStartMenuView.PauseFooter + " · 设置大厅地图选择雷鸣工厂双层设施地空防守陷阱图鉴返回大厅返回主陷阱";
 
     [MenuItem("Tools/行动打击/生成战术主菜单")]
     public static void Generate()
@@ -67,16 +67,12 @@ public static class GameStartMenuAuthoring
             || loadout.Find("Loadout Back") == null)
             throw new InvalidOperationException("Menu prefab is missing the weapon loadout page.");
         Transform codex = prefab.transform.Find("Trap Codex Panel");
-        Transform codexGrid = prefab.transform.Find("Trap Codex Panel/Trap Codex Viewport/Trap Codex Grid");
+        Transform codexGrid = prefab.transform.Find("Trap Codex Panel/Trap Codex Main List/Trap Codex Viewport/Trap Codex Main Grid");
+        Transform codexPages = codex?.Find("Trap Codex Detail Pages");
         if (prefab.transform.Find("Main Panel/Trap Codex") == null || codex == null || codex.gameObject.activeSelf
-            || codex.Find("Trap Codex Back") == null || codexGrid == null || codexGrid.childCount == 0)
-            throw new InvalidOperationException("Menu prefab is missing the trap codex page or entries.");
-        foreach (Transform card in codexGrid)
-        {
-            Image icon = card.Find("Trap Icon")?.GetComponent<Image>();
-            if (icon == null || icon.sprite == null)
-                throw new InvalidOperationException("Trap codex entry has no icon: " + card.name);
-        }
+            || codex.Find("Trap Codex Back") == null || codexGrid == null || codexGrid.childCount != 0
+            || codexPages == null || codexPages.childCount != 0)
+            throw new InvalidOperationException("Menu prefab must contain the empty trap codex layout.");
 
         var resourcesValue = new SerializedObject(prefab.GetComponent<GameStartMenuView>())
             .FindProperty("strategicResourcesValue").objectReferenceValue as TextMeshProUGUI;
@@ -100,10 +96,71 @@ public static class GameStartMenuAuthoring
             ValidateCharacters(font, label.text);
         }
         ValidateCharacters(font, RuntimeLabels);
+        ValidateTrapCodex(prefab, font);
         string output = Path.Combine(PreviewDirectory, "font-validation.txt");
         Directory.CreateDirectory(Path.GetDirectoryName(output));
         File.WriteAllText(output, "PASS: bundled Chinese font covers all " + labels.Length + " menu labels, including inactive settings and resume text.\nFont: " + font.name + "\n" + string.Join("\n", labels.Select(t => t.text)) + "\n继续游戏\n");
         Debug.Log("Tactical menu Chinese font validation passed. " + output);
+    }
+
+    private static void ValidateTrapCodex(GameObject prefab, TMP_FontAsset font)
+    {
+        GameObject root = Object.Instantiate(prefab);
+        try
+        {
+            root.GetComponent<GameStartMenuView>().ShowTrapCodexList();
+            Transform codex = root.transform.Find("Trap Codex Panel");
+            Transform list = codex.Find("Trap Codex Main List");
+            Transform grid = list.Find("Trap Codex Viewport/Trap Codex Main Grid");
+            Transform pages = codex.Find("Trap Codex Detail Pages");
+            var catalog = Resources.Load<TrapUpgradeCatalog>(TrapUpgradeCatalog.ResourcePath);
+            if (catalog == null) throw new InvalidOperationException("Trap upgrade catalog is missing.");
+            var branches = catalog.Entries.SelectMany(entry => entry.branches
+                .Where(branch => branch.integrated && TrapUpgradeRuntime.IsIntegratedBranchAvailable(entry.trapId, branch.branchId))
+                .Select(branch => new { entry.trapId, Branch = branch })).ToLookup(item => item.trapId, item => item.Branch);
+            var branchIds = branches.SelectMany(group => group).Select(branch => branch.branchId).ToHashSet();
+            var definitions = Resources.LoadAll<TrapDefinition>(string.Empty)
+                .Where(definition => definition.Prefab != null && !string.IsNullOrWhiteSpace(definition.TrapId)
+                    && definition.TrapId != "ceiling_test" && !branchIds.Contains(definition.TrapId))
+                .GroupBy(definition => definition.TrapId).Select(group => group.First()).ToArray();
+            if (definitions.Length == 0 || grid.childCount != definitions.Length || pages.childCount != definitions.Length)
+                throw new InvalidOperationException("Trap codex does not match the available trap definitions.");
+
+            int branchCount = 0;
+            foreach (TrapDefinition definition in definitions)
+            {
+                string id = definition.TrapId;
+                ValidateCodexIcon(grid, "Trap Card " + id, definition.MenuIcon);
+                Transform details = pages.Find("Trap Codex Details " + id);
+                grid.Find("Trap Card " + id).GetComponent<Button>().onClick.Invoke();
+                Transform entries = details?.Find("Trap Codex Viewport/Trap Codex Entries " + id);
+                if (entries == null || list.gameObject.activeSelf || !details.gameObject.activeSelf
+                    || entries.childCount != 1 + branches[id].Count())
+                    throw new InvalidOperationException("Trap codex details have the wrong entries for " + id);
+                ValidateCodexIcon(entries, "Trap Card " + id, definition.MenuIcon);
+                foreach (TrapUpgradeCatalog.Branch branch in branches[id])
+                {
+                    ValidateCodexIcon(entries, "Trap Branch Card " + branch.branchId, branch.menuIcon);
+                    branchCount++;
+                }
+                details.Find("Trap Codex Back To List").GetComponent<Button>().onClick.Invoke();
+                if (details.gameObject.activeSelf || !list.gameObject.activeSelf)
+                    throw new InvalidOperationException("Trap codex did not return to the list for " + id);
+            }
+            if (branchCount != branches.Sum(group => group.Count()))
+                throw new InvalidOperationException("A configured trap branch has no base entry in the codex.");
+            foreach (TextMeshProUGUI label in codex.GetComponentsInChildren<TextMeshProUGUI>(true))
+                ValidateCharacters(font, label.text);
+            Debug.Log($"TRAP_CODEX_ICON_VALIDATION_PASS: {definitions.Length} traps, {branchCount} branches.");
+        }
+        finally { Object.DestroyImmediate(root); }
+    }
+
+    private static void ValidateCodexIcon(Transform grid, string cardName, Sprite expected)
+    {
+        Image icon = grid.Find(cardName + "/Trap Icon")?.GetComponent<Image>();
+        if (expected == null || icon == null || !icon.enabled || icon.sprite != expected)
+            throw new InvalidOperationException("Trap codex Sprite does not match its source: " + cardName);
     }
 
     public static void GenerateAndValidate()
@@ -139,13 +196,22 @@ public static class GameStartMenuAuthoring
             string directory = PreviewDirectory;
             Directory.CreateDirectory(directory);
             string[] names = { "font-main-menu.png", "font-settings.png", "font-map-selection.png",
-                "pause-menu.png", "pause-settings.png", "font-statistics.png", "weapon-loadout.png", "trap-codex.png" };
+                "pause-menu.png", "pause-settings.png", "font-statistics.png", "weapon-loadout.png",
+                "trap-codex.png", "trap-codex-xm777.png", "trap-codex-sentry.png" };
             for (int page = 0; page < names.Length; page++)
             {
                 bool paused = page == 3 || page == 4;
                 camera.backgroundColor = paused ? new Color(.25f, .32f, .38f) : Color.black;
                 view.SetState(paused, page == 1 || page == 4, page == 2, 1f, true, false,
-                    MapSceneCatalog.GetMaps(), page == 5, page == 6, page == 7);
+                    MapSceneCatalog.GetMaps(), page == 5, page == 6, page >= 7);
+                if (page >= 7)
+                {
+                    view.ShowTrapCodexList();
+                    string trapId = page == 8 ? "xm777" : page == 9 ? "auto_sentry_turret" : null;
+                    if (trapId != null)
+                        root.transform.Find("Trap Codex Panel/Trap Codex Main List/Trap Codex Viewport/Trap Codex Main Grid/Trap Card " + trapId)
+                            ?.GetComponent<Button>().onClick.Invoke();
+                }
                 if (page == 6)
                 {
                     var sample = new PlayerWeaponLoadout();

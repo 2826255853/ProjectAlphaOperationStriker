@@ -82,11 +82,6 @@ public sealed class SentryPhalanxBranchAdapter : MonoBehaviour
         if (phalanxVisual != null) return;
         if (phalanxPrefab == null)
             phalanxPrefab = Resources.Load<GameObject>("PhalanxVisual");
-        if (phalanxPrefab == null)
-        {
-            TrapDefinition definition = Resources.Load<TrapDefinition>("Phalanx");
-            phalanxPrefab = definition != null ? definition.Prefab : null;
-        }
         if (phalanxPrefab == null) return;
 
         phalanxVisual = Instantiate(phalanxPrefab, transform);
@@ -95,16 +90,6 @@ public sealed class SentryPhalanxBranchAdapter : MonoBehaviour
         phalanxVisual.transform.localRotation = Quaternion.identity;
         phalanxVisual.transform.localScale = Vector3.one;
 
-        TrapInstance nestedTrap = phalanxVisual.GetComponent<TrapInstance>();
-        if (nestedTrap != null)
-        {
-            // Disable first so the visual prefab does not remain in TrapInstance.ActiveTraps
-            // until Unity processes the deferred Destroy call.
-            nestedTrap.enabled = false;
-            Destroy(nestedTrap);
-        }
-        foreach (Collider collider in phalanxVisual.GetComponentsInChildren<Collider>(true))
-            Destroy(collider);
         phalanxVisual.SetActive(false);
     }
 

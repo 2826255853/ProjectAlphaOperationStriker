@@ -29,10 +29,11 @@ public sealed class TrapSlotHUD : MonoBehaviour
             && !GameStartMenu.CursorOwned && !TrapSelectionMenu.IsOpen;
         if (!canvas.enabled) return;
 
+        TrapUpgradeService upgrades = TrapUpgradeRuntime.GetOrCreate();
         for (int i = 0; i < icons.Length; i++)
         {
             TrapDefinition trap = placement.GetTrapSlot(i);
-            Sprite icon = trap != null ? trap.MenuIcon : null;
+            Sprite icon = upgrades.GetMenuIcon(trap);
             bool selected = placement.PlacementMode && placement.SelectedSlot == i;
             borders[i].color = selected ? SelectedColor : BorderColor;
             keys[i].color = selected ? SelectedColor : Color.white;

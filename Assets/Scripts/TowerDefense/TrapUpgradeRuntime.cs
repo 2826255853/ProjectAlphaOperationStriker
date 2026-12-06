@@ -31,7 +31,7 @@ public static class TrapUpgradeRuntime
         return service;
     }
 
-    private static bool IsIntegratedBranchAvailable(string trapId, string branchId) =>
+    public static bool IsIntegratedBranchAvailable(string trapId, string branchId) =>
         SentryPhalanxBranchAdapter.IsAvailable(trapId, branchId)
         || RG777BranchAdapter.IsAvailable(trapId, branchId);
 

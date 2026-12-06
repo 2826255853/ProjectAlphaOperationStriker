@@ -20,6 +20,7 @@ public sealed partial class TrapSelectionMenuView
     [SerializeField] private TextMeshProUGUI cancelUpgradeLabel;
     [SerializeField] private CanvasGroup upgradeBackgroundGroup;
     [SerializeField] private GameObject directionOptionsPanel;
+    private Image upgradeIcon;
     private RectTransform directionOptionsContent;
     private readonly List<DirectionOptionControl> directionOptionControls = new List<DirectionOptionControl>();
     private TrapUpgradeService upgradeService;
@@ -31,6 +32,7 @@ public sealed partial class TrapSelectionMenuView
     {
         public Button Button;
         public TextMeshProUGUI Label;
+        public Image Icon;
     }
 
     // Called by the incremental editor migration as well as old-prefab runtime compatibility.
@@ -61,7 +63,25 @@ public sealed partial class TrapSelectionMenuView
             cancelUpgradeButton = TrapUpgradeMenuUI.Button(dialog, "Cancel Upgrade", instructionLabel, new Vector2(0, 0), new Vector2(0, 0), new Vector2(32, 28), new Vector2(290, 48), "取消", out cancelUpgradeLabel);
             upgradeModal.SetActive(false);
         }
+        if (upgradeIcon == null)
+        {
+            Transform dialog = upgradeBody.transform.parent;
+            upgradeIcon = dialog.Find("Upgrade Trap Icon")?.GetComponent<Image>();
+            if (upgradeIcon == null)
+                upgradeIcon = CreateUpgradeIcon(dialog, "Upgrade Trap Icon", Vector2.one,
+                    new Vector2(-110, -170), 156);
+        }
         EnsureDirectionOptionsUI();
+    }
+
+    private static Image CreateUpgradeIcon(Transform parent, string name, Vector2 anchor, Vector2 position, float size)
+    {
+        Image image = TrapUpgradeMenuUI.Rect(parent, name, anchor, new Vector2(.5f, .5f),
+            position, new Vector2(size, size)).gameObject.AddComponent<Image>();
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        image.enabled = false;
+        return image;
     }
 
     private void EnsureDirectionOptionsUI()
@@ -227,6 +247,11 @@ public sealed partial class TrapSelectionMenuView
         bool directions = step == TrapUpgradeMenuSession.DialogStep.Direction;
         bool branch = step == TrapUpgradeMenuSession.DialogStep.Branch;
         bool complete = step == TrapUpgradeMenuSession.DialogStep.Result;
+        Sprite sprite = directions ? null : TrapDefinition.ResolveMenuIcon(upgradeSession.Definition, upgradeSession.SelectedBranch);
+        upgradeIcon.sprite = sprite;
+        upgradeIcon.enabled = sprite != null;
+        upgradeBody.rectTransform.sizeDelta = new Vector2(upgradeIcon.enabled ? 468 : 636, 222);
+        upgradeBody.rectTransform.anchoredPosition = new Vector2(upgradeIcon.enabled ? -84 : 0, -184);
         string branchName = branch && upgradeSession.SelectedBranch != null ? upgradeSession.SelectedBranch.displayName : string.Empty;
         upgradeTitle.text = $"{(upgradeSession.Definition != null ? upgradeSession.Definition.DisplayName : "陷阱")} · " +
             (directions ? "四级方向" : branch ? branchName : "升级确认");
@@ -270,11 +295,14 @@ public sealed partial class TrapSelectionMenuView
                 new Vector2(.5f, 1), new Vector2(.5f, 1), Vector2.zero, new Vector2(612, rowHeight), "", out TextMeshProUGUI label);
             label.alignment = TextAlignmentOptions.MidlineLeft;
             label.fontSize = 14;
-            directionOptionControls.Add(new DirectionOptionControl { Button = button, Label = label });
+            Image icon = CreateUpgradeIcon(button.transform, "Direction Trap Icon", new Vector2(0, .5f),
+                new Vector2(67, 0), 118);
+            directionOptionControls.Add(new DirectionOptionControl { Button = button, Label = label, Icon = icon });
         }
         directionOptionsContent.sizeDelta = new Vector2(0, count * rowHeight + 8);
         TrapUpgradeQuote normalQuote = upgradeSession.QuoteForNormalDirection();
         ConfigureDirectionOption(0, rowHeight, "普通四级", "沿用普通四级成长倍率。", normalQuote,
+            TrapDefinition.ResolveMenuIcon(upgradeSession.Definition),
             normalQuote != null && normalQuote.CanUpgrade ? "可用" : normalQuote?.Message ?? "报价不可用", ChooseNormalDirection);
         for (int i = 0; i < branches.Count; i++)
         {
@@ -282,20 +310,24 @@ public sealed partial class TrapSelectionMenuView
             TrapUpgradeQuote branchQuote = upgradeSession.QuoteForBranch(item.branchId);
             string status = branchQuote != null && branchQuote.CanUpgrade ? "已接入，可选择" : branchQuote?.Message ?? "尚未接入";
             ConfigureDirectionOption(i + 1, rowHeight, item.displayName, item.description, branchQuote,
+                TrapDefinition.ResolveMenuIcon(upgradeSession.Definition, item),
                 status, () => ChooseBranchDirection(item.branchId));
         }
         for (int i = count; i < directionOptionControls.Count; i++) directionOptionControls[i].Button.gameObject.SetActive(false);
     }
 
     private void ConfigureDirectionOption(int index, float rowHeight, string title, string description,
-        TrapUpgradeQuote quote, string status, UnityEngine.Events.UnityAction onClick)
+        TrapUpgradeQuote quote, Sprite sprite, string status, UnityEngine.Events.UnityAction onClick)
     {
         DirectionOptionControl option = directionOptionControls[index];
         option.Button.gameObject.SetActive(true);
         RectTransform rect = option.Button.transform as RectTransform;
         rect.anchoredPosition = new Vector2(0, -rowHeight * index - 4);
         rect.sizeDelta = new Vector2(612, rowHeight - 8);
-        option.Label.rectTransform.sizeDelta = new Vector2(604, rowHeight - 8);
+        option.Icon.sprite = sprite;
+        option.Icon.enabled = sprite != null;
+        option.Label.rectTransform.anchoredPosition = new Vector2(sprite != null ? 66 : 0, 0);
+        option.Label.rectTransform.sizeDelta = new Vector2(sprite != null ? 456 : 588, rowHeight - 8);
         string attributes = quote != null ? TrapUpgradeMenuSession.AttributePreview(upgradeSession.Definition, quote) : "属性预览不可用";
         option.Label.text = $"{title} · {status}\n{description}\n费用：{quote?.Cost.ToString() ?? "--"} 金币\n{attributes}";
         option.Button.onClick.RemoveAllListeners();

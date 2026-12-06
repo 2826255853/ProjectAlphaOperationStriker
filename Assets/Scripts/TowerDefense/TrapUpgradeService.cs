@@ -189,6 +189,18 @@ public sealed class TrapUpgradeService : IDisposable
     public IReadOnlyList<TrapUpgradeCatalog.Branch> GetBranches(string trapId) =>
         catalog != null ? catalog.GetBranches(trapId) : Array.Empty<TrapUpgradeCatalog.Branch>();
 
+    public Sprite GetMenuIcon(TrapDefinition definition)
+    {
+        if (definition == null || catalog == null || !TrapUpgradeCatalog.IsValidId(definition.TrapId))
+            return TrapDefinition.ResolveMenuIcon(definition);
+
+        TrapUpgradeState state = GetState(definition.TrapId);
+        TrapUpgradeCatalog.Branch branch = state.Direction == TrapUpgradeDirection.Branch
+            ? catalog.GetBranch(definition.TrapId, state.BranchId)
+            : null;
+        return TrapDefinition.ResolveMenuIcon(definition, branch);
+    }
+
     public TrapUpgradeMultipliers GetMultipliers(string trapId) => ResolveMultipliers(trapId, GetState(trapId));
 
     private TrapUpgradeMultipliers ResolveMultipliers(string trapId, TrapUpgradeState state) =>

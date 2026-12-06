@@ -43,20 +43,21 @@ public sealed class TrapSelectionMenuCardView : MonoBehaviour, IPointerEnterHand
         CacheBaseColor();
     }
 
-    public void SetCard(TrapDefinition trap, bool selected, bool affordable, string status)
+    public void SetCard(TrapDefinition trap, bool selected, bool affordable, string status, Sprite currentIcon = null)
     {
         CacheBaseColor();
         definition = trap;
         bool hasTrap = trap != null;
+        Sprite sprite = currentIcon != null ? currentIcon : TrapDefinition.ResolveMenuIcon(trap);
         if (button != null) button.interactable = hasTrap;
         if (icon != null)
         {
-            icon.sprite = hasTrap ? trap.MenuIcon : null;
-            icon.enabled = hasTrap && trap.MenuIcon != null;
+            icon.sprite = sprite;
+            icon.enabled = sprite != null;
         }
         if (fallbackIcon != null)
         {
-            fallbackIcon.text = !hasTrap ? "·" : trap.MenuIcon == null ? MountGlyph(trap.MountType) : string.Empty;
+            fallbackIcon.text = !hasTrap ? "·" : sprite == null ? MountGlyph(trap.MountType) : string.Empty;
             fallbackIcon.color = hasTrap ? new Color(.12f, .82f, .94f, 1f) : new Color(.45f, .72f, .78f, .24f);
             fallbackIcon.enabled = fallbackIcon.text.Length > 0;
         }

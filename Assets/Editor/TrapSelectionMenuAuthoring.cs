@@ -23,12 +23,6 @@ public static class TrapSelectionMenuAuthoring
     private static readonly Color Cyan = new Color(.12f, .82f, .94f, 1f);
     private static readonly Color Amber = new Color(1f, .59f, .16f, 1f);
     private static readonly Color Text = new Color(.83f, .91f, .95f, 1f);
-    private static readonly HashSet<string> OfficialTrapIds = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "auto_sentry_turret", "ground-spike", "dual_missile_launcher_loaded", "flamethrower",
-        "betty7", "throat-lamp", "repair-station", "xm777", "phalanx"
-    };
-
     [MenuItem("Tools/行动打击/陷阱菜单/创建 Canvas 预制体（缺失时）")]
     public static void CreatePrefabIfMissing()
     {
@@ -57,6 +51,8 @@ public static class TrapSelectionMenuAuthoring
     public static void RegenerateAllIcons() => GenerateIcons(true);
 
     public static void RegenerateXM777IconBatch() => GenerateIcons(false, "xm777");
+
+    public static void RegenerateRG777IconBatch() => GenerateIcons(true, RG777BranchAdapter.BranchId);
 
     public static void RegenerateSentryIconBatch() => GenerateIcons(true, "auto_sentry_turret");
 
@@ -94,7 +90,7 @@ public static class TrapSelectionMenuAuthoring
         for (int i = 0; i < cards.arraySize; i++)
             if (cards.GetArrayElementAtIndex(i).objectReferenceValue == null)
                 throw new InvalidOperationException("Trap menu card reference missing at index " + i);
-        var definitions = LoadDefinitions().Where(d => OfficialTrapIds.Contains(d.TrapId)).GroupBy(d => d.TrapId).ToArray();
+        var definitions = LoadIconDefinitions().GroupBy(d => d.TrapId).OrderBy(group => group.Key).ToArray();
         var report = new List<string> { "TRAP_MENU_CANVAS_VALIDATION_PASS", "Cards=54; slots=5; filters=4" };
         foreach (var group in definitions)
         {
@@ -103,6 +99,18 @@ public static class TrapSelectionMenuAuthoring
             if (group.Any(d => d.MenuIcon != icon)) throw new InvalidOperationException("Definitions sharing TrapId have different icons: " + group.Key);
             report.Add(group.Key + " = " + AssetDatabase.GetAssetPath(icon));
         }
+        TrapUpgradeCatalog catalog = AssetDatabase.LoadAssetAtPath<TrapUpgradeCatalog>(TrapUpgradeCatalogAuthoring.CatalogPath);
+        if (catalog == null) throw new InvalidOperationException("Trap upgrade catalog is missing.");
+        foreach (TrapUpgradeCatalog.Entry entry in catalog.Entries)
+            foreach (TrapUpgradeCatalog.Branch branch in entry.branches.Where(branch => branch.integrated))
+            {
+                string branchKey = entry.trapId + "/" + branch.branchId;
+                if (branch.menuIcon == null)
+                    throw new InvalidOperationException("Missing menu icon for upgrade branch " + branchKey);
+                if (branch.iconSourcePrefab == null)
+                    throw new InvalidOperationException("Missing icon source prefab for upgrade branch " + branchKey);
+                report.Add(branchKey + " = " + AssetDatabase.GetAssetPath(branch.menuIcon));
+            }
         Directory.CreateDirectory(OutputDirectory);
         File.WriteAllLines(Path.Combine(OutputDirectory, "validation.txt"), report);
         Debug.Log("Trap selection Canvas validation passed. " + Path.Combine(OutputDirectory, "validation.txt"));
@@ -161,7 +169,7 @@ public static class TrapSelectionMenuAuthoring
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = camera;
             canvas.planeDistance = 1f;
-            TrapDefinition[] definitions = LoadDefinitions().Where(d => OfficialTrapIds.Contains(d.TrapId) && d.MenuIcon != null)
+            TrapDefinition[] definitions = LoadIconDefinitions().Where(d => d.MenuIcon != null)
                 .GroupBy(d => d.TrapId).Select(g => g.First()).OrderBy(d => d.DisplayName, StringComparer.Ordinal).ToArray();
             TrapSelectionMenuView view = root.GetComponent<TrapSelectionMenuView>();
             view.SetVisible(true);
@@ -235,7 +243,6 @@ public static class TrapSelectionMenuAuthoring
         for (int i = 0; i < entries.arraySize; i++)
         {
             SerializedProperty entry = entries.GetArrayElementAtIndex(i);
-            if (!OfficialTrapIds.Contains(entry.FindPropertyRelative("trapId").stringValue)) continue;
             SerializedProperty branches = entry.FindPropertyRelative("branches");
             string previewBranchId = "preview-only";
             int suffix = 2;
@@ -245,6 +252,7 @@ public static class TrapSelectionMenuAuthoring
             int index = branches.arraySize++;
             SerializedProperty branch = branches.GetArrayElementAtIndex(index);
             branch.FindPropertyRelative("branchId").stringValue = previewBranchId;
+            branch.FindPropertyRelative("menuIcon").objectReferenceValue = null;
             branch.FindPropertyRelative("displayName").stringValue = "未来分支示例";
             branch.FindPropertyRelative("description").stringValue = "仅用于预览：该分支效果尚未接入。";
             branch.FindPropertyRelative("integrated").boolValue = false;
@@ -512,8 +520,30 @@ public static class TrapSelectionMenuAuthoring
         EnsureFolder("Assets/Models/TrapMenu");
         EnsureFolder(IconFolder);
         Directory.CreateDirectory(Path.Combine(OutputDirectory, "icon-previews"));
-        var groups = LoadDefinitions().Where(d => OfficialTrapIds.Contains(d.TrapId)
-            && (string.IsNullOrEmpty(onlyTrapId) || d.TrapId == onlyTrapId)).GroupBy(d => d.TrapId).ToList();
+        var catalog = AssetDatabase.LoadAssetAtPath<TrapUpgradeCatalog>(TrapUpgradeCatalogAuthoring.CatalogPath);
+        if (catalog == null) throw new InvalidOperationException("Trap upgrade catalog is missing.");
+
+        var targets = new List<IconTarget>();
+        foreach (var group in LoadIconDefinitions().Where(d => onlyTrapId == null || d.TrapId == onlyTrapId)
+                     .GroupBy(d => d.TrapId))
+        {
+            targets.Add(new IconTarget
+            {
+                id = group.Key,
+                trapId = group.Key,
+                definitions = group.ToArray()
+            });
+        }
+
+        foreach (TrapUpgradeCatalog.Entry entry in catalog.Entries)
+        foreach (TrapUpgradeCatalog.Branch branch in entry.branches)
+        {
+            if (!branch.integrated || (onlyTrapId != null && branch.branchId != onlyTrapId && entry.trapId != onlyTrapId))
+                continue;
+            targets.Add(new IconTarget { id = entry.trapId + "/" + branch.branchId, trapId = entry.trapId, branch = branch });
+        }
+
+        EnsureFolder("Assets/Resources/UI/TrapCodex/Branches");
         Scene scene = EditorSceneManager.NewPreviewScene();
         Camera camera = null;
         RenderTexture previous = RenderTexture.active;
@@ -540,26 +570,35 @@ public static class TrapSelectionMenuAuthoring
             fillLight.GetComponent<Light>().type = LightType.Directional;
             fillLight.GetComponent<Light>().intensity = .55f;
 
-            foreach (var group in groups)
+            foreach (IconTarget targetInfo in targets)
             {
-                string path = IconFolder + "/" + SafeName(group.Key) + ".png";
-                Sprite existing = AssetDatabase.LoadAssetAtPath<Sprite>(path);
-                bool regenerate = overwrite || group.Key == onlyTrapId;
+                bool branchTarget = targetInfo.branch != null;
+                string path = branchTarget
+                    ? BranchIconPath(targetInfo.trapId, targetInfo.branch.branchId)
+                    : IconFolder + "/" + SafeName(targetInfo.id) + ".png";
+                bool regenerate = overwrite || targetInfo.id == onlyTrapId ||
+                    (branchTarget && targetInfo.branch.branchId == onlyTrapId);
+                Sprite existing = branchTarget
+                    ? targetInfo.branch.menuIcon
+                    : targetInfo.definitions.Select(definition => definition.MenuIcon).FirstOrDefault(icon => icon != null);
                 if (!regenerate && existing != null)
                 {
-                    AssignIcon(group, existing);
-                    string previewPath = Path.Combine(OutputDirectory, "icon-previews", SafeName(group.Key) + ".png");
-                    if (File.Exists(path) && !File.Exists(previewPath)) File.Copy(path, previewPath, true);
+                    string previewPath = Path.Combine(OutputDirectory, "icon-previews", SafeName(targetInfo.id) + ".png");
+                    string existingPath = AssetDatabase.GetAssetPath(existing);
+                    if (string.Equals(Path.GetExtension(existingPath), ".png", StringComparison.OrdinalIgnoreCase)
+                        && File.Exists(existingPath) && !File.Exists(previewPath))
+                        File.Copy(existingPath, previewPath);
                     continue;
                 }
-                TrapDefinition definition = group.FirstOrDefault(d => d.Prefab != null);
-                GameObject sourceModel = ResolveIconModel(group.Key, definition);
-                if (sourceModel == null) throw new InvalidOperationException("No model asset or prefab for trap icon: " + group.Key);
-                var visualRoot = new GameObject("Trap Icon " + group.Key);
+                TrapDefinition definition = branchTarget ? null : targetInfo.definitions.FirstOrDefault(d => d.Prefab != null);
+                GameObject sourceModel = branchTarget ? targetInfo.branch.iconSourcePrefab : ResolveIconModel(targetInfo.id, definition);
+                if (sourceModel == null)
+                    throw new InvalidOperationException("No configured icon source prefab for " + targetInfo.id + ".");
+                var visualRoot = new GameObject("Trap Icon " + targetInfo.id);
                 SceneManager.MoveGameObjectToScene(visualRoot, scene);
                 var renderers = new List<Renderer>();
                 CopyMeshesOnly(sourceModel.transform, visualRoot.transform, renderers);
-                if (renderers.Count == 0) throw new InvalidOperationException("No renderable model meshes found at " + AssetDatabase.GetAssetPath(sourceModel) + " for " + group.Key);
+                if (renderers.Count == 0) throw new InvalidOperationException("No renderable model meshes found at " + AssetDatabase.GetAssetPath(sourceModel) + " for " + targetInfo.id);
                 bool missileLauncher = sourceModel.TryGetComponent(out MissileLauncherTurret launcher) && launcher.HasRig;
                 if (missileLauncher)
                 {
@@ -569,7 +608,7 @@ public static class TrapSelectionMenuAuthoring
                         launcher.RestPitchDegrees, Space.World);
                 }
                 visualRoot.transform.rotation = Quaternion.Euler(0, 32, 0);
-                bool ceilingLamp = group.Key == "throat-lamp";
+                bool ceilingLamp = targetInfo.id == "throat-lamp";
                 if (ceilingLamp) visualRoot.transform.rotation *= Quaternion.LookRotation(Vector3.down, Vector3.forward);
                 keyLight.transform.rotation = Quaternion.Euler(ceilingLamp ? -42f : 42f, -35f, 0f);
                 fillLight.transform.rotation = Quaternion.Euler(ceilingLamp ? -25f : 25f, 145f, 0f);
@@ -578,19 +617,21 @@ public static class TrapSelectionMenuAuthoring
                 Vector3 center = bounds.center;
                 float radius = Mathf.Max(bounds.extents.magnitude, .25f);
                 float cameraHeight = ceilingLamp ? -1.8f : .92f;
-                Vector3 view = group.Key == "flamethrower" ? new Vector3(1.60f, 0.85f, 1.20f)
+                Vector3 view = targetInfo.id == "flamethrower" ? new Vector3(1.60f, 0.85f, 1.20f)
                     : missileLauncher ? new Vector3(-1.55f, 1.05f, -0.78f)
                     : new Vector3(1.25f, cameraHeight, -1.65f);
-                if (group.Key == "auto_sentry_turret")
+                if (targetInfo.id == "auto_sentry_turret")
                     view = visualRoot.transform.TransformDirection(new Vector3(1.4f, .96f, 1.7f));
                 camera.transform.position = center + view * radius;
                 camera.transform.LookAt(center);
                 camera.orthographicSize = bounds.extents.magnitude * .92f;
                 camera.farClipPlane = radius * 12f + 20f;
-                camera.Render();
-                RenderTexture.active = target;
-                pixels.ReadPixels(new Rect(0, 0, 512, 512), 0, 0);
-                pixels.Apply();
+                CaptureIcon(camera, target, pixels);
+                if (branchTarget)
+                {
+                    FitIconToSprite(camera, pixels);
+                    CaptureIcon(camera, target, pixels);
+                }
                 File.WriteAllBytes(path, pixels.EncodeToPNG());
                 Object.DestroyImmediate(visualRoot);
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
@@ -607,8 +648,13 @@ public static class TrapSelectionMenuAuthoring
                 }
                 Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
                 if (sprite == null) throw new InvalidOperationException("Rendered icon could not be imported: " + path);
-                AssignIcon(group, sprite);
-                File.Copy(path, Path.Combine(OutputDirectory, "icon-previews", SafeName(group.Key) + ".png"), true);
+                if (branchTarget)
+                {
+                    targetInfo.branch.menuIcon = sprite;
+                    EditorUtility.SetDirty(catalog);
+                }
+                else AssignIcon(targetInfo.definitions, sprite, regenerate);
+                File.Copy(path, Path.Combine(OutputDirectory, "icon-previews", SafeName(targetInfo.id) + ".png"), true);
                 Debug.Log("Generated trap menu icon: " + path);
             }
         }
@@ -624,10 +670,51 @@ public static class TrapSelectionMenuAuthoring
         AssetDatabase.Refresh();
     }
 
-    private static void AssignIcon(IEnumerable<TrapDefinition> definitions, Sprite sprite)
+    private sealed class IconTarget
+    {
+        public string id;
+        public string trapId;
+        public TrapDefinition[] definitions;
+        public TrapUpgradeCatalog.Branch branch;
+    }
+
+    private static string BranchIconPath(string trapId, string branchId) =>
+        "Assets/Resources/UI/TrapCodex/Branches/" + SafeName(trapId + "_" + branchId) + ".png";
+
+    private static void CaptureIcon(Camera camera, RenderTexture target, Texture2D pixels)
+    {
+        camera.Render();
+        RenderTexture.active = target;
+        pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+        pixels.Apply();
+    }
+
+    private static void FitIconToSprite(Camera camera, Texture2D pixels)
+    {
+        Color32[] colors = pixels.GetPixels32();
+        int left = pixels.width, right = -1, bottom = pixels.height, top = -1;
+        for (int y = 0; y < pixels.height; y++)
+        for (int x = 0; x < pixels.width; x++)
+        {
+            if (colors[y * pixels.width + x].a < 16) continue;
+            left = Mathf.Min(left, x);
+            right = Mathf.Max(right, x);
+            bottom = Mathf.Min(bottom, y);
+            top = Mathf.Max(top, y);
+        }
+        if (right < left) throw new InvalidOperationException("The branch icon render is empty.");
+        float unitsPerPixel = 2f * camera.orthographicSize / pixels.height;
+        camera.transform.position += unitsPerPixel * (
+            camera.transform.right * ((left + right + 1 - pixels.width) * .5f) +
+            camera.transform.up * ((bottom + top + 1 - pixels.height) * .5f));
+        camera.orthographicSize *= (Mathf.Max(right - left, top - bottom) + 1) / (pixels.height * .84f);
+    }
+
+    private static void AssignIcon(IEnumerable<TrapDefinition> definitions, Sprite sprite, bool overwrite)
     {
         foreach (TrapDefinition definition in definitions)
         {
+            if (definition.MenuIcon == sprite || (!overwrite && definition.MenuIcon != null)) continue;
             string sourcePath = AssetDatabase.GetAssetPath(definition);
             string backupFolder = Path.Combine(OutputDirectory, "backups", "TrapDefinitions");
             Directory.CreateDirectory(backupFolder);
@@ -642,12 +729,14 @@ public static class TrapSelectionMenuAuthoring
         }
     }
 
-    private static IEnumerable<TrapDefinition> LoadDefinitions()
+    private static IEnumerable<TrapDefinition> LoadIconDefinitions()
     {
         foreach (string guid in AssetDatabase.FindAssets("t:TrapDefinition", new[] { "Assets/Resources", "Assets/TrapDefinitions" }))
         {
             TrapDefinition definition = AssetDatabase.LoadAssetAtPath<TrapDefinition>(AssetDatabase.GUIDToAssetPath(guid));
-            if (definition != null) yield return definition;
+            if (definition != null && !string.IsNullOrWhiteSpace(definition.TrapId)
+                && !string.Equals(definition.TrapId, "ceiling_test", StringComparison.OrdinalIgnoreCase))
+                yield return definition;
         }
     }
 

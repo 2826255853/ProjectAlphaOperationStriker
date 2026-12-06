@@ -1,12 +1,19 @@
+## 正式陷阱与四级分支图标（2026-12-06）
+
+- 基础陷阱在 `TrapDefinition.MenuIcon` 配置 Sprite，四级分支在 `TrapUpgradeCatalog.Branch.menuIcon` 配置 Sprite。图鉴、升级方向、确认、结果、选卡与槽位 HUD 共用 `TrapDefinition.ResolveMenuIcon`。运行时遇到缺少分支图标时显示基础图标，正式集成分支缺图会使编辑器验证失败。付费提交分支后，选卡列表、详情与 HUD 显示本局分支图标。
+- `TrapSelectionMenuAuthoring.GenerateMissingIcons` 分别扫描陷阱定义与已集成升级分支。基础图标写入 `TrapDefinition.MenuIcon`，分支图标写入 `TrapUpgradeCatalog.Branch.menuIcon`；每个集成分支在目录中配置 `iconSourcePrefab`，分支 Sprite 独立保存到 `Assets/Resources/UI/TrapCodex/Branches/<TrapId>_<BranchId>.png`。RG777 与密集阵分别从自己的视觉预制体生成图标，不依赖分支 ID 与基础 `TrapId` 相同，也不覆盖基础密集阵图标。两份定义目录中同一 `TrapId` 的基础图标由验证器检查是否引用同一 Sprite。
+- Unity 编辑器批处理验证八个可选陷阱和两个已接入分支的图鉴、卡片及详情。通过正式菜单支付两次分支升级并核对方向、确认、结果及升级后的 HUD，同时验证分支缺图时回退和空槽。天花板测试件 `ceiling_test` 用于内部测试。预览、日志、预制体备份与已移出的探针源码位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapMenuIcons/shared-references/`。
+- 图标生成器现对基础陷阱和分支分别生成资源。`TrapSelectionMenuAuthoring.RegeneratePhalanxIconBatch` 可分别更新独立密集阵图标与哨戒机枪的密集阵分支图标。Unity `6000.6.12f1` 下 RG777、密集阵分支图标生成，`ValidateAndPreviewBatch` 与 `TrapUpgradeCatalogAuthoring.ValidateAll` 均通过。分支预览与日志位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapMenuIcons/branch-icon-ownership/`。
+
 ## 主菜单陷阱图鉴（2026-12-06）
 
-- `GameStartMenuView` 在主菜单增加“陷阱图鉴”入口和独立可滚动图标网格；页面只显示 `Resources` 下有预制体的正式 `TrapDefinition`，按 `TrapId` 去重并按名称排序，过滤 `ceiling_test`。图鉴只从未开局的主菜单打开，返回按钮和 Escape 均回大厅。
-- 图标直接使用定义的 `MenuIcon`。密集阵 `phalanx` 是正式可放置定义但原先缺少选卡图标，已加入 `TrapSelectionMenuAuthoring` 图标生成清单并生成 `Assets/Models/TrapMenu/Icons/phalanx.png`。
-- `GameStartMenuAuthoring.GenerateAndValidate` 会校验入口、页面、有效图标和中文字体，并输出 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GameStartMenu\command-lobby\trap-codex.png`。Unity `6000.6.12f1` 图形模式生成/验证通过，预览已确认九张图标和名称正常显示。
+- `GameStartMenuView` 在主菜单增加“陷阱图鉴”入口和两层可滚动图标页。顶层显示按 `TrapId` 去重的主陷阱；已集成且适配器可用的升级分支从顶层隐藏，点击主陷阱后详情页并列显示主陷阱和四级分支。现有条目为 XM777→RG777、哨戒机枪→密集阵；过滤 `ceiling_test`。图鉴只从未开局的主菜单打开，详情可返回主列表，返回大厅按钮和 Escape 可关闭图鉴。
+- 主菜单预制体保存图鉴布局。首次打开图鉴时，用正式定义和升级目录生成卡片并读取图标，分支可用性复用 `TrapUpgradeRuntime.IsIntegratedBranchAvailable`。更换 Sprite 引用即时适用于下一次加载的菜单实例。
+- `GameStartMenuAuthoring.GenerateAndValidate` 校验入口、两组分支结构、卡片图标和中文字体，并输出 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GameStartMenu\command-lobby\trap-codex.png`、`trap-codex-xm777.png`、`trap-codex-sentry.png`。Unity `6000.6.12f1` 图形模式生成/验证通过，预览确认主列表与分支详情正常显示。
 
 ## 玩家陷阱槽位 HUD（2026-12-06）
 
-- `TrapPlacementController` 挂载 `TrapSlotHUD`，在屏幕底部居中呈现五张卡片。图标直接读取当前槽位的 `TrapDefinition.MenuIcon`，放置模式下的高亮读取 `SelectedSlot`，空槽用短横线表示。暂停和选卡菜单打开时隐藏。
+- `TrapPlacementController` 挂载 `TrapSlotHUD`，在屏幕底部居中呈现五张卡片。图标通过升级服务读取，放置模式下的高亮读取 `SelectedSlot`，空槽用短横线表示。暂停和选卡菜单打开时隐藏。
 - `TrapPlacementProjectionGunController` 的槽位键绑定同时供输入处理、选卡菜单和 HUD 使用。玩家可用主键盘或小键盘的 4–8 选槽。
 - 雷鸣工厂 Play Mode 验证了五张真实图标、两组数字键、当前槽高亮、菜单显隐、出售清空和地图重载。确认 1920×1080 与 1280×720 均显示键位。截图和日志位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapSlotHUD/`，临时探针源码与 meta 已移出 Assets。
 

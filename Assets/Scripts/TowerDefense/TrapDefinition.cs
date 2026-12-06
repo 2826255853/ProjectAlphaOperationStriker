@@ -39,6 +39,12 @@ public sealed class TrapDefinition : ScriptableObject
     public string DisplayName => displayName;
     public GameObject Prefab => prefab;
     public Sprite MenuIcon => menuIcon;
+
+    public static Sprite ResolveMenuIcon(TrapDefinition definition, TrapUpgradeCatalog.Branch branch = null)
+    {
+        Sprite branchIcon = branch?.menuIcon;
+        return branchIcon != null ? branchIcon : definition != null ? definition.MenuIcon : null;
+    }
     public int Cost => cost;
     public Vector2Int Footprint => new Vector2Int(Mathf.Max(1, footprintWidth), Mathf.Max(1, footprintHeight));
     public bool AllowPlacementRotation => allowPlacementRotation;

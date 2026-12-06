@@ -34,6 +34,8 @@ public sealed class TrapUpgradeCatalog : ScriptableObject
     public sealed class Branch
     {
         public string branchId;
+        public Sprite menuIcon;
+        public GameObject iconSourcePrefab;
         public string displayName;
         [TextArea] public string description;
         [Tooltip("Configuration readiness only. An available effect adapter is also required before selection.")]
