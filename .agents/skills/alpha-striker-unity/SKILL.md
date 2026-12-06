@@ -7,7 +7,7 @@ description: 在 ProjectAlphaOperationStriker（Unity FPS + 塔防）及配套 M
 
 本工程是 Unity 6 的第一人称射击 + 塔防项目，配套地图编辑器为 MapForge（`C:\MapForge`）。先确定本次使用普通全量导入、实时增量同步，还是地图专用 Authoring 生成器；三条入口的过滤和补充几何不相同。只有任务涉及共享地图源或同步协议时才联动两边，运行时代码或单个陷阱修改不默认扩展到 MapForge。
 
-工作节奏、只读范围和探索预算见工程根目录的 `AGENTS.md`，本 skill 不重复。编辑前先读 `Assets/Editor/PROJECT_MEMORY.md`；当前源码与配置优先于带日期的历史记录。这里只讲**这个工程特有的、容易做错的做法**。
+工作节奏、只读范围和探索预算见工程根目录的 `AGENTS.md`，本 skill 不重复。编辑前先读 `docs/PROJECT_MEMORY.md`。当前源码与配置优先于带日期的历史记录。这里只讲**这个工程特有的、容易做错的做法**。
 
 ## Plan 制作规范与近期经验
 
@@ -40,7 +40,7 @@ Step 3 - 交互/验收：需要的 UI、预览和旧功能回归；注明未覆�
 
 ## 四条工程规范怎么落地
 
-`Assets/代码规范.txt` 要求四件事。它们的可执行做法如下：
+`docs/代码规范.txt` 要求四件事。它们的可执行做法如下：
 
 1. **只用新版输入系统。** 新增输入代码写 `using UnityEngine.InputSystem`，不要用 `Input.GetKey` / `Input.GetAxis`。工程启用了 `ENABLE_INPUT_SYSTEM`，`Packages/manifest.json` 已带 `com.unity.inputsystem`。
 2. **图形类编辑必须能预览、能撤回。** 三类改动各自的撤回手段不同：
@@ -93,7 +93,7 @@ Step 3 - 交互/验收：需要的 UI、预览和旧功能回归；注明未覆�
 - `Assets/KINEMATION`、`Assets/TextMesh Pro` 被 `.gitignore` 排除。缺失时 C# 会报缺类型，属于预期，不要为此反复排查。
 - 根目录的 `*.log`、`*.blend1`、`*.csproj` 都被忽略；`Assets/Models/*.blend` 和 `.fbx` 是被跟踪的。
 - 仓库根目录的中间态文件（`/*.py`、`/*.blend`、`/*.blend1`、`/*.blend2`、`/*.png`、`/*.fbx`）已被 `.gitignore` 忽略：陷阱中间态按规范放在桌面「陷阱素材文件夹」，在仓库根目录找不到它们是**预期**，不要用 `git add -f` 硬塞回去。
-- `Assets/FlyingMonsterPlane_preview.png` 这类预览图已迁出仓库（GUID 无任何引用）；要预览图去桌面「陷阱素材文件夹」对应子目录拿。
+- 制作预览保存在桌面「陷阱素材文件夹」对应子目录。
 - 同一时刻只允许一个 Unity 实例持有 `Library/`。开编辑器时批处理会卡住或失败，先确认没有 Unity 在跑。
 - `MapForgeSync/` 整个目录被 `.gitignore` 忽略，里面是每次同步都会改写的运行时状态（`mail/pending.json`、`revision.txt`、`status.json`）：它出现在工作区是**预期**，不要提交、也不要为它回滚场景。
 - 一些旧的 `Assets/Editor` 编辑期测试类用 `#if UNITY_INCLUDE_TESTS` 条件编译，不能靠 `-executeMethod` 运行；按测试入口选择 Unity Test Framework runner，并确认 XML 实际包含预期用例。不要把某个局部 `.csproj` 当成全工程编译结论。

@@ -36,6 +36,8 @@
 /Assets/TutorialInfo.meta
 /Assets/Readme.asset
 /Assets/Readme.asset.meta
+/docs/ThirdParty/KINEMATION/
+/docs/ThirdParty/TextMesh Pro/
 
 # Local backups and credentials
 *.blend[0-9]*

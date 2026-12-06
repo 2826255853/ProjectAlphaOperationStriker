@@ -7,7 +7,9 @@
 
 ## 项目记忆入口（系统重装后重建）
 
-后续在本工程开展编辑前，先读取 `Assets/Editor/PROJECT_MEMORY.md`，再按任务读取对应源码。该文件记录模块入口、数据流、验证方式与重装后的环境状态；代码和当前配置优先于历史记录。完成涉及架构、工作流或环境变化的任务后，同步更新相关记忆，避免重复全量探索。
+后续在本工程开展编辑前，先读取 `docs/PROJECT_MEMORY.md`，再按任务读取对应源码。该文件记录模块入口、数据流、验证方式与重装后的环境状态。代码和当前配置优先于历史记录。完成涉及架构、工作流或环境变化的任务后，同步更新相关记忆，避免重复全量探索。
+
+项目说明、策划案和开发记录放在 `docs/`。第三方文档归档到 `docs/ThirdParty/`。Unity 读取的文本资源和随游戏打包的字体许可保留在资源目录。
 
 ## 首要目标：尽早产出文件修改
 
@@ -24,7 +26,7 @@
 
 ### 探索范围约束
 
-- 只读以下目录：`Assets/Scripts`、`Assets/Editor`、`Assets/Models`、`ProjectSettings`、`Packages`。
+- 只读以下目录：`docs`、`Assets/Scripts`、`Assets/Editor`、`Assets/Models`、`ProjectSettings`、`Packages`。
 - **禁止**读取或遍历：`Library/`、`Logs/`、`Temp/`、`obj/`、`*.blend`、`*.blend1`、根目录下的 `*.log`。
 - `.unity` / `.prefab` / `.asset` 为 YAML，体量大。用 `Select-String` 按关键字（GUID、组件名、对象名）定位行号，只读取定位到的局部片段，**不要整文件读取**。
 - 优先用 `git status` / `git diff --stat` 了解现状，而不是全量列目录。
@@ -42,7 +44,7 @@
 - 未纳入仓库的第三方包：`Assets/KINEMATION`、`Assets/TextMesh Pro`。缺少它们时 C# 编译会报缺失类型，这属于预期情况，不要为此反复排查。
 - 游戏场景：`Assets/Scenes/DOUBLE_LAYER_FACILITY.unity`（雷鸣工厂）。
 - 代码目录：`Assets/Scripts/FPS`、`Assets/Scripts/TowerDefense`、`Assets/Editor`。
-- 近期新增能力（2026-09）：**空中出怪口**（场景对象名 `Enemy Spawn Flying`，预制体 `Assets/Resources/FlyingMonster.prefab`，由 `Assets/Editor/FlyingSpawnPointAuthoring.cs` 生成/放置；飞行移动走 `MonsterPathFollower.InitializeFlying`，不走怪物路径网格）、**打开陷阱菜单时锁定玩家视角**（判据 `TrapSelectionMenu.CursorOwned`，`FirstPersonController` / `FPSPackagePlayerMotion` 两份 `UpdateCursor` 都尊重它）、**瞄准陷阱显示血条**（`Assets/Scripts/TowerDefense/TrapHealthBarUI.cs`）、**双联导弹发射器对空陷阱**（`Assets/Scripts/TowerDefense/MissileLauncher*.cs` + `MissileProjectile` / `MissileAimSolver`，瞄准拦截点、默认只打飞行怪）与 **MapForge「Send to Unity」实时同步**（`Assets/Editor/MapForgeLiveSync.cs` ↔ `C:\MapForge\MapForgeSync.cs`，走 `MapForgeSync/mail/pending.json`，只就地改写变过的对象，不会删掉手工加的空中出怪口）。细节见 `.agents/skills/alpha-striker-unity/SKILL.md`。
+- 近期新增能力（2026-09）：**空中出怪口**（场景对象名 `Enemy Spawn Flying`，默认怪物预制体 `Assets/Resources/HurricaneDroneEnemy.prefab`，通用入口由 `Assets/Editor/FlyingSpawnPointAuthoring.cs` 放置；飞行移动走 `MonsterPathFollower.InitializeFlying`，不走怪物路径网格）、**打开陷阱菜单时锁定玩家视角**（判据 `TrapSelectionMenu.CursorOwned`，`FirstPersonController` / `FPSPackagePlayerMotion` 两份 `UpdateCursor` 都尊重它）、**瞄准陷阱显示血条**（`Assets/Scripts/TowerDefense/TrapHealthBarUI.cs`）、**双联导弹发射器对空陷阱**（`Assets/Scripts/TowerDefense/MissileLauncher*.cs` + `MissileProjectile` / `MissileAimSolver`，瞄准拦截点、默认只打飞行怪）与 **MapForge「Send to Unity」实时同步**（`Assets/Editor/MapForgeLiveSync.cs` ↔ `C:\MapForge\MapForgeSync.cs`，走 `MapForgeSync/mail/pending.json`，只就地改写变过的对象，不会删掉手工加的空中出怪口）。细节见 `.agents/skills/alpha-striker-unity/SKILL.md`。
 - Blender 生成/导出脚本（`*.py`）与 Unity 运行时代码无关；按下面的文件放置规范，它们应放在桌面「陷阱素材文件夹」而不是仓库根目录。
 
 ### 陷阱外形设计规范
@@ -59,7 +61,7 @@
 - 只为这次陷阱制作服务的一次性脚本（含 Blender 的 `*.py`）也写进该文件夹，**不要**再放到仓库根目录。
 - 该文件夹内按陷阱名建子目录（如 `陷阱素材文件夹\Flamethrower\`），产物写在子目录里，便于回溯与清理；目录不存在就直接创建。
 - 只有**最终定稿**的资源才允许进仓库：模型放 `Assets/Models/<TrapName>/*.fbx`（含贴图），预制体放 `Assets/Resources/*.prefab`。
-- 已有代码用 `const string` 引用的路径不要为了「归位」而搬家（例如 `FlyingSpawnPointAuthoring.FlyingModelPath = "Assets/FlyingMonsterPlane.fbx"`）；搬路径要连常量与 `.meta` 一起改，这属于独立任务。
+- 已有代码用 `const string` 引用的路径不要为了「归位」而搬家（例如 `HurricaneDroneAuthoring.ModelPath`）；搬路径要连常量与 `.meta` 一起改，这属于独立任务。
 - 汇报时给出该文件夹下的完整绝对路径，方便用户直接打开查看；不要用相对路径或仓库内路径代替。
 
 ### 中断与升级

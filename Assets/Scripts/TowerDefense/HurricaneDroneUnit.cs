@@ -16,7 +16,7 @@ public enum HurricaneDroneMode
 /// 职责边界（重要）：
 ///   * 本组件**只负责**把「玩法状态」翻译成 Animator 状态，并把炮口/开火事件暴露出来。
 ///   * 飞行路径、目标选择、命中结算、血量、生成与回收**都不在这里**，见
-///     Assets/Editor/HURRICANE_DRONE_HANDOFF.md 的「留给程序员的接入点」。
+///     docs/HURRICANE_DRONE_HANDOFF.md 的「留给程序员的接入点」。
 ///
 /// 动画由 Blender 脚本产出（骨骼 HD_Hover / HD_FlyForward / HD_BankTurn / HD_Attack），
 /// 开火时刻以动画事件 OnGunFire 的形式写在导入设置里（30 fps 的 22/26/30/46/50/54 帧）。

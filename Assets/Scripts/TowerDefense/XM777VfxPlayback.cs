@@ -6,6 +6,9 @@ public sealed class XM777VfxPlayback : MonoBehaviour
 {
     [SerializeField, Min(0f)] private float minimumLifetime = 0.25f;
     [SerializeField] private Transform groundWave;
+    [SerializeField] private Light flashLight;
+    private float peakIntensity;
+    private const float FlashDuration = 0.075f;
     private float elapsed;
     private float lifetime;
     private bool playing;
@@ -17,13 +20,19 @@ public sealed class XM777VfxPlayback : MonoBehaviour
         lifetime = minimumLifetime;
         elapsed = 0f;
         playing = true;
+        if (flashLight != null)
+        {
+            if (peakIntensity == 0f) peakIntensity = flashLight.intensity;
+            flashLight.intensity = peakIntensity;
+            flashLight.enabled = true;
+        }
         for (int i = 0; i < systems.Length; i++)
         {
             ParticleSystem system = systems[i];
             if (system == null) continue;
             system.Play(false);
             ParticleSystem.MainModule main = system.main;
-            lifetime = Mathf.Max(lifetime, main.duration + main.startLifetime.constantMax);
+            lifetime = Mathf.Max(lifetime, main.startDelay.constantMax + main.duration + main.startLifetime.constantMax);
         }
     }
 
@@ -53,6 +62,12 @@ public sealed class XM777VfxPlayback : MonoBehaviour
     {
         if (!playing || deltaTime <= 0f) return;
         elapsed += deltaTime;
+        if (flashLight != null && flashLight.enabled)
+        {
+            float remaining = Mathf.Clamp01(1f - elapsed / FlashDuration);
+            flashLight.intensity = peakIntensity * remaining * remaining;
+            flashLight.enabled = remaining > 0f;
+        }
         if (elapsed < lifetime) return;
         playing = false;
         if (Application.isPlaying) Destroy(gameObject);

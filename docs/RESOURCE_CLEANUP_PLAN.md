@@ -78,7 +78,7 @@
 - 使用 `ProjectSettings/ProjectVersion.txt` 对应的 Unity 版本进行 C# 编译验证。
 - 运行受影响资产的 `Validate...`/`Probe...` Authoring 方法和必要 EditMode 回归。
 - 检查 `git diff --name-status`、GUID 引用和仓库中是否残留中间态文件。
-- 更新 `Assets/Editor/PROJECT_MEMORY.md`，记录已迁移文件、保留原因和未处理候选。
+- 更新 `docs/PROJECT_MEMORY.md`，记录已迁移文件、保留原因和未处理候选。
 
 ## 4. 建议的自动化工具
 

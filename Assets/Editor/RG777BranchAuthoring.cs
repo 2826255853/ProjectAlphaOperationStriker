@@ -295,6 +295,11 @@ public static class RG777BranchAuthoring
         {
             XM777Trap weapon = root.GetComponent<XM777Trap>();
             if (weapon == null) throw new InvalidOperationException("XM777 prefab has no XM777Trap component.");
+            var railMuzzle = AssetDatabase.LoadAssetAtPath<GameObject>(XM777VfxAuthoring.RailMuzzlePrefabPath);
+            if (railMuzzle == null) throw new FileNotFoundException("请先生成 RG777 炮口特效。", XM777VfxAuthoring.RailMuzzlePrefabPath);
+            var weaponSettings = new SerializedObject(weapon);
+            weaponSettings.FindProperty("rg777MuzzleEffectPrefab").objectReferenceValue = railMuzzle;
+            weaponSettings.ApplyModifiedPropertiesWithoutUndo();
             RG777BranchAdapter adapter = root.GetComponent<RG777BranchAdapter>();
             if (adapter == null) adapter = root.AddComponent<RG777BranchAdapter>();
             var serialized = new SerializedObject(adapter);

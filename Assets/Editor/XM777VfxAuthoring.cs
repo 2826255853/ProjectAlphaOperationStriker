@@ -7,6 +7,7 @@ public static class XM777VfxAuthoring
 {
     public const string EffectsFolder = "Assets/Prefabs/Effects";
     public const string MuzzlePrefabPath = EffectsFolder + "/XM777_Muzzle.prefab";
+    public const string RailMuzzlePrefabPath = EffectsFolder + "/RG777_Muzzle.prefab";
     public const string ImpactPrefabPath = EffectsFolder + "/XM777_Impact.prefab";
 
     private const string TextureFolder = EffectsFolder + "/Textures";
@@ -62,6 +63,69 @@ public static class XM777VfxAuthoring
 
     // Share the project's textured smoke sprites and chipped-metal mesh with the missile effects.
     private const string ParticleAssets = "Assets/Models/DualMissileExhaust/";
+
+    [MenuItem("Tools/塔防/生成 RG777 炮口特效")]
+    public static void CreateRailMuzzle()
+    {
+        Material glow = LoadParticleAsset<Material>("Materials/AirburstIncandescence.mat");
+        Material smoke = LoadParticleAsset<Material>("Materials/AirburstSoot.mat");
+        var root = new GameObject("RG777 Muzzle FX");
+        try
+        {
+            var playback = root.AddComponent<XM777VfxPlayback>();
+            var lightObject = new GameObject("Muzzle Light");
+            lightObject.transform.SetParent(root.transform, false);
+            lightObject.transform.localPosition = Vector3.forward * 0.22f;
+            var light = lightObject.AddComponent<Light>();
+            light.color = new Color(1f, 0.86f, 0.68f);
+            light.range = 5f;
+            light.intensity = 4f;
+            light.enabled = false;
+            var serialized = new SerializedObject(playback);
+            serialized.FindProperty("flashLight").objectReferenceValue = light;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            // All cones emit along local +Z, the same axis as the authored bore.
+            var core = AddBurst(root.transform, "White Hot Core", glow, ParticleSystemRenderMode.Billboard,
+                Color.white, new Color(1f, 0.79f, 0.46f, 0f), 0.065f, 0.08f,
+                0.42f, 0.62f, 6f, 14, 22f, false, true);
+            core.GetComponent<ParticleSystemRenderer>().sortingFudge = 1f;
+            var flare = AddBurst(root.transform, "Incandescent Plume", glow, ParticleSystemRenderMode.Billboard,
+                new Color(1f, 0.80f, 0.48f), new Color(1f, 0.36f, 0.08f, 0f),
+                0.12f, 0.12f, 0.36f, 0.82f, 13f, 20, 18f, false, true);
+            var flareMain = flare.main;
+            flareMain.startColor = Color.white;
+            flareMain.startRotation = new ParticleSystem.MinMaxCurve(-Mathf.PI, Mathf.PI);
+            flareMain.startSpeed = new ParticleSystem.MinMaxCurve(4f, 24f);
+            var flareEmission = flare.emission;
+            flareEmission.SetBursts(new[] { new ParticleSystem.Burst(0f, 14), new ParticleSystem.Burst(0.028f, 6) });
+
+            var sparks = AddBurst(root.transform, "Cooling Sparks", glow, ParticleSystemRenderMode.Stretch,
+                new Color(1f, 0.83f, 0.53f), new Color(0.75f, 0.25f, 0.055f, 0f),
+                0.28f, 0.1f, 0.026f, 0.055f, 18f, 16, 15f, false, true);
+            var sparkMain = sparks.main;
+            sparkMain.startLifetime = new ParticleSystem.MinMaxCurve(0.12f, 0.28f);
+            sparkMain.gravityModifier = 0.9f;
+            var streaks = sparks.GetComponent<ParticleSystemRenderer>();
+            streaks.lengthScale = 1.8f;
+            streaks.velocityScale = 0.025f;
+
+            var plume = AddBurst(root.transform, "Rolling Vapour", smoke, ParticleSystemRenderMode.Billboard,
+                new Color(0.91f, 0.86f, 0.78f, 0.90f), new Color(0.57f, 0.59f, 0.60f, 0f),
+                1.2f, 0.12f, 0.65f, 1.35f, 15f, 32, 8f, true, true);
+            var plumeMain = plume.main;
+            plumeMain.startColor = Color.white;
+            plumeMain.startDelay = 0.026f;
+            plumeMain.startSpeed = new ParticleSystem.MinMaxCurve(2f, 10f);
+            plumeMain.startLifetime = new ParticleSystem.MinMaxCurve(0.70f, 1.20f);
+            plumeMain.startRotation = new ParticleSystem.MinMaxCurve(-Mathf.PI, Mathf.PI);
+            ConfigureBillows(plume, 4f);
+            if (PrefabUtility.SaveAsPrefabAsset(root, RailMuzzlePrefabPath) == null)
+                throw new System.InvalidOperationException("Failed to save RG777 muzzle effect.");
+        }
+        finally { Object.DestroyImmediate(root); }
+        RG777BranchAuthoring.WireBranchAdapterIfAvailable();
+    }
 
     public static void CreateImpactPrefab()
     {

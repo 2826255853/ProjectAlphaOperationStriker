@@ -26,7 +26,7 @@
 | Rigidbody | 飞控标有 `[RequireComponent(typeof(Rigidbody))]`，添加飞控时会自动补齐 Rigidbody；夹具随后再次 `AddComponent<Rigidbody>()`，存在重复添加冲突风险。 |
 | 相机层级 | 夹具创建 `DroneCamera` 后直接添加 `DroneCameraController`，未提供 `Camera_Gimbal` 或 `Camera_Lens` 子节点。相机控制器在 `Awake` 中找不到这些节点会记录错误。 |
 | 菜单状态 | 测试通过反射设置 `GameStartMenu.CursorOwned`；该属性 setter 为 private，反射赋值的可用性需要验证。现有恢复代码位于断言之后，断言失败时可能遗留静态状态。 |
-| 历史说明 | `Assets/Editor/DroneControlIntegrationGuide.md` 中部分默认编译和相机生命周期描述已落后于源码；可信顺序为当前源码、当前配置、实际运行结果，再参考历史记录。 |
+| 历史说明 | `docs/DroneControlIntegrationGuide.md` 中部分默认编译和相机生命周期描述已落后于源码；可信顺序为当前源码、当前配置、实际运行结果，再参考历史记录。 |
 
 依赖关系：测试夹具创建玩家和无人机对象 → `DroneControlSession.Bind` 获取飞控、刚体和相机组件 → 切换会话状态并控制组件启停 → 测试断言状态、物理和相机恢复结果。类型解析、组件层级及初始化顺序必须先于行为断言修复。
 
@@ -68,7 +68,7 @@
 
 - 根据实际失败定位夹具、会话协调器、飞控或相机控制器；仅修改与上述测试直接相关的缺陷，不降低断言、不忽略失败日志、不使用跳过测试替代修复。
 - 无人机符号关闭时，单独核对相关代码仍能按预期被排除并编译；使用可还原的验证配置，结束后恢复原配置，不持久化新增符号。
-- 通过全部验收后移除临时屏蔽 TODO，更新 `Assets/Editor/PROJECT_MEMORY.md` 中的真实根因、测试结果与产物路径。
+- 通过全部验收后移除临时屏蔽 TODO，更新 `docs/PROJECT_MEMORY.md` 中的真实根因、测试结果与产物路径。
 - 在修复报告中分别列出“计划修复”“已修改”“已验证”“未验证”，未执行的步骤继续标为待办。
 
 ## 4. 后续验收入口与通过标准
@@ -108,7 +108,7 @@
 
 ### 步骤 1 执行记录（2026-10-26）
 
-- 基线工作区状态：`AGENTS.md`、`Assets/Editor/DroneControlSessionTests.cs`、`Assets/Editor/PROJECT_MEMORY.md` 已有修改；本方案文档为未跟踪文件。执行前未覆盖或重置这些改动。
+- 基线工作区状态：`AGENTS.md`、`Assets/Editor/DroneControlSessionTests.cs`、项目记忆文档已有修改；本方案文档为未跟踪文件。执行前未覆盖或重置这些改动。
 - 已保存测试文件当前差异：`C:\Users\ASUS\Desktop\DroneControlSessionChecks\20261026-baseline\DroneControlSessionTests.cs.diff`。差异仅为测试类内现有 TODO 与块注释；本步骤未改测试源码。
 - Editor 基线查询（不运行测试）已确认当前目标为 `StandaloneWindows64`；Standalone 定义含 `ENABLE_DRONE_CODE`，运行时与 Editor 编译结果中相关定义同时含 `ENABLE_DRONE_CODE` 和临时传入的 `UNITY_INCLUDE_TESTS`。
 - `CompilationPipeline` 显示 `DroneControlSessionTests.cs` 属于 `Assembly-CSharp-Editor`；`DroneControlSession.cs`、`DroneCameraController.cs` 与 `QuadcopterFlightController.cs` 属于 `Assembly-CSharp`。Editor 程序集引用 `Assembly-CSharp`、`UnityEngine.TestRunner` 和 `UnityEditor.TestRunner`；`Assets/Scripts` 与 `Assets/Editor` 未发现 `.asmdef`，与默认程序集划分一致。
@@ -130,7 +130,7 @@
 - 已修改 `Assets/Editor/DroneControlSessionTests.cs`：解除主体块注释，保留原有 7 个测试；EditMode 夹具显式调用新建 `PlayerHealth` 的 `Awake`，避免未初始化的 `CurrentHealth == 0` 被误判为死亡；退出测试先断言成功进入 Drone 状态，再断言冻结、线速度与角速度均清零。测试完成后，将会话和相机测试源码及 `.meta` 移至 `Tests~/Editor`，避免后续 Unity 导入或编译测试专用源码；会话源码中的临时 TODO 留待步骤 4 清理。
 - 首次会话运行发现 7 项中的 3 项失败，XML 与日志定位为夹具未初始化 `PlayerHealth`，不是产品会话状态机缺陷。修复夹具后，单独运行会话测试 **7/7 通过**：`C:\Users\ASUS\Desktop\DroneControlSessionChecks\20261026-202314-248\editmode-results.xml`，日志为同目录 `editmode.log`，摘要为 `summary.json`。
 - 随后按计划联跑 **16/16 通过**（会话 7、相机 9；失败 0、跳过 0）：`C:\Users\ASUS\Desktop\DroneControlSessionChecks\20261026-202357-777\editmode-results.xml`，日志为同目录 `editmode.log`，摘要为 `summary.json`。日志没有 C# 编译错误或未捕获异常，测试运行器以成功标记结束。
-- 尚未验证：未执行步骤 4 的无人机编译符号关闭兼容性检查；临时 TODO 未移除，`Assets/Editor/PROJECT_MEMORY.md` 尚未更新。测试源当前位于 `Tests~/Editor`，再次运行前须先临时复制回 `Assets/Editor`，并在测试后移回。
+- 尚未验证：未执行步骤 4 的无人机编译符号关闭兼容性检查；临时 TODO 未移除，`docs/PROJECT_MEMORY.md` 尚未更新。测试源当前位于 `Tests~/Editor`，再次运行前须先临时复制回 `Assets/Editor`，并在测试后移回。
 
 ### 步骤 4 执行记录（2026-10-26）
 

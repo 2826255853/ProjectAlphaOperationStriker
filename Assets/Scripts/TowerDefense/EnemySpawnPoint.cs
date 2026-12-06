@@ -132,7 +132,7 @@ public sealed class EnemySpawnPoint : MonoBehaviour
     private float flyingSpawnSpread = 2f;
 
     public const string DefaultFlyingEnemyResourceName = "HurricaneDroneEnemy";
-    private static GameObject cachedFlyingMonsterPrefab;
+    private static GameObject cachedDefaultFlyingEnemyPrefab;
     private float timeUntilNextSpawn;
     private int spawnSequence;
     private int currentWave;
@@ -461,7 +461,7 @@ public sealed class EnemySpawnPoint : MonoBehaviour
             && UseAlternatePrefab(indexInWave, settings.alternateShare);
         GameObject selectedPrefab = useAlternate ? settings.alternateEnemyPrefab : settings?.enemyPrefab;
         if (selectedPrefab == null) selectedPrefab = enemyPrefab;
-        if (selectedPrefab == null && flyingEntrance) selectedPrefab = GetFlyingMonsterPrefab();
+        if (selectedPrefab == null && flyingEntrance) selectedPrefab = GetDefaultFlyingEnemyPrefab();
         Vector3 spawnPosition = GetSpawnPosition();
         float routeLateralOffset = 0f;
         if (selectedType == MonsterType.Ground && (groundSpawnAreaSize.sqrMagnitude > 0f || groundRouteLateralSpread > 0f))
@@ -620,11 +620,11 @@ public sealed class EnemySpawnPoint : MonoBehaviour
     /// Airborne monster model used when no prefab is assigned. Loaded once from
     /// Resources so scenes do not need a hard reference to the flying model.
     /// </summary>
-    public static GameObject GetFlyingMonsterPrefab()
+    public static GameObject GetDefaultFlyingEnemyPrefab()
     {
-        if (cachedFlyingMonsterPrefab == null)
-            cachedFlyingMonsterPrefab = Resources.Load<GameObject>(DefaultFlyingEnemyResourceName);
-        return cachedFlyingMonsterPrefab;
+        if (cachedDefaultFlyingEnemyPrefab == null)
+            cachedDefaultFlyingEnemyPrefab = Resources.Load<GameObject>(DefaultFlyingEnemyResourceName);
+        return cachedDefaultFlyingEnemyPrefab;
     }
 
     /// <summary>Origin used for one enemy. Flying entrances scatter monsters in the air.</summary>

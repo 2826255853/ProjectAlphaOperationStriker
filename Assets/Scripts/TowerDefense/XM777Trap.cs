@@ -42,6 +42,7 @@ public sealed class XM777Trap : MonoBehaviour
 
     [Header("Effects")]
     [SerializeField] private GameObject muzzleEffectPrefab;
+    [SerializeField] private GameObject rg777MuzzleEffectPrefab;
     [SerializeField] private GameObject impactEffectPrefab;
 
     [Header("Targeting")]
@@ -451,7 +452,9 @@ public sealed class XM777Trap : MonoBehaviour
 
     private void FireAt(Vector3 impactPoint, float flightTime)
     {
-        SpawnEffect(muzzleEffectPrefab, muzzle != null ? muzzle.position : transform.position,
+        GameObject muzzleEffect = IsRG777Active && rg777MuzzleEffectPrefab != null
+            ? rg777MuzzleEffectPrefab : muzzleEffectPrefab;
+        SpawnEffect(muzzleEffect, muzzle != null ? muzzle.position : transform.position,
             muzzle != null ? muzzle.rotation : transform.rotation);
         float damage = EffectiveExplosionDamage;
         pendingImpacts.Add(new PendingImpact

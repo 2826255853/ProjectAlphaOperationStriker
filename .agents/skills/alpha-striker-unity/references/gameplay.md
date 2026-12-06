@@ -1,6 +1,6 @@
 # 玩法入口与不变量
 
-以下整理已有玩法的能力不变量，改代码时**必须沿用，不要另起一套**。里程碑测试记录与未覆盖范围以 `Assets/Editor/PROJECT_MEMORY.md` 为准；不要把某次 EditMode 通过等同于真实 PlayMode、完整构建或人工场景验收。
+以下整理已有玩法的能力不变量，改代码时**必须沿用，不要另起一套**。里程碑测试记录与未覆盖范围以 `docs/PROJECT_MEMORY.md` 为准；不要把某次 EditMode 通过等同于真实 PlayMode、完整构建或人工场景验收。
 
 ## 准心、ADS 与第三方相机（2026-11）
 
@@ -36,7 +36,7 @@
 
 ### 飓风无人机（默认飞行怪物）
 
-无人机（`Assets/Models/HurricaneDrone/HurricaneDrone.fbx`，美术交付说明在 `Assets/Editor/HURRICANE_DRONE_HANDOFF.md`）现在既是表现预制体，也是一套**完整的飞行怪物**：
+无人机（`Assets/Models/HurricaneDrone/HurricaneDrone.fbx`，美术交付说明在 `docs/HURRICANE_DRONE_HANDOFF.md`）现在既是表现预制体，也是一套**完整的飞行怪物**：
 
 - 表现件 `Assets/Prefabs/HurricaneDrone.prefab`（`HurricaneDroneUnit` 只管动画）；飞行怪物 `Assets/Resources/HurricaneDroneEnemy.prefab` = 表现件 + `EnemyHealth`(260) + `MonsterPathFollower`(flying, 速度 3.4, 高度 10) + `HurricaneDroneEnemy`。两者都由 `HurricaneDroneAuthoring.CreateAll` 重建，**手改预制体会被覆盖**。
 - `Assets/Scripts/TowerDefense/HurricaneDroneEnemy.cs` 是玩法层：按位移/偏航切 `FlyForward`/`BankTurn`/`Hover`（攻击态不抢），索敌后悬停播 `HD_Attack`，`OnGunFire` 动画事件逐发结算（陷阱 `TrapInstance.TakeDamage`、玩家 `PlayerHealth.TakeDamage`），不造弹丸、不套 `MissileAimSolver`。位移仍只有 `InitializeFlying` 一条分支。

@@ -146,7 +146,7 @@ public sealed class EnemySpawnPointEditor : Editor
             EditorGUILayout.PropertyField(flyingSpawnSpread, new GUIContent("空中生成散布半径"));
             if (enemyPrefab.objectReferenceValue == null)
             {
-                GameObject flyingPrefab = EnemySpawnPoint.GetFlyingMonsterPrefab();
+                GameObject flyingPrefab = EnemySpawnPoint.GetDefaultFlyingEnemyPrefab();
                 EditorGUILayout.HelpBox(
                     flyingPrefab != null
                         ? $"未指定预制体，将使用 {HurricaneDroneAuthoring.EnemyPrefabPath}。"

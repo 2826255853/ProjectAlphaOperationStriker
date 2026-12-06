@@ -4,7 +4,7 @@
 
 本文作为独立的后续工作清单，按“已有明确计划 → 已提及但未形成可执行方案 → 新增建议”排序。同层内的顺序是本次整理建议；不代表已经确定开发日期或全部立项。
 
-来源与边界：本次遵守 AGENTS.md 的只读目录限制，核对了 `Assets/Editor/PROJECT_MEMORY.md`、相关运行时/编辑器源码，以及 Git 文件清单和工作区状态。未读取旧聊天，也未读取 `docs/` 内既有方案正文；因此“此前提及”仅指项目记忆或源码明确留有记录的事项，不补写无法核实的历史需求。已发现但未逐条复核的既有文档列在末尾，本文不宣称已穷尽其中的待办。
+来源与边界：本次遵守 AGENTS.md 的只读目录限制，核对了 `docs/PROJECT_MEMORY.md`、相关运行时/编辑器源码，以及 Git 文件清单和工作区状态。未读取旧聊天，也未读取 `docs/` 内既有方案正文；因此“此前提及”仅指项目记忆或源码明确留有记录的事项，不补写无法核实的历史需求。已发现但未逐条复核的既有文档列在末尾，本文不宣称已穷尽其中的待办。
 
 历史测试结果均标明为项目记忆记录，本次整理没有重新运行 Unity 或测试。当前工作区存在投影枪、无人机等未提交改动，“已有文件”“历史验证通过”与“已提交”分别看待。
 
@@ -140,7 +140,7 @@ C1 虽归类为新增建议，涉及全量导入时仍应先做备份和确认�
 
 | 来源 | 本文使用方式 |
 | --- | --- |
-| `Assets/Editor/PROJECT_MEMORY.md` | 已读取；主要来源，尤其是 2026-10-21 阶段七最终记录、模型交付边界和导入风险 |
+| `docs/PROJECT_MEMORY.md` | 已读取；主要来源，尤其是 2026-10-21 阶段七最终记录、模型交付边界和导入风险 |
 | `Assets/Scripts/TowerDefense/TrapPlacementProjectionGunController.cs` | 已读取；核对实际资源回退、显示恢复与退出放置输入 |
 | `Assets/Scripts/TowerDefense/TrapSaleService.cs`、`EnemySpawnPoint.cs`、`Assets/Scripts/FPS/WeaponDamageProfile.cs` | 已读取相关代码；确认养成接口、数值/高度预留和武器差异化 TODO |
 | `Assets/Scripts/TowerDefense/EnemyHealth.cs`、`TrapDamageType.cs` 及相关陷阱代码 | 已定向检索；确认抗性预留与敌人查询入口 |

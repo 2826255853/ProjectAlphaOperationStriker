@@ -1,3 +1,14 @@
+## Assets 文档迁移（2026-12-06）
+
+- 项目说明、设计方案和开发记录放在 docs。项目记忆入口为 docs/PROJECT_MEMORY.md，代码规范为 docs/代码规范.txt。
+- 第三方说明与支持链接按原插件目录归档到 docs/ThirdParty。KINEMATION 和 TextMesh Pro 的本地归档沿用 Git 忽略规则。
+- TextMesh Pro 的两份换行规则由 TMP Settings.asset 引用。Assets/Resources/UI/Fonts/OFL.txt 随字体资源打包，Assets/Readme.asset 由 URP 模板的编辑器脚本读取。
+
+## RG777 炮口特效（2026-12-06）
+
+- 菜单 `Tools/塔防/生成 RG777 炮口特效` 调用 `XM777VfxAuthoring.CreateRailMuzzle` 重建 `Assets/Prefabs/Effects/RG777_Muzzle.prefab`。分支生成器将其引用写入 XM777 正式预制体，`XM777Trap.FireAt` 按发射时的四级分支选择效果。
+- Unity 编辑器用正式预制体触发基础型与升级型开火，核对了特效选择、炮口位置与方向、粒子发射、短闪熄灭和实例回收。63 帧预览及探针源码位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/RG777/firing/`。
+
 ## 正式陷阱与四级分支图标（2026-12-06）
 
 - 基础陷阱在 `TrapDefinition.MenuIcon` 配置 Sprite，四级分支在 `TrapUpgradeCatalog.Branch.menuIcon` 配置 Sprite。图鉴、升级方向、确认、结果、选卡与槽位 HUD 共用 `TrapDefinition.ResolveMenuIcon`。运行时遇到缺少分支图标时显示基础图标，正式集成分支缺图会使编辑器验证失败。付费提交分支后，选卡列表、详情与 HUD 显示本局分支图标。
@@ -432,7 +443,7 @@
 ## 飓风无人机替换旧飞行怪（2026-11-19）
 
 - 飞行出怪口默认加载 `Resources/HurricaneDroneEnemy.prefab`。通用出怪口、双层设施生成器和双层设施场景的四个入口及逐波配置均指向该正式怪物预制体。双层设施三波仍是 2 / 3 / 4 架，航线、刷怪时序、2.2 m/s 和 16 m 飞行高度沿用场景配置，无人机使用自身的 260 血和机炮行为。
-- 移除 `Assets/Resources/FlyingMonster.prefab` 及旧预制体生成入口。旧 FBX 和 Blender 源留作素材，当前游戏资源和两张启用地图均无引用。三路合流当前只有三个地面入口，本次未新增入口。
+- 旧飞行怪预制体及其生成入口已移除。2026-12-06 从项目中删除旧 FBX、Blender 源文件和对应的 Unity 元数据，旧预制体与两个模型 GUID 均无项目引用。Unity 批处理通过雷鸣工厂四条飞行路线和场景校验，前侧两处使用飓风无人机，后侧两处使用短矛无人机。三路合流当前只有三个地面入口。
 - Unity 编辑器探针覆盖预制体接线、四个入口和空配置兜底实际生成、四条航线净空与导弹覆盖。记录在桌面素材目录 `HurricaneDrone/replace-flying-monster-20261119/unity-probe.txt`。
 - 定向 Play Mode 通过 1/1，三波实际生成 2 / 3 / 4 架无人机，覆盖四个入口，并验证 260 血、实际飞行和原航线参数。测试报告在同目录 `playmode-verified.xml`。临时源码及 `.meta` 清理后，`DoubleLayerFacilityAuthoring.ValidateSavedScene` 正常编译、四路检查及场景重载通过，日志为同目录 `facility-validate.log`。人工实战和平衡体验未验证。
 
@@ -601,7 +612,7 @@
 
 ## 资源清理第一轮（2026-11-14）
 
-- 按 `Assets/Editor/RESOURCE_CLEANUP_PLAN.md` 的低风险候选清单，将 `Assets/Models/GameplayLadder.blend` 迁至 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GameplayLadder\`，将 `Assets/Models/create_test_monster.py` 迁至 `C:\Users\ASUS\Desktop\陷阱素材文件夹\TestMonster\`；若存在同名 `.meta`，与资源一并归档。
+- 按 `docs/RESOURCE_CLEANUP_PLAN.md` 的低风险候选清单，将 `Assets/Models/GameplayLadder.blend` 迁至 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GameplayLadder\`，将 `Assets/Models/create_test_monster.py` 迁至 `C:\Users\ASUS\Desktop\陷阱素材文件夹\TestMonster\`；若存在同名 `.meta`，与资源一并归档。
 - 在计划允许扫描的源码、编辑器、模型、项目设置及包目录内，未发现两者的计划外路径引用。正式 FBX、Prefab、Resources、场景和 MapForge 资产未修改。
 - 两个迁移 `.meta` 的 GUID 均无项目内引用；对允许目录检查后孤立 `.meta` 与空目录均为 0。Unity 导入/编译验证未执行（本次仅移出编辑器中间态文件，无运行时代码改动）。
 
@@ -839,7 +850,7 @@
 - `WaveManager` 管总波数；`EnemySpawnPoint` 管每个入口的波配置、间隔、地面/飞行生成与奖励参数。入口可能多份，不能假设只有一个。
 - `EnemySpawnPoint` → `EnemyInstance`（入口/波次/类型/本次击杀奖励）→ `EnemyHealth` 与 `MonsterPathFollower`。到达和死亡各有结算路径，避免重复结算。
 - 地面移动复用 `MonsterPathGrid`；`GroundEnemyCombat` 管追击玩家/陷阱及返回任务路径。飞行走 `InitializeFlying`，不做网格寻路或地面投影，不附加 `GroundEnemyCombat`。
-- 飞行怪兜底资源名为 `FlyingMonster`；`FlyingSpawnPointAuthoring` 生成 `Assets/Resources/FlyingMonster.prefab`，固定入口名 `Enemy Spawn Flying` 用于判重。
+- `EnemySpawnPoint.GetDefaultFlyingEnemyPrefab` 加载 `Assets/Resources/HurricaneDroneEnemy.prefab` 作为飞行入口的默认预制体。`FlyingSpawnPointAuthoring` 放置通用入口，使用固定名称 `Enemy Spawn Flying` 判重。
 - `EnemyCore` 管核心生命与地面/飞行到达伤害；`GameFlowManager` 判核心死亡失败，所有入口完成且场上没有 `EnemyInstance` 时胜利。失败会停止出怪。
 
 ## 经济与购买边界
@@ -1018,7 +1029,7 @@
 - 材质：FBX 自带内置 Standard（URP 下品红）。`CreateDronePrefabMenu` 生成 `Assets/Models/QuadcopterDrone/Materials/M_DR_*.mat`（URP/Lit）并覆盖 6 个槽位后存预制体；改配色改该脚本 `Palette` 再重跑，不要手改 FBX 材质。`addColliders` 保持 0，碰撞体应在组件层加。
 - 验证：Blender 复导入 39/39（`result: PASS`）、Unity 模型探针 PASS、Unity 预制体探针 PASS（6 材质均为 `Universal Render Pipeline/Lit`）；工程内 FBX 与校验件 SHA256 一致。**未做** Unity 实机飞行验收、PlayMode 测试、贴图/UV 图集与 LOD。
 
-- 后续游戏接入路线见 `Assets/Editor/DroneControlIntegrationGuide.md`。当前仍是隔离的控制原型，尚未接入玩家控制或场景流程；步骤 2 已使 `DroneCameraController` 优先查找 `Camera_Gimbal` 并兼容预制体中的 `Camera_Lens`，同时取消自身的光标控制。`DroneCameraControllerTests` 现在可通过现有 EditMode runner 发现并已 9/9 通过。
+- 后续游戏接入路线见 `docs/DroneControlIntegrationGuide.md`。当前仍是隔离的控制原型，尚未接入玩家控制或场景流程；步骤 2 已使 `DroneCameraController` 优先查找 `Camera_Gimbal` 并兼容预制体中的 `Camera_Lens`，同时取消自身的光标控制。`DroneCameraControllerTests` 现在可通过现有 EditMode runner 发现并已 9/9 通过。
 
 
 ## 投影枪阶段三续作（2026-10-20，进行中）
@@ -1503,7 +1514,7 @@
 - 骨骼：`Root -> Body -> (Fan_FL/Fan_FR/Fan_BL/Fan_BR, Gun_Yaw -> Gun_Pitch)`；`Muzzle` 空物体挂在 `Gun_Pitch` 下，本地位置 (0,-1.18,2.42)。Blender 里机头朝 -Y，导出后 Unity 机头朝 +Z。
 - 动画：`HD_Hover` 1.97s 循环 / `HD_FlyForward` 1.30s 循环 / `HD_BankTurn` 1.57s 循环 / `HD_Attack` 2.97s 单次。开火用**导入设置里的动画事件** `OnGunFire`（0.73/0.87/1.00/1.53/1.67/1.80s），不是场景里手挂的，重新生成预制体不会丢。
 - 生成链：Blender 脚本 `C:\Users\ASUS\Desktop\陷阱素材文件夹\HurricaneDrone\build_drone_v3.py` -> `HurricaneDroneAuthoring.CreateAll`（材质/导入设置/控制器/预制体，幂等）。菜单 `Tools/塔防/生成飓风无人机预制体`、`Tools/塔防/校验飓风无人机预制体`、`Tools/塔防/预览飓风无人机`。
-- 运行时：`Assets/Scripts/TowerDefense/HurricaneDroneUnit.cs` **只管动画状态机**（Hover/FlyForward/BankTurn/Attack + ShotFired 事件），不含位移、选靶、伤害。飞行控制/伤害结算/血量是留给程序员的部分，规格见 `Assets/Editor/HURRICANE_DRONE_HANDOFF.md`。
+- 运行时：`Assets/Scripts/TowerDefense/HurricaneDroneUnit.cs` **只管动画状态机**（Hover/FlyForward/BankTurn/Attack + ShotFired 事件），不含位移、选靶、伤害。飞行控制/伤害结算/血量是留给程序员的部分，规格见 `docs/HURRICANE_DRONE_HANDOFF.md`。
 - 两个已知坑：① `HD_Attack` 的 clip.length 被报成 5.34s（曲线数据其实只到 2.97s，FBX take 尾部有静止），`HurricaneDroneUnit.attackClipSeconds` 按 2.97s 计时收尾，别改成等 Animator 播完；② **本工程 batchmode 离屏渲染只出背景色** —— `Camera.Render()` 与 `RenderPipeline.SubmitRenderRequest` 都一样，现成的 `MissileLauncherTurretPreview` 同样如此，所以自动化视觉验收走 Blender 预览图，不要在 Unity 批处理里等截图。
 - 已知坑③ **`Animator.HasState` 在拆机时刻恒为 false**（2026-10-30 实测）：无人机在攻击态被 `Destroy`/`SetActive(false)` 时，`HurricaneDroneEnemy.OnDisable → HurricaneDroneUnit.StopAttack` 会在 Animator 已被禁用之后才跑到（`[DefaultExecutionOrder(-5)]` 让脚本的 OnDisable 排在默认顺序组件之后），此时 `HasState(0, HD_Hover)` 返回 false，虽然控制器里那条状态明明存在，于是打出「Animator 里没有状态 HD_Hover」的假警告。实测数据：激活实例 `hasHover=True / hasFly=True / hasAttack=True`，`SetActive(false)` 之后同一个 Animator 引用 `HasState=False`。`HurricaneDroneUnit.ApplyMode` 现在缓存已验证过的状态（`knownStates`）并在 `!animator.isActiveAndEnabled` 时直接跳过，缺失提示也按状态去重（`warnedMissingStates`），所以拆机时不再刷警告；真缺状态时仍会报一次并带上控制器名（用 `AC_W_MGX5` 换控制器实测：两个缺失状态各报 1 次，第三次同一状态静默）。
 - Blender 5.2 相关：`Action` 不再直接暴露 `fcurves`（改插值要走 `preferences.edit.keyframe_new_interpolation_type`）；`bake_anim_use_all_actions=True` 实测导不出任何 take，必须用 NLA 轨道导出；join 时要先建一个原点处的空对象当目标，否则会继承第一个部件的旋转/非等比缩放。
