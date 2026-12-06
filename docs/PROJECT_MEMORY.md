@@ -1,3 +1,9 @@
+## 裂脊角兽动作（2026-12-07）
+
+- `Assets/Models/BioSiegeBeast/Riftback.fbx` 含 23 根骨骼与九个蒙皮分件。Unity 以 Generic 导入，`Walk` 为 1.40 秒原地循环，`HornRam`（1.53 秒）和 `FangBite`（1.50 秒）均为单次攻击。三段均保持 MotionRoot 固定。此阶段交付动画资产，战斗状态切换与伤害判定尚未接入。
+- 可编辑源文件、生成脚本、原静态 FBX 备份及动画预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\BioSiegeBeast\animation\`。重建使用该目录的 `animate_riftback.py`，它复用上一级的建模脚本，在网格合并前绑定牙齿、颚架和腿架。将动画导出件更新到正式路径时保留 Unity 的 FBX meta。
+- Unity 编辑器逐帧采样确认三段时长、循环配置、首尾骨骼姿态和固定根节点。行走时两前蹄抬升约 0.23 米，两后蹄约 0.19 米。撕咬张颚 29°。日志为制作目录中的 `import-checked.log`。
+
 ## 放电减速陷阱外观与表现（2026-12-06）
 
 - 定稿模型与贴图在 `Assets/Models/DischargeSlowTrap/`，制作源文件、Blender 自动备份、工作室渲染和音效源在桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DischargeSlowTrap\DS04\`。模型为 1.96 × 1.96 × 0.06 米四区检修踏板，含 16 片槽端退让盖。底色、法线与金属/光滑度通道均为 2K。
