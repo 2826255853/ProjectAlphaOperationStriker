@@ -19,7 +19,7 @@ public sealed class TrapPlacementController : MonoBehaviour
     [SerializeField] private bool autoDiscoverGrids = true;
     [SerializeField] private Camera placementCamera;
     [SerializeField] private TrapDefinition selectedTrap;
-    [SerializeField] private TrapDefinition[] trapSlots = new TrapDefinition[5];
+    [SerializeField] private TrapDefinition[] trapSlots = new TrapDefinition[TrapPlacementProjectionGunController.SlotCount];
     [SerializeField, Range(0, 4)] private int selectedSlot;
     [SerializeField] private KeyCode dismantleKey = KeyCode.E;
     [SerializeField] private bool allowDragPlacement = true;
@@ -198,7 +198,7 @@ public sealed class TrapPlacementController : MonoBehaviour
 
     private void ResetTrapSlots()
     {
-        trapSlots = new TrapDefinition[5];
+        trapSlots = new TrapDefinition[TrapPlacementProjectionGunController.SlotCount];
         SelectTrapSlot(0);
     }
 
@@ -211,6 +211,7 @@ public sealed class TrapPlacementController : MonoBehaviour
 
     private void OnEnable()
     {
+        if (GetComponent<TrapSlotHUD>() == null) gameObject.AddComponent<TrapSlotHUD>();
         SceneManager.sceneLoaded += OnSceneLoaded;
         IsPlacementModeActive = placementMode;
         economy.Changed += RefreshPurchaseFeedback;
@@ -335,19 +336,6 @@ public sealed class TrapPlacementController : MonoBehaviour
             if (aimHits[i].distance < surfaceDistance - 0.02f) return true;
         }
         return false;
-    }
-
-    private bool TryGetTrapSlotPressed(out int slot)
-    {
-        slot = -1;
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard == null) return false;
-        if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame) slot = 0;
-        else if (keyboard.digit5Key.wasPressedThisFrame || keyboard.numpad5Key.wasPressedThisFrame) slot = 1;
-        else if (keyboard.digit6Key.wasPressedThisFrame || keyboard.numpad6Key.wasPressedThisFrame) slot = 2;
-        else if (keyboard.digit7Key.wasPressedThisFrame || keyboard.numpad7Key.wasPressedThisFrame) slot = 3;
-        else if (keyboard.digit8Key.wasPressedThisFrame || keyboard.numpad8Key.wasPressedThisFrame) slot = 4;
-        return slot >= 0;
     }
 
     private static bool WasEscapePressed()
@@ -866,14 +854,6 @@ public sealed class TrapPlacementController : MonoBehaviour
         GUI.Label(new Rect(18f, hintTop, 760f, 24f), CanRotateSelectedTrap
             ? "陷阱放置模式：左键放置　E 旋转预览　Esc 退出"
             : "陷阱放置模式：左键放置　Esc 退出");
-        string slotText = "槽位 ";
-        for (int i = 0; i < 5; i++)
-        {
-            TrapDefinition definition = GetTrapSlot(i);
-            string name = definition != null ? definition.DisplayName : "空";
-            slotText += $"{i + 4}:{name}" + (i == selectedSlot ? " [当前]" : "") + (i < 4 ? "   " : "");
-        }
-        GUI.Label(new Rect(18f, hintTop + 24f, Screen.width - 36f, 24f), slotText);
         if (placementHintStyle == null)
             placementHintStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true,
                 normal = { textColor = new Color(1f, 0.82f, 0.28f) } };
@@ -881,9 +861,9 @@ public sealed class TrapPlacementController : MonoBehaviour
             : $"{selectedTrap.DisplayName}  花费 {selectedTrap.Cost}  "
                 + (selectedTrap.AllowsPlatformPlacement ? "可放置：地面 / 高台" : "仅限地面（含道路）")
                 + $"  {PurchaseHint}";
-        GUI.Label(new Rect(18f, hintTop + 50f, Screen.width - 36f, 48f), hint, placementHintStyle);
+        GUI.Label(new Rect(18f, hintTop + 24f, Screen.width - 36f, 48f), hint, placementHintStyle);
         if (Time.unscaledTime < failureVisibleUntil && !string.IsNullOrEmpty(LastPlacementFailure))
-            GUI.Label(new Rect(18f, hintTop + 98f, Screen.width - 36f, 48f), LastPlacementFailure, placementHintStyle);
+            GUI.Label(new Rect(18f, hintTop + 72f, Screen.width - 36f, 48f), LastPlacementFailure, placementHintStyle);
     }
 
     private static string DescribeTrap(TrapInstance trap)

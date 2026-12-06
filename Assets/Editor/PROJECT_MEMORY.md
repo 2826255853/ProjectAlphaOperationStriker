@@ -1,3 +1,9 @@
+## 玩家陷阱槽位 HUD（2026-12-06）
+
+- `TrapPlacementController` 挂载 `TrapSlotHUD`，在屏幕底部居中呈现五张卡片。图标直接读取当前槽位的 `TrapDefinition.MenuIcon`，放置模式下的高亮读取 `SelectedSlot`，空槽用短横线表示。暂停和选卡菜单打开时隐藏。
+- `TrapPlacementProjectionGunController` 的槽位键绑定同时供输入处理、选卡菜单和 HUD 使用。玩家可用主键盘或小键盘的 4–8 选槽。
+- 雷鸣工厂 Play Mode 验证了五张真实图标、两组数字键、当前槽高亮、菜单显隐、出售清空和地图重载。确认 1920×1080 与 1280×720 均显示键位。截图和日志位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapSlotHUD/`，临时探针源码与 meta 已移出 Assets。
+
 ## 雷鸣工厂地面刷怪区域与车道分散（2026-12-06）
 
 - `EnemySpawnPoint.GroundSpawnAreaSize` 定义按 `TravelDirection` 定向的出生矩形，`GroundRouteLateralSpread` 控制每波五档横向车道。候选出生点只取 `MonsterPathGrid` 开放格，先按入口/波次本地随机排序，再用最大间距选点，同波位置在候选格耗尽前不重复；零值保留旧单点行为。飞行刷怪仍沿用原有空中散布。

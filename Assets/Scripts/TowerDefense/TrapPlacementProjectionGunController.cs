@@ -11,6 +11,18 @@ using KINEMATION.FPSAnimationPack.Scripts.Weapon;
 [DisallowMultipleComponent]
 public sealed class TrapPlacementProjectionGunController : MonoBehaviour
 {
+    private static readonly (Key Digit, Key Numpad, string Label)[] SlotBindings =
+    {
+        (Key.Digit4, Key.Numpad4, "4"),
+        (Key.Digit5, Key.Numpad5, "5"),
+        (Key.Digit6, Key.Numpad6, "6"),
+        (Key.Digit7, Key.Numpad7, "7"),
+        (Key.Digit8, Key.Numpad8, "8")
+    };
+
+    internal static int SlotCount => SlotBindings.Length;
+    internal static string GetSlotKeyLabel(int slot) => SlotBindings[slot].Label;
+
     [SerializeField] private TrapPlacementController placement;
     [Tooltip("Optional first-person projection-gun placeholder or final prefab. It is never used as a replacement for the normal weapon.")]
     [SerializeField] private GameObject projectionGunPrefab;
@@ -25,11 +37,7 @@ public sealed class TrapPlacementProjectionGunController : MonoBehaviour
     private bool subscribed;
     private bool droneControlSubscribed;
     private Keyboard previousSlotKeyboard;
-    private bool previousDigit4Pressed;
-    private bool previousDigit5Pressed;
-    private bool previousDigit6Pressed;
-    private bool previousDigit7Pressed;
-    private bool previousDigit8Pressed;
+    private readonly bool[] previousSlotPressed = new bool[SlotCount];
     private bool previousDigit1Pressed;
     private bool previousDigit2Pressed;
     private bool previousDigit3Pressed;
@@ -257,40 +265,23 @@ public sealed class TrapPlacementProjectionGunController : MonoBehaviour
     {
         slot = -1;
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null)
-        {
-            previousSlotKeyboard = null;
-            previousDigit4Pressed = previousDigit5Pressed = previousDigit6Pressed = false;
-            previousDigit7Pressed = previousDigit8Pressed = false;
-            previousDigit1Pressed = previousDigit2Pressed = previousDigit3Pressed = false;
-            return false;
-        }
-
         if (previousSlotKeyboard != keyboard)
         {
             previousSlotKeyboard = keyboard;
-            previousDigit4Pressed = previousDigit5Pressed = previousDigit6Pressed = false;
-            previousDigit7Pressed = previousDigit8Pressed = false;
+            System.Array.Clear(previousSlotPressed, 0, previousSlotPressed.Length);
             previousDigit1Pressed = previousDigit2Pressed = previousDigit3Pressed = false;
         }
+        if (keyboard == null) return false;
 
-        bool digit4Pressed = keyboard.digit4Key.isPressed || keyboard.numpad4Key.isPressed;
-        bool digit5Pressed = keyboard.digit5Key.isPressed || keyboard.numpad5Key.isPressed;
-        bool digit6Pressed = keyboard.digit6Key.isPressed || keyboard.numpad6Key.isPressed;
-        bool digit7Pressed = keyboard.digit7Key.isPressed || keyboard.numpad7Key.isPressed;
-        bool digit8Pressed = keyboard.digit8Key.isPressed || keyboard.numpad8Key.isPressed;
-
-        if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame || digit4Pressed && !previousDigit4Pressed) slot = 0;
-        else if (keyboard.digit5Key.wasPressedThisFrame || keyboard.numpad5Key.wasPressedThisFrame || digit5Pressed && !previousDigit5Pressed) slot = 1;
-        else if (keyboard.digit6Key.wasPressedThisFrame || keyboard.numpad6Key.wasPressedThisFrame || digit6Pressed && !previousDigit6Pressed) slot = 2;
-        else if (keyboard.digit7Key.wasPressedThisFrame || keyboard.numpad7Key.wasPressedThisFrame || digit7Pressed && !previousDigit7Pressed) slot = 3;
-        else if (keyboard.digit8Key.wasPressedThisFrame || keyboard.numpad8Key.wasPressedThisFrame || digit8Pressed && !previousDigit8Pressed) slot = 4;
-
-        previousDigit4Pressed = digit4Pressed;
-        previousDigit5Pressed = digit5Pressed;
-        previousDigit6Pressed = digit6Pressed;
-        previousDigit7Pressed = digit7Pressed;
-        previousDigit8Pressed = digit8Pressed;
+        for (int i = 0; i < SlotCount; i++)
+        {
+            var digit = keyboard[SlotBindings[i].Digit];
+            var numpad = keyboard[SlotBindings[i].Numpad];
+            bool pressed = digit.isPressed || numpad.isPressed;
+            if (slot < 0 && (digit.wasPressedThisFrame || numpad.wasPressedThisFrame || pressed && !previousSlotPressed[i]))
+                slot = i;
+            previousSlotPressed[i] = pressed;
+        }
         return slot >= 0;
     }
 

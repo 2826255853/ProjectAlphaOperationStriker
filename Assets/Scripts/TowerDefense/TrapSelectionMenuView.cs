@@ -157,7 +157,7 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
         if (slot < slotLabels.Length && slotLabels[slot] != null)
         {
             TextMeshProUGUI label = slotLabels[slot];
-            label.text = $"{slot + 4}  ·  {(occupied ? trap.DisplayName : "空槽")}";
+            label.text = $"{TrapPlacementProjectionGunController.GetSlotKeyLabel(slot)}  ·  {(occupied ? trap.DisplayName : "空槽")}";
             label.margin = occupied ? new Vector4(36, 0, 36, 0) : Vector4.zero;
         }
         if (slot < slotHighlights.Length && slotHighlights[slot] != null) slotHighlights[slot].enabled = selected;
