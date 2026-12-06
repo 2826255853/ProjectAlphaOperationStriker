@@ -113,7 +113,7 @@ public sealed class MechanicalSpiderEnemy : MonoBehaviour
 
     private void UpdateWeaponPose()
     {
-        strikeRemaining = Mathf.Max(0f, strikeRemaining - Time.deltaTime);
+        strikeRemaining = Mathf.Max(0f, strikeRemaining - Time.deltaTime * health.AttackSpeedMultiplier);
         float progress = strikeRemaining > 0f ? strikeRemaining / attackInterval : 0f;
         float strike = Mathf.Sin(progress * Mathf.PI);
         Transform[] pincers = { leftPincer, rightPincer };

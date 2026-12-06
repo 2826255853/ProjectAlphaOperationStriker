@@ -12,6 +12,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
     [SerializeField, Min(0f)] private float flightHeight = 3f;
 
     private readonly List<Vector3> waypoints = new List<Vector3>();
+    private EnemyHealth health;
     private MonsterPathGrid pathGrid;
     private Transform destination;
     private Vector3 destinationPoint;
@@ -116,6 +117,8 @@ public sealed class MonsterPathFollower : MonoBehaviour
         HasArrived = false;
         RebuildPath();
     }
+
+    private void Awake() => TryGetComponent(out health);
 
     private void OnValidate()
     {
@@ -270,7 +273,8 @@ public sealed class MonsterPathFollower : MonoBehaviour
         }
         if (!followingCombatPath && !hasAuthoredMissionRoute && destination != null && pathGrid != null && (destination.position - lastPathTarget).sqrMagnitude > pathGrid.CellSize * pathGrid.CellSize)
             RebuildPath();
-        float remainingDistance = moveSpeed * deltaTime;
+        float effectiveSpeed = moveSpeed * (health != null ? health.MovementSpeedMultiplier : 1f);
+        float remainingDistance = effectiveSpeed * deltaTime;
         while (waypointIndex < waypoints.Count)
         {
             Vector3 target = waypoints[waypointIndex];
@@ -291,7 +295,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
                 if (step > 0f)
                     transform.position = reachedWaypoint ? target : position + toTarget * (step / distance);
 
-                float turnTime = moveSpeed > 0f ? step / moveSpeed : deltaTime;
+                float turnTime = effectiveSpeed > 0f ? step / effectiveSpeed : deltaTime;
                 TurnTowards(toTarget, turnTime);
 
                 if (step > 0f && checkCoreArrival && targetCore.IsWithinArrivalRange(transform.position))

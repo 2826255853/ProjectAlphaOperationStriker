@@ -35,7 +35,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
     private TrapInstance trapTarget;
     private Vector3 pathEnd;
     private float nextRepathTime;
-    private float nextAttackTime;
+    private float attackCooldownRemaining;
 
     public Transform CurrentTarget => playerTarget != null ? playerTarget.transform
         : trapTarget != null ? trapTarget.transform : null;
@@ -63,6 +63,8 @@ public sealed class GroundEnemyCombat : MonoBehaviour
 
     private void Update()
     {
+        float attackSpeed = health.AttackSpeedMultiplier;
+        attackCooldownRemaining = Mathf.Max(0f, attackCooldownRemaining - Time.deltaTime * attackSpeed);
         IsAttacking = false;
         if (!follower.IsInitialized || follower.IsFlying || follower.HasArrived) return;
         if (health != null && health.IsDead)
@@ -94,9 +96,9 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         if (direction.sqrMagnitude > 0.0001f)
             transform.rotation = Quaternion.RotateTowards(transform.rotation,
                 Quaternion.LookRotation(direction, Vector3.up), 720f * Time.deltaTime);
-        if (Time.time < nextAttackTime) return;
+        if (attackCooldownRemaining > 0f || attackSpeed <= 0f) return;
 
-        nextAttackTime = Time.time + attackInterval;
+        attackCooldownRemaining = attackInterval;
         Transform attackedTarget = CurrentTarget;
         if (playerTarget != null) playerTarget.TakeDamage(attackDamage, transform.position);
         else trapTarget.TakeDamage(attackDamage);
@@ -201,6 +203,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
     private bool CanTargetTrap(TrapInstance trap)
     {
         if (trap == null || !trap.isActiveAndEnabled || trap.IsDestroyed) return false;
+        if (!trap.CanBeTargetedByEnemies) return false;
         // Betty7 is a pass-through floor trap, just like ground spikes.
         if (!allowAttackGroundSpikes && (trap.GetComponent<GroundSpikeTrap>() != null
             || trap.GetComponent<Betty7JumpMineTrap>() != null)) return false;

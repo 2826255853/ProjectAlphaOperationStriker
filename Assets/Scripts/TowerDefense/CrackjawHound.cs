@@ -47,7 +47,8 @@ public sealed class CrackjawHound : MonoBehaviour
         if (blocker != null) blockedTime += Time.deltaTime;
         if (!blocker || blockedTime < obstructionDelay)
         {
-            motion["Run"].speed = blocker ? 0.65f : Mathf.Clamp(route.MoveSpeed / 1.25f, 0.4f, 2.5f);
+            float runSpeed = blocker ? 0.65f : Mathf.Clamp(route.MoveSpeed / 1.25f, 0.4f, 2.5f);
+            motion["Run"].speed = runSpeed * health.MovementSpeedMultiplier;
             if (!motion.IsPlaying("Run")) motion.CrossFade("Run", 0.10f);
             return;
         }
@@ -56,6 +57,7 @@ public sealed class CrackjawHound : MonoBehaviour
         if (facing.sqrMagnitude > 0.0001f)
             transform.rotation = Quaternion.RotateTowards(transform.rotation,
                 Quaternion.LookRotation(facing), 720f * Time.deltaTime);
+        motion["Bite"].speed = health.AttackSpeedMultiplier;
         if (!biting || !motion.IsPlaying("Bite"))
         {
             motion["Bite"].time = 0f;
@@ -90,7 +92,7 @@ public sealed class CrackjawHound : MonoBehaviour
             if (!player || !player.isActiveAndEnabled || player.IsDead)
             {
                 TrapInstance trap = col.GetComponentInParent<TrapInstance>();
-                if (!trap || !trap.isActiveAndEnabled || trap.IsDestroyed ||
+                if (!trap || !trap.isActiveAndEnabled || trap.IsDestroyed || !trap.CanBeTargetedByEnemies ||
                     (trap.Definition && trap.Definition.WalkableFloorTrap)) continue;
                 owner = trap;
             }

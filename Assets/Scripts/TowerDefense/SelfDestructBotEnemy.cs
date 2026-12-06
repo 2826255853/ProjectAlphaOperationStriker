@@ -101,7 +101,7 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
     private bool targetIsPlayer;
     private Vector3 pathEnd;
     private float nextRetargetTime;
-    private float nextSwingTime;
+    private float swingCooldownRemaining;
     private float fuseRemaining = -1f;
     private bool movementHalted;
     private bool subscribed;
@@ -184,6 +184,8 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
         }
 
         if (State == SelfDestructBotState.Detonated) return;
+        float attackSpeed = health.AttackSpeedMultiplier;
+        swingCooldownRemaining = Mathf.Max(0f, swingCooldownRemaining - Time.deltaTime * attackSpeed);
         if (health.IsDead)
         {
             // 被击杀：不引爆，交给 EnemyHealth 的销毁流程。
@@ -256,9 +258,9 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
         }
 
         FaceTarget(targetPosition);
-        if (unit.IsAttacking || Time.time < nextSwingTime) return;
+        if (unit.IsAttacking || swingCooldownRemaining > 0f || health.AttackSpeedMultiplier <= 0f) return;
 
-        nextSwingTime = Time.time + armSwingCooldown;
+        swingCooldownRemaining = armSwingCooldown;
         unit.PlayAttack();
     }
 
@@ -470,6 +472,7 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
     private bool CanTargetTrap(TrapInstance trap)
     {
         if (trap == null || !trap.isActiveAndEnabled || trap.IsDestroyed) return false;
+        if (!trap.CanBeTargetedByEnemies) return false;
         if (!includeFloorTraps)
         {
             // 地刺与贝蒂7 是"踩过去"的地面陷阱，立在地面上的炮塔才算硬目标。

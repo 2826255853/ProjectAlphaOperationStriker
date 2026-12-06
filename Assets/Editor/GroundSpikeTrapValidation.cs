@@ -257,7 +257,7 @@ public static class GroundSpikeTrapValidation
         Check(combat.CurrentTarget == instance.transform && instance.CurrentHealth == 90f
             && follower.CombatMovementPaused, "explicitly enabled special monster targets and damages spikes");
         SetNumber(combat, "nextRepathTime", Time.time + 100f);
-        SetNumber(combat, "nextAttackTime", 0f);
+        SetNumber(combat, "attackCooldownRemaining", 0f);
         Set(combat, "allowAttackGroundSpikes", false);
         Invoke(combat, "Update");
         Check(combat.CurrentTarget == null && !combat.IsAttacking && instance.CurrentHealth == 90f,
@@ -269,7 +269,7 @@ public static class GroundSpikeTrapValidation
     private static void CombatTick(GroundEnemyCombat combat)
     {
         SetNumber(combat, "nextRepathTime", 0f);
-        SetNumber(combat, "nextAttackTime", 0f);
+        SetNumber(combat, "attackCooldownRemaining", 0f);
         Invoke(combat, "Update");
     }
 

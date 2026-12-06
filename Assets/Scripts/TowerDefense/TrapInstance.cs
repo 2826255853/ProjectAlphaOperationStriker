@@ -10,6 +10,7 @@ public sealed class TrapInstance : MonoBehaviour
     // from these values on enable.
     [SerializeField] private TrapDefinition definition;
     [SerializeField] private Vector2Int originCell;
+    [SerializeField] private bool ignoreEnemyTargeting;
     // Keep this serialized field as the authored level-one value; never write upgraded health into it.
     public const float DefaultBaseMaxHealth = 100f;
     [SerializeField, Min(1f)] private float maxHealth = DefaultBaseMaxHealth;
@@ -26,6 +27,7 @@ public sealed class TrapInstance : MonoBehaviour
     public float MaxHealth => maxHealth * upgradeMultipliers.MaxHealth;
     public float CurrentHealth { get; private set; }
     public bool IsDestroyed => CurrentHealth <= 0f;
+    public bool CanBeTargetedByEnemies => !ignoreEnemyTargeting;
     public bool IsOperational => !IsDestroyed && Time.time >= operationalAt;
     public float DeploymentProgress => Mathf.Clamp01(1f - (operationalAt - Time.time) / DeploymentCooldownSeconds);
     public TrapUpgradeState UpgradeState => upgradeState;

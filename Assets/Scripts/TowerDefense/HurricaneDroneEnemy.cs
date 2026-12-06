@@ -295,7 +295,7 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
 
     private static bool CanTargetTrap(TrapInstance trap)
     {
-        return trap != null && trap.isActiveAndEnabled && !trap.IsDestroyed;
+        return trap != null && trap.isActiveAndEnabled && !trap.IsDestroyed && trap.CanBeTargetedByEnemies;
     }
 
     /// <summary>能打空中目标的陷阱：目前只有对空导弹发射器。</summary>

@@ -2,7 +2,10 @@
 
 - 定稿模型与贴图在 `Assets/Models/DischargeSlowTrap/`，制作源文件、Blender 自动备份、工作室渲染和音效源在桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DischargeSlowTrap\DS04\`。模型为 1.96 × 1.96 × 0.06 米四区检修踏板，含 16 片槽端退让盖。底色、法线与金属/光滑度通道均为 2K。
 - `Assets/Editor/DischargeSlowTrapAuthoring.cs` 的 `Build` 生成 `Assets/Resources/DischargeSlowTrap.prefab`、`DischargeSlowTrap.asset` 与菜单图标。模型导入保留层级，以便部署动画驱动盖片。
-- `DischargeSlowTrapFeedback` 只让地面怪物驱动脚下区域的蓝白电弧、区域发光、环境嗡鸣和点击音，不施加伤害或减速。脚下分区反馈已由 Unity 结构校验覆盖，实际怪物移动下的声光时序尚未在 Play Mode 验收。减速玩法逻辑仍待实现。
+- `DischargeSlowTrapFeedback` 在部署完成后按 2×2 米占格采样地面怪物的脚下分区，同步施加减速和蓝白放电。移速、攻速各按升级等级降低 10%、20%、30%、40%，最高等级暂沿用通用四级升级规则。撤下、离开或停用时清理对应来源，`EnemyHealth` 分别取两个属性的最大减速。放电不扣血。
+- `MonsterPathFollower` 按当前移速倍率步进。通用近战、自爆机器人挥臂、裂颚猎犬啃咬读取攻速倍率。DS-04 预制体通过 `TrapInstance.CanBeTargetedByEnemies` 退出怪物主动选靶，通过 `WalkableFloorTrap` 维持道路通行。
+- `DischargeSlowTrapAuthoring.UpdateGameplayPrefab` 定向更新现有预制体和定义，正式生成入口 `Build` 也保留接线。四区发光使用 Unity 内置 Quad，蓝白粒子引用持久化材质，两个对角各有四段等级指示。安装盒从踏板底部向上覆盖 0.06 米，避免把支撑地板判成安装冲突。
+- Unity 共通过 16 项测试，含雷鸣工厂 `Ground Road 0` 的 2×2 放置校验、隔离 Play Mode 的付费放置和升级、四级移速 2→1.2 米/秒、近战间隔 1→约 1.67 秒、跨区、离开、移除和多源减速，以及 14 项通用地面战斗回归。测试报告和运行时截图位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DischargeSlowTrap\gameplay\`，临时测试源码和 meta 已移出 Assets。
 - 项目 Unity `6000.6.12f1` 执行生成与验证均通过。验证记录 16 片盖、16 个电弧发射器、模型外廓 1.96 × 1.96 × 0.06 米及图标引用。预览为桌面素材目录内 `Studio.png`；导入后菜单缩略图为 `Assets/Models/TrapMenu/Icons/discharge-slow.png`。
 
 ## Assets 文档迁移（2026-12-06）

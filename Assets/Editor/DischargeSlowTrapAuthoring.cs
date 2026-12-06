@@ -9,6 +9,8 @@ public static class DischargeSlowTrapAuthoring
     private const string Prefab = "Assets/Resources/DischargeSlowTrap.prefab";
     private const string DefinitionPath = "Assets/Resources/DischargeSlowTrap.asset";
     private const string MaterialPath = Folder + "/DischargeDeck.mat";
+    private const string SignalMaterialPath = Folder + "/DischargeSignal.mat";
+    private const string ArcMaterialPath = Folder + "/DischargeArc.mat";
 
     [MenuItem("Tools/塔防/生成放电减速陷阱")]
     public static void Build()
@@ -67,8 +69,11 @@ public static class DischargeSlowTrapAuthoring
         {
             float x = zone % 2 == 0 ? -0.46f : 0.46f;
             float z = zone < 2 ? -0.46f : 0.46f;
-            GameObject glow = MakeQuad("Zone Glow " + zone.ToString("00"), root.transform,
-                new Vector3(x, 0.062f, z), new Vector2(0.69f, 0.69f));
+            GameObject glow = new GameObject("Zone Glow " + zone.ToString("00"));
+            glow.transform.SetParent(root.transform, false);
+            glow.transform.localPosition = new Vector3(x, 0.062f, z);
+            glow.AddComponent<MeshFilter>();
+            glow.AddComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Material emissive = new Material(lit) { name = "DS04 Zone " + zone.ToString("00") + " Emission" };
             emissive.color = new Color(0.12f, 0.57f, 1f, 0.3f);
             emissive.EnableKeyword("_EMISSION");
@@ -93,6 +98,7 @@ public static class DischargeSlowTrapAuthoring
         }
         AddStatusLamp(root.transform, 0, -0.77f, 0.77f);
         AddStatusLamp(root.transform, 1, 0.77f, -0.77f);
+        ConfigureGameplay(root);
 
         Transform[] transforms = model.GetComponentsInChildren<Transform>(true);
         int covers = 0;
@@ -109,6 +115,81 @@ public static class DischargeSlowTrapAuthoring
         Debug.Log("DISCHARGE_SLOW_TRAP_BUILD_PASS: " + Prefab);
     }
 
+    public static void UpdateGameplayPrefab()
+    {
+        using (var prefab = new PrefabUtility.EditPrefabContentsScope(Prefab))
+            ConfigureGameplay(prefab.prefabContentsRoot);
+        SetDefinition(AssetDatabase.LoadAssetAtPath<GameObject>(Prefab));
+        AssetDatabase.SaveAssets();
+        Validate();
+    }
+
+    private static void ConfigureGameplay(GameObject root)
+    {
+        var instance = new SerializedObject(root.GetComponent<TrapInstance>());
+        instance.FindProperty("ignoreEnemyTargeting").boolValue = true;
+        instance.ApplyModifiedPropertiesWithoutUndo();
+
+        GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        Mesh quadMesh = quad.GetComponent<MeshFilter>().sharedMesh;
+        Object.DestroyImmediate(quad);
+        for (int zone = 0; zone < 4; zone++)
+        {
+            Transform glow = root.transform.Find("Zone Glow " + zone.ToString("00"));
+            glow.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            glow.localScale = new Vector3(0.69f, 0.69f, 1f);
+            glow.GetComponent<MeshFilter>().sharedMesh = quadMesh;
+            glow.GetComponent<MeshRenderer>().enabled = false;
+            Light light = root.transform.Find("Zone " + zone.ToString("00") + " Active Light").GetComponent<Light>();
+            light.intensity = 0f;
+        }
+
+        Material arc = LoadOrCreateMaterial(ArcMaterialPath, "Universal Render Pipeline/Particles/Unlit");
+        arc.SetColor("_BaseColor", new Color(0.52f, 0.82f, 1f, 0.9f));
+        arc.EnableKeyword("_EMISSION");
+        arc.SetColor("_EmissionColor", new Color(0.34f, 1.1f, 2f));
+        EditorUtility.SetDirty(arc);
+        foreach (ParticleSystemRenderer renderer in root.GetComponentsInChildren<ParticleSystemRenderer>())
+            renderer.sharedMaterial = arc;
+
+        Material signal = LoadOrCreateMaterial(SignalMaterialPath, "Universal Render Pipeline/Lit");
+        signal.SetColor("_BaseColor", new Color(0.16f, 0.52f, 0.69f));
+        signal.EnableKeyword("_EMISSION");
+        signal.SetColor("_EmissionColor", new Color(0.20f, 1.05f, 1.5f));
+        EditorUtility.SetDirty(signal);
+        for (int group = 0; group < 2; group++)
+        for (int segment = 0; segment < 4; segment++)
+        {
+            string name = DischargeSlowTrapFeedback.LevelIndicatorName(group, segment);
+            Transform indicator = root.transform.Find(name);
+            if (indicator == null)
+            {
+                indicator = new GameObject(name).transform;
+                indicator.SetParent(root.transform, false);
+                indicator.gameObject.AddComponent<MeshFilter>();
+                indicator.gameObject.AddComponent<MeshRenderer>();
+            }
+            float side = group == 0 ? 1f : -1f;
+            indicator.localPosition = new Vector3(side * (0.61f + 0.039f * segment), 0.063f, -side * 0.925f);
+            indicator.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            indicator.localScale = new Vector3(0.016f, 0.035f, 1f);
+            indicator.GetComponent<MeshFilter>().sharedMesh = quadMesh;
+            MeshRenderer renderer = indicator.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = signal;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.enabled = false;
+        }
+    }
+
+    private static Material LoadOrCreateMaterial(string path, string shaderName)
+    {
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material != null) return material;
+        material = new Material(Shader.Find(shaderName));
+        AssetDatabase.CreateAsset(material, path);
+        return material;
+    }
+
     public static void Validate()
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefab);
@@ -121,7 +202,8 @@ public static class DischargeSlowTrapAuthoring
             throw new System.InvalidOperationException("DS-04 placement footprint or target flags are incorrect.");
         if (prefab.GetComponent<DischargeSlowTrapDeployment>() == null
             || prefab.GetComponent<DischargeSlowTrapFeedback>() == null
-            || prefab.GetComponent<TrapInstance>() == null)
+            || prefab.GetComponent<TrapInstance>() == null
+            || prefab.GetComponent<TrapInstance>().CanBeTargetedByEnemies)
             throw new System.InvalidOperationException("DS-04 runtime components are missing.");
 
         int covers = 0;
@@ -132,8 +214,16 @@ public static class DischargeSlowTrapAuthoring
             throw new System.InvalidOperationException("DS-04 electrode covers or arc channels are incomplete. Covers="
                 + covers + ", arcs=" + arcs.Length + ".");
         for (int zone = 0; zone < 4; zone++)
-            if (prefab.transform.Find("Zone Glow " + zone.ToString("00")) == null)
+            if (prefab.transform.Find("Zone Glow " + zone.ToString("00"))?.GetComponent<MeshFilter>().sharedMesh == null)
                 throw new System.InvalidOperationException("DS-04 zone glow is missing: " + zone);
+        foreach (ParticleSystem arc in arcs)
+            if (arc.GetComponent<ParticleSystemRenderer>().sharedMaterial == null)
+                throw new System.InvalidOperationException("DS-04 arc material is missing.");
+        for (int group = 0; group < 2; group++)
+        for (int segment = 0; segment < 4; segment++)
+            if (prefab.transform.Find(DischargeSlowTrapFeedback.LevelIndicatorName(group, segment))
+                ?.GetComponent<MeshFilter>().sharedMesh == null)
+                throw new System.InvalidOperationException("DS-04 level indicator is missing.");
 
         Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Models/TrapMenu/Icons/discharge-slow.png");
         if (icon == null || definition.MenuIcon != icon)
@@ -169,7 +259,7 @@ public static class DischargeSlowTrapAuthoring
         settings.FindProperty("walkableFloorTrap").boolValue = true;
         settings.FindProperty("mountType").enumValueIndex = (int)TrapMountType.Ground;
         settings.FindProperty("worldFootprint").vector2Value = new Vector2(2f, 2f);
-        settings.FindProperty("installBoundsCenter").vector3Value = Vector3.zero;
+        settings.FindProperty("installBoundsCenter").vector3Value = new Vector3(0f, 0.03f, 0f);
         settings.FindProperty("installBoundsSize").vector3Value = new Vector3(1.96f, 0.06f, 1.96f);
         settings.FindProperty("splashAffectsGround").boolValue = false;
         settings.FindProperty("splashAffectsFlying").boolValue = false;
@@ -191,24 +281,6 @@ public static class DischargeSlowTrapAuthoring
         importer.SaveAndReimport();
     }
 
-    private static GameObject MakeQuad(string name, Transform parent, Vector3 position, Vector2 size)
-    {
-        GameObject gameObject = new GameObject(name);
-        gameObject.transform.SetParent(parent, false);
-        gameObject.transform.localPosition = position;
-        Mesh mesh = new Mesh { name = name + " Mesh" };
-        mesh.vertices = new[] {
-            new Vector3(-size.x / 2, 0, -size.y / 2), new Vector3(-size.x / 2, 0, size.y / 2),
-            new Vector3(size.x / 2, 0, size.y / 2), new Vector3(size.x / 2, 0, -size.y / 2)
-        };
-        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-        mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
-        mesh.uv = new[] { Vector2.zero, Vector2.up, Vector2.one, Vector2.right };
-        gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-        gameObject.AddComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        return gameObject;
-    }
-
     private static void AddStatusLamp(Transform parent, int index, float x, float z)
     {
         Light lamp = new GameObject("Status Lamp " + index.ToString("00")).AddComponent<Light>();
@@ -222,7 +294,6 @@ public static class DischargeSlowTrapAuthoring
 
     private static void AddArcs(Transform parent, int zone, float x, float z, float axis)
     {
-        Material material = CreateParticleMaterial();
         for (int pair = 0; pair < 2; pair++)
         for (int leap = 0; leap < 2; leap++)
         {
@@ -248,17 +319,7 @@ public static class DischargeSlowTrapAuthoring
             shape.scale = new Vector3(0.024f, 0.01f, 0.01f);
             var renderer = arc.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.sharedMaterial = material;
         }
     }
 
-    private static Material CreateParticleMaterial()
-    {
-        var material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-        material.name = "DS04 Arc Spark";
-        material.SetColor("_BaseColor", new Color(0.52f, 0.82f, 1f, 0.9f));
-        material.EnableKeyword("_EMISSION");
-        material.SetColor("_EmissionColor", new Color(0.34f, 1.1f, 2f));
-        return material;
-    }
 }

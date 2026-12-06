@@ -24,7 +24,7 @@ MonoBehaviour:
   walkableFloorTrap: 1
   worldFootprint: {x: 2, y: 2}
   mountType: 0
-  installBoundsCenter: {x: 0, y: 0, z: 0}
+  installBoundsCenter: {x: 0, y: 0.03, z: 0}
   installBoundsSize: {x: 1.96, y: 0.06, z: 1.96}
   skipMonsterClearanceCheck: 0
   splashAffectsGround: 0

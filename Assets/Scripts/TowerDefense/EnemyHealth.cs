@@ -1,10 +1,16 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Runtime health for enemies that can be damaged by player weapons.</summary>
 [DisallowMultipleComponent]
 public sealed class EnemyHealth : MonoBehaviour
 {
+    private static readonly HashSet<EnemyHealth> activeEnemies = new HashSet<EnemyHealth>();
+    internal static IReadOnlyCollection<EnemyHealth> ActiveEnemies => activeEnemies;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => activeEnemies.Clear();
+
     [SerializeField, Min(1f)] private float maxHealth = 100f;
 
     [Header("伤害抗性（%）：正数减伤，负数易伤，0 不变")]
@@ -33,6 +39,49 @@ public sealed class EnemyHealth : MonoBehaviour
     public event Action<EnemyHealth> Died;
 
     private bool deathRaised;
+    private Dictionary<UnityEngine.Object, Vector2> slows;
+
+    public float MovementSpeedMultiplier { get; private set; } = 1f;
+    public float AttackSpeedMultiplier { get; private set; } = 1f;
+
+    public void SetSlow(UnityEngine.Object source, float movementSlow, float attackSlow)
+    {
+        if (source == null || !isActiveAndEnabled || IsDead) return;
+        Vector2 reduction = new Vector2(Mathf.Clamp01(movementSlow), Mathf.Clamp01(attackSlow));
+        slows ??= new Dictionary<UnityEngine.Object, Vector2>();
+        if (slows.TryGetValue(source, out Vector2 previous) && previous.Equals(reduction)) return;
+        slows[source] = reduction;
+        RefreshSlowMultipliers();
+    }
+
+    public void RemoveSlow(UnityEngine.Object source)
+    {
+        if (slows != null && slows.Remove(source)) RefreshSlowMultipliers();
+    }
+
+    private void RefreshSlowMultipliers()
+    {
+        Vector2 strongest = Vector2.zero;
+        foreach (Vector2 reduction in slows.Values)
+            strongest = Vector2.Max(strongest, reduction);
+        MovementSpeedMultiplier = 1f - strongest.x;
+        AttackSpeedMultiplier = 1f - strongest.y;
+    }
+
+    private void ClearSlows()
+    {
+        if (slows == null) return;
+        slows.Clear();
+        RefreshSlowMultipliers();
+    }
+
+    private void OnEnable() => activeEnemies.Add(this);
+
+    private void OnDisable()
+    {
+        activeEnemies.Remove(this);
+        ClearSlows();
+    }
 
     private void Awake()
     {
@@ -98,6 +147,7 @@ public sealed class EnemyHealth : MonoBehaviour
     /// <summary>Restores this instance to full health when reused from a pool.</summary>
     public void ResetHealth()
     {
+        ClearSlows();
         deathRaised = false;
         CurrentHealth = Mathf.Max(1f, maxHealth);
         GetComponent<FireStatusEffect>()?.Clear();
@@ -200,6 +250,7 @@ public sealed class EnemyHealth : MonoBehaviour
         }
 
         deathRaised = true;
+        ClearSlows();
         GetComponent<FireStatusEffect>()?.Clear();
         Died?.Invoke(this);
         Destroy(gameObject);
