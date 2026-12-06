@@ -716,6 +716,13 @@ public sealed class TrapPlacementController : MonoBehaviour
             flame.enabled = false;
             flame.SetDeploymentPose(0f);
         }
+        if (preview.TryGetComponent(out DischargeSlowTrapFeedback dischargeFeedback))
+            dischargeFeedback.enabled = false;
+        if (preview.TryGetComponent(out DischargeSlowTrapDeployment dischargeDeployment))
+        {
+            dischargeDeployment.enabled = false;
+            dischargeDeployment.HoldPlacementPose();
+        }
         foreach (GroundSpikeTrap spikes in preview.GetComponentsInChildren<GroundSpikeTrap>(true))
         {
             spikes.enabled = false;

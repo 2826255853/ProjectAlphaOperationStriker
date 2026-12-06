@@ -62,6 +62,8 @@ public static class TrapSelectionMenuAuthoring
 
     public static void RegenerateFlamethrowerIconBatch() => GenerateIcons(true, "flamethrower");
 
+    public static void RegenerateDischargeSlowIconBatch() => GenerateIcons(true, "discharge-slow");
+
     public static void RegenerateBetty7IconBatch() => GenerateIcons(true, "betty7");
 
     public static void RegenerateThroatLampIconBatch() => GenerateIcons(true, "throat-lamp");

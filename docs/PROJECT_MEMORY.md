@@ -1,3 +1,10 @@
+## 放电减速陷阱外观与表现（2026-12-06）
+
+- 定稿模型与贴图在 `Assets/Models/DischargeSlowTrap/`，制作源文件、Blender 自动备份、工作室渲染和音效源在桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DischargeSlowTrap\DS04\`。模型为 1.96 × 1.96 × 0.06 米四区检修踏板，含 16 片槽端退让盖。底色、法线与金属/光滑度通道均为 2K。
+- `Assets/Editor/DischargeSlowTrapAuthoring.cs` 的 `Build` 生成 `Assets/Resources/DischargeSlowTrap.prefab`、`DischargeSlowTrap.asset` 与菜单图标。模型导入保留层级，以便部署动画驱动盖片。
+- `DischargeSlowTrapFeedback` 只让地面怪物驱动脚下区域的蓝白电弧、区域发光、环境嗡鸣和点击音，不施加伤害或减速。脚下分区反馈已由 Unity 结构校验覆盖，实际怪物移动下的声光时序尚未在 Play Mode 验收。减速玩法逻辑仍待实现。
+- 项目 Unity `6000.6.12f1` 执行生成与验证均通过。验证记录 16 片盖、16 个电弧发射器、模型外廓 1.96 × 1.96 × 0.06 米及图标引用。预览为桌面素材目录内 `Studio.png`；导入后菜单缩略图为 `Assets/Models/TrapMenu/Icons/discharge-slow.png`。
+
 ## Assets 文档迁移（2026-12-06）
 
 - 项目说明、设计方案和开发记录放在 docs。项目记忆入口为 docs/PROJECT_MEMORY.md，代码规范为 docs/代码规范.txt。
