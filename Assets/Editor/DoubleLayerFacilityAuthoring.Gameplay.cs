@@ -10,6 +10,8 @@ public static partial class DoubleLayerFacilityAuthoring
 {
     private const string PumpSpawnId = "enemy-spawn-pump";
     private const string WorkshopSpawnId = "enemy-spawn-workshop";
+    private const string MiddleSpawnId = "enemy-spawn-middle";
+    private const int RiftbackWave = 3;
     private const string FrontLeftAirSpawnId = "enemy-spawn-flying-front-left";
     private const string FrontRightAirSpawnId = "enemy-spawn-flying-front-right";
     private const string RearLeftAirSpawnId = "enemy-spawn-flying-rear-left";
@@ -56,9 +58,13 @@ public static partial class DoubleLayerFacilityAuthoring
         var flyingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HurricaneDroneAuthoring.EnemyPrefabPath);
         var shortSpearPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ShortSpearDroneAuthoring.PrefabPath);
         var houndPrefab = Resources.Load<GameObject>("CrackjawHound");
+        var riftbackPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RiftbackAuthoring.PrefabPath);
         if (groundPrefab == null || flyingPrefab == null || shortSpearPrefab == null || houndPrefab == null)
             throw new InvalidOperationException($"Facility requires {MaskedSoldierAuthoring.PrefabName}, HurricaneDroneEnemy, ShortSpearDroneEnemy and CrackjawHound prefabs.");
+        if (riftbackPrefab == null)
+            throw new InvalidOperationException("Build the Riftback prefab before building the facility.");
         float groundHalfWidth = GetMaximumGroundEnemyHalfWidth(groundPrefab, houndPrefab);
+        float middleHalfWidth = GetMaximumGroundEnemyHalfWidth(groundPrefab, riftbackPrefab);
         var authored = document.objects.Where(node => node.id.StartsWith("route-cargo-", StringComparison.Ordinal))
             .ToDictionary(node => node.id);
 
@@ -78,7 +84,8 @@ public static partial class DoubleLayerFacilityAuthoring
                 entrance.GroundSpawnAreaSize = new Vector2(6f, 4f);
                 float corridorHalfWidth = node.id == PumpSpawnId || node.id == WorkshopSpawnId
                     ? SideLaneHalfWidth : 6f;
-                entrance.GroundRouteLateralSpread = Mathf.Clamp(corridorHalfWidth - groundHalfWidth - 0.5f, 0f, 3f);
+                float enemyHalfWidth = node.id == MiddleSpawnId ? middleHalfWidth : groundHalfWidth;
+                entrance.GroundRouteLateralSpread = Mathf.Clamp(corridorHalfWidth - enemyHalfWidth - 0.5f, 0f, 3f);
             }
             entrance.EntranceAltitude = mapping.entranceAltitude;
             entrance.FlightHeight = mapping.flightHeight;
@@ -114,6 +121,8 @@ public static partial class DoubleLayerFacilityAuthoring
                     wave.FindPropertyRelative("alternateShare").floatValue = 1f / wave.FindPropertyRelative("enemyCount").intValue;
                     wave.FindPropertyRelative("alternateMoveSpeed").floatValue = 4f;
                 }
+                if (i + 1 == RiftbackWave && node.id == MiddleSpawnId)
+                    ConfigureRiftbackWave(wave, riftbackPrefab);
             }
             var delays = serialized.FindProperty("waveTransitionDelays");
             delays.arraySize = 2;
@@ -133,6 +142,37 @@ public static partial class DoubleLayerFacilityAuthoring
             instances[FrontLeftAirSpawnId].GetComponent<EnemySpawnPoint>(),
             instances[FrontRightAirSpawnId].GetComponent<EnemySpawnPoint>());
         Physics.SyncTransforms();
+    }
+
+    private static void ConfigureRiftbackWave(SerializedProperty wave, GameObject prefab)
+    {
+        int count = wave.FindPropertyRelative("enemyCount").intValue;
+        if (count < 2) throw new InvalidOperationException("The Riftback wave requires at least two enemies.");
+        // TODO(确认): 第三波中路混刷一只裂脊角兽，移速暂定为 2.5 米/秒。
+        wave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue = prefab;
+        wave.FindPropertyRelative("alternateShare").floatValue = 1f / count;
+        wave.FindPropertyRelative("alternateMoveSpeed").floatValue = RiftbackAnimation.WalkReferenceSpeed;
+    }
+
+    public static void UpdateFacilityRiftbackWave()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RiftbackAuthoring.PrefabPath);
+        if (prefab == null) throw new InvalidOperationException("Build the Riftback prefab first.");
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        var entrance = world.GetComponentsInChildren<EnemySpawnPoint>(true)
+            .Single(item => item.GetComponent<MapForgeObjectProperties>().objectId == MiddleSpawnId);
+        var data = new SerializedObject(entrance);
+        ConfigureRiftbackWave(data.FindProperty("waveSpawnSettings").GetArrayElementAtIndex(RiftbackWave - 1), prefab);
+        data.ApplyModifiedPropertiesWithoutUndo();
+        float halfWidth = GetMaximumGroundEnemyHalfWidth(entrance.EnemyPrefab, prefab);
+        entrance.GroundRouteLateralSpread = Mathf.Clamp(6f - halfWidth - 0.5f, 0f, 3f);
+        Physics.SyncTransforms();
+        ValidateFacilityGameplay(world);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene))
+            throw new IOException("Could not save the Riftback wave.");
+        Debug.Log("FACILITY_RIFTBACK_WAVE_UPDATED");
     }
 
     private static void ConfigureWingIntake(Dictionary<string, MapForgeObjectProperties> instances,
@@ -179,8 +219,11 @@ public static partial class DoubleLayerFacilityAuthoring
         {
             string id = entrance.GetComponent<MapForgeObjectProperties>().objectId;
             float corridorHalfWidth = id == PumpSpawnId || id == WorkshopSpawnId ? SideLaneHalfWidth : 6f;
+            float enemyHalfWidth = id == MiddleSpawnId
+                ? GetMaximumGroundEnemyHalfWidth(groundPrefab, AssetDatabase.LoadAssetAtPath<GameObject>(RiftbackAuthoring.PrefabPath))
+                : groundHalfWidth;
             entrance.GroundSpawnAreaSize = new Vector2(6f, 4f);
-            entrance.GroundRouteLateralSpread = Mathf.Clamp(corridorHalfWidth - groundHalfWidth - 0.5f, 0f, 3f);
+            entrance.GroundRouteLateralSpread = Mathf.Clamp(corridorHalfWidth - enemyHalfWidth - 0.5f, 0f, 3f);
             EditorUtility.SetDirty(entrance);
         }
 
@@ -274,7 +317,20 @@ public static partial class DoubleLayerFacilityAuthoring
                 throw new InvalidOperationException("Ground entrance has an unexpected number of cargo branches: " + entrance.name);
             if (entrance.GroundSpawnAreaSize != new Vector2(6f, 4f) || entrance.GroundRouteLateralSpread <= 0f)
                 throw new InvalidOperationException("Ground entrance is missing its spawn area or safe lane spread: " + entrance.name);
-            ValidateGroundSpawnAndRouteDistribution(entrance, cores[0], groundHalfWidth);
+            float enemyHalfWidth = groundHalfWidth;
+            if (id == MiddleSpawnId)
+            {
+                var riftback = AssetDatabase.LoadAssetAtPath<GameObject>(RiftbackAuthoring.PrefabPath);
+                var wave = new SerializedObject(entrance).FindProperty("waveSpawnSettings")
+                    .GetArrayElementAtIndex(RiftbackWave - 1);
+                float share = wave.FindPropertyRelative("alternateShare").floatValue;
+                if (riftback == null || !entrance.IsWaveEnabled(RiftbackWave) ||
+                    wave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue != riftback ||
+                    EnemySpawnPoint.GetAlternateCount(entrance.GetEnemiesPerWave(RiftbackWave), share) != 1)
+                    throw new InvalidOperationException("The third middle-lane wave must spawn one Riftback.");
+                enemyHalfWidth = GetMaximumGroundEnemyHalfWidth(entrance.EnemyPrefab, riftback);
+            }
+            ValidateGroundSpawnAndRouteDistribution(entrance, cores[0], enemyHalfWidth);
             if (rear && (entrance.TravelDirection != Vector3.back || entrance.IsWaveEnabled(1) ||
                 !entrance.IsWaveEnabled(2) || entrance.GetEnemiesPerWave(2) != 1 ||
                 !entrance.IsWaveEnabled(3) || entrance.GetEnemiesPerWave(3) != 2))

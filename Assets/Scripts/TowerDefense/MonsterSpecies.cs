@@ -87,6 +87,7 @@ public static class MonsterSpeciesCatalog
     public const string LightPursuitTrooperName = "轻装追击兵";
     public const string LightPursuitTrooperEnglishName = "Light Pursuit Trooper";
     public const string LightPursuitTrooperPrefabName = "LightPursuitTrooper";
+    public const string RiftbackPrefabName = "Riftback";
 
     /// <summary>
     /// 轻装追击兵：攻击 8、血量 40、移速快、光属性易伤（关卡设计文档“怪物详细介绍·普通怪·地面”）。
@@ -111,6 +112,7 @@ public static class MonsterSpeciesCatalog
     {
         MaskedAssaultTrooperPrefabName or "MaskedSoldier" => (MaskedAssaultTrooperName, MaskedAssaultTrooperEnglishName),
         LightPursuitTrooperPrefabName or "FastRunner" => (LightPursuitTrooperName, LightPursuitTrooperEnglishName),
+        RiftbackPrefabName => ("裂脊角兽", "Riftback"),
         _ => default
     };
 

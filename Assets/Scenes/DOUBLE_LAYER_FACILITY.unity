@@ -89536,9 +89536,9 @@ MonoBehaviour:
     enemyPrefab: {fileID: 7160222295312663286, guid: 7710ab44d35ee474298b3992ac676129, type: 3}
     monsterType: 0
     flightHeight: 3
-    alternateEnemyPrefab: {fileID: 0}
+    alternateEnemyPrefab: {fileID: 7974010483756885265, guid: 30b4dd23ec993f044a8cca9e1e5ddbef, type: 3}
     alternateShare: 0.5
-    alternateMoveSpeed: 0
+    alternateMoveSpeed: 2.5
   initialWaveDelay: 30
   waveTransitionDelays:
   - 45

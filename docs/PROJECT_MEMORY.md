@@ -1,8 +1,11 @@
-## 裂脊角兽动作（2026-12-07）
+## 裂脊角兽玩法与动作（2026-12-07）
 
-- `Assets/Models/BioSiegeBeast/Riftback.fbx` 含 23 根骨骼与九个蒙皮分件。Unity 以 Generic 导入，`Walk` 为 1.40 秒原地循环，`HornRam`（1.53 秒）和 `FangBite`（1.50 秒）均为单次攻击。三段均保持 MotionRoot 固定。此阶段交付动画资产，战斗状态切换与伤害判定尚未接入。
+- `RiftbackAuthoring.Build` 生成 `Assets/Resources/Riftback.prefab` 和模型目录中的 `Riftback.controller`。预制体沿用机械蜘蛛的 `MonsterPathFollower` 与 `GroundEnemyCombat`，由 `RiftbackAnimation` 按实际位移播放行走，并交替播放角撞和撕咬。共享近战组件支持可选前摇，裂脊角兽在目标仍可攻击时于前摇结束结算 24 点伤害。攻击间隔为 1.75 秒，0.75 秒前摇与动画接触时刻对齐，并随攻速减益延长。
+- 雷鸣工厂第三波中路默认混刷一只裂脊角兽，移速 2.5 米/秒。`DoubleLayerFacilityAuthoring.UpdateFacilityRiftbackWave` 定向刷新现有场景，完整场景生成也包含该配置。`EnemyHealth` 的火抗配置为 −30%，火焰直击和燃烧均结算为 130%。
+- `Assets/Models/BioSiegeBeast/Riftback.fbx` 含 23 根骨骼与九个蒙皮分件。Unity 以 Generic 导入，`Walk` 为 1.40 秒原地循环，`HornRam`（1.53 秒）和 `FangBite`（1.50 秒）均为单次攻击。三段均保持 MotionRoot 固定。
 - 可编辑源文件、生成脚本、原静态 FBX 备份及动画预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\BioSiegeBeast\animation\`。重建使用该目录的 `animate_riftback.py`，它复用上一级的建模脚本，在网格合并前绑定牙齿、颚架和腿架。将动画导出件更新到正式路径时保留 Unity 的 FBX meta。
 - Unity 编辑器逐帧采样确认三段时长、循环配置、首尾骨骼姿态和固定根节点。行走时两前蹄抬升约 0.23 米，两后蹄约 0.19 米。撕咬张颚 29°。日志为制作目录中的 `import-checked.log`。
+- 隔离 Play Mode 从正式波次配置验证了裂脊角兽生成、地面追击、两段近战、退离取消、攻速减益、火焰直击和燃烧。连续追击发现 `MonsterPathGrid` 在命中路径目标后会留下搜索队列，已在每次搜索开始时重置队列长度。雷鸣工厂重载校验及 14 项地面战斗回归通过。预览、日志、场景备份与已移出的临时探针源码位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\BioSiegeBeast\gameplay\`。
 
 ## 放电减速陷阱外观与表现（2026-12-06）
 

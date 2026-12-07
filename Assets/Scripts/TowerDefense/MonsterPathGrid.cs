@@ -269,6 +269,8 @@ public sealed class MonsterPathGrid : MonoBehaviour
 
     private void BeginSearch()
     {
+        // Reaching a target can leave unvisited cells in the heap.
+        searchHeapCount = 0;
         unchecked { searchGeneration++; }
         if (searchGeneration != 0) return;
         System.Array.Clear(searchStamps, 0, searchStamps.Length);

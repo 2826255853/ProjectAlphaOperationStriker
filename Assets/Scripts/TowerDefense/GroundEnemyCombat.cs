@@ -25,6 +25,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
     [SerializeField, Min(0.1f)] private float attackRange = 1.5f;
     [SerializeField, Min(0f)] private float attackDamage = 10f;
     [SerializeField, Min(0.01f)] private float attackInterval = 1f;
+    [SerializeField, Min(0f)] private float attackWindup;
     [SerializeField, Min(0.05f)] private float repathInterval = 0.25f;
 
     private readonly List<Vector3> candidatePath = new List<Vector3>();
@@ -36,11 +37,14 @@ public sealed class GroundEnemyCombat : MonoBehaviour
     private Vector3 pathEnd;
     private float nextRepathTime;
     private float attackCooldownRemaining;
+    private float attackWindupRemaining;
+    private Transform windupTarget;
 
     public Transform CurrentTarget => playerTarget != null ? playerTarget.transform
         : trapTarget != null ? trapTarget.transform : null;
     public bool IsTargetingPlayer => playerTarget != null;
     public bool IsAttacking { get; private set; }
+    public event Action<Transform> AttackStarted;
     public event Action<GroundEnemyCombat, Transform> Attacked;
 
     private void Awake()
@@ -58,6 +62,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         attackRange = Mathf.Max(0.1f, attackRange);
         attackDamage = Mathf.Max(0f, attackDamage);
         attackInterval = Mathf.Max(0.01f, attackInterval);
+        attackWindup = Mathf.Clamp(attackWindup, 0f, attackInterval);
         repathInterval = Mathf.Max(0.05f, repathInterval);
     }
 
@@ -66,9 +71,14 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         float attackSpeed = health.AttackSpeedMultiplier;
         attackCooldownRemaining = Mathf.Max(0f, attackCooldownRemaining - Time.deltaTime * attackSpeed);
         IsAttacking = false;
-        if (!follower.IsInitialized || follower.IsFlying || follower.HasArrived) return;
+        if (!follower.IsInitialized || follower.IsFlying || follower.HasArrived)
+        {
+            windupTarget = null;
+            return;
+        }
         if (health != null && health.IsDead)
         {
+            windupTarget = null;
             follower.CombatMovementPaused = true;
             return;
         }
@@ -81,7 +91,11 @@ public sealed class GroundEnemyCombat : MonoBehaviour
             SelectTarget();
             nextRepathTime = Time.time + repathInterval;
         }
-        if (CurrentTarget == null) return;
+        if (CurrentTarget == null)
+        {
+            windupTarget = null;
+            return;
+        }
 
         Vector3 targetPosition = playerTarget != null ? playerTarget.FeetPosition : TrapContact(trapTarget);
         float distance = PlanarDistance(transform.position, targetPosition);
@@ -89,6 +103,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         float remainingDistance = follower.RemainingPathDistance + PlanarDistance(pathEnd, targetPosition);
         IsAttacking = distance <= attackRange && remainingDistance <= attackRange;
         follower.CombatMovementPaused = IsAttacking;
+        if (windupTarget != CurrentTarget || !IsAttacking) windupTarget = null;
         if (!IsAttacking) return;
 
         Vector3 direction = targetPosition - transform.position;
@@ -96,9 +111,26 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         if (direction.sqrMagnitude > 0.0001f)
             transform.rotation = Quaternion.RotateTowards(transform.rotation,
                 Quaternion.LookRotation(direction, Vector3.up), 720f * Time.deltaTime);
-        if (attackCooldownRemaining > 0f || attackSpeed <= 0f) return;
+        if (attackSpeed <= 0f) return;
 
-        attackCooldownRemaining = attackInterval;
+        if (windupTarget != null)
+        {
+            attackWindupRemaining -= Time.deltaTime * attackSpeed;
+            if (attackWindupRemaining > 0f) return;
+            windupTarget = null;
+        }
+        else
+        {
+            if (attackCooldownRemaining > 0f) return;
+            attackCooldownRemaining = attackInterval;
+            if (attackWindup > 0f)
+            {
+                attackWindupRemaining = attackWindup;
+                windupTarget = CurrentTarget;
+                AttackStarted?.Invoke(windupTarget);
+                return;
+            }
+        }
         Transform attackedTarget = CurrentTarget;
         if (playerTarget != null) playerTarget.TakeDamage(attackDamage, transform.position);
         else trapTarget.TakeDamage(attackDamage);
@@ -249,6 +281,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
     {
         playerTarget = null;
         trapTarget = null;
+        windupTarget = null;
         IsAttacking = false;
         if (follower != null && (health == null || !health.IsDead)) follower.ResumeMissionPath();
     }
