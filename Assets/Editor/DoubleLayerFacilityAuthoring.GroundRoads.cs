@@ -11,8 +11,24 @@ public static partial class DoubleLayerFacilityAuthoring
     private const string RoadGroup = "Facility Ground Interception";
     private static string RoadOutput => Path.Combine(OutputDirectory, "ground-road-traps");
 
+    private static IEnumerable<string> InteriorGroundRoadObjects()
+    {
+        foreach (string side in new[] { "left", "right" })
+        for (int i = 2; i <= 6; i++)
+            yield return $"route-cargo-route-{side}-{i}";
+
+        // The front frame columns stand just outside the inside edge of each road.
+        yield return "frame-column--18--25";
+        yield return "frame-column-18--25";
+    }
+
     [MenuItem("MapForge/Update Facility Ground Interception Roads")]
-    public static void UpdateGroundRoads()
+    public static void UpdateGroundRoads() => UpdateGroundRoads(rebuildSideApproaches: true);
+
+    [MenuItem("MapForge/Update Facility Interior Ground Roads")]
+    public static void UpdateInteriorGroundRoads() => UpdateGroundRoads(rebuildSideApproaches: false);
+
+    private static void UpdateGroundRoads(bool rebuildSideApproaches)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play Mode first.");
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -23,8 +39,17 @@ public static partial class DoubleLayerFacilityAuthoring
         foreach (string path in new[] { ScenePath, ScenePath + ".meta" })
             File.Copy(path, Path.Combine(backup.FullName, Path.GetFileName(path)));
         var objects = world.GetComponentsInChildren<MapForgeObjectProperties>(true).ToDictionary(p => p.objectId);
-        AlignFacilitySideApproaches(objects);
-        CreateFacilitySideLaneBarriers(world.transform);
+        var source = MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath)).objects.ToDictionary(node => node.id);
+        foreach (string id in InteriorGroundRoadObjects())
+        {
+            float[] position = source[id].transform.position;
+            objects[id].transform.localPosition = new Vector3(position[0], position[1], position[2]);
+        }
+        if (rebuildSideApproaches)
+        {
+            AlignFacilitySideApproaches(objects);
+            CreateFacilitySideLaneBarriers(world.transform);
+        }
         var expanded = CreateFacilityLaneGrid(lanes.transform.parent, objects);
         EditorUtility.CopySerialized(expanded, lanes);
         lanes.transform.position = expanded.transform.position;
@@ -38,8 +63,18 @@ public static partial class DoubleLayerFacilityAuthoring
         ValidateSavedScene();
     }
 
+    private static Bounds InteriorGroundRoadBounds(Dictionary<string, MapForgeObjectProperties> markers)
+    {
+        Bounds slab = markers["ground-slab"].GetComponentInChildren<Renderer>().bounds;
+        var bounds = new Bounds();
+        bounds.SetMinMax(new Vector3(slab.min.x, -.05f, markers["front-wall-0"].transform.position.z),
+            new Vector3(slab.max.x, .05f, markers["route-cargo-freight-main-0"].transform.position.z));
+        return bounds;
+    }
+
     // Indices use the combat grid so shared segments have exactly one owner per elevation.
-    private static Dictionary<EnemySpawnPoint, Dictionary<Vector2Int, int>> FlatCorridors(GameObject world, MonsterPathGrid lanes)
+    private static Dictionary<EnemySpawnPoint, Dictionary<Vector2Int, int>> FlatCorridors(
+        GameObject world, MonsterPathGrid lanes, Bounds interior)
     {
         var result = new Dictionary<EnemySpawnPoint, Dictionary<Vector2Int, int>>();
         foreach (var spawn in world.GetComponentsInChildren<EnemySpawnPoint>().Where(s => !s.IsFlyingEntrance))
@@ -57,14 +92,24 @@ public static partial class DoubleLayerFacilityAuthoring
                 if (a.y > .05f || Mathf.Abs(a.y - b.y) > .01f) continue;
                 Vector3 step = b - a;
                 if (step.sqrMagnitude < .01f) continue;
-                lanes.TryWorldToCell(Vector3.Min(a,b) - new Vector3(width,0,width), out var min);
-                lanes.TryWorldToCell(Vector3.Max(a,b) + new Vector3(width,0,width), out var max);
+                Vector3 padding = new Vector3(width, 0f, width);
+                Vector3 lower = Vector3.Min(a, b) - padding;
+                Vector3 upper = Vector3.Max(a, b) + padding;
+                lanes.TryWorldToCell(lower, out var min);
+                lanes.TryWorldToCell(upper, out var max);
                 for (int y = min.y; y <= max.y; y++)
                 for (int x = min.x; x <= max.x; x++)
                 {
                     var cell = new Vector2Int(x,y);
                     Vector3 point = lanes.CellToWorld(cell);
-                    if (sideLane && IsAxisAligned(a, b) && Mathf.Min(Mathf.Abs(a.x), Mathf.Abs(b.x)) >= 36f)
+                    point.y = a.y;
+                    if (interior.Contains(point) && IsAxisAligned(a, b))
+                    {
+                        // Rectangular joins keep the outside of each indoor bend square.
+                        if (point.x <= lower.x || point.x >= upper.x || point.z <= lower.z || point.z >= upper.z)
+                            continue;
+                    }
+                    else if (sideLane && IsAxisAligned(a, b) && Mathf.Min(Mathf.Abs(a.x), Mathf.Abs(b.x)) >= 36f)
                     {
                         if (!InsideSideLaneSegment(point, a, b)) continue;
                     }
@@ -99,29 +144,41 @@ public static partial class DoubleLayerFacilityAuthoring
     private static void ConfigureGroundRoads(GameObject world, MonsterPathGrid lanes)
     {
         Physics.SyncTransforms();
-        var old = world.transform.Find(RoadGroup);
-        if (old) UnityEngine.Object.DestroyImmediate(old.gameObject);
-        var root = new GameObject(RoadGroup);
-        root.transform.SetParent(world.transform, false);
-        var corridors = FlatCorridors(world, lanes);
+        Transform root = world.transform.Find(RoadGroup);
+        if (root == null)
+        {
+            root = new GameObject(RoadGroup).transform;
+            root.SetParent(world.transform, false);
+        }
+        var existingGrids = root.GetComponentsInChildren<TrapPlacementGrid>().ToDictionary(grid => grid.name);
+        var markers = world.GetComponentsInChildren<MapForgeObjectProperties>(true).ToDictionary(p => p.objectId);
+        Bounds interior = InteriorGroundRoadBounds(markers);
+        var corridors = FlatCorridors(world, lanes, interior);
         var spawns = corridors.Keys.Select(s => s.transform.position).ToArray();
-        var markers = world.GetComponentsInChildren<MapForgeObjectProperties>(true);
-        var thresholds = markers.Where(p => (p.objectId.StartsWith("route-cargo-") &&
+        var thresholds = markers.Values.Where(p => (p.objectId.StartsWith("route-cargo-") &&
             p.objectId.EndsWith("-door") && p.transform.position.y < .1f) ||
             p.objectId == "wing-pump-shutter" || p.objectId == "wing-workshop-shutter")
             .Select(p => p.transform.position).ToArray();
-        float frontDoorZ = markers.Single(p => p.objectId == "front-wall-0").transform.position.z;
+        float frontDoorZ = interior.min.z;
         var pads = world.GetComponentsInChildren<TrapPlacementGrid>().Where(g => g.Surface == TrapPlacementGrid.SurfaceKind.Ground && !g.IsMountedSurface).ToArray();
         foreach (var floor in corridors.Values.SelectMany(v => v).Distinct().GroupBy(kv => kv.Value))
         {
             var mask = new bool[lanes.Columns * lanes.Rows];
+            var supported = new HashSet<Vector2Int>();
             foreach (var entry in floor)
             {
-                var cell = entry.Key;
-                Vector3 point = lanes.CellToWorld(cell);
+                Vector3 point = lanes.CellToWorld(entry.Key);
                 point.y = floor.Key;
                 if (pads.Any(g => g.TryWorldToCell(point, out var pc) && g.IsOpen(pc))) continue;
-                if (!SupportedRoad(point)) continue;
+                if (SupportedRoad(point)) supported.Add(entry.Key);
+            }
+            foreach (var cell in supported)
+            {
+                Vector3 point = lanes.CellToWorld(cell);
+                point.y = floor.Key;
+                if (interior.Contains(point) &&
+                    (!lanes.TryWorldToCell(new Vector3(-point.x, point.y, point.z), out var mirror) || !supported.Contains(mirror)))
+                    continue;
                 lanes.SetOpen(cell, true);
                 if (spawns.Any(p => (point-p).sqrMagnitude < 2.5f*2.5f)) continue;
                 bool doorSeam = thresholds.Any(p => Mathf.Abs(point.x - p.x) < 1f && Mathf.Abs(point.z - p.z) <= 4f)
@@ -130,13 +187,19 @@ public static partial class DoubleLayerFacilityAuthoring
                 lanes.SetPermission(cell, GridPermission.TrapPlacement, true);
                 mask[cell.x + cell.y * lanes.Columns] = true;
             }
-            var grid = new GameObject("Ground Road " + floor.Key).AddComponent<TrapPlacementGrid>();
-            grid.transform.SetParent(root.transform, false);
+            string gridName = "Ground Road " + floor.Key;
+            if (!existingGrids.Remove(gridName, out var grid))
+            {
+                grid = new GameObject(gridName).AddComponent<TrapPlacementGrid>();
+                grid.transform.SetParent(root, false);
+            }
             grid.transform.position = TrapGridAuthoring.GroundAnchor(lanes);
             grid.ConfigureLayout(lanes.Columns, lanes.Rows, lanes.CellSize, floor.Key + TrapGridAuthoring.SurfaceOffset,
                 mask, TrapPlacementGrid.SurfaceKind.InterceptionRoad);
             grid.PathGridOverride = lanes;
         }
+        foreach (var grid in existingGrids.Values)
+            UnityEngine.Object.DestroyImmediate(grid.gameObject);
     }
 
     private static void ValidateGroundRoads(GameObject world, MonsterPathGrid lanes)
@@ -144,10 +207,13 @@ public static partial class DoubleLayerFacilityAuthoring
         var roads = world.GetComponentsInChildren<TrapPlacementGrid>().Where(g => g.IsInterceptionRoad)
             .ToDictionary(g => Mathf.RoundToInt(g.PlacementHeight));
         ValidateFacilitySideLaneRoutes(world, lanes, roads[0]);
+        Bounds interior = InteriorGroundRoadBounds(world.GetComponentsInChildren<MapForgeObjectProperties>(true)
+            .ToDictionary(p => p.objectId));
+        ValidateInteriorGroundRoads(world, lanes, roads[0], interior);
         var seen = new HashSet<Vector2Int>();
         var open = new HashSet<Vector2Int>();
         var report = new List<string> { "entrance,flat_cells,buildable_cells,coverage" };
-        var corridors = FlatCorridors(world, lanes);
+        var corridors = FlatCorridors(world, lanes, interior);
         foreach (var route in corridors)
         {
             int available = 0;
@@ -179,5 +245,65 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         finally { UnityEngine.Object.DestroyImmediate(texture); }
         Debug.Log("FACILITY_GROUND_ROADS_PASS " + string.Join(" | ", report.Skip(1)));
+    }
+
+    private static void ValidateInteriorGroundRoads(GameObject world, MonsterPathGrid lanes,
+        TrapPlacementGrid road, Bounds interior)
+    {
+        lanes.TryWorldToCell(interior.min, out var min);
+        lanes.TryWorldToCell(interior.max, out var max);
+        int walkable = 0, buildable = 0;
+        for (int z = min.y; z <= max.y; z++)
+        for (int x = min.x; x <= max.x; x++)
+        {
+            var cell = new Vector2Int(x, z);
+            Vector3 point = lanes.CellToWorld(cell);
+            if (!interior.Contains(point)) continue;
+            if (!lanes.TryWorldToCell(new Vector3(-point.x, point.y, point.z), out var mirror) ||
+                lanes.IsOpen(cell) != lanes.IsOpen(mirror) || road.IsOpen(cell) != road.IsOpen(mirror))
+                throw new InvalidOperationException($"Asymmetric interior road cell at {point}.");
+            if (lanes.IsOpen(cell)) walkable++;
+            if (road.IsOpen(cell)) buildable++;
+        }
+
+        foreach (float x in new[] { -18.5f, 18.5f })
+        foreach (float z in new[] { -25.5f, -24.5f })
+        {
+            Vector3 point = new Vector3(x, 0f, z);
+            if (!lanes.TryWorldToCell(point, out var cell) || !lanes.IsOpen(cell) ||
+                !road.IsOpen(cell) || !road.HasSurfaceSupport(cell, Vector2Int.one, null, out _))
+                throw new InvalidOperationException($"Front road inside edge is blocked at {point}.");
+        }
+
+        Vector3 rampApproach = new Vector3(0f, 0f, interior.max.z - lanes.CellSize * .5f);
+        var path = new List<Vector3>();
+        foreach (var entrance in world.GetComponentsInChildren<EnemySpawnPoint>().Where(s => !s.IsFlyingEntrance))
+        {
+            foreach (var branch in entrance.GetComponent<AuthoredMonsterRoute>().Routes)
+            for (int i = 1; i < branch.points.Length; i++)
+            {
+                Vector3 start = branch.points[i - 1].position;
+                Vector3 end = branch.points[i].position;
+                if (Mathf.Abs(start.y) > .01f || Mathf.Abs(end.y) > .01f) continue;
+                if (!IsAxisAligned(start, end))
+                    throw new InvalidOperationException($"Diagonal ground route at {entrance.name}: {start} to {end}.");
+                int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(start, end) / (lanes.CellSize * .5f)));
+                for (int j = 0; j <= steps; j++)
+                {
+                    Vector3 sample = Vector3.Lerp(start, end, j / (float)steps);
+                    if (!interior.Contains(sample) || sample.z >= interior.max.z) continue;
+                    if (!lanes.TryWorldToCell(sample, out var cell) || !lanes.IsOpen(cell))
+                        throw new InvalidOperationException($"Interior route is closed at {sample} ({entrance.name}).");
+                }
+            }
+
+            // Rear entrances already enter the building on the upper floor.
+            string id = entrance.GetComponent<MapForgeObjectProperties>().objectId;
+            if (id.StartsWith("enemy-spawn-upper-", StringComparison.Ordinal)) continue;
+            if (!lanes.TryFindPath(entrance.transform.position, rampApproach, entrance.TravelDirection, path,
+                    out bool reachedRamp) || !reachedRamp)
+                throw new InvalidOperationException($"No grid path from {entrance.name} to the freight ramp.");
+        }
+        Debug.Log($"FACILITY_INTERIOR_ROADS_PASS: {walkable} walkable and {buildable} buildable mirrored cells.");
     }
 }

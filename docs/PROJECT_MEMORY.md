@@ -1,3 +1,10 @@
+## 雷鸣工厂一层直角怪物道路（2026-12-07）
+
+- Unity 与 MapForge 的双层设施源图同步更新了前门左右支路。两路沿 `x=±24` 直行，在 `z=-12` 横向汇入 `x=0`，再共用中路进入货运坡道。东西侧门在 `z=-18` 接入对应支路。
+- `DoubleLayerFacilityAuthoring.GroundRoads.cs` 用矩形段拼接厂房一层的道路格，仅开放左右均有地面支撑和净空的配对格。门槛留出布防净空。完整 Build 使用同一规则，菜单 `MapForge/Update Facility Interior Ground Roads` 可定向更新现有场景并保留道路网格对象。
+- Unity 已保存并重载正式场景，校验了一层 1,316 个可通行格与其中 1,264 个可布防格的逐格镜像、五个入口到坡道的寻路，以及通往二层核心走廊的货运路线净空。俯视图和本轮日志位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\interior-orthogonal-roads\`，原场景备份位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\ground-road-traps\backup\20261207-233144-296\`。
+- 前左入口右边和前右入口左边的缺口由 `z=-25` 的两根立柱压格造成。两份源图将柱中心从 `x=±18` 移到 `x=±17.5`，定向更新入口同步柱位。Unity 重载后验证新增的四格均可通行且可布防，仍逐格镜像。当前总计 1,320 个可通行格和 1,268 个可布防格，局部图为同目录下的 `front-entrance-edges-filled.png`。
+
 ## 裂脊角兽玩法与动作（2026-12-07）
 
 - `RiftbackAuthoring.Build` 生成 `Assets/Resources/Riftback.prefab` 和模型目录中的 `Riftback.controller`。预制体沿用机械蜘蛛的 `MonsterPathFollower` 与 `GroundEnemyCombat`，由 `RiftbackAnimation` 按实际位移播放行走，并交替播放角撞和撕咬。共享近战组件支持可选前摇，裂脊角兽在目标仍可攻击时于前摇结束结算 24 点伤害。攻击间隔为 1.75 秒，0.75 秒前摇与动画接触时刻对齐，并随攻速减益延长。
