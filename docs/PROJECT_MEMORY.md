@@ -1602,3 +1602,7 @@
 - 运行时从喷口到攻击盒远端计算火流长度，焰心和外焰使用同一张十六帧图集。停喷后已发射粒子继续运动，冷却烟从喷口升起。
 - 桌面制作目录为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Flamethrower\FW19\`。依次运行 paint.py、Blender build.py，将定稿 FBX 和四张 PNG 复制至 Assets/Models/Flamethrower，然后用图形模式执行 FlamethrowerModelAuthoring.BuildAndPreview，重建预制体、材质和选卡图标。
 - 隔离 Play Mode 从放置预览进入付费购买，验证护板先行、喷头前伸 0.30 米、部署期间目标满血、喷射和余焰；目标最终 100→75。放置、时序、范围和反馈共 426 项断言通过。实机动画为 FW19-deployment-and-fire.gif，测试探针保存在桌面制作目录。
+## 怪物受击特效（2026-12-07）
+
+- `EnemyHealth` 的 `Hit Effect Type` 由开发者按怪物预制体手动配置，默认 `None`；可选 `Blood` 或 `ElectricSparks`。只在实际扣血时播放。
+- `EnemyHitImpactFx` 在运行时生成独立粒子对象，血液为深红色重力喷溅，电火花为蓝白色高速粒子；致命命中时不随敌人一同销毁。编辑器模式与 EditMode 测试不生成粒子。

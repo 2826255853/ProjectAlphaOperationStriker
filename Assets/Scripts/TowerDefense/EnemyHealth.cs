@@ -2,6 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum EnemyHitEffectType
+{
+    None = 0,
+    Blood = 1,
+    ElectricSparks = 2
+}
+
 /// <summary>Runtime health for enemies that can be damaged by player weapons.</summary>
 [DisallowMultipleComponent]
 public sealed class EnemyHealth : MonoBehaviour
@@ -12,6 +19,8 @@ public sealed class EnemyHealth : MonoBehaviour
     private static void ResetStatics() => activeEnemies.Clear();
 
     [SerializeField, Min(1f)] private float maxHealth = 100f;
+    [SerializeField, Tooltip("手动指定该怪物的受击特效；默认关闭。")]
+    private EnemyHitEffectType hitEffectType = EnemyHitEffectType.None;
 
     [Header("伤害抗性（%）：正数减伤，负数易伤，0 不变")]
     [SerializeField, Tooltip("火：火焰直击与燃烧持续伤害")] private float fireResistancePercent;
@@ -23,6 +32,7 @@ public sealed class EnemyHealth : MonoBehaviour
     [SerializeField, Tooltip("爆炸：爆炸冲击与爆炸范围伤害")] private float explosiveResistancePercent;
 
     public float MaxHealth => maxHealth;
+    public EnemyHitEffectType HitEffectType => hitEffectType;
     public float CurrentHealth { get; private set; }
     public bool IsDead => CurrentHealth <= 0f;
     public event Action<EnemyHealth> Damaged;
@@ -232,6 +242,7 @@ public sealed class EnemyHealth : MonoBehaviour
         bool lethalHit = CurrentHealth <= 0f;
 
         Debug.Log($"[EnemyHealth] {gameObject.name} 受到伤害: {appliedDamage:0.##}，剩余血量: {CurrentHealth:0.##}/{MaxHealth:0.##}", this);
+        if (appliedDamage > 0f) EnemyHitImpactFx.Play(this, appliedDamage);
         Damaged?.Invoke(this);
 
         if (legacyTyped)
