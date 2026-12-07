@@ -171,8 +171,7 @@ public sealed class CeilingTrapPlacementTests
         yield return new EnterPlayMode();
         Assert.That(Application.isPlaying, Is.True);
         var grid = Ceiling(14f);
-        var d = AssetDatabase.LoadAssetAtPath<TrapDefinition>(CeilingTrapTestPieceAuthoring.DefinitionPath);
-        Assert.That(d, Is.Not.Null, "Generate the ceiling graybox definition before running placement acceptance.");
+        var d = Definition(TrapMountType.Ceiling);
         Assert.That(grid.HasSurfaceSupport(Vector2Int.zero, Vector2Int.one, d, out var supportFailure), Is.True, supportFailure);
         Assert.That(grid.IsOpen(Vector2Int.zero), Is.True, "The support sampler should leave a supported cell open.");
         var wallet = EconomyManager.GetOrCreate(); wallet.BeginRun(100);

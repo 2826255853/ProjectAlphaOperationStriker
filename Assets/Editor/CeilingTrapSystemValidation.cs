@@ -12,8 +12,11 @@ public static class CeilingTrapSystemValidation
     [MenuItem("Tools/塔防/生成并预览天花板陷阱系统")]
     public static void GenerateAndPreview()
     {
-        CeilingTrapTestPieceAuthoring.CreateAssets();
         Scene scene = EditorSceneManager.NewPreviewScene();
+        Material material = null;
+        Material trapMaterial = null;
+        TrapDefinition definition = null;
+        GameObject trapTemplate = null;
         try
         {
             var support = GameObject.CreatePrimitive(PrimitiveType.Cube); SceneManager.MoveGameObjectToScene(support, scene);
@@ -22,13 +25,13 @@ public static class CeilingTrapSystemValidation
             gridHost.transform.SetParent(support.transform, false);
             var grid = gridHost.AddComponent<TrapPlacementGrid>();
             CeilingTrapGridAuthoring.Configure(grid, support.GetComponent<BoxCollider>(), new MapForgeSceneOrganization.CeilingTrapGridMap { id = "preview" });
-            var definition = AssetDatabase.LoadAssetAtPath<TrapDefinition>(CeilingTrapTestPieceAuthoring.DefinitionPath);
+            definition = CreateTransientCeilingDefinition(out trapTemplate, out trapMaterial);
             foreach (var cell in new[] { Vector2Int.zero, new Vector2Int(2, 2) })
             {
                 grid.GetPlacementPose(cell, definition, out var p, out var q);
-                var trap = Object.Instantiate(definition.Prefab, p, q); SceneManager.MoveGameObjectToScene(trap, scene);
+                var trap = Object.Instantiate(trapTemplate, p, q); SceneManager.MoveGameObjectToScene(trap, scene);
             }
-            var material = new Material(Shader.Find("Universal Render Pipeline/Unlit")); material.color = new Color(.2f, 1f, .6f);
+            material = new Material(Shader.Find("Universal Render Pipeline/Unlit")); material.color = new Color(.2f, 1f, .6f);
             for (int i = 0; i <= 4; i++)
             {
                 AddLine(scene, material, new Vector3(-2 + i, 3.98f, -2), new Vector3(-2 + i, 3.98f, 2));
@@ -42,10 +45,42 @@ public static class CeilingTrapSystemValidation
             camera.scene = scene;
             camera.transform.position = new Vector3(5, .8f, -6); camera.transform.LookAt(new Vector3(0, 3.9f, 0));
             Capture(camera, "ceiling-editor-preview.png");
-            Object.DestroyImmediate(material);
             Debug.Log("CEILING_SYSTEM_PREVIEW_PASS: " + OutputDirectory);
         }
-        finally { EditorSceneManager.ClosePreviewScene(scene); }
+        finally
+        {
+            if (material != null) Object.DestroyImmediate(material);
+            if (trapTemplate != null) Object.DestroyImmediate(trapTemplate);
+            if (trapMaterial != null) Object.DestroyImmediate(trapMaterial);
+            if (definition != null) Object.DestroyImmediate(definition);
+            EditorSceneManager.ClosePreviewScene(scene);
+        }
+    }
+
+    private static TrapDefinition CreateTransientCeilingDefinition(out GameObject template, out Material trapMaterial)
+    {
+        trapMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(.2f, .65f, .85f) };
+        template = new GameObject("CeilingPreviewSample");
+        template.AddComponent<TrapInstance>();
+        var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        body.name = "Body";
+        body.transform.SetParent(template.transform, false);
+        body.transform.localPosition = new Vector3(0f, 0f, .15f);
+        body.transform.localScale = new Vector3(.8f, .8f, .3f);
+        body.GetComponent<Renderer>().sharedMaterial = trapMaterial;
+
+        var definition = ScriptableObject.CreateInstance<TrapDefinition>();
+        var s = new SerializedObject(definition);
+        s.FindProperty("trapId").stringValue = "ceiling_preview";
+        s.FindProperty("displayName").stringValue = "天花板预览件";
+        s.FindProperty("prefab").objectReferenceValue = template;
+        s.FindProperty("cost").intValue = TrapDefinition.DefaultCost;
+        s.FindProperty("mountType").enumValueIndex = (int)TrapMountType.Ceiling;
+        s.FindProperty("walkableFloorTrap").boolValue = false;
+        s.FindProperty("installBoundsCenter").vector3Value = new Vector3(0f, 0f, .15f);
+        s.FindProperty("installBoundsSize").vector3Value = new Vector3(.8f, .8f, .3f);
+        s.ApplyModifiedPropertiesWithoutUndo();
+        return definition;
     }
 
     private static void AddLine(Scene scene, Material material, Vector3 start, Vector3 end)

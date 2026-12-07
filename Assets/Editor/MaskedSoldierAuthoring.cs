@@ -325,6 +325,10 @@ public static class MaskedSoldierAuthoring
         capsule.radius = 0.32f;
         capsule.direction = 1;
 
+        var health = new SerializedObject(root.AddComponent<EnemyHealth>());
+        health.FindProperty("hitEffectType").intValue = (int)EnemyHitEffectType.Blood;
+        health.ApplyModifiedPropertiesWithoutUndo();
+
         // 走路 / 待机程序化骨骼动画：运行时按实际位移自动混合，不需要 Animator 资源。
         root.AddComponent<MonsterWalkAnimator>();
 

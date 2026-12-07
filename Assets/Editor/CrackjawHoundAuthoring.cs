@@ -66,6 +66,9 @@ public static class CrackjawHoundAuthoring
             collider.center = new Vector3(0f, .34f, -.02f);
             collider.size = new Vector3(.34f, .67f, 1.22f);
             var hound = root.AddComponent<CrackjawHound>();
+            var health = new SerializedObject(root.GetComponent<EnemyHealth>());
+            health.FindProperty("hitEffectType").intValue = (int)EnemyHitEffectType.Blood;
+            health.ApplyModifiedPropertiesWithoutUndo();
             var data = new SerializedObject(hound);
             data.FindProperty("motion").objectReferenceValue = motion;
             data.ApplyModifiedPropertiesWithoutUndo();

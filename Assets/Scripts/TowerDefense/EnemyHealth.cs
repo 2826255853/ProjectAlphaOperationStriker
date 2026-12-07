@@ -117,9 +117,10 @@ public sealed class EnemyHealth : MonoBehaviour
         ApplyDamage(amount, true, type, false, default);
     }
 
-    internal (bool Damaged, bool Lethal) ApplyWeaponDamage(float amount, DamageType? type)
+    internal (bool Damaged, bool Lethal) ApplyWeaponDamage(
+        float amount, DamageType? type, Vector3 hitPoint, Vector3 hitNormal)
     {
-        return ApplyDamage(amount, type.HasValue, type.GetValueOrDefault(), false, default);
+        return ApplyDamage(amount, type.HasValue, type.GetValueOrDefault(), false, default, hitPoint, hitNormal);
     }
 
     /// <summary>
@@ -221,7 +222,8 @@ public sealed class EnemyHealth : MonoBehaviour
     /// </summary>
     /// <returns>Whether this request deducted health and whether it received credit for the kill.</returns>
     private (bool Damaged, bool Lethal) ApplyDamage(
-        float requestedAmount, bool categorized, DamageType damageType, bool legacyTyped, TrapDamageType legacyType)
+        float requestedAmount, bool categorized, DamageType damageType, bool legacyTyped, TrapDamageType legacyType,
+        Vector3? hitPoint = null, Vector3 hitNormal = default)
     {
         if (deathRaised || IsDead || requestedAmount <= 0f || float.IsNaN(requestedAmount))
         {
@@ -242,7 +244,7 @@ public sealed class EnemyHealth : MonoBehaviour
         bool lethalHit = CurrentHealth <= 0f;
 
         Debug.Log($"[EnemyHealth] {gameObject.name} 受到伤害: {appliedDamage:0.##}，剩余血量: {CurrentHealth:0.##}/{MaxHealth:0.##}", this);
-        if (appliedDamage > 0f) EnemyHitImpactFx.Play(this, appliedDamage);
+        if (appliedDamage > 0f) EnemyHitImpactFx.Play(this, hitPoint, hitNormal);
         Damaged?.Invoke(this);
 
         if (legacyTyped)

@@ -471,8 +471,7 @@ public sealed class GameStartMenuView : MonoBehaviour
     private static List<TrapDefinition> LoadTrapCodexDefinitions()
     {
         List<TrapDefinition> definitions = new List<TrapDefinition>(Resources.LoadAll<TrapDefinition>(string.Empty));
-        definitions.RemoveAll(definition => definition == null || definition.Prefab == null
-            || string.Equals(definition.TrapId, "ceiling_test", StringComparison.Ordinal));
+        definitions.RemoveAll(definition => definition == null || definition.Prefab == null);
         definitions.Sort((left, right) => string.Compare(left.DisplayName, right.DisplayName, StringComparison.Ordinal));
         HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
         definitions.RemoveAll(definition => string.IsNullOrWhiteSpace(definition.TrapId) || !seen.Add(definition.TrapId));

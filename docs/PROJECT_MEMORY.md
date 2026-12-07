@@ -1604,5 +1604,7 @@
 - 隔离 Play Mode 从放置预览进入付费购买，验证护板先行、喷头前伸 0.30 米、部署期间目标满血、喷射和余焰；目标最终 100→75。放置、时序、范围和反馈共 426 项断言通过。实机动画为 FW19-deployment-and-fire.gif，测试探针保存在桌面制作目录。
 ## 怪物受击特效（2026-12-07）
 
-- `EnemyHealth` 的 `Hit Effect Type` 由开发者按怪物预制体手动配置，默认 `None`；可选 `Blood` 或 `ElectricSparks`。只在实际扣血时播放。
-- `EnemyHitImpactFx` 在运行时生成独立粒子对象，血液为深红色重力喷溅，电火花为蓝白色高速粒子；致命命中时不随敌人一同销毁。编辑器模式与 EditMode 测试不生成粒子。
+- `EnemyHealth.Hit Effect Type` 默认 `None`。雷鸣工厂的蒙面突击兵与裂颚猎犬配置为 `Blood`，飓风与短矛无人机配置为 `ElectricSparks`。对应 Authoring 重建时写入同一配置。
+- 正式特效预制体为 `Assets/Resources/EnemyHitImpacts/BloodImpact.prefab` 与 `ElectricImpact.prefab`。四张透明贴图和 URP 粒子材质位于 `Assets/Models/EnemyHitImpacts/`。血液叠加扇形血膜与受重力影响的液滴，电击叠加蓝白接触电弧与金属火星。在 Unity 检视器里调整各层。
+- 实际扣血时由 `EnemyHitImpactFx` 实例化独立预制体。玩家射线命中使用接触点和法线，其他伤害优先使用敌人根碰撞体中心。致命命中可继续播放，实例在 1.2 秒回收。旧的运行时粒子和材质生成已删除。
+- 隔离 Play Mode 通过 17 项检查，覆盖两套正式特效的纹理与发射层、四种正式怪物配置、射线命中位置与朝向、零伤害、关闭选项和致命受击回收。逐帧预览、生成源图、预制体备份与已移出的探针源码保存在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyHitImpacts/`。

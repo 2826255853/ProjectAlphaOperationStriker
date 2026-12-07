@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 4022154724385365227}
   - component: {fileID: 5236376105194722691}
   - component: {fileID: 8412497238878573512}
+  - component: {fileID: 7426197829260559957}
   m_Layer: 0
   m_Name: MaskedAssaultTrooper
   m_TagString: Untagged
@@ -97,6 +98,27 @@ MonoBehaviour:
   attackLeanDegrees: 8
   attackHeadTwistDegrees: 10
   loopWhileAttacking: 1
+--- !u!114 &7426197829260559957
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7160222295312663286}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79d9f4f8d7f64a7db6b5a1eb9e5f0f12, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
+  maxHealth: 100
+  hitEffectType: 1
+  fireResistancePercent: 0
+  electricResistancePercent: 0
+  frostResistancePercent: 0
+  lightResistancePercent: 0
+  rangedPhysicalResistancePercent: 0
+  meleePhysicalResistancePercent: 0
+  explosiveResistancePercent: 0
 --- !u!1001 &3860643678936603041
 PrefabInstance:
   m_ObjectHideFlags: 0

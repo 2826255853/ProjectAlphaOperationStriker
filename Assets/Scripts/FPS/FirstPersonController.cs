@@ -801,7 +801,8 @@ public sealed class FPSHitscanShooter : MonoBehaviour
 
             Debug.Log($"[FPSHitscanShooter] {observedStats.WeaponClass} 造成伤害: {appliedDamage:0.##}" +
                       $"（基础 {observedStats.BaseDamage * damageShare:0.##}，距离 {hit.distance:0.##}m，目标 {targetType}）", this);
-            var (damaged, lethal) = enemyHealth.ApplyWeaponDamage(appliedDamage, CurrentWeaponDamageType);
+            var (damaged, lethal) = enemyHealth.ApplyWeaponDamage(
+                appliedDamage, CurrentWeaponDamageType, hit.point, hit.normal);
             if (damaged
                 && TryGetComponent(out HipFireCrosshairUI crosshair))
             {

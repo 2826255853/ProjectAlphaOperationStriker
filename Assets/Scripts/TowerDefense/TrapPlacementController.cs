@@ -163,8 +163,7 @@ public sealed class TrapPlacementController : MonoBehaviour
 
     internal static bool IsStandaloneTrap(TrapDefinition definition)
     {
-        return definition != null &&
-            !string.Equals(definition.TrapId, "ceiling_test", StringComparison.OrdinalIgnoreCase);
+        return definition != null;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

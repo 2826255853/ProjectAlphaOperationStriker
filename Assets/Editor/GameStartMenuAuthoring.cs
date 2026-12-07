@@ -121,7 +121,7 @@ public static class GameStartMenuAuthoring
             var branchIds = branches.SelectMany(group => group).Select(branch => branch.branchId).ToHashSet();
             var definitions = Resources.LoadAll<TrapDefinition>(string.Empty)
                 .Where(definition => definition.Prefab != null && !string.IsNullOrWhiteSpace(definition.TrapId)
-                    && definition.TrapId != "ceiling_test" && !branchIds.Contains(definition.TrapId))
+                    && !branchIds.Contains(definition.TrapId))
                 .GroupBy(definition => definition.TrapId).Select(group => group.First()).ToArray();
             if (definitions.Length == 0 || grid.childCount != definitions.Length || pages.childCount != definitions.Length)
                 throw new InvalidOperationException("Trap codex does not match the available trap definitions.");

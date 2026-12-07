@@ -736,8 +736,7 @@ public static class TrapSelectionMenuAuthoring
         foreach (string guid in AssetDatabase.FindAssets("t:TrapDefinition", new[] { "Assets/Resources", "Assets/TrapDefinitions" }))
         {
             TrapDefinition definition = AssetDatabase.LoadAssetAtPath<TrapDefinition>(AssetDatabase.GUIDToAssetPath(guid));
-            if (definition != null && !string.IsNullOrWhiteSpace(definition.TrapId)
-                && !string.Equals(definition.TrapId, "ceiling_test", StringComparison.OrdinalIgnoreCase))
+            if (definition != null && !string.IsNullOrWhiteSpace(definition.TrapId))
                 yield return definition;
         }
     }

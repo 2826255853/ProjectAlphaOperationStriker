@@ -433,6 +433,7 @@ public static class HurricaneDroneAuthoring
         // 血量：EnemyHealth 的 maxHealth 是私有序列化字段
         var healthSo = new SerializedObject(health);
         healthSo.FindProperty("maxHealth").floatValue = EnemyMaxHealth;
+        healthSo.FindProperty("hitEffectType").intValue = (int)EnemyHitEffectType.ElectricSparks;
         healthSo.ApplyModifiedPropertiesWithoutUndo();
 
         // 飞行移动：与 MonsterPathFollower.InitializeFlying 同一套字段，运行时由出怪口再次赋值
