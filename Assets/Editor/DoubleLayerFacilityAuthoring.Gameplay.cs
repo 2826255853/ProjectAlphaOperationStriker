@@ -253,7 +253,7 @@ public static partial class DoubleLayerFacilityAuthoring
             .Where(item => item.tags != null && item.tags.Contains("defense-reservation")).ToArray();
         if (cores.Length != 1 || entrances.Length != 11 || entrances.Count(item => item.IsFlyingEntrance) != 4)
             throw new InvalidOperationException("Facility requires one core, seven ground entrances and four flying entrances.");
-        if (groundGrids.Length != pads.Length || groundGrids.Length < 27)
+        if (groundGrids.Length != pads.Length || groundGrids.Length < 28)
             throw new InvalidOperationException("Every facility defense reservation requires a usable placement grid.");
         foreach (string id in new[] { "upper-defense--1--2", "upper-defense-1--2" })
         {
@@ -305,6 +305,7 @@ public static partial class DoubleLayerFacilityAuthoring
             if (rearPad) rearCells += count;
             if (grid.name.Contains("wing-defense-")) wingCells += count;
         }
+        ValidateFacilityWingDefensePads(groundGrids, lanes);
         foreach (var entrance in entrances)
         {
             if (!entrance.SpawningEnabled || entrance.Core != cores[0] || entrance.EnemyPrefab == null)
@@ -634,7 +635,8 @@ public static partial class DoubleLayerFacilityAuthoring
         return false;
     }
 
-    private static void CreateFacilityDefenseGrid(Transform parent, MonsterPathGrid lanes, MapForgeObjectProperties pad)
+    private static void CreateFacilityDefenseGrid(Transform parent, MonsterPathGrid lanes, MapForgeObjectProperties pad,
+        TrapPlacementGrid grid = null)
     {
         Bounds bounds = pad.GetComponentInChildren<Renderer>().bounds;
         float floor = bounds.min.y;
@@ -645,15 +647,18 @@ public static partial class DoubleLayerFacilityAuthoring
         bool coreAdjacentUpperPad = pad.objectId == "upper-defense--1--2" || pad.objectId == "upper-defense-1--2";
         Bounds? support = floor < .1f || coreAdjacentUpperPad ? (Bounds?)null : hits[0].collider.bounds;
         bool[] mask = TrapGridAuthoring.BuildDefensePadMask(lanes, anchor, bounds, support);
-        var go = new GameObject("TrapPlacementGrid_" + pad.objectId);
-        go.transform.SetParent(parent, false);
-        go.transform.position = anchor;
-        var grid = go.AddComponent<TrapPlacementGrid>();
+        if (grid == null)
+        {
+            grid = new GameObject("TrapPlacementGrid_" + pad.objectId).AddComponent<TrapPlacementGrid>();
+            grid.transform.SetParent(parent, false);
+        }
+        grid.transform.position = anchor;
         grid.ConfigureLayout(lanes.Columns, lanes.Rows, lanes.CellSize, floor + TrapGridAuthoring.SurfaceOffset, mask,
             floor < .1f ? TrapPlacementGrid.SurfaceKind.Ground : TrapPlacementGrid.SurfaceKind.Platform);
         grid.PathGridOverride = lanes;
         // Reloaded grids discover the scene's single lane grid via ResolvePathGrid.
-        if (floor > .1f) go.AddComponent<PlatformTrapGridLines>();
+        if (floor > .1f && !grid.TryGetComponent<PlatformTrapGridLines>(out _))
+            grid.gameObject.AddComponent<PlatformTrapGridLines>();
     }
 
     private static void CreateFacilityCeilingTrapPanels(Transform parent)

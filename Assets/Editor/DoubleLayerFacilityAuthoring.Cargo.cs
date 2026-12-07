@@ -65,7 +65,7 @@ public static partial class DoubleLayerFacilityAuthoring
     {
         var pads = UnityEngine.Object.FindObjectsByType<MapForgeObjectProperties>(FindObjectsSortMode.None)
             .Where(item => item.tags != null && item.tags.Contains("defense-reservation")).ToArray();
-        if (pads.Length != 27) throw new InvalidOperationException("Expected 27 facility defense reservations.");
+        if (pads.Length != 28) throw new InvalidOperationException("Expected 28 facility defense reservations.");
         float area = 0f;
         foreach (var pad in pads)
         {
