@@ -734,6 +734,11 @@ public sealed class TrapPlacementController : MonoBehaviour
         }
         if (preview.TryGetComponent(out DischargeSlowTrapFeedback dischargeFeedback))
             dischargeFeedback.enabled = false;
+        if (preview.TryGetComponent(out ArcGeneratorTrap generator))
+        {
+            generator.enabled = false;
+            generator.SetDeploymentPose(0f);
+        }
         if (preview.TryGetComponent(out DischargeSlowTrapDeployment dischargeDeployment))
         {
             dischargeDeployment.enabled = false;
@@ -784,7 +789,7 @@ public sealed class TrapPlacementController : MonoBehaviour
             && (placed.TryGetComponent<XM777DeploymentAnimation>(out _) || placed.TryGetComponent<ThroatLampTrap>(out _)
                 || placed.TryGetComponent<MissileLauncherDeployment>(out _) || placed.TryGetComponent<AutoSentryTurret>(out _)
                 || placed.TryGetComponent<GroundSpikeTrap>(out _) || placed.TryGetComponent<RepairStationDeployment>(out _)
-                || placed.TryGetComponent<FlamethrowerTrap>(out _));
+                || placed.TryGetComponent<FlamethrowerTrap>(out _) || placed.TryGetComponent<ArcGeneratorTrap>(out _));
         SetPreviewVisible(!coversDeployingTrap);
     }
 

@@ -146,6 +146,7 @@ public sealed class TrapUpgradeMenuSession
         { Damage("导弹直击", missile.DamagePerMissile); Damage("溅射伤害", missile.DamagePerMissile * missile.SplashDamageRatio); }
         else if (prefab.TryGetComponent(out FlamethrowerTrap fire))
         { Damage("直击伤害", fire.BaseDirectDamage); Damage("燃烧每秒", fire.BaseBurnDps); }
+        else if (prefab.TryGetComponent<ArcGeneratorTrap>(out _)) Damage("电弧伤害", ArcGeneratorTrap.BaseDamage);
         float health = prefab.TryGetComponent(out TrapInstance trap) ? trap.BaseMaxHealth : TrapInstance.DefaultBaseMaxHealth;
         Row("最大血量", health, quote.CurrentMultipliers.MaxHealth, quote.TargetMultipliers.MaxHealth);
         return text.ToString().TrimEnd();

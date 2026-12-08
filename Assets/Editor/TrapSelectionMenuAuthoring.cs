@@ -62,6 +62,8 @@ public static class TrapSelectionMenuAuthoring
 
     public static void RegenerateFlamethrowerIconBatch() => GenerateIcons(true, "flamethrower");
 
+    public static void RegenerateArcGeneratorIconBatch() => GenerateIcons(true, ArcGeneratorAuthoring.Id);
+
     public static void RegenerateDischargeSlowIconBatch() => GenerateIcons(true, "discharge-slow");
 
     public static void RegenerateBetty7IconBatch() => GenerateIcons(true, "betty7");
@@ -619,7 +621,7 @@ public static class TrapSelectionMenuAuthoring
                 Vector3 center = bounds.center;
                 float radius = Mathf.Max(bounds.extents.magnitude, .25f);
                 float cameraHeight = ceilingLamp ? -1.8f : .92f;
-                Vector3 view = targetInfo.id == "flamethrower" ? new Vector3(1.60f, 0.85f, 1.20f)
+                Vector3 view = targetInfo.id == "flamethrower" || targetInfo.id == ArcGeneratorAuthoring.Id ? new Vector3(1.60f, 0.85f, 1.20f)
                     : missileLauncher ? new Vector3(-1.55f, 1.05f, -0.78f)
                     : new Vector3(1.25f, cameraHeight, -1.65f);
                 if (targetInfo.id == "auto_sentry_turret")

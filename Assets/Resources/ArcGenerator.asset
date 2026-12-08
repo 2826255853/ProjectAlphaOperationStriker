@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 584def4af644b0c4fbbf59b658cc2acd, type: 3}
+  m_Name: ArcGenerator
+  m_EditorClassIdentifier: Assembly-CSharp::TrapDefinition
+  trapId: arc-generator
+  displayName: "\u7535\u5F27\u53D1\u751F\u5668"
+  prefab: {fileID: 3401906375481673555, guid: 0eabcebb6278ab345b2bd98018fc1ae5, type: 3}
+  menuIcon: {fileID: 21300000, guid: 18709f367c760c94ca807a4514845c26, type: 3}
+  cost: 40
+  footprintWidth: 2
+  footprintHeight: 2
+  allowPlacementRotation: 0
+  localRotation: {x: 0, y: 0, z: 0}
+  walkableFloorTrap: 0
+  worldFootprint: {x: 0, y: 0}
+  mountType: 1
+  installBoundsCenter: {x: 0, y: 0.000000059604645, z: 0.43844298}
+  installBoundsSize: {x: 1.86, y: 1.69, z: 0.87688595}
+  skipMonsterClearanceCheck: 1
+  splashAffectsGround: 1
+  splashAffectsFlying: 1
