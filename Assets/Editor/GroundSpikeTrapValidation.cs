@@ -226,6 +226,7 @@ public static class GroundSpikeTrapValidation
         GroundSpikeTrap spikes = CreateTrap();
         spikes.transform.position = new Vector3(2.5f, 0f, 1.5f);
         TrapInstance instance = spikes.GetComponent<TrapInstance>();
+        SetDefinition(instance, GroundSpikeTrapAuthoring.DefinitionPath);
         Invoke(instance, "OnEnable");
         EnemyHealth health = Enemy(new Vector3(1.5f, 0f, 1.5f));
         MonsterPathFollower follower = health.GetComponent<MonsterPathFollower>();
@@ -243,27 +244,31 @@ public static class GroundSpikeTrapValidation
         Check(combat.CurrentTarget == null && !follower.CombatMovementPaused,
             "spike damage does not trigger retaliation or stop ordinary monster");
 
-        TrapInstance ordinary = New("Ordinary trap", new Vector3(1.5f, 0f, 2.5f)).AddComponent<TrapInstance>();
-        Invoke(ordinary, "Awake");
-        Invoke(ordinary, "OnEnable");
+        TrapInstance sentry = New("Sentry trap", new Vector3(1.5f, 0f, 2.5f)).AddComponent<TrapInstance>();
+        SetDefinition(sentry, "Assets/Resources/AutoSentryTurret.asset");
+        Invoke(sentry, "Awake");
+        Invoke(sentry, "OnEnable");
         CombatTick(combat);
-        Check(combat.CurrentTarget == ordinary.transform && ordinary.CurrentHealth == 90f,
-            "ordinary traps remain valid melee targets when spike permission is disabled");
-        Invoke(ordinary, "OnDisable");
-        Object.DestroyImmediate(ordinary.gameObject);
-
-        Set(combat, "allowAttackGroundSpikes", true);
-        CombatTick(combat);
-        Check(combat.CurrentTarget == instance.transform && instance.CurrentHealth == 90f
-            && follower.CombatMovementPaused, "explicitly enabled special monster targets and damages spikes");
+        Check(combat.CurrentTarget == sentry.transform && sentry.CurrentHealth == 90f,
+            "the sentry remains a valid melee target");
         SetNumber(combat, "nextRepathTime", Time.time + 100f);
         SetNumber(combat, "attackCooldownRemaining", 0f);
-        Set(combat, "allowAttackGroundSpikes", false);
+        Set(sentry, "ignoreEnemyTargeting", true);
         Invoke(combat, "Update");
-        Check(combat.CurrentTarget == null && !combat.IsAttacking && instance.CurrentHealth == 90f,
-            "revoking permission invalidates current target before next scan or melee hit");
+        Check(combat.CurrentTarget == null && !combat.IsAttacking
+            && instance.CurrentHealth == 100f && sentry.CurrentHealth == 90f,
+            "the opted-out sentry is dropped immediately and the spikes remain untargeted");
         Check(!follower.IsFollowingCombatPath && !follower.CombatMovementPaused
             && follower.DestinationPosition == destination, "revoked target resumes original mission immediately");
+    }
+
+    private static void SetDefinition(TrapInstance trap, string assetPath)
+    {
+        TrapDefinition definition = AssetDatabase.LoadAssetAtPath<TrapDefinition>(assetPath);
+        Check(definition != null, $"trap definition exists at {assetPath}");
+        var settings = new SerializedObject(trap);
+        settings.FindProperty("definition").objectReferenceValue = definition;
+        settings.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static void CombatTick(GroundEnemyCombat combat)

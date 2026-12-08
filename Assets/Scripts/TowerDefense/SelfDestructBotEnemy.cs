@@ -61,7 +61,7 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
     [SerializeField, Min(0.1f), Tooltip("贴到这个距离就停步起爆（米，水平）。")]
     private float trapTriggerRange = 1.8f;
 
-    [SerializeField, Tooltip("地刺 / 贝蒂7 这类「踩过去的地面陷阱」是否也算自爆目标。关掉后只炸立在地面上的炮塔类陷阱。")]
+    [SerializeField, Tooltip("自爆范围伤害是否波及地刺与贝蒂7号。")]
     private bool includeFloorTraps = true;
 
     [SerializeField, Min(0f), Tooltip("目标陷阱与自己脚下的最大高度差，防止去炸高台上的陷阱。")]
@@ -351,7 +351,7 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
         for (int i = 0; i < traps.Count; i++)
         {
             TrapInstance trap = traps[i];
-            if (!CanTargetTrap(trap)) continue;
+            if (!CanDamageTrapInBlast(trap)) continue;
             float distance = PlanarDistance(center, trap.transform.position);
             if (distance > radius) continue;
             trap.TakeDamage(blastDamageToTraps * Falloff(distance, radius));
@@ -468,19 +468,19 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
             && Mathf.Abs(feet.y - follower.PathGrid.CellToWorld(cell).y) <= heightTolerance;
     }
 
-    /// <summary>「地面上可被攻击的陷阱」：未摧毁、高度与脚下接近（不是高台陷阱）。</summary>
-    private bool CanTargetTrap(TrapInstance trap)
+    private bool CanTargetTrap(TrapInstance trap) => trap != null && trap.CanBeTargetedByEnemies
+        && trap.isActiveAndEnabled && !trap.IsDestroyed && IsAtTrapHeight(trap);
+
+    private bool CanDamageTrapInBlast(TrapInstance trap)
     {
-        if (trap == null || !trap.isActiveAndEnabled || trap.IsDestroyed) return false;
-        if (!trap.CanBeTargetedByEnemies) return false;
-        if (!includeFloorTraps)
-        {
-            // 地刺与贝蒂7 是"踩过去"的地面陷阱，立在地面上的炮塔才算硬目标。
-            if (trap.GetComponent<GroundSpikeTrap>() != null
-                || trap.GetComponent<Betty7JumpMineTrap>() != null) return false;
-        }
-        return Mathf.Abs(trap.transform.position.y - transform.position.y) <= heightTolerance;
+        if (trap == null || !trap.isActiveAndEnabled || trap.IsDestroyed || !trap.CanTakeSelfDestructBlastDamage)
+            return false;
+        return IsAtTrapHeight(trap) && (includeFloorTraps
+            || (trap.GetComponent<GroundSpikeTrap>() == null && trap.GetComponent<Betty7JumpMineTrap>() == null));
     }
+
+    private bool IsAtTrapHeight(TrapInstance trap) =>
+        Mathf.Abs(trap.transform.position.y - transform.position.y) <= heightTolerance;
 
     private bool TryBuildCombatPath(Vector3 targetPoint, bool requireOpenTarget, float maxDistance, out float distance)
     {

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 public sealed class GroundEnemyCombatTests
@@ -28,6 +29,11 @@ public sealed class GroundEnemyCombatTests
         Invoke(player, "Awake");
         Invoke(player, "OnEnable");
         trap = Create("Trap", new Vector3(2.5f, 0f, 1.5f)).AddComponent<TrapInstance>();
+        TrapDefinition definition = AssetDatabase.LoadAssetAtPath<TrapDefinition>("Assets/Resources/AutoSentryTurret.asset");
+        Assert.That(definition, Is.Not.Null);
+        var settings = new SerializedObject(trap);
+        settings.FindProperty("definition").objectReferenceValue = definition;
+        settings.ApplyModifiedPropertiesWithoutUndo();
         Invoke(trap, "Awake");
         Invoke(trap, "OnEnable");
     }

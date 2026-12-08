@@ -1,3 +1,9 @@
+## 怪物索敌的陷阱名单（2026-12-08）
+
+- `TrapInstance.CanBeTargetedByEnemies` 只允许维修站（`repair-station`）、双联防空导弹发射架（`dual_missile_launcher_loaded`）、哨戒机枪（`auto_sentry_turret`）和 XM777（`xm777`）。密集阵和 RG777 使用原陷阱实例和定义，继承相同资格。其他 ID 和无定义实例均跳过，已有 `Ignore Enemy Targeting` 仍可排除单个实例。
+- 地面通用近战、裂颚猎犬挡路判定、飓风无人机和自爆机器人共用这一资格。自爆范围伤害继续按原高度、半径、地刺与贝蒂7配置及实例豁免结算。
+- Unity 批处理通过 65 项索敌检查，覆盖 `Resources` 的 10 份陷阱定义、通用近战、飓风无人机、自爆机器人和两个四级分支的接线。移出临时探针及其 `.meta` 后，`GroundSpikeTrapValidation.Run` 通过 206 项断言。结果位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\EnemyTrapTargeting\`。
+
 ## 电弧发生器墙面陷阱（2026-12-08）
 
 - 玩家在墙面选卡中选择「电弧发生器」后可花 40 金币安装在 2×2 格墙板上。固定喷口前方的 1×1×8 米攻击盒同时用于触发与命中。聚电 0.3 秒、放电 2 秒、冷却 1.9 秒；每轮对每个接触的敌人结算一次 20 点基础电伤，经过陷阱等级和敌人电抗修正。
