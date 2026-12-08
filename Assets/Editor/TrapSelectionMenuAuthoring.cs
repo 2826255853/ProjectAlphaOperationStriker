@@ -191,7 +191,8 @@ public static class TrapSelectionMenuAuthoring
             TrapUpgradeCatalog previewCatalog = CreateDirectionPreviewCatalog();
             try
             {
-                using (var service = new TrapUpgradeService(() => new Guid("da7b5be8-c2d0-4b88-a521-c4ac690a7f21"), previewCatalog))
+                using (var service = new TrapUpgradeService(() => new Guid("da7b5be8-c2d0-4b88-a521-c4ac690a7f21"),
+                    previewCatalog, TrapUpgradeRuntime.IsIntegratedBranchAvailable))
                 {
                     foreach (TrapDefinition definition in definitions)
                     {
@@ -200,13 +201,16 @@ public static class TrapSelectionMenuAuthoring
                         for (int level = 1; level < 3; level++)
                             if (!service.TryUpgrade(service.GetQuote(definition), out TrapUpgradeFailure failure))
                                 throw new InvalidOperationException("Could not prepare level-three direction preview: " + failure);
-                        view.SetUpgradeDirectionPreview(definitions, service, definition, "金币：1000");
+                        view.SetUpgradePreview(definitions, service, definition, "金币：1000");
                         CapturePreview(view, camera, target, pixels, Path.Combine(upgradePreviewDirectory, "directions-" + definition.TrapId + ".png"));
                         Button[] options = view.GetComponentsInChildren<Button>(true)
-                            .Where(option => option.gameObject.name == "Direction Option").ToArray();
+                            .Where(option => option.gameObject.name == "Direction Option" && option.gameObject.activeInHierarchy).ToArray();
                         if (options.Length > 1)
                         {
-                            options[1].onClick.Invoke();
+                            options[options.Length > 2 ? 1 : 0].onClick.Invoke();
+                            CapturePreview(view, camera, target, pixels,
+                                Path.Combine(upgradePreviewDirectory, "direction-selected-" + definition.TrapId + ".png"));
+                            options[options.Length - 1].onClick.Invoke();
                             CapturePreview(view, camera, target, pixels,
                                 Path.Combine(upgradePreviewDirectory, "branch-unavailable-" + definition.TrapId + ".png"));
                         }

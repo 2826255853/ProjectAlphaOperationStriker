@@ -25,6 +25,8 @@ public sealed partial class TrapSelectionMenuView
     private readonly List<DirectionOptionControl> directionOptionControls = new List<DirectionOptionControl>();
     private TrapUpgradeService upgradeService;
     private TrapUpgradeMenuSession upgradeSession;
+    private GameObject focusBeforeUpgrade;
+    private string upgradePreviewBalance;
     private bool upgradePage;
     public bool UpgradeDialogOpen => upgradeSession != null && upgradeSession.IsOpen;
 
@@ -90,11 +92,15 @@ public sealed partial class TrapSelectionMenuView
         if (dialog == null) return;
         if (directionOptionsPanel == null)
         {
-            RectTransform viewport = TrapUpgradeMenuUI.Rect(dialog, "Direction Options", new Vector2(.5f, .5f),
-                new Vector2(.5f, .5f), new Vector2(0, -6), new Vector2(636, 350));
+            RectTransform viewport = TrapUpgradeMenuUI.Rect(dialog, "Direction Options", new Vector2(.5f, 1),
+                new Vector2(.5f, 1), new Vector2(0, -78), new Vector2(636, 336));
             viewport.gameObject.AddComponent<RectMask2D>();
             directionOptionsPanel = viewport.gameObject;
         }
+        var optionsRect = (RectTransform)directionOptionsPanel.transform;
+        optionsRect.anchorMin = optionsRect.anchorMax = optionsRect.pivot = new Vector2(.5f, 1);
+        optionsRect.anchoredPosition = new Vector2(0, -78);
+        optionsRect.sizeDelta = new Vector2(636, 336);
         if (directionOptionsContent == null)
             directionOptionsContent = directionOptionsPanel.transform.Find("Content") as RectTransform;
         if (directionOptionsContent == null)
@@ -167,57 +173,49 @@ public sealed partial class TrapSelectionMenuView
     {
         if (DialogOpen || trap == null) return;
         BindUpgradeService();
+        EventSystem eventSystem = EventSystem.current;
+        focusBeforeUpgrade = eventSystem != null ? eventSystem.currentSelectedGameObject : null;
         upgradeSession.Open(trap);
         RefreshUpgradeDialog();
-        EventSystem.current?.SetSelectedGameObject(cancelUpgradeButton.gameObject);
+        if (eventSystem != null)
+            eventSystem.SetSelectedGameObject(upgradeSession.Step == TrapUpgradeMenuSession.DialogStep.Direction
+                ? directionOptionControls[0].Button.gameObject : cancelUpgradeButton.gameObject);
     }
 
     public void ConfirmUpgrade()
     {
-        if (!UpgradeDialogOpen) return;
-        if (upgradeSession.Step == TrapUpgradeMenuSession.DialogStep.Direction) return;
+        if (!UpgradeDialogOpen || upgradeSession.Quote == null) return;
         TrapUpgradeQuote quote = upgradeSession.Quote;
-        upgradeSession.Confirm(quote.TrapId, quote.Current.Level, quote.Version);
+        if (upgradeSession.Confirm(quote.TrapId, quote.Current.Level, quote.Version)) CancelUpgrade();
         Refresh();
     }
 
     private void ChooseNormalDirection()
     {
-        if (upgradeSession == null || upgradeSession.Step != TrapUpgradeMenuSession.DialogStep.Direction) return;
         upgradeSession.ChooseNormal();
         RefreshUpgradeDialog();
-        FocusUpgradeDialog();
     }
 
     private void ChooseBranchDirection(string branchId)
     {
-        if (upgradeSession == null || upgradeSession.Step != TrapUpgradeMenuSession.DialogStep.Direction) return;
         upgradeSession.SelectBranch(branchId);
         RefreshUpgradeDialog();
-        FocusUpgradeDialog();
     }
 
     public bool BackFromUpgrade()
     {
         if (!UpgradeDialogOpen) return false;
-        upgradeSession.Back();
-        RefreshUpgradeDialog();
-        FocusUpgradeDialog();
+        CancelUpgrade();
         return true;
     }
 
-    private void FocusUpgradeDialog()
+    private void RestoreUpgradeFocus()
     {
-        EventSystem eventSystem = EventSystem.current;
-        if (eventSystem == null || upgradeSession == null) return;
-        if (upgradeSession.Step == TrapUpgradeMenuSession.DialogStep.Direction && directionOptionControls.Count > 0)
-        {
-            eventSystem.SetSelectedGameObject(directionOptionControls[0].Button.gameObject);
-            return;
-        }
-        Button target = confirmUpgradeButton != null && confirmUpgradeButton.gameObject.activeInHierarchy &&
-            confirmUpgradeButton.interactable ? confirmUpgradeButton : cancelUpgradeButton;
-        if (target != null) eventSystem.SetSelectedGameObject(target.gameObject);
+        GameObject target = focusBeforeUpgrade;
+        if (target != null && target.TryGetComponent(out Selectable selectable) && !selectable.IsInteractable())
+            target = target.GetComponentInParent<TrapSelectionMenuCardView>()?.gameObject;
+        EventSystem.current?.SetSelectedGameObject(target);
+        focusBeforeUpgrade = null;
     }
 
     private void CancelUpgrade()
@@ -237,50 +235,58 @@ public sealed partial class TrapSelectionMenuView
     {
         if (upgradeModal == null) return;
         bool visible = UpgradeDialogOpen;
+        bool wasVisible = upgradeModal.activeSelf;
         upgradeModal.SetActive(visible);
         RefreshDialogBackground();
         if (selectionTab != null) selectionTab.interactable = upgradePage;
         if (upgradeTab != null) upgradeTab.interactable = upgradePage == false;
-        if (!visible) return;
+        if (!visible)
+        {
+            if (wasVisible) RestoreUpgradeFocus();
+            return;
+        }
         TrapUpgradeQuote quote = upgradeSession.Quote;
         var step = upgradeSession.Step;
         bool directions = step == TrapUpgradeMenuSession.DialogStep.Direction;
-        bool branch = step == TrapUpgradeMenuSession.DialogStep.Branch;
         bool complete = step == TrapUpgradeMenuSession.DialogStep.Result;
-        Sprite sprite = directions ? null : TrapDefinition.ResolveMenuIcon(upgradeSession.Definition, upgradeSession.SelectedBranch);
+        RectTransform dialog = (RectTransform)upgradeBody.transform.parent;
+        dialog.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, directions ? 620 : 500);
+        Sprite sprite = directions ? null : TrapDefinition.ResolveMenuIcon(upgradeSession.Definition);
         upgradeIcon.sprite = sprite;
         upgradeIcon.enabled = sprite != null;
         upgradeBody.rectTransform.sizeDelta = new Vector2(upgradeIcon.enabled ? 468 : 636, 222);
         upgradeBody.rectTransform.anchoredPosition = new Vector2(upgradeIcon.enabled ? -84 : 0, -184);
-        string branchName = branch && upgradeSession.SelectedBranch != null ? upgradeSession.SelectedBranch.displayName : string.Empty;
         upgradeTitle.text = $"{(upgradeSession.Definition != null ? upgradeSession.Definition.DisplayName : "陷阱")} · " +
-            (directions ? "四级方向" : branch ? branchName : "升级确认");
+            (directions ? "四级升级" : "升级确认");
         upgradeBody.gameObject.SetActive(!directions);
-        upgradeBalance.gameObject.SetActive(!directions);
-        upgradeFeedback.gameObject.SetActive(!directions);
+        upgradeBalance.gameObject.SetActive(true);
+        upgradeFeedback.gameObject.SetActive(true);
+        confirmUpgradeButton.gameObject.SetActive(true);
+        bool enteringDirections = directions && (!wasVisible || !directionOptionsPanel.activeSelf);
         directionOptionsPanel.SetActive(directions);
-        if (directions) RefreshDirectionOptions();
-        else if (branch)
+        if (directions)
         {
-            TrapUpgradeCatalog.Branch selected = upgradeSession.SelectedBranch;
-            upgradeBody.text = $"{selected.displayName}\n{selected.description}\n当前等级 {quote.Current.Level} → 目标等级 {quote.Target.Level} · 分支\n" +
-                $"升级费用：{quote.Cost} 金币\n可用状态：{(upgradeSession.SelectedBranchAvailable ? "已接入，可升级" : upgradeSession.SelectedBranchUnavailableReason)}\n" +
-                TrapUpgradeMenuSession.AttributePreview(upgradeSession.Definition, quote);
+            RefreshDirectionOptions();
+            if (enteringDirections) directionOptionsPanel.GetComponent<ScrollRect>().verticalNormalizedPosition = 1;
         }
-        else
+        else if (quote != null)
             upgradeBody.text = $"当前等级 {quote.Current.Level} → 目标等级 {quote.Target.Level}" +
-                (quote.Target.Level == 4 ? (quote.Target.Direction == TrapUpgradeDirection.Branch ? " · 分支" : " · 普通") : "") +
                 $"\n升级费用：{quote.Cost} 金币\n" + TrapUpgradeMenuSession.AttributePreview(upgradeSession.Definition, quote);
-        upgradeBalance.text = owner != null ? owner.BalanceText : "金币：--";
+        upgradeBalance.text = upgradePreviewBalance ?? (owner != null ? owner.BalanceText : "金币：--");
         EconomyManager wallet = EconomyManager.Instance;
-        bool affordable = wallet != null && wallet.CanAfford(quote.Cost);
+        bool affordable = quote != null && (upgradePreviewBalance != null || (wallet != null && wallet.CanAfford(quote.Cost)));
         upgradeFeedback.text = upgradeSession.Feedback;
-        if (branch && !upgradeSession.SelectedBranchAvailable) upgradeFeedback.text = upgradeSession.SelectedBranchUnavailableReason;
-        if (!complete && !affordable && string.IsNullOrEmpty(upgradeFeedback.text)) upgradeFeedback.text = "金币不足，确认不会扣款。";
-        confirmUpgradeButton.gameObject.SetActive(!directions);
-        confirmUpgradeButton.interactable = !directions && !complete && quote.CanUpgrade && (!branch || upgradeSession.SelectedBranchAvailable);
-        confirmUpgradeLabel.text = branch ? "确认分支升级" : step == TrapUpgradeMenuSession.DialogStep.ConfirmNormal ? "确认四级升级" : "确认升级";
-        cancelUpgradeLabel.text = complete ? "返回列表" : directions || branch || step == TrapUpgradeMenuSession.DialogStep.ConfirmNormal ? "返回" : "取消";
+        if (string.IsNullOrEmpty(upgradeFeedback.text))
+        {
+            if (quote == null) upgradeFeedback.text = "请选择升级方向";
+            else if (!complete && !affordable) upgradeFeedback.text = "金币不足，确认不会扣款。";
+            else if (directions)
+                upgradeFeedback.text = $"已选：{upgradeSession.SelectedBranch?.displayName ?? "普通四级"} · {quote.Cost} 金币";
+        }
+        confirmUpgradeButton.interactable = !complete && quote != null && quote.CanUpgrade && (!directions || affordable);
+        confirmUpgradeButton.image.color = directions ? new Color(.08f, .36f, .42f) : TrapUpgradeMenuUI.Background;
+        confirmUpgradeLabel.text = directions ? "确认四级升级" : "确认升级";
+        cancelUpgradeLabel.text = "取消";
     }
 
     private void RefreshDirectionOptions()
@@ -317,24 +323,28 @@ public sealed partial class TrapSelectionMenuView
             directionOptionControls.Add(new DirectionOptionControl { Button = button, Label = label, Icon = icon });
         }
         directionOptionsContent.sizeDelta = new Vector2(0, count * rowHeight + 8);
-        TrapUpgradeQuote normalQuote = upgradeSession.QuoteForNormalDirection();
+        TrapUpgradeQuote selectedQuote = upgradeSession.Quote;
+        bool normalSelected = selectedQuote != null && upgradeSession.SelectedBranch == null;
+        TrapUpgradeQuote normalQuote = normalSelected ? selectedQuote : upgradeSession.QuoteForNormalDirection();
         ConfigureDirectionOption(0, rowHeight, "普通四级", "沿用普通四级成长倍率。", normalQuote,
             TrapDefinition.ResolveMenuIcon(upgradeSession.Definition),
-            normalQuote != null && normalQuote.CanUpgrade ? "可用" : normalQuote?.Message ?? "报价不可用", ChooseNormalDirection);
+            normalQuote != null && normalQuote.CanUpgrade ? "可用" : normalQuote?.Message ?? "报价不可用",
+            normalSelected, ChooseNormalDirection);
         for (int i = 0; i < branches.Count; i++)
         {
             TrapUpgradeCatalog.Branch item = branches[i];
-            TrapUpgradeQuote branchQuote = upgradeSession.QuoteForBranch(item.branchId);
+            bool selected = item == upgradeSession.SelectedBranch;
+            TrapUpgradeQuote branchQuote = selected ? selectedQuote : upgradeSession.QuoteForBranch(item.branchId);
             string status = branchQuote != null && branchQuote.CanUpgrade ? "已接入，可选择" : branchQuote?.Message ?? "尚未接入";
             ConfigureDirectionOption(i + 1, rowHeight, item.displayName, item.description, branchQuote,
                 TrapDefinition.ResolveMenuIcon(upgradeSession.Definition, item),
-                status, () => ChooseBranchDirection(item.branchId));
+                status, selected, () => ChooseBranchDirection(item.branchId));
         }
         for (int i = count; i < directionOptionControls.Count; i++) directionOptionControls[i].Button.gameObject.SetActive(false);
     }
 
     private void ConfigureDirectionOption(int index, float rowHeight, string title, string description,
-        TrapUpgradeQuote quote, Sprite sprite, string status, UnityEngine.Events.UnityAction onClick)
+        TrapUpgradeQuote quote, Sprite sprite, string status, bool selected, UnityEngine.Events.UnityAction onClick)
     {
         DirectionOptionControl option = directionOptionControls[index];
         option.Button.gameObject.SetActive(true);
@@ -343,10 +353,12 @@ public sealed partial class TrapSelectionMenuView
         rect.sizeDelta = new Vector2(612, rowHeight - 8);
         option.Icon.sprite = sprite;
         option.Icon.enabled = sprite != null;
+        option.Button.image.color = selected ? new Color(.08f, .37f, .43f) : new Color(.06f, .22f, .28f);
         option.Label.rectTransform.anchoredPosition = new Vector2(sprite != null ? 66 : 0, 0);
         option.Label.rectTransform.sizeDelta = new Vector2(sprite != null ? 456 : 588, rowHeight - 8);
         string attributes = quote != null ? TrapUpgradeMenuSession.AttributePreview(upgradeSession.Definition, quote) : "属性预览不可用";
-        option.Label.text = $"{title} · {status}\n{description}\n费用：{quote?.Cost.ToString() ?? "--"} 金币\n{attributes}";
+        string selection = selected ? " · 已选" : string.Empty;
+        option.Label.text = $"{title}{selection} · {status}\n{description}\n费用：{quote?.Cost.ToString() ?? "--"} 金币\n{attributes}";
         option.Button.onClick.RemoveAllListeners();
         option.Button.onClick.AddListener(onClick);
     }
@@ -356,22 +368,11 @@ public sealed partial class TrapSelectionMenuView
     {
         EnsureUpgradeUI();
         SetPreview(definitions, -1, detail, balance, null);
+        upgradePreviewBalance = balance;
         upgradeSession = new TrapUpgradeMenuSession(service);
         upgradeSession.Open(detail);
         for (int i = 0; i < cards.Length; i++)
             cards[i]?.SetUpgradeState(i < definitions.Count, i < definitions.Count ? service.GetState(definitions[i].TrapId).Level : 1);
-        RefreshUpgradeDialog();
-        upgradeBalance.text = balance;
-        upgradeFeedback.text = "确认后影响本局所有同类陷阱 · 战斗继续运行";
-    }
-
-    public void SetUpgradeDirectionPreview(System.Collections.Generic.IReadOnlyList<TrapDefinition> definitions,
-        TrapUpgradeService service, TrapDefinition detail, string balance)
-    {
-        SetUpgradePreview(definitions, service, detail, balance);
-        if (upgradeSession.Quote == null || upgradeSession.Quote.Current.Level != 3) return;
-        TrapUpgradeQuote quote = upgradeSession.Quote;
-        upgradeSession.Confirm(quote.TrapId, quote.Current.Level, quote.Version);
         RefreshUpgradeDialog();
     }
 }

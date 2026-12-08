@@ -20,9 +20,8 @@ public sealed class TrapUpgradePaymentTests
     [SetUp]
     public void SetUp()
     {
-        var host = new GameObject("Upgrade payment wallet");
-        objects.Add(host);
-        wallet = host.AddComponent<EconomyManager>();
+        wallet = EconomyManager.GetOrCreate();
+        objects.Add(wallet.gameObject);
         wallet.BeginRun(500);
         definition = Definition("test-trap");
         service = TrapUpgradeService.ForWallet(wallet);

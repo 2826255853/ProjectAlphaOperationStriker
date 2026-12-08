@@ -64,8 +64,8 @@ public sealed class SentryPhalanxMenuRegressionTests
         int balance = wallet.Balance;
         branch.onClick.Invoke();
         var session = Field<TrapUpgradeMenuSession>(view, "upgradeSession");
-        Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Branch));
-        Assert.That(session.SelectedBranchAvailable, Is.True, session.SelectedBranchUnavailableReason);
+        Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Direction));
+        Assert.That(session.Quote.CanUpgrade, Is.True, session.Quote.Message);
         Assert.That(wallet.Balance, Is.EqualTo(balance));
         int cost = session.Quote.Cost;
         view.ConfirmUpgrade();
@@ -95,7 +95,7 @@ public sealed class SentryPhalanxMenuRegressionTests
     [Test]
     public void ReusedCanvasRestoresPhalanxWhenTransientDirectionCachesAreLost()
     {
-        TrapSelectionMenuView view = OpenSentryDirections(out _);
+        TrapSelectionMenuView view = OpenSentryDirections(out TrapDefinition definition);
         var panel = Field<GameObject>(view, "directionOptionsPanel");
         Button originalBranch = PhalanxButton(view);
         Assert.That(view.BackFromUpgrade(), Is.True);
@@ -103,13 +103,13 @@ public sealed class SentryPhalanxMenuRegressionTests
         ((System.Collections.IList)Field<object>(view, "directionOptionControls")).Clear();
         // Existing Canvas children can outlive the nonserialized control cache.
         originalBranch.gameObject.SetActive(false);
-        view.ConfirmUpgrade();
+        view.OpenUpgrade(definition);
         Button restoredBranch = PhalanxButton(view);
         Assert.That(restoredBranch, Is.SameAs(originalBranch), "Reuse existing authored controls.");
         Assert.That(restoredBranch.gameObject.activeInHierarchy, Is.True);
         Assert.That(panel.GetComponentsInChildren<Button>(true).Length, Is.EqualTo(2));
         restoredBranch.onClick.Invoke();
-        Assert.That(Field<TrapUpgradeMenuSession>(view, "upgradeSession").SelectedBranchAvailable, Is.True);
+        Assert.That(Field<TrapUpgradeMenuSession>(view, "upgradeSession").Quote.CanUpgrade, Is.True);
     }
 
     private TrapSelectionMenuView OpenSentryDirections(out TrapDefinition definition)
@@ -125,7 +125,6 @@ public sealed class SentryPhalanxMenuRegressionTests
         var view = Field<TrapSelectionMenuView>(owner, "view");
         view.SetUpgradePage(true);
         view.OpenUpgrade(definition);
-        view.ConfirmUpgrade();
         Assert.That(Field<TrapUpgradeMenuSession>(view, "upgradeSession").Step,
             Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Direction));
         return view;

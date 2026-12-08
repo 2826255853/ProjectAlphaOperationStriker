@@ -31,7 +31,11 @@ public sealed class TrapUpgradeMenuTests
         if (placementHost != null) Object.DestroyImmediate(placementHost);
         if (wallet != null) Object.DestroyImmediate(wallet.gameObject);
         if (testCatalog != null) Object.DestroyImmediate(testCatalog);
-        foreach (var system in Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None)) Object.DestroyImmediate(system.gameObject);
+        foreach (var system in Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None))
+        {
+            if (EventSystem.current == system) Invoke(system, "OnDisable");
+            Object.DestroyImmediate(system.gameObject);
+        }
     }
 
     private static TrapDefinition Definition(string id) => Resources.LoadAll<TrapDefinition>("").First(d => d.TrapId == id);
@@ -41,7 +45,7 @@ public sealed class TrapUpgradeMenuTests
     private static bool Confirm(TrapUpgradeMenuSession session)
     {
         var quote = session.Quote;
-        return session.Confirm(quote.TrapId, quote.Current.Level, quote.Version);
+        return quote != null && session.Confirm(quote.TrapId, quote.Current.Level, quote.Version);
     }
 
     [TestCaseSource(nameof(Ids))]
@@ -53,9 +57,6 @@ public sealed class TrapUpgradeMenuTests
         for (int level = 1; level <= 3; level++)
         {
             session.Open(definition);
-            var quote = session.Quote;
-            Assert.That(quote.Current.Level, Is.EqualTo(level));
-            Assert.That(quote.CanUpgrade, Is.True, quote.Message);
             if (level == 3)
             {
                 Assert.That(Confirm(session), Is.False);
@@ -63,6 +64,9 @@ public sealed class TrapUpgradeMenuTests
                 Assert.That(wallet.Balance, Is.EqualTo(balance));
                 session.ChooseNormal();
             }
+            var quote = session.Quote;
+            Assert.That(quote.Current.Level, Is.EqualTo(level));
+            Assert.That(quote.CanUpgrade, Is.True, quote.Message);
             Assert.That(Confirm(session), Is.True);
             balance -= quote.Cost;
             Assert.That(wallet.Balance, Is.EqualTo(balance));
@@ -156,7 +160,7 @@ public sealed class TrapUpgradeMenuTests
         Assert.That(wallet.Balance, Is.EqualTo(10000));
     }
 
-    [Test] public void DirectionBackAndCancelNeverPay()
+    [Test] public void CancelSelectedDirectionNeverPays()
     {
         var definition = Definition("throat-lamp");
         Assert.That(service.TryUpgrade(service.GetQuote(definition), out _), Is.True);
@@ -164,13 +168,9 @@ public sealed class TrapUpgradeMenuTests
         var session = new TrapUpgradeMenuSession(service);
         session.Open(definition);
         int balance = wallet.Balance;
-        Confirm(session);
         session.ChooseNormal();
-        session.Back();
         Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Direction));
-        session.Back();
-        Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Confirm));
-        session.Back();
+        session.Cancel();
         Assert.That(session.IsOpen, Is.False);
         Assert.That(service.GetState(definition.TrapId).Level, Is.EqualTo(3));
         Assert.That(wallet.Balance, Is.EqualTo(balance));
@@ -194,6 +194,7 @@ public sealed class TrapUpgradeMenuTests
         var view = MakeMenu();
         var owner = menuHost.GetComponent<TrapSelectionMenu>();
         var placement = placementHost.GetComponent<TrapPlacementController>();
+        Assert.That(placement.AssignTrapToSlot(placement.SelectedSlot, Definition("repair-station")), Is.True);
         var previous = placement.GetTrapSlot(placement.SelectedSlot);
         view.SetUpgradePage(true);
         var card = Field<TrapSelectionMenuCardView[]>(view, "cards")[0];
@@ -205,7 +206,7 @@ public sealed class TrapUpgradeMenuTests
         Assert.That(TrapSelectionMenu.CursorOwned, Is.True);
         Assert.That(placement.GetTrapSlot(placement.SelectedSlot), Is.SameAs(previous));
         Invoke(owner, "AssignTrap", Definition("betty7"));
-        Invoke(owner, "ClearSelectedSlot");
+        Invoke(owner, "SellSlot", placement.SelectedSlot);
         Assert.That(placement.GetTrapSlot(placement.SelectedSlot), Is.SameAs(previous));
         Assert.That(Field<CanvasGroup>(view, "upgradeBackgroundGroup").interactable, Is.False);
         Assert.That(view.BackFromUpgrade(), Is.True);
@@ -213,14 +214,15 @@ public sealed class TrapUpgradeMenuTests
         Assert.That(TrapSelectionMenu.IsOpen, Is.True);
     }
 
-    [Test] public void SelectionPageStillAssignsAndClosesWithoutCharging()
+    [Test] public void SelectionPageAssignsAndStaysOpenWithoutCharging()
     {
         var view = MakeMenu();
         var card = Field<TrapSelectionMenuCardView[]>(view, "cards")[0];
         var expected = Field<TrapDefinition>(card, "definition");
         Field<Button>(card, "button").onClick.Invoke();
         Assert.That(placementHost.GetComponent<TrapPlacementController>().GetTrapSlot(0), Is.SameAs(expected));
-        Assert.That(TrapSelectionMenu.IsOpen, Is.False);
+        Assert.That(TrapSelectionMenu.IsOpen, Is.True);
+        Assert.That(TrapSelectionMenu.CursorOwned, Is.True);
         Assert.That(wallet.Balance, Is.EqualTo(10000));
     }
 
@@ -233,9 +235,13 @@ public sealed class TrapUpgradeMenuTests
         Assert.That(Field<TextMeshProUGUI>(view, "upgradeBalance").text, Is.EqualTo("金币：0"));
         view.ConfirmUpgrade();
         StringAssert.Contains("金币不足", Field<TextMeshProUGUI>(view, "upgradeFeedback").text);
+        Assert.That(view.UpgradeDialogOpen, Is.True);
         wallet.Grant(1000);
         view.ConfirmUpgrade();
-        StringAssert.Contains("升级成功", Field<TextMeshProUGUI>(view, "upgradeFeedback").text);
+        Assert.That(service.GetState("repair-station").Level, Is.EqualTo(2));
+        Assert.That(view.UpgradeDialogOpen, Is.False);
+        Assert.That(TrapSelectionMenu.IsOpen, Is.True);
+        Assert.That(Field<CanvasGroup>(view, "upgradeBackgroundGroup").interactable, Is.True);
         int balance = wallet.Balance;
         view.ConfirmUpgrade();
         Assert.That(wallet.Balance, Is.EqualTo(balance));
@@ -294,10 +300,13 @@ public sealed class TrapUpgradeMenuTests
             Assert.That(service.TryUpgrade(service.GetQuote(definition), out _), Is.True);
 
         var view = MakeMenu();
-        view.SetUpgradePreview(new[] { definition }, service, definition, $"金币：{wallet.Balance}");
-        view.ConfirmUpgrade();
+        view.OpenUpgrade(definition);
         var session = Field<TrapUpgradeMenuSession>(view, "upgradeSession");
+        var confirm = Field<Button>(view, "confirmUpgradeButton");
         Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Direction));
+        Assert.That(confirm.gameObject.activeInHierarchy, Is.True);
+        Assert.That(confirm.interactable, Is.False);
+        view.ConfirmUpgrade();
         var options = Field<GameObject>(view, "directionOptionsPanel");
         var optionButtons = options.GetComponentsInChildren<Button>(true);
         Assert.That(optionButtons.Length, Is.EqualTo(2));
@@ -306,19 +315,16 @@ public sealed class TrapUpgradeMenuTests
         StringAssert.Contains("每次维修量：37.5 → 75", optionButtons[1].GetComponentInChildren<TextMeshProUGUI>().text);
 
         int balance = wallet.Balance;
+        optionButtons[0].onClick.Invoke();
+        Assert.That(session.Quote.Target.Direction, Is.EqualTo(TrapUpgradeDirection.Normal));
+        Assert.That(confirm.interactable, Is.True);
         optionButtons[1].onClick.Invoke();
-        Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Branch));
-        Assert.That(view.BackFromUpgrade(), Is.True);
         Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Direction));
-        Assert.That(view.BackFromUpgrade(), Is.True);
-        Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Confirm));
+        Assert.That(options.activeInHierarchy, Is.True);
+        Assert.That(session.SelectedBranch, Is.SameAs(branch));
+        StringAssert.Contains("已选", optionButtons[1].GetComponentInChildren<TextMeshProUGUI>().text);
         Assert.That(service.GetState(definition.TrapId).Level, Is.EqualTo(3));
         Assert.That(wallet.Balance, Is.EqualTo(balance));
-        view.ConfirmUpgrade();
-        Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Direction));
-        optionButtons[1].onClick.Invoke();
-        Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Branch));
-        var confirm = Field<Button>(view, "confirmUpgradeButton");
         bool branchAvailable = integrated && effectReady;
         Assert.That(confirm.interactable, Is.EqualTo(branchAvailable));
         if (!branchAvailable)
@@ -331,12 +337,14 @@ public sealed class TrapUpgradeMenuTests
         }
 
         int expectedCost = session.Quote.Cost;
-        view.ConfirmUpgrade();
+        confirm.onClick.Invoke();
         TrapUpgradeState state = service.GetState(definition.TrapId);
         Assert.That(state.Level, Is.EqualTo(4));
         Assert.That(state.Direction, Is.EqualTo(TrapUpgradeDirection.Branch));
         Assert.That(state.BranchId, Is.EqualTo("future-repair"));
         Assert.That(wallet.Balance, Is.EqualTo(balance - expectedCost));
+        Assert.That(view.UpgradeDialogOpen, Is.False);
+        Assert.That(TrapSelectionMenu.IsOpen, Is.True);
     }
 
     [Test] public void NormalFourDirectionRequiresSelectionAndConfirmationWithoutChargingOnBack()
@@ -345,9 +353,12 @@ public sealed class TrapUpgradeMenuTests
         for (int i = 0; i < 2; i++)
             Assert.That(service.TryUpgrade(service.GetQuote(definition), out _), Is.True);
         var view = MakeMenu();
-        view.SetUpgradePreview(new[] { definition }, service, definition, $"金币：{wallet.Balance}");
+        var card = Field<TrapSelectionMenuCardView[]>(view, "cards").First(c => Field<TrapDefinition>(c, "definition") == definition);
+        var arrow = Field<Button>(card, "upgradeButton");
+        if (EventSystem.current == null) Invoke(Object.FindAnyObjectByType<EventSystem>(), "OnEnable");
+        EventSystem.current.SetSelectedGameObject(arrow.gameObject);
+        arrow.onClick.Invoke();
         int balance = wallet.Balance;
-        view.ConfirmUpgrade();
         Assert.That(view.UpgradeDialogOpen, Is.True);
         Assert.That(Field<TrapUpgradeMenuSession>(view, "upgradeSession").Step,
             Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Direction));
@@ -355,18 +366,27 @@ public sealed class TrapUpgradeMenuTests
         Button normal = panel.GetComponentInChildren<Button>(true);
         normal.onClick.Invoke();
         var session = Field<TrapUpgradeMenuSession>(view, "upgradeSession");
-        Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.ConfirmNormal));
+        Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Direction));
         Assert.That(session.Quote.Target.Direction, Is.EqualTo(TrapUpgradeDirection.Normal));
         Assert.That(view.BackFromUpgrade(), Is.True);
-        Assert.That(session.Step, Is.EqualTo(TrapUpgradeMenuSession.DialogStep.Direction));
+        Assert.That(view.UpgradeDialogOpen, Is.False);
+        Assert.That(EventSystem.current.currentSelectedGameObject, Is.SameAs(arrow.gameObject));
         Assert.That(wallet.Balance, Is.EqualTo(balance));
-        view.ConfirmUpgrade();
+        arrow.onClick.Invoke();
         normal.onClick.Invoke();
         int cost = session.Quote.Cost;
-        view.ConfirmUpgrade();
+        var confirm = Field<Button>(view, "confirmUpgradeButton");
+        Assert.That(confirm.interactable, Is.True);
+        wallet.TrySpend(wallet.Balance);
+        Assert.That(confirm.interactable, Is.False);
+        wallet.Grant(balance);
+        Assert.That(confirm.interactable, Is.True);
+        confirm.onClick.Invoke();
         Assert.That(service.GetState(definition.TrapId).Direction, Is.EqualTo(TrapUpgradeDirection.Normal));
         Assert.That(service.GetState(definition.TrapId).Level, Is.EqualTo(4));
         Assert.That(wallet.Balance, Is.EqualTo(balance - cost));
+        Assert.That(view.UpgradeDialogOpen, Is.False);
+        Assert.That(TrapSelectionMenu.IsOpen, Is.True);
     }
 }
 #endif

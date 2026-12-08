@@ -303,14 +303,9 @@ public sealed class TrapSelectionMenu : MonoBehaviour
     private void ApplySlotChange(TrapPlacementController target, int slot, TrapDefinition replacement)
     {
         if (target == null || !target.AssignTrapToSlot(slot, replacement)) return;
-        if (replacement == null)
-        {
-            CancelReplacement();
-            view.ResetHoveredTrap();
-            RefreshPresentation();
-            return;
-        }
-        SetOpen(false);
+        CancelReplacement();
+        if (replacement == null) view.ResetHoveredTrap();
+        RefreshPresentation();
     }
 
     internal void CloseMenu() => SetOpen(false);
