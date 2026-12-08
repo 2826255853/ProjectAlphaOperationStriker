@@ -579,6 +579,8 @@ GameObject:
   m_Component:
   - component: {fileID: 5980340654533780751}
   - component: {fileID: 3272798743160973916}
+  - component: {fileID: 1196575807161289169}
+  - component: {fileID: 7054021019084105535}
   m_Layer: 0
   m_Name: MagneticSelfRepairTurret
   m_TagString: Untagged
@@ -687,6 +689,34 @@ MonoBehaviour:
   - {x: -0, y: 0.7071068, z: -0, w: 0.7071067}
   - {x: -0, y: -0, z: -0, w: 1}
   spindleRest: {x: 0, y: 0, z: 0}
+--- !u!114 &1196575807161289169
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1040266215037448091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c03e3fd177f4a4848a32f383f040d27e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TrapInstance
+  definition: {fileID: 11400000, guid: 91a1d97607770104cb65edaf40dad090, type: 2}
+  originCell: {x: 0, y: 0}
+  ignoreEnemyTargeting: 0
+  maxHealth: 160
+--- !u!114 &7054021019084105535
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1040266215037448091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cdf741e722660a40850e043a3ec7ea2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MagneticSelfRepairTrap
 --- !u!1 &1119120719054787858
 GameObject:
   m_ObjectHideFlags: 0

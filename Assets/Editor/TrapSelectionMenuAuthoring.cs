@@ -66,6 +66,8 @@ public static class TrapSelectionMenuAuthoring
 
     public static void RegenerateDischargeSlowIconBatch() => GenerateIcons(true, "discharge-slow");
 
+    public static void RegenerateMagneticSelfRepairIconBatch() => GenerateIcons(true, MagneticSelfRepairTrap.TrapId);
+
     public static void RegenerateBetty7IconBatch() => GenerateIcons(true, "betty7");
 
     public static void RegenerateThroatLampIconBatch() => GenerateIcons(true, "throat-lamp");

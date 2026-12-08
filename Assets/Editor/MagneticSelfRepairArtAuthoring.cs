@@ -9,6 +9,7 @@ public static class MagneticSelfRepairArtAuthoring
 {
     private const string Art = "Assets/Models/MagneticSelfRepairTurret/";
     public const string PrefabPath = "Assets/Resources/MagneticSelfRepairTurret.prefab";
+    private const string DefinitionPath = "Assets/Resources/MagneticSelfRepairTurretDefinition.asset";
 
     [MenuItem("Tools/塔防/生成自修复磁暴塔美术预制体")]
     public static void Build()
@@ -197,12 +198,80 @@ public static class MagneticSelfRepairArtAuthoring
                 Ref(key, AssetDatabase.LoadAssetAtPath<AudioClip>(path));
             }
             data.ApplyModifiedPropertiesWithoutUndo();
-            if (!PrefabUtility.SaveAsPrefabAsset(root, PrefabPath)) throw new InvalidOperationException(PrefabPath);
-            AssetDatabase.SaveAssets();
+            SaveGameplayPrefab(root, all);
             Debug.Log($"MR08_ART_BUILT dimensions={all.size:F3} floor={all.min.y:F4} " +
                 $"meshes={meshes.Length} triangles={meshes.Sum(m => m.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3)}");
         }
         finally { Object.DestroyImmediate(root); }
+        FinishGameplaySetup();
+    }
+
+    [MenuItem("Tools/塔防/更新自修复磁暴塔玩法")]
+    public static void UpdateGameplay()
+    {
+        GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            MeshRenderer[] meshes = root.GetComponentsInChildren<MeshRenderer>();
+            Bounds bounds = meshes[0].bounds;
+            foreach (MeshRenderer mesh in meshes) bounds.Encapsulate(mesh.bounds);
+            SaveGameplayPrefab(root, bounds);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+        FinishGameplaySetup();
+    }
+
+    private static void SaveGameplayPrefab(GameObject root, Bounds bounds)
+    {
+        var definition = AssetDatabase.LoadAssetAtPath<TrapDefinition>(DefinitionPath);
+        if (definition == null)
+        {
+            definition = ScriptableObject.CreateInstance<TrapDefinition>();
+            AssetDatabase.CreateAsset(definition, DefinitionPath);
+        }
+
+        if (!root.TryGetComponent(out TrapInstance instance)) instance = root.AddComponent<TrapInstance>();
+        if (!root.TryGetComponent<MagneticSelfRepairTrap>(out _)) root.AddComponent<MagneticSelfRepairTrap>();
+        var instanceFields = new SerializedObject(instance);
+        instanceFields.FindProperty("definition").objectReferenceValue = definition;
+        instanceFields.FindProperty("maxHealth").floatValue = 160f;
+        instanceFields.ApplyModifiedPropertiesWithoutUndo();
+
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        if (!prefab) throw new InvalidOperationException(PrefabPath);
+        var fields = new SerializedObject(definition);
+        fields.FindProperty("trapId").stringValue = MagneticSelfRepairTrap.TrapId;
+        fields.FindProperty("displayName").stringValue = "自修复磁暴塔";
+        fields.FindProperty("prefab").objectReferenceValue = prefab;
+        fields.FindProperty("cost").intValue = 60;
+        fields.FindProperty("mountType").enumValueIndex = (int)TrapMountType.Ground;
+        fields.FindProperty("footprintWidth").intValue = fields.FindProperty("footprintHeight").intValue = 4;
+        fields.FindProperty("worldFootprint").vector2Value = new Vector2(4f, 4f);
+        // Keep the footprint above the floor used to support it.
+        bounds.SetMinMax(new Vector3(bounds.min.x, 0.02f, bounds.min.z), bounds.max);
+        fields.FindProperty("installBoundsCenter").vector3Value = bounds.center;
+        fields.FindProperty("installBoundsSize").vector3Value = bounds.size;
+        fields.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void FinishGameplaySetup()
+    {
+        var catalog = AssetDatabase.LoadAssetAtPath<TrapUpgradeCatalog>(TrapUpgradeCatalogAuthoring.CatalogPath);
+        if (!catalog.Entries.Any(entry => entry.trapId == MagneticSelfRepairTrap.TrapId))
+        {
+            var fields = new SerializedObject(catalog);
+            var entries = fields.FindProperty("entries");
+            entries.arraySize++;
+            entries.GetArrayElementAtIndex(entries.arraySize - 1).boxedValue = new TrapUpgradeCatalog.Entry
+            {
+                trapId = MagneticSelfRepairTrap.TrapId
+            };
+            fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+        AssetDatabase.SaveAssets();
+        TrapUpgradeCatalogAuthoring.ValidateAll();
+        TrapSelectionMenuAuthoring.RegenerateMagneticSelfRepairIconBatch();
+        Debug.Log("MR08_GAMEPLAY_BUILT");
     }
 
     private static Material MakeMaterial(string name, string shader = "Universal Render Pipeline/Lit")

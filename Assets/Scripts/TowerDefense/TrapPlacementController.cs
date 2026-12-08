@@ -699,6 +699,7 @@ public sealed class TrapPlacementController : MonoBehaviour
         if (preview.GetComponent<TrapPlacementPreview>() == null) preview.AddComponent<TrapPlacementPreview>();
         if (preview.TryGetComponent(out MagneticSelfRepairPresentation magneticArt))
             magneticArt.HoldPlacementPose();
+        if (preview.TryGetComponent(out MagneticSelfRepairTrap magneticTrap)) magneticTrap.enabled = false;
         if (preview.TryGetComponent(out RG777BranchAdapter rg777Branch))
         {
             rg777Branch.ApplyState(upgradeState);
@@ -791,7 +792,8 @@ public sealed class TrapPlacementController : MonoBehaviour
             && (placed.TryGetComponent<XM777DeploymentAnimation>(out _) || placed.TryGetComponent<ThroatLampTrap>(out _)
                 || placed.TryGetComponent<MissileLauncherDeployment>(out _) || placed.TryGetComponent<AutoSentryTurret>(out _)
                 || placed.TryGetComponent<GroundSpikeTrap>(out _) || placed.TryGetComponent<RepairStationDeployment>(out _)
-                || placed.TryGetComponent<FlamethrowerTrap>(out _) || placed.TryGetComponent<ArcGeneratorTrap>(out _));
+                || placed.TryGetComponent<FlamethrowerTrap>(out _) || placed.TryGetComponent<ArcGeneratorTrap>(out _)
+                || placed.TryGetComponent<MagneticSelfRepairTrap>(out _));
         SetPreviewVisible(!coversDeployingTrap);
     }
 

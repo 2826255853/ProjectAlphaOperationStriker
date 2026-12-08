@@ -1,9 +1,16 @@
+## 自修复磁暴塔玩法（2026-12-08）
+
+- 正式定义为 `Assets/Resources/MagneticSelfRepairTurretDefinition.asset`，标识 `magnetic_self_repair_turret`。在地面选卡中装备，放置时扣 60 金币，固定占地 4×4 米，初始耐久 160。图鉴、卡片、槽位 HUD、血条及出售共用现有陷阱流程。
+- `MagneticSelfRepairTrap` 在部署完成后寻找 8 米内最近的可伤害地面敌人，实体遮挡会阻断电弧。每 0.5 秒结算 12 点基础电伤，伤害通过敌人电抗。部署或上次造成伤害 3 秒后，受损塔每秒恢复 8 点基础耐久，恢复受最大耐久限制。命中同步停止恢复并切换放电表现。暂停使用缩放游戏时间。
+- 常规升级通过伤害、维修及最大生命倍率接入，升级报价可预览三种数值。怪物主动索敌遵循现有名单，塔可承受适用的范围伤害。`MagneticSelfRepairArtAuthoring.UpdateGameplay` 定向更新正式资产和图标，完整美术生成也执行相同玩法接线。
+- 雷鸣工厂场景验证有合法 4×4 落点。隔离 Play Mode 共通过 34 项检查，覆盖商店选卡、投影部署、扣款、索敌、电抗、暂停、修复、升级、出售、摧毁及换局。探针已移出 `Assets`，日志和图标预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MagneticSelfRepairTurret\gameplay\`。
+
 ## 磁暴自修复塔美术（2026-12-08）
 
 - 独立美术预制体为 `Assets/Resources/MagneticSelfRepairTurret.prefab`。四臂版含 89,544 个三角面，三张 4K PBR 图在 `Assets/Models/MagneticSelfRepairTurret/`。Unity 计算塔体尺寸为 3.776 × 3.776 × 2.296 米，底面从 y=0 起且不越过 4 × 4 米占地。
 - 四套朝内的维修臂装在对角支脚上。FBX 分件原点对应各关节销轴，由 Authoring 绑定为 `RepairStationArm`。在 `SetRepairing(true)` 后四臂用 0.68 秒靠近塔芯，沿检修环往复短焊，复用维修站焊弧和飞溅；结束或放电时立即熄弧并收回。新版建模、配色脚本和工作源在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MagneticSelfRepairTurret\service-arms\`，子目录 `before` 保存改动前资产。Unity 编辑器采样 76 帧，检查了四向对称、焊距 55 毫米、焊点移动、中断、归位和放置预览，动作见同目录 `MR08-SelfRepair.gif`。
 - `Assets/Scripts/TowerDefense/MagneticSelfRepairPresentation.cs` 只负责部署机械动作、电弧与修复回流视觉、核心玻璃发光和空间音效，提供世界落点放电、修复开关与按 Time.deltaTime 推进的接口。`Assets/Editor/MagneticSelfRepairArtAuthoring.cs` 用 `Tools/塔防/生成自修复磁暴塔美术预制体` 重建资产。正常放置 ghost 在 `TrapPlacementController.RebuildPreview` 保持折叠、暗场、静音。
-- 受损伤害逻辑、自动索敌、真实电抗结算、陷阱生命恢复、正式定义/卡片/经济接入及升级分支仍未实现。接玩法组件时用其伤害命中位置调用 `PlayPulse(worldImpact)`，只在实际进入自修复时调用 `SetRepairing(true)`，攻击命中或修复结束时调用 `SetRepairing(false)`；生成阶段用现有 Authoring 菜单更新正式美术预制体。
+- `MagneticSelfRepairTrap` 用实际命中位置调用 `PlayPulse(worldImpact)`，恢复耐久期间调用 `SetRepairing(true)`，攻击命中或修复结束时退出自修复表现。
 - 完整源工程、声音母带、Unity 帧检查、渲染和 7 秒带声 MP4 在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MagneticSelfRepairTurret\`。Unity 编辑器验证了导入资产、放置预览和音画状态切换，采样 168 帧。临时探针在后续编译前已移出 `Assets/Editor/`。设计提案与验收边界见 `docs/自修复磁暴塔同类陷阱设计与接入方案.md`。
 
 ## 怪物索敌的陷阱名单（2026-12-08）

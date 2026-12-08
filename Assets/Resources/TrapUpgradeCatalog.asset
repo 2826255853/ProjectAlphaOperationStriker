@@ -81,3 +81,7 @@ MonoBehaviour:
     growth: []
     costs: []
     branches: []
+  - trapId: magnetic_self_repair_turret
+    growth: []
+    costs: []
+    branches: []
