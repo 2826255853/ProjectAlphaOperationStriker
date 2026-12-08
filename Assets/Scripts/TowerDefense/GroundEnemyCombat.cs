@@ -190,6 +190,8 @@ public sealed class GroundEnemyCombat : MonoBehaviour
 
     private Vector3 TrapContact(TrapInstance trap)
     {
+        if (MagneticSelfRepairTrap.TryGetGroundContact(trap, transform.position, out Vector3 contact))
+            return contact;
         if (!RoadFootprint(trap, out var bounds)) return trap.transform.position;
         return bounds.ClosestPoint(transform.position);
     }

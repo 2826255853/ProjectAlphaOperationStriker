@@ -232,6 +232,12 @@ public static class MagneticSelfRepairArtAuthoring
 
         if (!root.TryGetComponent(out TrapInstance instance)) instance = root.AddComponent<TrapInstance>();
         if (!root.TryGetComponent<MagneticSelfRepairTrap>(out _)) root.AddComponent<MagneticSelfRepairTrap>();
+        // Match the installation envelope and leave the supporting floor clear.
+        bounds.SetMinMax(new Vector3(bounds.min.x, 0.02f, bounds.min.z), bounds.max);
+        if (!root.TryGetComponent(out BoxCollider body)) body = root.AddComponent<BoxCollider>();
+        body.center = bounds.center;
+        body.size = bounds.size;
+        body.isTrigger = false;
         var instanceFields = new SerializedObject(instance);
         instanceFields.FindProperty("definition").objectReferenceValue = definition;
         instanceFields.FindProperty("maxHealth").floatValue = 160f;
@@ -247,8 +253,6 @@ public static class MagneticSelfRepairArtAuthoring
         fields.FindProperty("mountType").enumValueIndex = (int)TrapMountType.Ground;
         fields.FindProperty("footprintWidth").intValue = fields.FindProperty("footprintHeight").intValue = 4;
         fields.FindProperty("worldFootprint").vector2Value = new Vector2(4f, 4f);
-        // Keep the footprint above the floor used to support it.
-        bounds.SetMinMax(new Vector3(bounds.min.x, 0.02f, bounds.min.z), bounds.max);
         fields.FindProperty("installBoundsCenter").vector3Value = bounds.center;
         fields.FindProperty("installBoundsSize").vector3Value = bounds.size;
         fields.ApplyModifiedPropertiesWithoutUndo();

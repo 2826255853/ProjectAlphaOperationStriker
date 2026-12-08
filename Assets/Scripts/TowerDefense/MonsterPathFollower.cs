@@ -13,6 +13,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
 
     private readonly List<Vector3> waypoints = new List<Vector3>();
     private EnemyHealth health;
+    private Collider body;
     private MonsterPathGrid pathGrid;
     private Transform destination;
     private Vector3 destinationPoint;
@@ -118,7 +119,11 @@ public sealed class MonsterPathFollower : MonoBehaviour
         RebuildPath();
     }
 
-    private void Awake() => TryGetComponent(out health);
+    private void Awake()
+    {
+        TryGetComponent(out health);
+        TryGetComponent(out body);
+    }
 
     private void OnValidate()
     {
@@ -291,6 +296,8 @@ public sealed class MonsterPathFollower : MonoBehaviour
                 if (!followingCombatPath && MissionMovementBlocked) return;
 
                 float step = Mathf.Min(distance, remainingDistance);
+                if (!flying && step > 0f)
+                    step = MagneticSelfRepairTrap.LimitGroundStep(position, toTarget / distance, step, body);
                 bool reachedWaypoint = step >= distance;
                 if (step > 0f)
                     transform.position = reachedWaypoint ? target : position + toTarget * (step / distance);

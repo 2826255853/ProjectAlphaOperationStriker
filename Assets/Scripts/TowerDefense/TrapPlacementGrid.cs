@@ -823,7 +823,6 @@ public sealed class TrapPlacementGrid : MonoBehaviour
             if (root.GetComponentInChildren<Collider>() == null)
             {
                 BoxCollider collider = root.AddComponent<BoxCollider>();
-                collider.isTrigger = definition.WalkableFloorTrap || RequiresWalkableTrap;
                 if (IsMountedSurface)
                 {
                     if (definition.HasExplicitInstallBounds)
@@ -897,7 +896,8 @@ public sealed class TrapPlacementGrid : MonoBehaviour
 
     private void MakeTrapPassableIfRequired(GameObject root, TrapDefinition definition)
     {
-        if (!definition.WalkableFloorTrap && !RequiresWalkableTrap) return;
+        if (!definition.WalkableFloorTrap
+            && (!RequiresWalkableTrap || definition.TrapId == MagneticSelfRepairTrap.TrapId)) return;
         foreach (Collider collider in root.GetComponentsInChildren<Collider>(true)) collider.isTrigger = true;
     }
 
