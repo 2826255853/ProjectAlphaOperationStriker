@@ -697,6 +697,8 @@ public sealed class TrapPlacementController : MonoBehaviour
         preview.name = "Trap Preview";
         // Use the slot's committed upgrade before collecting the ghost's renderers.
         if (preview.GetComponent<TrapPlacementPreview>() == null) preview.AddComponent<TrapPlacementPreview>();
+        if (preview.TryGetComponent(out MagneticSelfRepairPresentation magneticArt))
+            magneticArt.HoldPlacementPose();
         if (preview.TryGetComponent(out RG777BranchAdapter rg777Branch))
         {
             rg777Branch.ApplyState(upgradeState);

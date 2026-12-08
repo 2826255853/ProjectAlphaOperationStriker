@@ -38,6 +38,12 @@ public sealed class RepairStationArm
         workpiece = null;
     }
 
+    public void BindContact(Transform part, Vector3 pointOnPart)
+    {
+        workpiece = part;
+        localContact = pointOnPart;
+    }
+
     // Pick the nearest visible rigid part once per accepted repair. The point then follows that part.
     public void BindContact(TrapInstance target, List<MeshRenderer> meshes, RepairContactSurfaces surfaces)
     {
