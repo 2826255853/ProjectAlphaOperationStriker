@@ -93,7 +93,7 @@ public sealed class SentryPhalanxBranchAdapter : MonoBehaviour
         phalanxVisual.SetActive(false);
     }
 
-    private void ApplyState(TrapUpgradeState state)
+    internal void ApplyState(TrapUpgradeState state)
     {
         bool next = state.Level == 4 && state.Direction == TrapUpgradeDirection.Branch &&
             string.Equals(state.BranchId, BranchId, System.StringComparison.Ordinal);

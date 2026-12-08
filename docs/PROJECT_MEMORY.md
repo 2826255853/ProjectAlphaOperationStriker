@@ -48,6 +48,12 @@
 - Unity 编辑器批处理验证八个可选陷阱和两个已接入分支的图鉴、卡片及详情。通过正式菜单支付两次分支升级并核对方向、确认、结果及升级后的 HUD，同时验证分支缺图时回退和空槽。天花板测试件 `ceiling_test` 用于内部测试。预览、日志、预制体备份与已移出的探针源码位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapMenuIcons/shared-references/`。
 - `TrapSelectionMenuAuthoring.RegeneratePhalanxIconBatch` 更新哨戒机枪的四级密集阵分支图标。RG777、密集阵分支预览与图标生成日志位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapMenuIcons/branch-icon-ownership/`。
 
+## 四级分支放置预览（2026-12-08）
+
+- `TrapPlacementController` 按槽位陷阱的 `TrapId` 读取本局已提交的分支。创建预览时复用 RG777 和密集阵的分支适配器，再收集材质用于合法与非法落点的着色。悬停时若分支 ID 变化则重建预览，因此同一槽位在升级或换局后会刷新。
+- 分支预览沿用基础定义的占格与安装姿态。RG777 的支腿保持收拢，预览中的武器、分支适配器及碰撞体均停用。
+- 隔离 Play Mode 使用两套正式预制体验证付费升级、同槽预览刷新、合法与非法落点着色、购买前后模型和落点一致，以及换局恢复基础外观。实机预览与测试记录位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapUpgradeSystem/placement-preview/`。
+
 ## 主菜单陷阱图鉴（2026-12-06）
 
 - `GameStartMenuView` 在主菜单增加“陷阱图鉴”入口和两层可滚动图标页。顶层显示按 `TrapId` 去重的主陷阱；已集成且适配器可用的升级分支从顶层隐藏，点击主陷阱后详情页并列显示主陷阱和四级分支。现有条目为 XM777→RG777、哨戒机枪→密集阵；过滤 `ceiling_test`。图鉴只从未开局的主菜单打开，详情可返回主列表，返回大厅按钮和 Escape 可关闭图鉴。

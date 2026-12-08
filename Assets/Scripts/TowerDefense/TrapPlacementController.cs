@@ -28,6 +28,7 @@ public sealed class TrapPlacementController : MonoBehaviour
     private float wallPlacementDistance = 6f;
 
     private GameObject preview;
+    private string previewBranchId;
     private Vector3 previewBaseScale = Vector3.one;
     private int placementRotationQuarterTurns;
     private RaycastHit[] aimHits = new RaycastHit[16];
@@ -670,8 +671,18 @@ public sealed class TrapPlacementController : MonoBehaviour
 
     private void EnsurePreview()
     {
-        if (preview != null && preview.name == "Trap Preview") return;
+        if (preview != null && previewBranchId == GetPreviewUpgradeState().BranchId) return;
         RebuildPreview();
+    }
+
+    private TrapUpgradeState GetPreviewUpgradeState()
+    {
+        EconomyManager wallet = EconomyManager.Instance;
+        TrapUpgradeService service = wallet != null ? wallet.UpgradeService : null;
+        return selectedTrap != null && TrapUpgradeCatalog.IsValidId(selectedTrap.TrapId)
+            && service != null && !service.IsDisposed
+            ? service.GetState(selectedTrap.TrapId)
+            : TrapUpgradeState.Initial;
     }
 
     private void RebuildPreview()
@@ -680,24 +691,30 @@ public sealed class TrapPlacementController : MonoBehaviour
         if (preview != null) Destroy(preview);
         preview = null;
         if (!placementMode || selectedTrap == null) return;
+        TrapUpgradeState upgradeState = GetPreviewUpgradeState();
+        previewBranchId = upgradeState.BranchId;
         preview = selectedTrap.Prefab != null ? Instantiate(selectedTrap.Prefab) : GameObject.CreatePrimitive(PrimitiveType.Cube);
         preview.name = "Trap Preview";
+        // Use the slot's committed upgrade before collecting the ghost's renderers.
+        if (preview.GetComponent<TrapPlacementPreview>() == null) preview.AddComponent<TrapPlacementPreview>();
+        if (preview.TryGetComponent(out RG777BranchAdapter rg777Branch))
+        {
+            rg777Branch.ApplyState(upgradeState);
+            rg777Branch.enabled = false;
+        }
+        if (preview.TryGetComponent(out SentryPhalanxBranchAdapter sentryBranch))
+        {
+            sentryBranch.ApplyState(upgradeState);
+            sentryBranch.enabled = false;
+            if (sentryBranch.Cannon != null) sentryBranch.Cannon.enabled = false;
+        }
         // Imported model cameras must never render over the player/drone view
         // when the ghost is activated over a placement grid. Include inactive
         // children so showing the preview cannot reactivate a staging camera.
         foreach (Camera camera in preview.GetComponentsInChildren<Camera>(true)) camera.enabled = false;
         foreach (AudioListener listener in preview.GetComponentsInChildren<AudioListener>(true)) listener.enabled = false;
         foreach (Light light in preview.GetComponentsInChildren<Light>(true)) light.enabled = false;
-        // Ghost bodies are never solid entities, damageable targets or valid
-        // backing geometry; the marker keeps validation and support probes honest.
-        if (preview.GetComponent<TrapPlacementPreview>() == null) preview.AddComponent<TrapPlacementPreview>();
         previewBaseScale = preview.transform.localScale;
-        // Showing a ghost again would let the branch adapter re-enable its weapon.
-        if (preview.TryGetComponent(out SentryPhalanxBranchAdapter sentryBranch))
-        {
-            sentryBranch.enabled = false;
-            if (sentryBranch.Cannon != null) sentryBranch.Cannon.enabled = false;
-        }
         AutoSentryTurret turret = preview.GetComponent<AutoSentryTurret>();
         if (turret != null) turret.enabled = false;
         var sentryDeployment = preview.GetComponentInChildren<SentryDeployment>(true);
@@ -750,7 +767,7 @@ public sealed class TrapPlacementController : MonoBehaviour
         foreach (RG777DeploymentAnimation deployment in preview.GetComponentsInChildren<RG777DeploymentAnimation>(true))
             deployment.Begin(true);
         foreach (TrapInstance trap in preview.GetComponentsInChildren<TrapInstance>(true)) trap.enabled = false;
-        foreach (Collider collider in preview.GetComponentsInChildren<Collider>()) collider.enabled = false;
+        foreach (Collider collider in preview.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
         foreach (Renderer renderer in preview.GetComponentsInChildren<Renderer>())
             previewMaterials.AddRange(renderer.materials);
         UpdatePreviewColor();
