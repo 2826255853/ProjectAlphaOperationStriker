@@ -43,13 +43,14 @@ public sealed class TrapSelectionMenuCardView : MonoBehaviour, IPointerEnterHand
         CacheBaseColor();
     }
 
-    public void SetCard(TrapDefinition trap, bool selected, bool affordable, string status, Sprite currentIcon = null)
+    public void SetCard(TrapDefinition trap, bool selected, bool affordable, string status,
+        Sprite currentIcon = null, bool canAssign = true)
     {
         CacheBaseColor();
         definition = trap;
         bool hasTrap = trap != null;
         Sprite sprite = currentIcon != null ? currentIcon : TrapDefinition.ResolveMenuIcon(trap);
-        if (button != null) button.interactable = hasTrap;
+        if (button != null) button.interactable = hasTrap && canAssign;
         if (icon != null)
         {
             icon.sprite = sprite;

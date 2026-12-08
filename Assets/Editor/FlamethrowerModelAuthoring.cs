@@ -75,6 +75,7 @@ public static class FlamethrowerModelAuthoring
                 fx.localRotation = Quaternion.identity;
                 fx.localScale = Vector3.one;
             }
+            FlamethrowerFlameJetAuthoring.Attach(root);
             // A stale graybox arrow must never sit inside the finished model.
             Transform staleArrow = root.transform.Find(FlamethrowerTrapAuthoring.DirectionName);
             if (staleArrow != null) Object.DestroyImmediate(staleArrow.gameObject);

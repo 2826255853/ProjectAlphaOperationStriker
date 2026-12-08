@@ -108,7 +108,7 @@ public static class FirstPersonPlayerBootstrap
 
     private static void EnsureBridgeComponents(GameObject player)
     {
-        ApplyGrenadeKeyboardBinding(player.GetComponentInChildren<PlayerInput>(true)?.actions);
+        DisableGrenadeKeyboardBindings(player.GetComponentInChildren<PlayerInput>(true)?.actions);
 
         if (player.GetComponent<PlayerHealth>() == null)
             player.AddComponent<PlayerHealth>();
@@ -147,18 +147,20 @@ public static class FirstPersonPlayerBootstrap
         EnsureWeaponScopeSight(player);
     }
 
-    private static void ApplyGrenadeKeyboardBinding(InputActionAsset actions)
+    private static void DisableGrenadeKeyboardBindings(InputActionAsset actions)
     {
         InputAction throwGrenade = actions?.FindAction("Player/ThrowGrenade", false);
         if (throwGrenade == null) return;
 
         for (int index = 0; index < throwGrenade.bindings.Count; index++)
         {
-            if (!string.Equals(throwGrenade.bindings[index].effectivePath, "<Keyboard>/g",
-                    System.StringComparison.OrdinalIgnoreCase)) continue;
-
-            // Temporarily reserve G for skipping the wave preparation timer.
-            throwGrenade.ApplyBindingOverride(index, "<Keyboard>/q");
+            string path = throwGrenade.bindings[index].effectivePath;
+            if (string.Equals(path, "<Keyboard>/g", System.StringComparison.OrdinalIgnoreCase)
+                || string.Equals(path, "<Keyboard>/q", System.StringComparison.OrdinalIgnoreCase))
+            {
+                // G is reserved for skipping wave preparation.
+                throwGrenade.ApplyBindingOverride(index, string.Empty);
+            }
         }
     }
 

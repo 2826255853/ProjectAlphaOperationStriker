@@ -210,6 +210,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrapInstance
   definition: {fileID: 0}
   originCell: {x: 0, y: 0}
+  ignoreEnemyTargeting: 0
   maxHealth: 100
 --- !u!114 &1833202026856118013
 MonoBehaviour:
@@ -252,6 +253,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 398d1bf0d420817449a20a03a9b3c536, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlamethrowerFeedback
+  flameJet: {fileID: 5723554457821114715}
   preheatParticles: {fileID: 0}
   sprayParticles: {fileID: 0}
   cooldownParticles: {fileID: 0}
@@ -292,9 +294,83 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 8015568411256927182}
   m_Father: {fileID: 684143922012435147}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1237136801475519476
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 5381357416194835958}
+    m_Modifications:
+    - target: {fileID: 8566937526121843071, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+      propertyPath: m_Name
+      value: FlamethrowerFlameJet
+      objectReference: {fileID: 0}
+    - target: {fileID: 9085506875378454586, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9085506875378454586, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9085506875378454586, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9085506875378454586, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9085506875378454586, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9085506875378454586, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9085506875378454586, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9085506875378454586, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9085506875378454586, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9085506875378454586, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+--- !u!114 &5723554457821114715 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6792861080529212079, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+  m_PrefabInstance: {fileID: 1237136801475519476}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5051aa7f20c7e3e479e4c4d4c77438ee, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FlamethrowerFlameJet
+--- !u!4 &8015568411256927182 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9085506875378454586, guid: 284f67e743742584f9131e8572da4e3d, type: 3}
+  m_PrefabInstance: {fileID: 1237136801475519476}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &4701266356979172261
 PrefabInstance:
   m_ObjectHideFlags: 0

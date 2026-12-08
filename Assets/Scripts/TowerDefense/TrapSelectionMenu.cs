@@ -246,6 +246,7 @@ public sealed class TrapSelectionMenu : MonoBehaviour
     private void ChangeSlot(TrapPlacementController target, int slot, TrapDefinition replacement)
     {
         if (view != null && view.DialogOpen) return;
+        if (target.FindOtherSlotWithTrap(slot, replacement) >= 0) return;
         TrapDefinition current = target.GetTrapSlot(slot);
         if (current != null && !TrapSaleService.IsSameTrapType(current, replacement))
         {
@@ -270,6 +271,13 @@ public sealed class TrapSelectionMenu : MonoBehaviour
             request.Placement.GetTrapSlot(request.Slot) != request.OldTrap)
         {
             view.ShowReplacementFeedback("原槽位已变更，请取消后重新选择。");
+            return;
+        }
+
+        int occupiedSlot = request.Placement.FindOtherSlotWithTrap(request.Slot, request.NewTrap);
+        if (occupiedSlot >= 0)
+        {
+            view.ShowReplacementFeedback($"该陷阱已在槽位 {occupiedSlot + 1}，请取消后重新选择。");
             return;
         }
 

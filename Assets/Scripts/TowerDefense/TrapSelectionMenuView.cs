@@ -105,8 +105,11 @@ public sealed partial class TrapSelectionMenuView : MonoBehaviour
         {
             TrapDefinition trap = start + i < items.Count ? items[start + i] : null;
             bool affordable = trap == null || owner.CanAfford(trap);
-            string status = trap == null ? string.Empty : owner.StatusFor(trap);
-            cards[i]?.SetCard(trap, trap == current, affordable, status, upgradeService.GetMenuIcon(trap));
+            int occupiedSlot = placement != null ? placement.FindOtherSlotWithTrap(selectedSlot, trap) : -1;
+            string status = trap == null ? string.Empty
+                : occupiedSlot >= 0 ? $"已在槽位 {occupiedSlot + 1}" : owner.StatusFor(trap);
+            cards[i]?.SetCard(trap, TrapSaleService.IsSameTrapType(trap, current), affordable, status,
+                upgradeService.GetMenuIcon(trap), canAssign: occupiedSlot < 0);
             int level = trap != null && TrapUpgradeCatalog.IsValidId(trap.TrapId)
                 ? upgradeService.GetState(trap.TrapId).Level : 1;
             cards[i]?.SetUpgradeState(true, level);

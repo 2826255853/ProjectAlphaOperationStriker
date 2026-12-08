@@ -22,6 +22,13 @@
 - 雷鸣工厂 Play Mode 通过 153 项检查，覆盖四种基础陷阱和两个分支的付费放置、近战攻击、裂颚猎犬啃咬、自爆机器人、飓风无人机索敌资格、高速防穿透、出售后续行及旧道路触发器恢复。日志位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\EnemyTrapTargeting\all-solids-extended-playmode.log`。
 - Unity 批处理通过 65 项索敌检查，覆盖 `Resources` 的 10 份陷阱定义、通用近战、飓风无人机、自爆机器人和两个四级分支的接线。移出临时探针及其 `.meta` 后，`GroundSpikeTrapValidation.Run` 通过 206 项断言。结果位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\EnemyTrapTargeting\`。
 
+## FW-19 独立火焰特效（2026-12-08）
+
+- 双击 `Assets/Prefabs/Effects/FlamethrowerFlameJet.prefab`，Prefab 模式会从已展开的火流开始预览。独立实例沿本地 +Z 持续喷射。8 个粒子系统分别表现点火、主火流、亮焰、蓝色焰心、脱落焰舌、尾烟、余烬和冷却烟。主火流、亮焰及焰舌共用 `Assets/Models/Flamethrower/FlameJet/TurbulentFlame.png`，这张 2048×2048 透明图集含 64 帧体积采样。
+- 正式陷阱在 `Flame Origin/Spray Fx` 下嵌套同一预制体。`FlamethrowerFeedback` 按预热、喷射和冷却状态控制各层，起喷时以已展开的喷口到攻击盒远端的距离调整流速。进入冷却时余焰自然退散，停用时清除粒子。菜单 `Tools/塔防/生成火焰喷射器独立火焰` 定向重建资源并绑定正式陷阱；重建整机模型也会恢复挂接。
+- 图集烘焙脚本、Unity 近景、雷鸣工厂实机短片和隔离测试记录位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Flamethrower\FW19\FlameJet\`。
+- 验收记录为制作目录下的 `tests-4.xml`。雷鸣工厂 Play Mode 完成付费部署、短矛无人机触发、持续喷射、余焰、出售清理与独立播放。单轮使目标生命从 50 降至 25。预制体模式预览及既有放置、范围、时序与反馈回归通过，临时探针已移出 Assets。
+
 ## 电弧发生器墙面陷阱（2026-12-08）
 
 - 玩家在墙面选卡中选择「电弧发生器」后可花 40 金币安装在 2×2 格墙板上。固定喷口前方的 1×1×8 米攻击盒同时用于触发与命中。聚电 0.3 秒、放电 2 秒、冷却 1.9 秒；每轮对每个接触的敌人结算一次 20 点基础电伤，经过陷阱等级和敌人电抗修正。

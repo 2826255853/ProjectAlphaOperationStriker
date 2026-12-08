@@ -10,6 +10,7 @@ using UnityEngine;
 public sealed class FlamethrowerFeedback : MonoBehaviour
 {
     [Header("Optional authored overrides")]
+    [SerializeField] private FlamethrowerFlameJet flameJet;
     [SerializeField] private ParticleSystem preheatParticles;
     [SerializeField] private ParticleSystem sprayParticles;
     [SerializeField] private ParticleSystem cooldownParticles;
@@ -80,6 +81,7 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
                 break;
 
             case FlamethrowerTrap.AttackState.Spraying:
+                if (flameJet) flameJet.FitToReach(OutletReach());
                 Play(sprayParticles);
                 Play(flameCore);
                 Play(smoke);
@@ -178,9 +180,6 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
                 runtimeRoot.SetParent(flameOrigin, false);
             }
 
-            if (!plumeMaterial || !glowMaterial) softParticleTexture = CreateSoftParticleTexture();
-            if (!plumeMaterial) fallbackPlume = CreateParticleMaterial(false);
-            if (!glowMaterial) fallbackGlow = CreateParticleMaterial(true);
             CreateVisuals();
             CreateAudio();
             initialized = true;
@@ -195,6 +194,24 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
 
     private void CreateVisuals()
     {
+        if (flameJet)
+        {
+            preheatSparks = flameJet.Ignition;
+            sprayParticles = flameJet.Stream;
+            cooldownSmoke = flameJet.Exhaust;
+        }
+        else CreateFallbackParticles();
+        CreateHeatLight();
+    }
+
+    private float OutletReach() => trap ? Mathf.Max(0.1f, trap.Range -
+        Vector3.Dot(flameOrigin.position - trap.transform.position, trap.transform.forward)) : FlamethrowerTrap.DefaultRange;
+
+    private void CreateFallbackParticles()
+    {
+        if (!plumeMaterial || !glowMaterial) softParticleTexture = CreateSoftParticleTexture();
+        if (!plumeMaterial) fallbackPlume = CreateParticleMaterial(false);
+        if (!glowMaterial) fallbackGlow = CreateParticleMaterial(true);
         Transform preheatMount = FindChild("Preheat Fx") ?? flameOrigin;
         Transform sprayMount = FindChild("Spray Fx") ?? flameOrigin;
         Transform cooldownMount = FindChild("Cooldown Fx") ?? flameOrigin;
@@ -208,8 +225,7 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
         else preheatSparks = preheatParticles;
 
         // Measure from the outlet to the far face of the trap's actual attack box.
-        float reach = trap ? Mathf.Max(0.1f, trap.Range -
-            Vector3.Dot(flameOrigin.position - trap.transform.position, trap.transform.forward)) : FlamethrowerTrap.DefaultRange;
+        float reach = OutletReach();
         if (sprayParticles == null)
         {
             sprayParticles = CreateParticles("Runtime Flame Stream", sprayMount, 86f, 0.46f, 0.56f,
@@ -242,7 +258,10 @@ public sealed class FlamethrowerFeedback : MonoBehaviour
         }
         else cooldownSmoke = cooldownParticles;
         ConfigureSmoke(cooldownSmoke);
+    }
 
+    private void CreateHeatLight()
+    {
         Transform heatLightMount = FindChild("Runtime Flame Heat");
         heatLight = heatLightMount != null ? heatLightMount.GetComponent<Light>() : null;
         if (heatLight == null)

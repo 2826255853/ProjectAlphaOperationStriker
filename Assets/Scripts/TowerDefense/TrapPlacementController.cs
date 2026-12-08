@@ -58,6 +58,7 @@ public sealed class TrapPlacementController : MonoBehaviour
         get => selectedTrap;
         set
         {
+            if (FindOtherSlotWithTrap(selectedSlot, value) >= 0) return;
             selectedTrap = value;
             placementRotationQuarterTurns = 0;
             if (trapSlots != null && selectedSlot >= 0 && selectedSlot < trapSlots.Length) trapSlots[selectedSlot] = value;
@@ -140,6 +141,16 @@ public sealed class TrapPlacementController : MonoBehaviour
         return trapSlots != null && slot >= 0 && slot < trapSlots.Length ? trapSlots[slot] : null;
     }
 
+    internal int FindOtherSlotWithTrap(int slot, TrapDefinition definition)
+    {
+        if (definition == null) return -1;
+        for (int i = 0; i < TrapSlotCount; i++)
+        {
+            if (i != slot && TrapSaleService.IsSameTrapType(trapSlots[i], definition)) return i;
+        }
+        return -1;
+    }
+
     /// <summary>Selects one of the five hotbar slots without changing placement mode.</summary>
     public bool SelectTrapSlot(int slot)
     {
@@ -157,6 +168,7 @@ public sealed class TrapPlacementController : MonoBehaviour
     public bool AssignTrapToSlot(int slot, TrapDefinition definition)
     {
         if (trapSlots == null || slot < 0 || slot >= trapSlots.Length) return false;
+        if (FindOtherSlotWithTrap(slot, definition) >= 0) return false;
         trapSlots[slot] = definition;
         if (selectedSlot == slot) SelectTrapSlot(slot);
         return true;

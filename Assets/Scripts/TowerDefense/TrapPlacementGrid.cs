@@ -626,7 +626,14 @@ public sealed class TrapPlacementGrid : MonoBehaviour
             if (definition.MountType != other.Definition.MountType) continue;
             if (!owner.TryGetFootprint(other.Definition, out Vector2Int otherFootprint)) continue;
             Vector3 delta = other.transform.position - center;
-            if (Mathf.Abs(IsCeilingSurface ? Vector3.Dot(delta, SurfaceNormal) : delta.y) > 0.15f) continue;
+            if (IsWallSurface)
+            {
+                // Wall footprints share occupancy only on the same plane.
+                // Install bounds handle physical collisions between separate walls.
+                if (Mathf.Abs(Vector3.Dot(SurfaceNormal, owner.SurfaceNormal)) < 0.9999f
+                    || Mathf.Abs(Vector3.Dot(owner.transform.position - transform.position, SurfaceNormal)) > 0.01f) continue;
+            }
+            else if (Mathf.Abs(IsCeilingSurface ? Vector3.Dot(delta, SurfaceNormal) : delta.y) > 0.15f) continue;
             owner.SurfaceAxes(out Vector3 otherRight, out Vector3 otherForward);
             Vector2 otherHalf = new Vector2(otherFootprint.x * owner.CellWorldSize.x,
                 otherFootprint.y * owner.CellWorldSize.y) * 0.5f;
