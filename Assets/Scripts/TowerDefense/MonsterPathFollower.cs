@@ -297,7 +297,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
 
                 float step = Mathf.Min(distance, remainingDistance);
                 if (!flying && step > 0f)
-                    step = MagneticSelfRepairTrap.LimitGroundStep(position, toTarget / distance, step, body);
+                    step = TrapGroundCollision.LimitStep(position, toTarget / distance, step, body);
                 bool reachedWaypoint = step >= distance;
                 if (step > 0f)
                     transform.position = reachedWaypoint ? target : position + toTarget * (step / distance);

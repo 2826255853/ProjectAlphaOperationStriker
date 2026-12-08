@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -13,73 +12,21 @@ public sealed class MagneticSelfRepairTrap : MonoBehaviour
     public const float BaseRepairPerSecond = 8f;
 
     private TrapInstance trap;
-    private BoxCollider body;
     private MagneticSelfRepairPresentation presentation;
     private float nextPulse;
     private float repairAt;
     private bool operational;
 
-    private static readonly HashSet<MagneticSelfRepairTrap> activeTowers = new();
-    private bool HasSolidBody => body != null && body.enabled && !body.isTrigger && !trap.IsDestroyed;
-
     private void Awake()
     {
         trap = GetComponent<TrapInstance>();
-        body = GetComponent<BoxCollider>();
         presentation = GetComponent<MagneticSelfRepairPresentation>();
     }
 
-    private void OnEnable() => activeTowers.Add(this);
-
     private void OnDisable()
     {
-        activeTowers.Remove(this);
         operational = false;
         presentation.SetRepairing(false);
-    }
-
-    internal static bool TryGetGroundContact(TrapInstance instance, Vector3 position, out Vector3 contact)
-    {
-        contact = default;
-        if (instance == null || !instance.TryGetComponent(out MagneticSelfRepairTrap tower) || !tower.HasSolidBody)
-            return false;
-        position.y = instance.transform.position.y;
-        contact = tower.body.ClosestPoint(position);
-        contact.y = position.y;
-        return true;
-    }
-
-    internal static float LimitGroundStep(Vector3 position, Vector3 direction, float distance, Collider enemyBody)
-    {
-        if (activeTowers.Count == 0) return distance;
-        Vector3 extents = enemyBody != null ? enemyBody.bounds.extents : Vector3.zero;
-        float radius = Mathf.Max(extents.x, extents.z);
-        if (enemyBody is BoxCollider enemyBox)
-        {
-            // A long body needs the same clearance while the unit turns.
-            Vector3 halfSize = Vector3.Scale(enemyBox.size * 0.5f, enemyBox.transform.lossyScale);
-            radius = new Vector2(halfSize.x, halfSize.z).magnitude;
-        }
-        position.y += extents.y;
-        foreach (MagneticSelfRepairTrap tower in activeTowers)
-        {
-            if (!tower.HasSolidBody) continue;
-            BoxCollider box = tower.body;
-            Transform frame = box.transform;
-            Vector3 scale = frame.lossyScale;
-            // Sweep the ground unit's body against the oriented installation box.
-            // The path follower writes transforms directly, bypassing physics movement.
-            Bounds obstacle = new Bounds(box.center, box.size);
-            obstacle.Expand(2f * new Vector3(radius / Mathf.Abs(scale.x),
-                extents.y / Mathf.Abs(scale.y), radius / Mathf.Abs(scale.z)));
-            Vector3 start = frame.InverseTransformPoint(position);
-            Vector3 localDirection = frame.InverseTransformVector(direction);
-            // A unit already overlapping the clearance margin can leave it.
-            if (!obstacle.Contains(start)
-                && obstacle.IntersectRay(new Ray(start, localDirection), out float hit))
-                distance = Mathf.Min(distance, Mathf.Max(0f, hit / localDirection.magnitude - 0.01f));
-        }
-        return distance;
     }
 
     private void Update()

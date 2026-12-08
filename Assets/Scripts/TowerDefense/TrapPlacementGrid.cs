@@ -232,7 +232,7 @@ public sealed class TrapPlacementGrid : MonoBehaviour
             // back to a ground anchor.
             GetPlacementPose(trap.OriginCell, trap.Definition, out Vector3 posePosition, out Quaternion poseRotation);
             trap.transform.SetPositionAndRotation(posePosition, poseRotation);
-            MakeTrapPassableIfRequired(trap.gameObject, trap.Definition);
+            ConfigureTrapColliders(trap.gameObject, trap.Definition, footprint, addFallback: false);
             if ((trap.Definition.WalkableFloorTrap || IsMountedSurface)
                 && !CanPlaceTrap(trap.OriginCell, trap.Definition, trap, null, out _)) continue;
             bool valid = true;
@@ -817,42 +817,7 @@ public sealed class TrapPlacementGrid : MonoBehaviour
         try
         {
             CreateTrapObject(definition, origin, footprint, out root);
-            // Imported art assets do not necessarily carry colliders. Keep every
-            // placed trap selectable/targetable by providing a footprint collider
-            // when the authored prefab has none (the launcher FBX is visual-only).
-            if (root.GetComponentInChildren<Collider>() == null)
-            {
-                BoxCollider collider = root.AddComponent<BoxCollider>();
-                if (IsMountedSurface)
-                {
-                    if (definition.HasExplicitInstallBounds)
-                    {
-                        // Use the same solid body for physics and placement.
-                        // In particular, a flamethrower's spray range is not a collider.
-                        definition.ResolveInstallBounds(footprint, CellWorldSize,
-                            out Vector3 center, out Vector3 halfExtents);
-                        collider.center = center;
-                        collider.size = halfExtents * 2f;
-                    }
-                    else
-                    {
-                        // Wall traps get a backplate box (width x height x thickness).
-                        // The ground turret's tall vertical box would poke straight
-                        // through the wall it is mounted on.
-                        Vector2 cell = CellWorldSize;
-                        collider.center = new Vector3(0f, 0f, 0.05f);
-                        collider.size = new Vector3(Mathf.Max(0.25f, footprint.x * cell.x * 0.8f),
-                            Mathf.Max(0.25f, footprint.y * cell.y * 0.8f), 0.2f);
-                    }
-                }
-                else
-                {
-                    collider.center = new Vector3(0f, 0.65f, 0f);
-                    collider.size = new Vector3(Mathf.Max(0.5f, footprint.x * cellSize * 0.8f), 1.3f,
-                        Mathf.Max(0.5f, footprint.y * cellSize * 0.8f));
-                }
-            }
-            MakeTrapPassableIfRequired(root, definition);
+            ConfigureTrapColliders(root, definition, footprint);
             root.transform.SetParent(trapParent != null ? trapParent : transform, true);
             // Prefab/parent callbacks can place another trap while this object is created.
             if (!CanPlaceTrap(origin, definition, null, root, out failure))
@@ -894,11 +859,45 @@ public sealed class TrapPlacementGrid : MonoBehaviour
         }
     }
 
-    private void MakeTrapPassableIfRequired(GameObject root, TrapDefinition definition)
+    private void ConfigureTrapColliders(GameObject root, TrapDefinition definition, Vector2Int footprint,
+        bool addFallback = true)
     {
-        if (!definition.WalkableFloorTrap
-            && (!RequiresWalkableTrap || definition.TrapId == MagneticSelfRepairTrap.TrapId)) return;
-        foreach (Collider collider in root.GetComponentsInChildren<Collider>(true)) collider.isTrigger = true;
+        if (TrapInstance.HasGroundBody(definition))
+        {
+            if (!root.TryGetComponent(out BoxCollider body)) body = AddFootprintCollider(root, definition, footprint);
+            // Older road placements turned the body into a trigger at build time.
+            body.isTrigger = false;
+            return;
+        }
+
+        if (addFallback && root.GetComponentInChildren<Collider>() == null)
+            AddFootprintCollider(root, definition, footprint);
+        if (definition.WalkableFloorTrap || RequiresWalkableTrap)
+            foreach (Collider collider in root.GetComponentsInChildren<Collider>(true)) collider.isTrigger = true;
+    }
+
+    private BoxCollider AddFootprintCollider(GameObject root, TrapDefinition definition, Vector2Int footprint)
+    {
+        BoxCollider collider = root.AddComponent<BoxCollider>();
+        Vector2 cell = CellWorldSize;
+        float width = Mathf.Max(0.25f, footprint.x * cell.x * 0.8f);
+        float depth = Mathf.Max(0.25f, footprint.y * cell.y * 0.8f);
+        if (definition.HasExplicitInstallBounds)
+        {
+            collider.center = definition.InstallBoundsCenter;
+            collider.size = definition.InstallBoundsSize;
+        }
+        else if (IsMountedSurface)
+        {
+            collider.center = new Vector3(0f, 0f, 0.05f);
+            collider.size = new Vector3(width, depth, 0.2f);
+        }
+        else
+        {
+            collider.center = new Vector3(0f, 0.65f, 0f);
+            collider.size = new Vector3(Mathf.Max(0.5f, width), 1.3f, Mathf.Max(0.5f, depth));
+        }
+        return collider;
     }
 
     private void CreateTrapObject(TrapDefinition definition, Vector2Int origin, Vector2Int footprint, out GameObject root)
@@ -1034,10 +1033,18 @@ public sealed class TrapPlacementGrid : MonoBehaviour
 
     private void CreateFallbackTrap(TrapDefinition definition, Vector2Int origin, Vector2Int footprint, out GameObject root)
     {
-        root = GameObject.CreatePrimitive(PrimitiveType.Cube);
         GetPlacementPose(origin, definition, out Vector3 posePosition, out Quaternion poseRotation);
-        root.transform.position = posePosition;
-        root.transform.rotation = poseRotation;
+        if (definition.TrapId == "auto_sentry_turret")
+        {
+            // AutoSentryTurret builds its own visual in Awake.
+            root = new GameObject();
+            root.transform.SetPositionAndRotation(posePosition, poseRotation);
+            root.AddComponent<TrapInstance>();
+            root.AddComponent<AutoSentryTurret>();
+            return;
+        }
+        root = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        root.transform.SetPositionAndRotation(posePosition, poseRotation);
         // The cube is a placeholder for the authored model, so match the layout
         // of whichever plane the grid uses: thin plate for ground, flat backplate
         // for a wall.
@@ -1046,21 +1053,6 @@ public sealed class TrapPlacementGrid : MonoBehaviour
         root.transform.localScale = IsMountedSurface
             ? new Vector3(plate.x, plate.y, 0.15f)
             : new Vector3(plate.x, 0.25f, plate.y);
-        // Keep the fallback usable when a definition's prefab reference is
-        // unavailable at runtime. AutoSentryTurret builds its machine-gun
-        // visuals in Awake, replacing the otherwise bare gray cube.
-        if (definition.TrapId == "auto_sentry_turret")
-        {
-            root.transform.localScale = Vector3.one;
-            root.AddComponent<TrapInstance>();
-            root.AddComponent<AutoSentryTurret>();
-            // The cube is only the generic fallback footprint; hide it once
-            // the turret component has generated its visible machine gun.
-            Renderer renderer = root.GetComponent<Renderer>();
-            if (renderer != null) renderer.enabled = false;
-            Collider collider = root.GetComponent<Collider>();
-            if (collider != null) Destroy(collider);
-        }
     }
 
     private Vector3 TrapWorldPosition(Vector2Int origin, Vector2Int footprint)

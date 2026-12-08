@@ -352,7 +352,7 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
         {
             TrapInstance trap = traps[i];
             if (!CanDamageTrapInBlast(trap)) continue;
-            float distance = PlanarDistance(center, TrapContact(trap, center));
+            float distance = PlanarDistance(center, TrapGroundCollision.Contact(trap, center));
             if (distance > radius) continue;
             trap.TakeDamage(blastDamageToTraps * Falloff(distance, radius));
         }
@@ -412,7 +412,7 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
         foreach (TrapInstance trap in TrapInstance.ActiveTraps)
         {
             if (!CanTargetTrap(trap)) continue;
-            Vector3 contact = TrapContact(trap, transform.position);
+            Vector3 contact = TrapGroundCollision.Contact(trap, transform.position);
             float distance = PlanarDistance(transform.position, contact);
             if (distance > trapDetectionRadius) continue;
             if (!TryBuildCombatPath(contact, false, trapDetectionRadius * 2f, out _)) continue;
@@ -532,12 +532,8 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
             return player != null ? player.FeetPosition : target.position;
         }
         return target.TryGetComponent(out TrapInstance trap)
-            ? TrapContact(trap, transform.position) : target.position;
+            ? TrapGroundCollision.Contact(trap, transform.position) : target.position;
     }
-
-    private static Vector3 TrapContact(TrapInstance trap, Vector3 from)
-        => MagneticSelfRepairTrap.TryGetGroundContact(trap, from, out Vector3 contact)
-            ? contact : trap.transform.position;
 
     // ------------------------------------------------------------------ 移动/朝向
     private void HaltMovement()
