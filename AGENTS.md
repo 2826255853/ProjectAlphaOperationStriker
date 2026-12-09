@@ -41,7 +41,7 @@
 
 - 截至 2026-11-28，项目使用 Unity `6000.6.11f1`（修订 `34837772f4f8`），已核实本机安装于 `C:\Program Files\Unity 6000.6.11f1\Editor\Unity.exe`。每次运行前以 `ProjectSettings/ProjectVersion.txt` 为准，并核实对应安装。
 - 版本号会随升级不定期变化，任何文档、脚本、`.csproj` 都不要写死版本号：一律以 `ProjectSettings/ProjectVersion.txt` 记录的 `m_EditorVersion` + `C:\Program Files\Unity *` 下的实际目录为准。`.agents/skills/alpha-striker-unity/scripts/run-unity-method.ps1` 与 `C:\MapForge\.validation-build\UnityCompile.csproj` 已改成自动探测，升级后无需手改。
-- 未纳入仓库的第三方包：`Assets/KINEMATION`、`Assets/TextMesh Pro`。缺少它们时 C# 编译会报缺失类型，这属于预期情况，不要为此反复排查。
+- `Assets/KINEMATION` 与 `Assets/TextMesh Pro` 的 Essential Resources 随仓库检出，保留原 `.meta` 中的 GUID。更新 TMP 基础资源时，以项目 Unity 编辑器内置 `com.unity.ugui` 附带的资源包为准；`Examples & Extras` 可在本地按需导入。
 - 游戏场景：`Assets/Scenes/DOUBLE_LAYER_FACILITY.unity`（雷鸣工厂）。
 - 代码目录：`Assets/Scripts/FPS`、`Assets/Scripts/TowerDefense`、`Assets/Editor`。
 - 近期新增能力（2026-09）：**空中出怪口**（场景对象名 `Enemy Spawn Flying`，默认怪物预制体 `Assets/Resources/HurricaneDroneEnemy.prefab`，通用入口由 `Assets/Editor/FlyingSpawnPointAuthoring.cs` 放置；飞行移动走 `MonsterPathFollower.InitializeFlying`，不走怪物路径网格）、**打开陷阱菜单时锁定玩家视角**（判据 `TrapSelectionMenu.CursorOwned`，`FirstPersonController` / `FPSPackagePlayerMotion` 两份 `UpdateCursor` 都尊重它）、**瞄准陷阱显示血条**（`Assets/Scripts/TowerDefense/TrapHealthBarUI.cs`）、**双联导弹发射器对空陷阱**（`Assets/Scripts/TowerDefense/MissileLauncher*.cs` + `MissileProjectile` / `MissileAimSolver`，瞄准拦截点、默认只打飞行怪）与 **MapForge「Send to Unity」实时同步**（`Assets/Editor/MapForgeLiveSync.cs` ↔ `C:\MapForge\MapForgeSync.cs`，走 `MapForgeSync/mail/pending.json`，只就地改写变过的对象，不会删掉手工加的空中出怪口）。细节见 `.agents/skills/alpha-striker-unity/SKILL.md`。

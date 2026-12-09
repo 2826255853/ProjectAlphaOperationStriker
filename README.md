@@ -31,11 +31,8 @@
 ## 恢复开发环境
 
 1. 在 Unity Hub 添加项目根目录，使用 `m_EditorVersion` 指定的编辑器版本打开项目。见 [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt)。
-2. 从有授权的原始资源包恢复 `Assets/KINEMATION`，保留原资源版本和 `.meta` 中的 GUID。原目录包含 `FPSAnimationPack`、`KAnimationCore`、`Plugins`、`ProceduralRecoilAnimationSystem` 和 `RetargetPro`。
-3. 在 Unity 中导入 TextMesh Pro Essential Resources，恢复 `Assets/TextMesh Pro`。Package Manager 根据 [包清单](Packages/manifest.json) 和 [锁文件](Packages/packages-lock.json) 解析项目依赖。
-4. 依赖导入完成后，打开雷鸣工厂场景，进入 Play Mode，在作战大厅选图并开始游戏。
-
-`Assets/KINEMATION` 和 `Assets/TextMesh Pro` 需要在新克隆后单独恢复。玩家脚本直接依赖 KINEMATION 类型，场景和预制体通过 GUID 引用相关资源。
+2. 等待 Package Manager 解析依赖和 Unity 完成首次导入。KINEMATION、TextMesh Pro Essential Resources 和原有的 `.meta` 文件随仓库检出。见 [包清单](Packages/manifest.json) 和 [锁文件](Packages/packages-lock.json)。
+3. 打开雷鸣工厂场景，进入 Play Mode，在作战大厅选图并开始游戏。
 
 ## 工程入口
 
@@ -43,6 +40,6 @@
 - 敌人、波次、寻路、布防网格、陷阱升级与对局存档见 [Assets/Scripts/TowerDefense](Assets/Scripts/TowerDefense)。
 - MapForge 导入与实时同步、地图和预制体生成工具见 [Assets/Editor](Assets/Editor)。
 - 正式模型和随附贴图见 [Assets/Models](Assets/Models)。
-- 开发记录、生成入口与验证方法见 [项目记忆](Assets/Editor/PROJECT_MEMORY.md)。
+- 开发记录、生成入口与验证方法见 [项目记忆](docs/PROJECT_MEMORY.md)。
 
-仓库保留 Unity `.meta` 文件以维护资源 GUID。Unity 缓存、日志、IDE 生成文件、模型备份和本机第三方资源按 Git 忽略规则管理。
+仓库保留 Unity `.meta` 文件以维护资源 GUID。Unity 缓存、日志、IDE 生成文件、模型备份和 TMP 示例按 Git 忽略规则管理。

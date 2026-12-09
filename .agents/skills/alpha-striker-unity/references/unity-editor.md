@@ -38,7 +38,7 @@ Unity.exe -batchmode -nographics -quit `
 
 不能只看进程退出码、日志大小或一个成功字符串。检查本轮日志及 stdout/stderr：正常结束标记 Exiting batchmode successfully now!、无 error CS / 方法异常 / 启动失败，并确认目标方法的专用 PASS 或实际产物符合预期。有结束标记但产物缺失时不能报告任务完成。
 
-scripts/run-unity-method.ps1 检查基础日志条件：0 = 日志确认成功，1 = 确认失败，2 = 环境问题；调用者仍需核对目标方法的产物或专用断言。缺少未入库的 KINEMATION/TextMesh Pro 可解释编译失败，但不能算作通过。方法抛异常时可能已有部分资产写入，先检查本次 diff 再决定恢复范围。
+scripts/run-unity-method.ps1 检查基础日志条件：0 = 日志确认成功，1 = 确认失败，2 = 环境问题；调用者仍需核对目标方法的产物或专用断言。干净检出后应能解析已跟踪的 KINEMATION 脚本及 TMP 基础资源。方法抛异常时可能已有部分资产写入，先检查本次 diff 再决定恢复范围。
 
 只读本次允许位置的日志，不翻根目录历史日志。陷阱/地图任务通过 -LogFile 指定桌面素材对应子目录；默认 %TEMP% 仅用于一般批处理。
 

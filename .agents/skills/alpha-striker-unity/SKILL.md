@@ -90,7 +90,7 @@ Step 3 - 交互/验收：需要的 UI、预览和旧功能回归；注明未覆�
 
 项目经验是带日期的状态记录，不是永久规则：修改前以当前源码、配置和对应测试为准。记录验收时区分已通过、未执行和替代验证；辅助工程或局部 `.csproj` 的结果只覆盖其实际编入的文件，不能代替完整 Unity 编译或运行时验收。
 
-- `Assets/KINEMATION`、`Assets/TextMesh Pro` 被 `.gitignore` 排除。缺失时 C# 会报缺类型，属于预期，不要为此反复排查。
+- `Assets/KINEMATION`、`Assets/TextMesh Pro` 的 Essential Resources 随仓库检出。玩家组件和 TMP 默认资源依赖原 `.meta` 的 GUID。验证首次打开时，从干净检出启动项目，检查脚本编译并进入雷鸣工厂 Play Mode。
 - 根目录的 `*.log`、`*.blend1`、`*.csproj` 都被忽略；`Assets/Models/*.blend` 和 `.fbx` 是被跟踪的。
 - 仓库根目录的中间态文件（`/*.py`、`/*.blend`、`/*.blend1`、`/*.blend2`、`/*.png`、`/*.fbx`）已被 `.gitignore` 忽略：陷阱中间态按规范放在桌面「陷阱素材文件夹」，在仓库根目录找不到它们是**预期**，不要用 `git add -f` 硬塞回去。
 - 制作预览保存在桌面「陷阱素材文件夹」对应子目录。

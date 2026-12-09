@@ -1,3 +1,9 @@
+## 干净检出的 Unity 依赖（2026-12-09）
+
+- `Assets/KINEMATION` 随源码检出。FPS 玩家、武器和陷阱投影枪依赖其中的脚本，玩家预制体也引用该包的原始 GUID。更新时保留资源配套的 `.meta`。
+- `Assets/TextMesh Pro` 保留编辑器内置 `com.unity.ugui` 提供的 Essential Resources，包含 TMP Settings、默认字体、材质、着色器及字体许可。TMP Settings 的全局回退字体使用项目内置的 `MenuChinese SDF`，覆盖换弹提示等沿用默认字体的中文文本。TMP 示例和本地归档文档仍由 `.gitignore` 排除。
+- 从暂存文件创建的干净副本通过首次导入与编译。雷鸣工厂 Play Mode 验证了玩家预制体脚本、作战大厅选图、入局后的当前武器与波次初始化，以及弹药 HUD 实际使用中文回退字体。探针与 `.meta` 已移出临时副本的 `Assets`。
+
 ## 自修复磁暴塔玩法（2026-12-08）
 
 - 正式定义为 `Assets/Resources/MagneticSelfRepairTurretDefinition.asset`，标识 `magnetic_self_repair_turret`。在地面选卡中装备，放置时扣 60 金币，固定占地 4×4 米，初始耐久 160。图鉴、卡片、槽位 HUD、血条及出售共用现有陷阱流程。
