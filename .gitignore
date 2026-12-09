@@ -27,11 +27,9 @@
 *.booproj
 *.log
 
-# Third-party assets: install separately
-/Assets/KINEMATION/
-/Assets/KINEMATION.meta
-/Assets/TextMesh Pro/
-/Assets/TextMesh Pro.meta
+# Optional third-party samples and local documentation
+/Assets/TextMesh Pro/Examples & Extras/
+/Assets/TextMesh Pro/Examples & Extras.meta
 /Assets/TutorialInfo/
 /Assets/TutorialInfo.meta
 /Assets/Readme.asset
