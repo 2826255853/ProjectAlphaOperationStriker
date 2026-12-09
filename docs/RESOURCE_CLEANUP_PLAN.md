@@ -14,7 +14,7 @@
 - `Assets/Animations/<AssetName>`：动画控制器和正式动画资源。
 - `Assets/TrapDefinitions`、`Assets/Settings`、`Assets/UI`：可序列化配置、系统设置和正式 UI 资源。
 - `Assets/MapForgeMaterials`、`Assets/MapForgeSync`：按现有 MapForge 管线处理，禁止手工改名或随意合并。
-- `Assets/KINEMATION`、`Assets/TextMesh Pro`、`Assets/Hovl Studio`：第三方/外部包，单独统计，不与项目资源混清。
+- `Assets/KINEMATION`、`Assets/TextMesh Pro`：第三方/外部包，单独统计，不与项目资源混清。已弃用的 Hovl Studio 目录和归档说明已从游戏项目移除。
 
 ## 2. 清理分级
 

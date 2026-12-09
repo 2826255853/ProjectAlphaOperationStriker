@@ -4,6 +4,11 @@
 - `Assets/TextMesh Pro` 保留编辑器内置 `com.unity.ugui` 提供的 Essential Resources，包含 TMP Settings、默认字体、材质、着色器及字体许可。TMP Settings 的全局回退字体使用项目内置的 `MenuChinese SDF`，覆盖换弹提示等沿用默认字体的中文文本。TMP 示例和本地归档文档仍由 `.gitignore` 排除。
 - 从暂存文件创建的干净副本通过首次导入与编译。雷鸣工厂 Play Mode 验证了玩家预制体脚本、作战大厅选图、入局后的当前武器与波次初始化，以及弹药 HUD 实际使用中文回退字体。探针与 `.meta` 已移出临时副本的 `Assets`。
 
+## 移除弃用的 Hovl Studio 内容（2026-12-09）
+
+- 移除空的 `Assets/Hovl Studio` 文件夹元数据及 `docs/ThirdParty/Hovl Studio/` 内两份第三方说明。该素材目录已无实际资产，源码与 Authoring 不再引用该包。
+- XM777 当前使用项目自有的 `Assets/Prefabs/Effects/XM777_Impact.prefab` 冲击波特效。历史记录中 2026-10-31 的外部爆炸引用结论已过时；自包含特效和运行时代码保留。
+
 ## 自修复磁暴塔玩法（2026-12-08）
 
 - 正式定义为 `Assets/Resources/MagneticSelfRepairTurretDefinition.asset`，标识 `magnetic_self_repair_turret`。在地面选卡中装备，放置时扣 60 金币，固定占地 4×4 米，初始耐久 160。图鉴、卡片、槽位 HUD、血条及出售共用现有陷阱流程。
@@ -1613,12 +1618,12 @@
 
 ### XM777 特效预制体引用归一（2026-10-31）
 
-- 症状：`GeneratedEffectsAndXm777PrefabReferencesAreWired` 报「expected XM777_Impact, actual Explosion1」，`XM777_Impact` 与 `Explosion1` 两套引用谁也没被确立为唯一权威；`XM777VfxAuthoring` 里 `ImpactPrefabPath`（生成物）与 `GameplayImpactPrefabPath`（Hovl Studio 真实爆炸）并存，旧校验器只盯生成物、测试只盯生成物，而 `CreateAssets` 写进预制体的是 Explosion1。
-- 定案：**`Explosion1` 是正式游戏内爆炸，`XM777_Impact` 为自带兜底**。`XM777VfxAuthoring.LoadImpactPrefab()` 成为唯一解析入口——优先取 `GameplayImpactPrefabPath`，缺失时回退 `ImpactPrefabPath` 并打 warning（Hovl 包不在仓库跟踪范围内，换机器或缺包时预制体仍有效）。
+- 历史症状：`GeneratedEffectsAndXm777PrefabReferencesAreWired` 曾报告预制体冲击特效与生成器期望不一致。此处描述的是 2026-10-31 的状态，外部素材现已弃用并从项目移除。
+- 当时的临时处理曾优先选择外部爆炸预制体，并以项目自有 `XM777_Impact` 作为回退。当前版本改用自包含的 `XM777_Impact`，不依赖外部包。
 - 三处统一走该入口：`XM777TrapAuthoring.CreateAssets`（写入预制体）、`XM777TrapAuthoring.ValidatePresentationBatch`（校验并输出双方名字，引用过期时直接提示重建）、`Tests~/Editor/XM777TrapTests.cs` 的 `GeneratedEffectsAndXm777PrefabReferencesAreWired`（同时断言生成兜底物仍有 4 个 ParticleSystem + `Ground Shockwave`）。
-- 运行时不需要改动：`XM777Trap.SpawnEffect` 已有两条分支，Hovl 预制体没有 `XM777VfxPlayback` 时按各 ParticleSystem 的 `duration + startLifetime` 计算销毁延时。注意 `Explosion1` 自带一盏 `Light` 子对象（随实例一起销毁，不常驻）。
+- 当时运行时支持外部预制体的生命周期计算；该兼容分支已不再对应当前游戏资源状态。
 - 验证（Unity `6000.6.7f1`）：`RunXM777TrapTests.ps1` **53/53 PASS**，XML `C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\effect-ref-fix-20261031\tests\20261031-120755-511\editmode-results.xml`（此前 52/53 的唯一失败项已通过）；随后 `XM777TrapAuthoring.ValidatePresentationBatch` 输出 `XM777_PRESENTATION_PASS`，无编译错误或异常。测试源码仍只留 `Tests~`，`Assets/Editor/XM777TrapTests.cs` 与 `.meta` 已由 runner 清除。
-- 重建后的 `Assets/Prefabs/XM777.prefab` 仍为 `muzzleEffectPrefab = XM777_Muzzle`、`impactEffectPrefab = Explosion1`。未做主线场景人工 PlayMode 炮击/爆炸观感验收，也未做完整 Player 构建；若要改回自带冲击波，把 `LoadImpactPrefab()` 的首选常量换回 `ImpactPrefabPath` 即可（三处校验会同步跟随）。
+- 当时重建的预制体引用外部 `Explosion1`。该结论已由 2026-12-09 的自包含资源状态取代。历史验证结果仅记录当时的验收情况。
 
 ### 基于场景切换的地图选择（2026-10-31）
 
