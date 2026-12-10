@@ -10,6 +10,8 @@ public static partial class DoubleLayerFacilityAuthoring
 {
     private const string RoadGroup = "Facility Ground Interception";
     private const string UpperRoadName = "Ground Road Upper";
+    private const float InteriorMainRoadHalfWidth = 8f;
+    private const float InteriorParallelRoadHalfWidth = 4f;
     private static string RoadOutput => Path.Combine(OutputDirectory, "ground-road-traps");
 
     private static IEnumerable<string> InteriorGroundRoadObjects()
@@ -21,6 +23,24 @@ public static partial class DoubleLayerFacilityAuthoring
         // The front frame columns stand just outside the inside edge of each road.
         yield return "frame-column--18--25";
         yield return "frame-column-18--25";
+
+        foreach (string id in new[]
+                 {
+                     "door-jamb--24--1", "door-jamb--24-1", "door-head--24", "door-roller--24",
+                     "door-jamb-0--1", "door-jamb-0-1", "door-head-0", "door-roller-0",
+                     "door-jamb-24--1", "door-jamb-24-1", "door-head-24", "door-roller-24",
+                     "entrance-lintel-0", "entrance-lintel-24",
+                     "lane-edge-middle--1--35", "lane-edge-middle-1--35",
+                     "lane-edge-middle--1--29", "lane-edge-middle-1--29",
+                     "exterior-lane-left--1", "exterior-lane-left-1",
+                     "exterior-lane-middle--1", "exterior-lane-middle-1",
+                     "exterior-lane-right--1", "exterior-lane-right-1",
+                     "ground-defense--1--25", "ground-defense--1--25-edge-0", "ground-defense--1--25-edge-1",
+                     "ground-defense--1--25-edge-2", "ground-defense--1--25-edge-3",
+                     "ground-defense-1--25", "ground-defense-1--25-edge-0", "ground-defense-1--25-edge-1",
+                     "ground-defense-1--25-edge-2", "ground-defense-1--25-edge-3"
+                 })
+            yield return id;
     }
 
     private static IEnumerable<string> UpperGroundRoadObjects()
@@ -86,8 +106,9 @@ public static partial class DoubleLayerFacilityAuthoring
         var source = MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath)).objects.ToDictionary(node => node.id);
         foreach (string id in InteriorGroundRoadObjects())
         {
-            float[] position = source[id].transform.position;
+            float[] position = source[id].transform.position, scale = source[id].transform.scale;
             objects[id].transform.localPosition = new Vector3(position[0], position[1], position[2]);
+            objects[id].transform.localScale = new Vector3(scale[0], scale[1], scale[2]);
         }
         if (rebuildSideApproaches)
         {
@@ -128,7 +149,6 @@ public static partial class DoubleLayerFacilityAuthoring
             var route = spawn.GetComponent<AuthoredMonsterRoute>();
             string id = spawn.GetComponent<MapForgeObjectProperties>().objectId;
             bool sideLane = id == PumpSpawnId || id == WorkshopSpawnId;
-            float width = sideLane ? SideLaneHalfWidth : 6f;
             foreach (var branch in route.Routes)
             for (int i = 1; i < branch.points.Length; i++)
             {
@@ -136,6 +156,10 @@ public static partial class DoubleLayerFacilityAuthoring
                 if (a.y > .05f || Mathf.Abs(a.y - b.y) > .01f) continue;
                 Vector3 step = b - a;
                 if (step.sqrMagnitude < .01f) continue;
+                bool parallelFrontRoad = Mathf.Abs(a.x) >= 12f && Mathf.Abs(b.x) >= 12f
+                    && Mathf.Sign(a.x) == Mathf.Sign(b.x);
+                float width = sideLane ? SideLaneHalfWidth : parallelFrontRoad
+                    ? InteriorParallelRoadHalfWidth : InteriorMainRoadHalfWidth;
                 Vector3 padding = new Vector3(width, 0f, width);
                 Vector3 lower = Vector3.Min(a, b) - padding;
                 Vector3 upper = Vector3.Max(a, b) + padding;
@@ -424,7 +448,7 @@ public static partial class DoubleLayerFacilityAuthoring
             if (road.IsOpen(cell)) buildable++;
         }
 
-        foreach (float x in new[] { -18.5f, 18.5f })
+        foreach (float x in new[] { -20.5f, 20.5f })
         foreach (float z in new[] { -25.5f, -24.5f })
         {
             Vector3 point = new Vector3(x, 0f, z);

@@ -1,3 +1,9 @@
+## 雷鸣工厂正面道路与门洞调整（2026-12-10）
+
+- 正面外场三条道路沿 `x=0` 与 `x=±24` 通往厂房。中路由 12 米扩为 16 米，两侧道路由 12 米收为 8 米。外场边界线与厂房前门处的中路标线已同步。门洞为中间 16 米、两侧 10 米，门框、卷帘、滚轮、门楣与横梁一并调整。两侧门比路面各宽 1 米，为 8 米宽货运代理保留通过净空。
+- `DoubleLayerFacilityAuthoring.GroundRoads.cs` 将中路陷阱/通行走廊设为 16 米，左右平行支路设为 8 米，连接段保持 16 米宽。正门前两块 8×8 米布防预留区及边界标记各向外移 0.2 米，为新门框留出净距。局部更新入口 `MapForge/Update Facility Interior Ground Roads` 同步源图位置和尺寸后重建道路格，完整 Build 也读取同一地图源。
+- Unity 6000.6.12f1 的局部更新与保存场景校验通过。当前室内道路有 1,376 个可通行格和 1,324 个可布防格；货运路线、28 个无障碍布防预留区及完整道路校验通过。重新渲染的预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\`，日志与备份位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\front-road-widths\`。Unity 源 `Assets/Editor/MapSources/double-layer-facility.json` 与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 已同步。
+
 ## 雷鸣工厂二层道路布防（2026-12-10）
 
 - 补齐二层零散封闭格：两份地图源将走廊内栏移至 x=±20.88，缩短前后栏杆端部，并将后门平台外沿扩宽 0.2 米、外栏移至 x=±33.1。定向更新入口同步这 12 个场景物体。两侧新增 114 格（原有格全部保留），当前二层道路共 2,760 格。保存重载后逐格验证补齐位置，货运路线、原有地面布防及完整场景校验通过。前后覆盖图和备份在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/upper-ground-roads/gap-fill/`。
