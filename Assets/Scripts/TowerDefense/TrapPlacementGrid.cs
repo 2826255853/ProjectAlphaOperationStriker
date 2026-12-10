@@ -11,7 +11,7 @@ using UnityEditor;
 /// </summary>
 public sealed class TrapPlacementGrid : MonoBehaviour
 {
-    public enum SurfaceKind { Legacy = 0, Ground = 1, Road = 2, Platform = 3, InterceptionRoad = 4 }
+    public enum SurfaceKind { Legacy = 0, Ground = 1, Road = 2, Platform = 3, InterceptionRoad = 4, ElevatedInterceptionRoad = 5 }
 
     [Header("Grid layout")]
     [SerializeField, Tooltip("放置表面类型；Legacy 按旧网格名称识别，兼容已有场景。")]
@@ -78,7 +78,7 @@ public sealed class TrapPlacementGrid : MonoBehaviour
         : gameObject.name == "TrapPlacementGrid_Platform" ? SurfaceKind.Platform
         : walkableTrapsOnly || gameObject.name == "TrapPlacementGrid_Road" ? SurfaceKind.Road
         : SurfaceKind.Ground;
-    public bool IsInterceptionRoad => Surface == SurfaceKind.InterceptionRoad;
+    public bool IsInterceptionRoad => Surface == SurfaceKind.InterceptionRoad || Surface == SurfaceKind.ElevatedInterceptionRoad;
     private bool RequiresWalkableTrap => SurfaceType == TrapMountType.Ground && Surface == SurfaceKind.Road;
 
     /// <summary>Installation surface category. Wall grids only accept Wall traps.</summary>
@@ -105,7 +105,9 @@ public sealed class TrapPlacementGrid : MonoBehaviour
     /// <summary>Optional path-grid override; keeps validation testable without scene lookups.</summary>
     public MonsterPathGrid PathGridOverride { get; set; }
 
-    public MonsterPathGrid PermissionGrid => Surface == SurfaceKind.Platform || IsMountedSurface ? null : ResolvePathGrid();
+    // Elevated roads follow authored routes and have their own mask, independent of the ground-level path lattice.
+    public MonsterPathGrid PermissionGrid => Surface == SurfaceKind.Platform || Surface == SurfaceKind.ElevatedInterceptionRoad || IsMountedSurface
+        ? null : ResolvePathGrid();
 
     public bool TryGetPermissionCell(Vector2Int cell, out MonsterPathGrid owner, out Vector2Int permissionCell)
     {
@@ -123,7 +125,7 @@ public sealed class TrapPlacementGrid : MonoBehaviour
     public void SetPermission(Vector2Int cell, GridPermission permission, bool enabled)
     {
         if (TryGetPermissionCell(cell, out var owner, out var mapped)) owner.SetPermission(mapped, permission, enabled);
-        if (permission == GridPermission.TrapPlacement && !IsInterceptionRoad) SetOpen(cell, enabled);
+        if (permission == GridPermission.TrapPlacement && Surface != SurfaceKind.InterceptionRoad) SetOpen(cell, enabled);
     }
 
     public IReadOnlyCollection<TrapInstance> PlacedTraps => placedTraps;
@@ -257,7 +259,7 @@ public sealed class TrapPlacementGrid : MonoBehaviour
     {
         EnsureCellData();
         if (!IsInside(cell) || !openCells[cell.x + cell.y * columns]) return false;
-        if (!TryGetPermissionCell(cell, out var owner, out var mapped)) return !IsInterceptionRoad;
+        if (!TryGetPermissionCell(cell, out var owner, out var mapped)) return Surface != SurfaceKind.InterceptionRoad;
         return owner.AllowsPlacement(mapped, !IsInterceptionRoad);
     }
 

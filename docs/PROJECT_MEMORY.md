@@ -1,3 +1,10 @@
+## 雷鸣工厂二层道路布防（2026-12-10）
+
+- 补齐二层零散封闭格：两份地图源将走廊内栏移至 x=±20.88，缩短前后栏杆端部，并将后门平台外沿扩宽 0.2 米、外栏移至 x=±33.1。定向更新入口同步这 12 个场景物体。两侧新增 114 格（原有格全部保留），当前二层道路共 2,760 格。保存重载后逐格验证补齐位置，货运路线、原有地面布防及完整场景校验通过。前后覆盖图和备份在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/upper-ground-roads/gap-fill/`。
+- 二层左右主走廊、货运坡道通往走廊的平层连接段、后门平层道路及核心方向的转角，沿正式 `AuthoredMonsterRoute` 的 y=6.4 米路段生成 2,646 个 1 米地面陷阱格。逐格检查平面支撑和净空，排除已有二层布防格。
+- `DoubleLayerFacilityAuthoring.GroundRoads.cs` 的完整生成入口和 `MapForge/Update Facility Upper Ground Roads` 定向更新入口共用生成逻辑。`Ground Road Upper` 使用 `ElevatedInterceptionRoad`，地面陷阱与道路阻挡交互沿用拦截道路规则，放置掩码独立于一层寻路权限。
+- Unity 保存重载及地图完整校验通过。二层左右各验证了地刺和哨戒机枪的可放置占格，2,646 格均有地面支撑且与格心对齐。一层厂内道路仍为 1,320 个通行格和 1,268 个布防格。运行记录和覆盖图在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/upper-ground-roads/`。
+
 ## 干净检出的 Unity 依赖（2026-12-09）
 
 - `Assets/KINEMATION` 随源码检出。FPS 玩家、武器和陷阱投影枪依赖其中的脚本，玩家预制体也引用该包的原始 GUID。更新时保留资源配套的 `.meta`。

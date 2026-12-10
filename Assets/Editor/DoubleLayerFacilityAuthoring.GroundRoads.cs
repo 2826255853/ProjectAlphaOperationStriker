@@ -9,6 +9,7 @@ using UnityEngine;
 public static partial class DoubleLayerFacilityAuthoring
 {
     private const string RoadGroup = "Facility Ground Interception";
+    private const string UpperRoadName = "Ground Road Upper";
     private static string RoadOutput => Path.Combine(OutputDirectory, "ground-road-traps");
 
     private static IEnumerable<string> InteriorGroundRoadObjects()
@@ -22,11 +23,54 @@ public static partial class DoubleLayerFacilityAuthoring
         yield return "frame-column-18--25";
     }
 
+    private static IEnumerable<string> UpperGroundRoadObjects()
+    {
+        foreach (int side in new[] { -1, 1 })
+        {
+            yield return $"corridor-inner-{side}";
+            yield return $"upper-route-stop-{side}";
+            yield return $"turn-rear-guard-{side}";
+            yield return $"turn-rear-guard-outer-{side}";
+        }
+        foreach (string side in new[] { "left", "right" })
+        {
+            yield return $"rear-freight-{side}-landing";
+            yield return $"rear-freight-{side}-outer-rail";
+        }
+    }
+
     [MenuItem("MapForge/Update Facility Ground Interception Roads")]
     public static void UpdateGroundRoads() => UpdateGroundRoads(rebuildSideApproaches: true);
 
     [MenuItem("MapForge/Update Facility Interior Ground Roads")]
     public static void UpdateInteriorGroundRoads() => UpdateGroundRoads(rebuildSideApproaches: false);
+
+    [MenuItem("MapForge/Update Facility Upper Ground Roads")]
+    public static void UpdateUpperGroundRoads()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play Mode first.");
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        var backup = Directory.CreateDirectory(Path.Combine(RoadOutput, "backup", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")));
+        foreach (string path in new[] { ScenePath, ScenePath + ".meta" })
+            File.Copy(path, Path.Combine(backup.FullName, Path.GetFileName(path)));
+        var objects = world.GetComponentsInChildren<MapForgeObjectProperties>(true).ToDictionary(p => p.objectId);
+        var source = MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath)).objects.ToDictionary(node => node.id);
+        foreach (string id in UpperGroundRoadObjects())
+        {
+            var node = source[id];
+            var item = objects[id].transform;
+            float[] position = node.transform.position, scale = node.transform.scale;
+            item.localPosition = new Vector3(position[0], position[1], position[2]);
+            item.localScale = new Vector3(scale[0], scale[1], scale[2]);
+        }
+        var lanes = world.GetComponentInChildren<MonsterPathGrid>();
+        ConfigureUpperGroundRoad(world, lanes, world.transform.Find(RoadGroup));
+        ValidateFacilityGameplay(world);
+        if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save facility upper roads.");
+        ValidateSavedScene();
+    }
 
     private static void UpdateGroundRoads(bool rebuildSideApproaches)
     {
@@ -150,7 +194,8 @@ public static partial class DoubleLayerFacilityAuthoring
             root = new GameObject(RoadGroup).transform;
             root.SetParent(world.transform, false);
         }
-        var existingGrids = root.GetComponentsInChildren<TrapPlacementGrid>().ToDictionary(grid => grid.name);
+        var existingGrids = root.GetComponentsInChildren<TrapPlacementGrid>()
+            .Where(grid => grid.name != UpperRoadName).ToDictionary(grid => grid.name);
         var markers = world.GetComponentsInChildren<MapForgeObjectProperties>(true).ToDictionary(p => p.objectId);
         Bounds interior = InteriorGroundRoadBounds(markers);
         var corridors = FlatCorridors(world, lanes, interior);
@@ -200,12 +245,125 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         foreach (var grid in existingGrids.Values)
             UnityEngine.Object.DestroyImmediate(grid.gameObject);
+        ConfigureUpperGroundRoad(world, lanes, root);
+    }
+
+    private static HashSet<Vector2Int> UpperRoadCells(GameObject world, MonsterPathGrid lanes)
+    {
+        var cells = new HashSet<Vector2Int>();
+        var padding = new Vector3(6f, 0f, 6f);
+        foreach (var spawn in world.GetComponentsInChildren<EnemySpawnPoint>().Where(s => !s.IsFlyingEntrance))
+        foreach (var branch in spawn.GetComponent<AuthoredMonsterRoute>().Routes)
+        for (int i = 1; i < branch.points.Length; i++)
+        {
+            Vector3 a = branch.points[i - 1].position, b = branch.points[i].position;
+            if (Mathf.Abs(a.y - UpperFloorHeight) > .01f || Mathf.Abs(b.y - UpperFloorHeight) > .01f) continue;
+            Vector3 lower = Vector3.Min(a, b) - padding, upper = Vector3.Max(a, b) + padding;
+            lanes.TryWorldToCell(lower, out var min);
+            lanes.TryWorldToCell(upper, out var max);
+            for (int z = min.y; z <= max.y; z++)
+            for (int x = min.x; x <= max.x; x++)
+            {
+                var cell = new Vector2Int(x, z);
+                Vector3 point = lanes.CellToWorld(cell);
+                if (lanes.IsInside(cell) && point.x > lower.x && point.x < upper.x &&
+                    point.z > lower.z && point.z < upper.z)
+                    cells.Add(cell);
+            }
+        }
+        return cells;
+    }
+
+    private static bool[] UpperRoadMask(GameObject world, MonsterPathGrid lanes, HashSet<Vector2Int> cells)
+    {
+        var pads = world.GetComponentsInChildren<TrapPlacementGrid>().Where(g =>
+            !g.IsMountedSurface && !g.IsInterceptionRoad &&
+            Mathf.Abs(g.PlacementHeight - UpperFloorHeight) < .1f).ToArray();
+        var mask = new bool[lanes.Columns * lanes.Rows];
+        foreach (var cell in cells)
+        {
+            Vector3 point = lanes.CellToWorld(cell);
+            point.y = UpperFloorHeight;
+            if (pads.Any(g => g.TryWorldToCell(point, out var pc) && g.IsOpen(pc))) continue;
+            if (SupportedRoad(point)) mask[cell.x + cell.y * lanes.Columns] = true;
+        }
+        return mask;
+    }
+
+    private static void ConfigureUpperGroundRoad(GameObject world, MonsterPathGrid lanes, Transform root)
+    {
+        Physics.SyncTransforms();
+        var grid = root.Find(UpperRoadName)?.GetComponent<TrapPlacementGrid>();
+        if (grid == null)
+        {
+            grid = new GameObject(UpperRoadName).AddComponent<TrapPlacementGrid>();
+            grid.transform.SetParent(root, false);
+        }
+        var mask = UpperRoadMask(world, lanes, UpperRoadCells(world, lanes));
+        grid.transform.position = TrapGridAuthoring.GroundAnchor(lanes);
+        grid.ConfigureLayout(lanes.Columns, lanes.Rows, lanes.CellSize, UpperFloorHeight + TrapGridAuthoring.SurfaceOffset,
+            mask, TrapPlacementGrid.SurfaceKind.ElevatedInterceptionRoad);
+    }
+
+    private static void ValidateUpperGroundRoad(GameObject world, MonsterPathGrid lanes, TrapPlacementGrid grid)
+    {
+        Physics.SyncTransforms();
+        var cells = UpperRoadCells(world, lanes);
+        var mask = UpperRoadMask(world, lanes, cells);
+        if (grid.PermissionGrid != null || !grid.HasSameOpenCells(mask) ||
+            Mathf.Abs(grid.PlacementHeight - UpperFloorHeight - TrapGridAuthoring.SurfaceOffset) > .001f)
+            throw new InvalidOperationException("Upper road grid is not aligned with the supported upper corridor.");
+
+        int count = mask.Count(open => open);
+        foreach (int side in new[] { -1, 1 })
+        {
+            for (float z = -8.5f; z <= 31.5f; z += 1f)
+                RequireUpperRoadCell(grid, side * 21.5f, z);
+            RequireUpperRoadCell(grid, side * 21.5f, 50.5f);
+            RequireUpperRoadCell(grid, side * 32.5f, 50.5f);
+            for (float z = 56.5f; z <= 69.5f; z += 1f)
+                RequireUpperRoadCell(grid, side * 32.5f, z);
+        }
+        var spike = AssetDatabase.LoadAssetAtPath<TrapDefinition>(GroundSpikeTrapAuthoring.DefinitionPath);
+        var sentry = Resources.Load<TrapDefinition>("AutoSentryTurret");
+        foreach (var definition in new[] { spike, sentry })
+        foreach (int side in new[] { -1, 1 })
+        {
+            if (definition == null || !cells.Any(cell =>
+                grid.CellToWorld(cell).x * side > 0f && grid.CanPlaceTrap(cell, definition, out _)))
+                throw new InvalidOperationException("Upper road has no usable ground trap footprint on side " + side);
+        }
+
+        Directory.CreateDirectory(RoadOutput);
+        var texture = new Texture2D(lanes.Columns, lanes.Rows, TextureFormat.RGB24, false);
+        try
+        {
+            var pixels = Enumerable.Repeat(new Color32(24, 31, 40, 255), mask.Length).ToArray();
+            foreach (var cell in cells)
+            {
+                int index = cell.x + cell.y * lanes.Columns;
+                pixels[index] = mask[index] ? new Color32(58, 209, 153, 255) : new Color32(233, 155, 71, 255);
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            File.WriteAllBytes(Path.Combine(RoadOutput, "upper-coverage.png"), texture.EncodeToPNG());
+        }
+        finally { UnityEngine.Object.DestroyImmediate(texture); }
+        Debug.Log($"FACILITY_UPPER_ROADS_PASS: {count} open 1m cells of {cells.Count} upper road candidates at {UpperFloorHeight}m.");
+    }
+
+    private static void RequireUpperRoadCell(TrapPlacementGrid grid, float x, float z)
+    {
+        var point = new Vector3(x, UpperFloorHeight, z);
+        if (!grid.TryWorldToCell(point, out var cell) || !grid.IsOpen(cell) || !SupportedRoad(point))
+            throw new InvalidOperationException($"Upper corridor cell remains closed at {point}.");
     }
 
     private static void ValidateGroundRoads(GameObject world, MonsterPathGrid lanes)
     {
         var roads = world.GetComponentsInChildren<TrapPlacementGrid>().Where(g => g.IsInterceptionRoad)
             .ToDictionary(g => Mathf.RoundToInt(g.PlacementHeight));
+        ValidateUpperGroundRoad(world, lanes, roads[Mathf.RoundToInt(UpperFloorHeight)]);
         ValidateFacilitySideLaneRoutes(world, lanes, roads[0]);
         Bounds interior = InteriorGroundRoadBounds(world.GetComponentsInChildren<MapForgeObjectProperties>(true)
             .ToDictionary(p => p.objectId));
