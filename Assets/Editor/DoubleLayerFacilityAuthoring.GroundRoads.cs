@@ -170,9 +170,10 @@ public static partial class DoubleLayerFacilityAuthoring
                 if (a.y > .05f || Mathf.Abs(a.y - b.y) > .01f) continue;
                 Vector3 step = b - a;
                 if (step.sqrMagnitude < .01f) continue;
-                bool parallelFrontRoad = Mathf.Abs(a.x) >= 12f && Mathf.Abs(b.x) >= 12f
+                bool parallelFrontRoad = Mathf.Abs(step.x) < .01f && Mathf.Abs(a.x) >= 12f && Mathf.Abs(b.x) >= 12f
                     && Mathf.Sign(a.x) == Mathf.Sign(b.x);
-                float width = sideLane ? SideLaneHalfWidth : parallelFrontRoad
+                bool exteriorSideRoad = sideLane && !interior.Contains((a + b) * .5f);
+                float width = exteriorSideRoad ? SideLaneHalfWidth : parallelFrontRoad
                     ? InteriorParallelRoadHalfWidth : InteriorMainRoadHalfWidth;
                 Vector3 padding = new Vector3(width, 0f, width);
                 Vector3 lower = Vector3.Min(a, b) - padding;
@@ -223,6 +224,20 @@ public static partial class DoubleLayerFacilityAuthoring
             Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
     }
 
+    // World-space edges of the mirrored trap rectangles. Coordinates are metres
+    // on the main hall floor; door frames, pad edges and the ramp lip stay clear.
+    private static bool InsideInteriorTrapLayout(Vector3 point)
+    {
+        float x = Mathf.Abs(point.x);
+        float z = point.z;
+        bool mainRoad = x < InteriorMainRoadHalfWidth && z >= -28f && z < -1f;
+        bool frontBranches = x >= 20f && x < 28f && z >= -29f && z < -21f;
+        bool crossroad = x < 31f && z >= SideLaneZ - InteriorMainRoadHalfWidth &&
+            z < SideLaneZ + InteriorMainRoadHalfWidth && (z >= -21f || x >= 20f);
+        bool sideEntrances = x >= 31f && x < 35f && z >= -22f && z < -14f;
+        return mainRoad || frontBranches || crossroad || sideEntrances;
+    }
+
     private static void ConfigureGroundRoads(GameObject world, MonsterPathGrid lanes)
     {
         Physics.SyncTransforms();
@@ -266,7 +281,7 @@ public static partial class DoubleLayerFacilityAuthoring
                 if (spawns.Any(p => (point-p).sqrMagnitude < 2.5f*2.5f)) continue;
                 bool doorSeam = thresholds.Any(p => Mathf.Abs(point.x - p.x) < 1f && Mathf.Abs(point.z - p.z) <= 4f)
                     || (Mathf.Abs(point.z - frontDoorZ) < 1f && Mathf.Abs(point.x) < 31f);
-                if (doorSeam) continue;
+                if (doorSeam || (interior.Contains(point) && !InsideInteriorTrapLayout(point))) continue;
                 lanes.SetPermission(cell, GridPermission.TrapPlacement, true);
                 mask[cell.x + cell.y * lanes.Columns] = true;
             }
@@ -455,6 +470,9 @@ public static partial class DoubleLayerFacilityAuthoring
             var cell = new Vector2Int(x, z);
             Vector3 point = lanes.CellToWorld(cell);
             if (!interior.Contains(point)) continue;
+            if (road.IsOpen(cell) != InsideInteriorTrapLayout(point) ||
+                lanes.Allows(cell, GridPermission.TrapPlacement) != road.IsOpen(cell))
+                throw new InvalidOperationException($"Interior trap layout mismatch at {point}.");
             if (!lanes.TryWorldToCell(new Vector3(-point.x, point.y, point.z), out var mirror) ||
                 lanes.IsOpen(cell) != lanes.IsOpen(mirror) || road.IsOpen(cell) != road.IsOpen(mirror))
                 throw new InvalidOperationException($"Asymmetric interior road cell at {point}.");
@@ -471,6 +489,20 @@ public static partial class DoubleLayerFacilityAuthoring
                 throw new InvalidOperationException($"Front road inside edge is blocked at {point}.");
         }
 
+        // Sample clear sections at each T and between it and the side door.
+        foreach (float x in new[] { -30.5f, -24.5f, 24.5f, 30.5f })
+        {
+            for (float offset = -InteriorMainRoadHalfWidth + .5f; offset < InteriorMainRoadHalfWidth; offset += 1f)
+            {
+                Vector3 point = new Vector3(x, 0f, SideLaneZ + offset);
+                if (!lanes.TryWorldToCell(point, out var cell) || !lanes.IsOpen(cell) || !road.IsOpen(cell))
+                    throw new InvalidOperationException($"Missing crossroad cell at {point}.");
+            }
+            Vector3 north = new Vector3(x, 0f, SideLaneZ + InteriorMainRoadHalfWidth + .5f);
+            if (!lanes.TryWorldToCell(north, out var northCell) || lanes.IsOpen(northCell) || road.IsOpen(northCell))
+                throw new InvalidOperationException($"Unexpected north exit at {north}.");
+        }
+
         Vector3 rampApproach = new Vector3(0f, 0f, interior.max.z - lanes.CellSize * .5f);
         var path = new List<Vector3>();
         foreach (var entrance in world.GetComponentsInChildren<EnemySpawnPoint>().Where(s => !s.IsFlyingEntrance))
@@ -483,6 +515,12 @@ public static partial class DoubleLayerFacilityAuthoring
                 if (Mathf.Abs(start.y) > .01f || Mathf.Abs(end.y) > .01f) continue;
                 if (!IsAxisAligned(start, end))
                     throw new InvalidOperationException($"Diagonal ground route at {entrance.name}: {start} to {end}.");
+                if (i > 1 && interior.Contains(start))
+                {
+                    Vector3 previous = branch.points[i - 2].position;
+                    if (interior.Contains(previous) && Vector3.Dot(start - previous, end - start) < -.01f)
+                        throw new InvalidOperationException($"Ground route doubles back at {start} ({entrance.name}).");
+                }
                 int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(start, end) / (lanes.CellSize * .5f)));
                 for (int j = 0; j <= steps; j++)
                 {
