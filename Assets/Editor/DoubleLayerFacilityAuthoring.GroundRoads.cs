@@ -126,9 +126,12 @@ public static partial class DoubleLayerFacilityAuthoring
         EditorUtility.CopySerialized(expanded, lanes);
         lanes.transform.position = expanded.transform.position;
         UnityEngine.Object.DestroyImmediate(expanded.gameObject);
+        var grids = world.GetComponentsInChildren<TrapPlacementGrid>().ToDictionary(grid => grid.name);
+        // Rebuild the relocated front pads before subtracting dedicated pad cells from the road.
+        foreach (string id in new[] { "ground-defense--1--25", "ground-defense-1--25" })
+            CreateFacilityDefenseGrid(lanes.transform.parent, lanes, objects[id], grids["TrapPlacementGrid_" + id]);
         if (rebuildSideApproaches)
         {
-            var grids = world.GetComponentsInChildren<TrapPlacementGrid>().ToDictionary(grid => grid.name);
             foreach (var pad in objects.Values.Where(item => item.objectId.StartsWith(WingDefensePrefix, StringComparison.Ordinal) &&
                          item.tags.Contains("defense-reservation")))
                 CreateFacilityDefenseGrid(lanes.transform.parent, lanes, pad, grids["TrapPlacementGrid_" + pad.objectId]);
@@ -173,7 +176,8 @@ public static partial class DoubleLayerFacilityAuthoring
                 bool parallelFrontRoad = Mathf.Abs(step.x) < .01f && Mathf.Abs(a.x) >= 12f && Mathf.Abs(b.x) >= 12f
                     && Mathf.Sign(a.x) == Mathf.Sign(b.x);
                 bool exteriorSideRoad = sideLane && !interior.Contains((a + b) * .5f);
-                float width = exteriorSideRoad ? SideLaneHalfWidth : parallelFrontRoad
+                bool horizontalInteriorRoad = Mathf.Abs(step.z) < .01f && interior.Contains((a + b) * .5f);
+                float width = exteriorSideRoad || horizontalInteriorRoad ? SideLaneHalfWidth : parallelFrontRoad
                     ? InteriorParallelRoadHalfWidth : InteriorMainRoadHalfWidth;
                 Vector3 padding = new Vector3(width, 0f, width);
                 Vector3 lower = Vector3.Min(a, b) - padding;
@@ -232,10 +236,8 @@ public static partial class DoubleLayerFacilityAuthoring
         float z = point.z;
         bool mainRoad = x < InteriorMainRoadHalfWidth && z >= -28f && z < -1f;
         bool frontBranches = x >= 20f && x < 28f && z >= -29f && z < -21f;
-        bool crossroad = x < 31f && z >= SideLaneZ - InteriorMainRoadHalfWidth &&
-            z < SideLaneZ + InteriorMainRoadHalfWidth && (z >= -21f || x >= 20f);
-        bool sideEntrances = x >= 31f && x < 35f && z >= -22f && z < -14f;
-        return mainRoad || frontBranches || crossroad || sideEntrances;
+        bool crossroad = x < 35f && z >= SideLaneZ - SideLaneHalfWidth && z < SideLaneZ + SideLaneHalfWidth;
+        return mainRoad || frontBranches || crossroad;
     }
 
     private static void ConfigureGroundRoads(GameObject world, MonsterPathGrid lanes)
@@ -490,17 +492,23 @@ public static partial class DoubleLayerFacilityAuthoring
         }
 
         // Sample clear sections at each T and between it and the side door.
-        foreach (float x in new[] { -30.5f, -24.5f, 24.5f, 30.5f })
+        foreach (float x in new[] { -34.5f, -30.5f, -24.5f, -17.5f, 17.5f, 24.5f, 30.5f, 34.5f })
         {
-            for (float offset = -InteriorMainRoadHalfWidth + .5f; offset < InteriorMainRoadHalfWidth; offset += 1f)
+            for (float offset = -SideLaneHalfWidth + .5f; offset < SideLaneHalfWidth; offset += 1f)
             {
                 Vector3 point = new Vector3(x, 0f, SideLaneZ + offset);
                 if (!lanes.TryWorldToCell(point, out var cell) || !lanes.IsOpen(cell) || !road.IsOpen(cell))
                     throw new InvalidOperationException($"Missing crossroad cell at {point}.");
             }
-            Vector3 north = new Vector3(x, 0f, SideLaneZ + InteriorMainRoadHalfWidth + .5f);
+            Vector3 north = new Vector3(x, 0f, SideLaneZ + SideLaneHalfWidth + .5f);
             if (!lanes.TryWorldToCell(north, out var northCell) || lanes.IsOpen(northCell) || road.IsOpen(northCell))
                 throw new InvalidOperationException($"Unexpected north exit at {north}.");
+
+            // The existing southbound front branches remain open at the two junctions.
+            if (Mathf.Abs(x) >= 20f && Mathf.Abs(x) < 28f) continue;
+            Vector3 south = new Vector3(x, 0f, SideLaneZ - SideLaneHalfWidth - .5f);
+            if (!lanes.TryWorldToCell(south, out var southCell) || lanes.IsOpen(southCell) || road.IsOpen(southCell))
+                throw new InvalidOperationException($"Unexpected south exit at {south}.");
         }
 
         Vector3 rampApproach = new Vector3(0f, 0f, interior.max.z - lanes.CellSize * .5f);
