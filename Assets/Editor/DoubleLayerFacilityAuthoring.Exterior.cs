@@ -71,7 +71,7 @@ public static partial class DoubleLayerFacilityAuthoring
         {
             FindWingObservationPoint(objects, side);
         }
-        Debug.Log("FACILITY_WING_APPROACH_PASS: mirrored route nodes, concealed sources and visible turns and crests from both upper posts.");
+        Debug.Log("FACILITY_WING_APPROACH_PASS: mirrored route nodes, concealed sources and visible outer approaches and ramps from both upper posts.");
         ValidateExteriorPlayerMovement();
         Debug.Log("FACILITY_EXTERIOR_PASS: 96 x 64 m supported yard, eight 8 x 8 m ground pads, " +
             "two 12 x 10 m AA platforms, actual FPS capsule walked both ramps and crossed the entrance apron.");
@@ -200,7 +200,12 @@ public static partial class DoubleLayerFacilityAuthoring
         string lane = side < 0f ? "pump" : "workshop";
         Bounds deck = objects["wing-" + lane + "-lookout"].GetComponentInChildren<Renderer>().bounds;
         Vector3 Chest(string node) => objects["route-cargo-" + lane + "-" + node].transform.position + Vector3.up * 1.4f;
-        Vector3 turn = Chest("turn"), crest = Chest("crest"), start = Chest("start");
+        Vector3 outerRoad = Chest("turn");
+        Vector3 ramp = Vector3.Lerp(Chest("toe"), Chest("crest"), .65f);
+        Vector3 start = Chest("start");
+        var approach = new[] { outerRoad, ramp, outerRoad + Vector3.forward * .4f, ramp + Vector3.forward * .4f };
+        var approachBlockers = new HashSet<string>();
+        int concealed = 0;
         bool Visible(Vector3 eye, Vector3 target) =>
             !Physics.Linecast(eye, target, ~0, QueryTriggerInteraction.Ignore);
         for (float inset = .8f; inset < deck.size.x - .6f; inset += .5f)
@@ -210,11 +215,19 @@ public static partial class DoubleLayerFacilityAuthoring
             Vector3 eye = new Vector3(x, deck.max.y + 1.7f, z);
             if (Physics.CheckCapsule(eye - Vector3.up * 1.3f, eye, .28f, ~0, QueryTriggerInteraction.Ignore))
                 continue;
-            if (!Visible(eye, start) && Visible(eye, turn) && Visible(eye, crest)
-                && Visible(eye, turn + Vector3.forward * .4f) && Visible(eye, crest + Vector3.forward * .4f))
-                return eye;
+            if (Visible(eye, start)) continue;
+            concealed++;
+            bool unobstructed = true;
+            foreach (Vector3 target in approach)
+            {
+                if (!Physics.Linecast(eye, target, out var hit, ~0, QueryTriggerInteraction.Ignore)) continue;
+                approachBlockers.Add(hit.collider.name);
+                unobstructed = false;
+            }
+            if (unobstructed) return eye;
         }
-        throw new InvalidOperationException("No standing view of the exposed turn and crest on the " + lane + " observation deck.");
+        throw new InvalidOperationException($"No standing view of the {lane} approach and ramp. " +
+            $"{concealed} positions conceal the spawn; approach blockers: {string.Join(", ", approachBlockers)}.");
     }
     private static void RenderWingPreviews(Camera camera, RenderTexture target)
     {
@@ -226,7 +239,7 @@ public static partial class DoubleLayerFacilityAuthoring
         camera.fieldOfView = 64f;
         RenderShot(camera, target, new Vector3(-106f, 42f, -53f), new Vector3(-100f, 0f, -4f), "19-cooling-wing.png");
         RenderShot(camera, target, new Vector3(106f, 42f, -53f), new Vector3(100f, 0f, -4f), "20-heavy-workshop-wing.png");
-        RenderShot(camera, target, FindWingObservationPoint(objects, 1f), new Vector3(98f, 0f, -5f), "21-crane-cab-view.png");
-        RenderShot(camera, target, FindWingObservationPoint(objects, -1f), new Vector3(-98f, 0f, -5f), "22-valve-gallery-view.png");
+        RenderShot(camera, target, FindWingObservationPoint(objects, 1f), new Vector3(98f, 0f, SideLaneZ), "21-crane-cab-view.png");
+        RenderShot(camera, target, FindWingObservationPoint(objects, -1f), new Vector3(-98f, 0f, SideLaneZ), "22-valve-gallery-view.png");
     }
 }

@@ -112,13 +112,27 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         if (rebuildSideApproaches)
         {
-            AlignFacilitySideApproaches(objects);
+            foreach (var node in source.Values.Where(IsFacilitySideRoadSourceObject))
+            {
+                var item = objects[node.id].transform;
+                float[] position = node.transform.position, scale = node.transform.scale;
+                item.localPosition = new Vector3(position[0], position[1], position[2]);
+                item.localScale = new Vector3(scale[0], scale[1], scale[2]);
+            }
             CreateFacilitySideLaneBarriers(world.transform);
         }
+        Physics.SyncTransforms();
         var expanded = CreateFacilityLaneGrid(lanes.transform.parent, objects);
         EditorUtility.CopySerialized(expanded, lanes);
         lanes.transform.position = expanded.transform.position;
         UnityEngine.Object.DestroyImmediate(expanded.gameObject);
+        if (rebuildSideApproaches)
+        {
+            var grids = world.GetComponentsInChildren<TrapPlacementGrid>().ToDictionary(grid => grid.name);
+            foreach (var pad in objects.Values.Where(item => item.objectId.StartsWith(WingDefensePrefix, StringComparison.Ordinal) &&
+                         item.tags.Contains("defense-reservation")))
+                CreateFacilityDefenseGrid(lanes.transform.parent, lanes, pad, grids["TrapPlacementGrid_" + pad.objectId]);
+        }
         ConfigureGroundRoads(world, lanes);
         ValidateFacilityGameplay(world);
         ValidateCargoRoutes();

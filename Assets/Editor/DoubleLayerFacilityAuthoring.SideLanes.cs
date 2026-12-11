@@ -10,9 +10,8 @@ public static partial class DoubleLayerFacilityAuthoring
 {
     private const string SideLaneBarrierRoot = "Facility Side Door Road Barriers";
     private const float SideLaneHalfWidth = 4f;
-    private const float SideLaneApronX = 49f;
-    private const float SideLaneYardTurnX = 105f;
-    private static string SideLaneOutput => Path.Combine(OutputDirectory, "side-door-lanes");
+    private const float SideLaneZ = -18f;
+    private static string SideLaneOutput => Path.Combine(OutputDirectory, "straight-side-roads");
     private const string WingDefensePrefix = "wing-defense-";
     private static string WingDefenseOutput => Path.Combine(OutputDirectory, "side-defense-pads");
     private static readonly string[] WingDefenseClearanceObjects =
@@ -55,7 +54,7 @@ public static partial class DoubleLayerFacilityAuthoring
             MapForgeSceneOrganization.ApplyNodeTransform(node, go, geometry, nodes);
         }
 
-        CreateFacilitySideLaneBarriers(world.transform, updateDefenseSections: true);
+        CreateFacilitySideLaneBarriers(world.transform);
         Physics.SyncTransforms();
         foreach (var pad in markers.Values.Where(item => item.objectId.StartsWith(WingDefensePrefix, StringComparison.Ordinal) &&
                      item.tags.Contains("defense-reservation")))
@@ -104,10 +103,7 @@ public static partial class DoubleLayerFacilityAuthoring
                     throw new InvalidOperationException("Wing defense grids overlap: " + grid.name);
             }
 
-            // Check the nearest straight section from the two positions beside each bend.
-            bool approach = center.z > 0f;
-            var target = new Vector3(Mathf.Sign(center.x) * (approach ? 49.5f : 44.5f), 1.2f,
-                approach ? -4.5f : -18.5f);
+            var target = new Vector3(center.x, 1.2f, SideLaneZ);
             if (!lanes.TryWorldToCell(target, out var lane) || !lanes.IsOpen(lane) ||
                 !grid.TryGetFootprint(sentry, out var footprint) ||
                 !cells.Any(cell =>
@@ -124,24 +120,34 @@ public static partial class DoubleLayerFacilityAuthoring
         Debug.Log("FACILITY_WING_DEFENSE_PASS: two mirrored 8 x 8 pads per side, 256 ground cells with sentry coverage.");
     }
 
-    private static void AlignFacilitySideApproaches(Dictionary<string, MapForgeObjectProperties> objects)
+    private static bool IsFacilitySideRoadSourceObject(MapForgeSceneOrganization.Node node)
     {
+        string id = node.id;
+        if (id.StartsWith(WingDefensePrefix, StringComparison.Ordinal) ||
+            id.StartsWith("route-cargo-pump-", StringComparison.Ordinal) ||
+            id.StartsWith("route-cargo-workshop-", StringComparison.Ordinal) ||
+            id.StartsWith("wing-cooling-tower-1-", StringComparison.Ordinal) ||
+            id.StartsWith("wing-cooling-louvre-1-", StringComparison.Ordinal))
+            return true;
+        if (id == PumpSpawnId || id == WorkshopSpawnId || id == "wing-cooling-plinth-1" ||
+            id == "spares-rack-1-9" || id == "spares-rack-1-16")
+            return true;
+        foreach (string side in new[] { "left", "right" })
+        {
+            string prefix = "wing-" + side + "-";
+            if (id == prefix + "exterior-approach" || id.StartsWith(prefix + "outer-curb", StringComparison.Ordinal))
+                return true;
+        }
         foreach (string wing in new[] { "pump", "workshop" })
         {
-            string prefix = "route-cargo-" + wing + "-";
-            foreach (var (marker, absoluteX) in new[]
-            {
-                ("mouth", SideLaneYardTurnX), ("turn", SideLaneYardTurnX),
-                ("shutter", SideLaneApronX), ("apron", SideLaneApronX)
-            })
-            {
-                Transform point = objects[prefix + marker].transform;
-                Vector3 position = point.position;
-                position.x = Mathf.Sign(position.x) * absoluteX;
-                point.position = position;
-            }
+            string prefix = "wing-" + wing + "-";
+            if (node.parentId == prefix + "inlet" &&
+                (id.StartsWith(prefix + "inlet-", StringComparison.Ordinal) || id == prefix + "shutter" ||
+                 id == prefix + "beacon" || id == prefix + "breach-header" || id == prefix + "outer-guide" ||
+                 id == prefix + "portal-return"))
+                return true;
         }
-        Physics.SyncTransforms();
+        return false;
     }
 
     private static bool IsAxisAligned(Vector3 a, Vector3 b) =>
@@ -153,16 +159,15 @@ public static partial class DoubleLayerFacilityAuthoring
         point.z > Mathf.Min(start.z, end.z) - SideLaneHalfWidth &&
         point.z < Mathf.Max(start.z, end.z) + SideLaneHalfWidth;
 
-    private static void CreateFacilitySideLaneBarriers(Transform world, bool updateDefenseSections = false)
+    private static readonly (float start, float end)[] SideLaneGuardSpans =
+        { (36.85f, 38.7f), (41.3f, 44f), (55f, 60.65f) };
+
+    private static void CreateFacilitySideLaneBarriers(Transform world)
     {
         Transform root = world.Find(SideLaneBarrierRoot);
-        if (!updateDefenseSections || root == null)
-        {
-            if (root != null) UnityEngine.Object.DestroyImmediate(root.gameObject);
-            root = new GameObject(SideLaneBarrierRoot).transform;
-            root.SetParent(world, false);
-            updateDefenseSections = false;
-        }
+        if (root != null) UnityEngine.Object.DestroyImmediate(root.gameObject);
+        root = new GameObject(SideLaneBarrierRoot).transform;
+        root.SetParent(world, false);
         Material concrete = LoadRoadsideWallMaterial("Side Door Barrier Concrete", new Color32(153, 151, 136, 255));
         Material steel = LoadRoadsideWallMaterial("Roadside Trap Panel Trim", new Color32(49, 56, 62, 255));
         Material amber = LoadRoadsideWallMaterial("Roadside Trap Panel Orange", new Color32(255, 126, 26, 255));
@@ -170,32 +175,16 @@ public static partial class DoubleLayerFacilityAuthoring
         foreach (int sign in new[] { -1, 1 })
         {
             string sideName = sign < 0 ? "West Pump Road" : "East Workshop Road";
-            Transform side = root.Find(sideName);
-            if (side == null)
+            Transform side = new GameObject(sideName).transform;
+            side.SetParent(root, false);
+            // Leave openings for the service crossing at x = +/-40 and for the defense pads.
+            foreach (int shoulder in new[] { -1, 1 })
+            foreach (var (from, to) in SideLaneGuardSpans)
             {
-                side = new GameObject(sideName).transform;
-                side.SetParent(root, false);
-            }
-            // The shoulders widen around both bends for the swept cargo footprint.
-            // Openings at x = +/-40 keep the existing service walk continuous.
-            foreach (var (name, from, to) in new[]
-            {
-                ("North approach", new Vector2(59.8f, 2.55f), new Vector2(41.35f, 2.55f)),
-                ("North shoulder", new Vector2(41.35f, 2.55f), new Vector2(41.35f, -12.8f)),
-                ("North doorway", new Vector2(38.7f, -12.8f), new Vector2(36.85f, -12.8f)),
-                ("South approach", new Vector2(59.8f, -10.75f), new Vector2(56.6f, -10.75f)),
-                ("South shoulder", new Vector2(56.6f, -10.75f), new Vector2(56.6f, -22.45f)),
-                ("South bend", new Vector2(52.6f, -25.65f), new Vector2(48.45f, -25.65f)),
-                ("South return", new Vector2(39f, -25.65f), new Vector2(39f, -23.6f)),
-                ("South doorway", new Vector2(38.7f, -23.6f), new Vector2(36.85f, -23.6f))
-            })
-            {
-                if (updateDefenseSections && name != "South bend" && name != "South return") continue;
-                Transform previous = side.Find(name);
-                if (previous != null) UnityEngine.Object.DestroyImmediate(previous.gameObject);
-                Vector3 start = new Vector3(sign * from.x, 0f, from.y);
-                Vector3 end = new Vector3(sign * to.x, 0f, to.y);
-                Transform guard = new GameObject(name).transform;
+                float z = SideLaneZ + shoulder * 5.5f;
+                Vector3 start = new Vector3(sign * from, 0f, z);
+                Vector3 end = new Vector3(sign * to, 0f, z);
+                Transform guard = new GameObject(shoulder < 0 ? "South shoulder" : "North shoulder").transform;
                 guard.SetParent(side, false);
                 Vector3 travel = end - start;
                 guard.SetPositionAndRotation((start + end) * .5f,
@@ -218,10 +207,9 @@ public static partial class DoubleLayerFacilityAuthoring
                 }
             }
 
-            if (updateDefenseSections) continue;
             Transform crossing = new GameObject("Marked Service Walk Crossing").transform;
             crossing.SetParent(side, false);
-            crossing.position = new Vector3(sign * 40f, 0f, -18.2f);
+            crossing.position = new Vector3(sign * 40f, 0f, SideLaneZ);
             for (int i = -4; i <= 4; i++)
             {
                 Transform stripe = AddRoadsideWallVisual(crossing, "Crossing stripe", amber, 0f, .012f, 2.2f, .34f);
@@ -233,7 +221,7 @@ public static partial class DoubleLayerFacilityAuthoring
     private static void ValidateFacilitySideLaneRoutes(GameObject world, MonsterPathGrid lanes, TrapPlacementGrid road)
     {
         Transform barriers = world.transform.Find(SideLaneBarrierRoot);
-        if (barriers == null || barriers.GetComponentsInChildren<BoxCollider>().Length != 16)
+        if (barriers == null || barriers.GetComponentsInChildren<BoxCollider>().Length != 4 * SideLaneGuardSpans.Length)
             throw new InvalidOperationException("Both side door lanes require their roadside barriers.");
 
         foreach (var spawn in world.GetComponentsInChildren<EnemySpawnPoint>())
@@ -249,8 +237,9 @@ public static partial class DoubleLayerFacilityAuthoring
                     if (previous.GetComponent<MapForgeObjectProperties>().objectId.EndsWith("-door", StringComparison.Ordinal)) break;
                     Vector3 start = previous.position;
                     Vector3 end = next.position;
-                    if (!IsAxisAligned(start, end))
-                        throw new InvalidOperationException($"Diagonal side approach at {id}: {start} to {end}");
+                    if (Mathf.Abs(start.z - SideLaneZ) > .01f || Mathf.Abs(end.z - SideLaneZ) > .01f ||
+                        Mathf.Abs(end.x) >= Mathf.Abs(start.x))
+                        throw new InvalidOperationException($"Side approach leaves the direct doorway line at {id}: {start} to {end}");
                     int steps = Mathf.CeilToInt(Vector3.Distance(start, end));
                     for (int step = 0; step <= steps; step++)
                     {
@@ -262,14 +251,15 @@ public static partial class DoubleLayerFacilityAuthoring
             }
 
             float sign = Mathf.Sign(spawn.transform.position.x);
-            foreach (Vector3 sample in new[] { new Vector3(sign * 44.5f, 0f, -18.5f), new Vector3(sign * 49.5f, 0f, -11.5f) })
+            foreach (float x in new[] { 44.5f, 56.5f, 72.5f })
             {
+                var sample = new Vector3(sign * x, 0f, SideLaneZ - .5f);
                 lanes.TryWorldToCell(sample, out var cell);
                 if (!road.IsOpen(cell) || !road.HasSurfaceSupport(cell, Vector2Int.one, null, out _))
                     throw new InvalidOperationException($"Missing side door road trap cell: {sample}");
             }
         }
-        Debug.Log("FACILITY_SIDE_LANES_PASS: orthogonal routes, aligned road grids and two sets of barriers.");
+        Debug.Log("FACILITY_SIDE_LANES_PASS: straight routes to both doorways, continuous monster lanes and supported road trap cells.");
     }
 
     [MenuItem("MapForge/Preview Facility Side Door Roads")]
@@ -285,7 +275,9 @@ public static partial class DoubleLayerFacilityAuthoring
         RenderTexture previousActive = RenderTexture.active;
         bool originalProjection = camera.orthographic;
         float originalSize = camera.orthographicSize;
+        float originalFarClip = camera.farClipPlane;
         var target = new RenderTexture(1280, 800, 24);
+        var plan = new RenderTexture(1900, 950, 24);
         var overhead = new List<Renderer>();
         try
         {
@@ -293,11 +285,20 @@ public static partial class DoubleLayerFacilityAuthoring
             foreach (int sign in new[] { -1, 1 })
             {
                 string side = sign < 0 ? "west" : "east";
-                RenderShot(camera, target, new Vector3(sign * 63f, 30f, -33f), new Vector3(sign * 48f, 0f, -11f),
+                RenderShot(camera, target, new Vector3(sign * 73f, 29f, -44f), new Vector3(sign * 48f, 0f, SideLaneZ),
                     side + "-overview.png", outputDirectory: SideLaneOutput);
                 RenderShot(camera, target, new Vector3(sign * 52f, 2f, -17.8f), new Vector3(sign * 36f, 1.6f, -18f),
                     side + "-door.png", outputDirectory: SideLaneOutput);
             }
+
+            camera.targetTexture = plan;
+            camera.orthographic = true;
+            camera.orthographicSize = 82.5f;
+            camera.farClipPlane = 300f;
+            var siteCenter = new Vector3(0f, 0f, -9f);
+            RenderShot(camera, plan, siteCenter + Vector3.up * 170f, siteCenter, "unity-overhead.png",
+                Vector3.forward, SideLaneOutput);
+            camera.targetTexture = target;
 
             // Cut away overhead equipment so the plan shows the entire ground footprint.
             var padBounds = UnityEngine.Object.FindObjectsByType<MapForgeObjectProperties>(FindObjectsSortMode.None)
@@ -331,9 +332,11 @@ public static partial class DoubleLayerFacilityAuthoring
             camera.transform.SetPositionAndRotation(position, rotation);
             camera.orthographic = originalProjection;
             camera.orthographicSize = originalSize;
+            camera.farClipPlane = originalFarClip;
             camera.targetTexture = previousTarget;
             RenderTexture.active = previousActive;
             UnityEngine.Object.DestroyImmediate(target);
+            UnityEngine.Object.DestroyImmediate(plan);
         }
     }
 }

@@ -46,7 +46,6 @@ public static partial class DoubleLayerFacilityAuthoring
         serializedCore.FindProperty("arrivalRadius").floatValue = sourceCore.arrivalRadius;
         serializedCore.ApplyModifiedPropertiesWithoutUndo();
 
-        AlignFacilitySideApproaches(instances);
         CreateFacilitySideLaneBarriers(world.transform);
         MonsterPathGrid lanes = CreateFacilityLaneGrid(gameplay.transform, instances);
         foreach (var pad in instances.Values.Where(item => item.tags != null && item.tags.Contains("defense-reservation")))
