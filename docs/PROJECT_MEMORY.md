@@ -9,7 +9,7 @@
 - 中门净高由 4.96 米升至 5.48 米。门楣、门柱及卷帘的位置和尺寸已同步到 Unity 场景与两份地图源。Play Mode 跑通东西两条分支，每条约 240.5 米、78 个游戏秒。逐段采样共 2,880 个姿态，验证坡道支撑和固定场景净空。两轮核心均从 30 点扣至 15 点并进入胜利结算。
 - 验证记录、五张东线实景、运行轨迹及改动前备份见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\integration\`。临时探针及其 `.meta` 已移出 `Assets`，随后保存场景重载、货运路线和 48 套布防网格校验通过。
 - 2026-12-12 首领烟雾弹布局：主炮塔左右一对挂在 `MainTurret_Yaw`，遥控武器站左右一对挂在 `RemoteStation_Cradle` 后部托架，两组均朝前。Blender 对主炮塔和遥控站分别执行 720 个完整 360°姿态网格净空检查；Unity 正式预制体验证层级、坐标及两轴各 361 个旋转采样。
-- 两块相控阵雷达 `FactorySensor_Array_01` / `FactorySensor_Array_03` 分别固定在同侧 `MissilePod_L_Shell` / `MissilePod_R_Shell` 的外壁，发射架正面各有四个完整可见的发射口。Unity 隔离副本从雷鸣工厂场景加载正式预制体完成验证。定稿和预览存于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000002`，上一版位于 `v000001`。早期 `ThunderFoundryBoss/refined/refine_tf04.py` 的输出早于传感器接入。
+- 两块相控阵雷达 `FactorySensor_Array_01` / `FactorySensor_Array_03` 分别固定在同侧 `MissilePod_L_Shell` / `MissilePod_R_Shell` 的外壁。两条橙色固定条之间，雷达靠前、型号铭牌靠后，间隔约 8.6 cm。铭牌由舱壳网格复用原图集字形排版。Unity 隔离副本从雷鸣工厂加载正式预制体，已检查左右前斜、正侧及约 8 米距离。定稿、可编辑源文件和六张验收图位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000003`，回退版为 `v000002`。早期 `ThunderFoundryBoss/refined/refine_tf04.py` 的输出早于传感器接入。
 
 ## 2026-12-11 最终波后的首领战
 
