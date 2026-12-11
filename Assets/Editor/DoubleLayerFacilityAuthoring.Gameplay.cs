@@ -488,22 +488,28 @@ public static partial class DoubleLayerFacilityAuthoring
             throw new InvalidOperationException("The facility air route check requires the dual missile launcher.");
         var routes = new[]
         {
-            (FrontLeftAirSpawnId, false, false, "exterior-aa-left-reservation"),
-            (FrontRightAirSpawnId, false, true, "exterior-aa-right-reservation"),
-            (RearLeftAirSpawnId, true, false, "rear-defense-upper-left"),
-            (RearRightAirSpawnId, true, true, "rear-defense-upper-right")
+            (FrontLeftAirSpawnId, false, "exterior-aa-left-reservation"),
+            (FrontRightAirSpawnId, false, "exterior-aa-right-reservation"),
+            (RearLeftAirSpawnId, true, "rear-defense-upper-left"),
+            (RearRightAirSpawnId, true, "rear-defense-upper-right")
         };
-        Vector3 reference = rotation.FrontLeft.transform.position - core.Position;
-        float referenceSpeed = rotation.FrontLeft.MoveSpeed;
+        var source = MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath));
+        var sourceEntrances = source.objects.Where(node => node.unity?.spawnPoint?.flyingEntrance == true)
+            .ToDictionary(node => node.id);
+        var geometry = world.GetComponentsInChildren<MapForgeObjectProperties>(true)
+            .ToDictionary(item => item.objectId);
+        Bounds frontYard = geometry["exterior-yard-slab"].GetComponentInChildren<Renderer>().bounds;
+        Bounds rearYard = geometry["rear-service-foundation"].GetComponentInChildren<Renderer>().bounds;
         var hurricane = AssetDatabase.LoadAssetAtPath<GameObject>(HurricaneDroneAuthoring.EnemyPrefabPath);
         var shortSpear = AssetDatabase.LoadAssetAtPath<GameObject>(ShortSpearDroneAuthoring.PrefabPath);
         if (hurricane == null || shortSpear == null || !hurricane.TryGetComponent<HurricaneDroneEnemy>(out _))
             throw new InvalidOperationException("The facility air routes require both drone enemy prefabs.");
 
-        foreach (var (id, rear, right, padId) in routes)
+        foreach (var (id, rear, padId) in routes)
         {
             var prefab = rear ? shortSpear : hurricane;
-            float expectedSpeed = rear ? ShortSpearDroneAuthoring.MoveSpeed : referenceSpeed;
+            var sourceEntrance = sourceEntrances[id];
+            float expectedSpeed = rear ? ShortSpearDroneAuthoring.MoveSpeed : sourceEntrance.unity.spawnPoint.moveSpeed;
             var entrance = air[id];
             var waves = new SerializedObject(entrance).FindProperty("waveSpawnSettings");
             if (entrance.EnemyPrefab != prefab || waves.arraySize != entrance.TotalWaves ||
@@ -512,14 +518,13 @@ public static partial class DoubleLayerFacilityAuthoring
                 throw new InvalidOperationException("Invalid drone prefab configuration: " + id);
 
             Vector3 start = entrance.transform.position;
-            Vector3 expectedOffset = new Vector3(right ? -reference.x : reference.x, reference.y,
-                rear ? -reference.z : reference.z);
+            var position = sourceEntrance.transform.position;
+            var expectedStart = new Vector3(position[0], position[1], position[2]);
             Vector3 end = core.Position + Vector3.up * entrance.FlightHeight;
             Vector3 route = end - start;
             float distance = route.magnitude;
             Vector3 direction = route.normalized;
-            if (reference.x >= 0f || reference.z >= 0f ||
-                Vector3.Distance(start - core.Position, expectedOffset) > .01f ||
+            if (Vector3.Distance(start, expectedStart) > .01f ||
                 Mathf.Abs(end.y - start.y) > .01f || Mathf.Abs(entrance.EntranceAltitude - start.y) > .01f ||
                 distance < 115f || expectedSpeed <= 0f || !Mathf.Approximately(entrance.MoveSpeed, expectedSpeed) ||
                 Vector3.Dot(entrance.transform.forward, direction) < .999f ||
@@ -539,6 +544,8 @@ public static partial class DoubleLayerFacilityAuthoring
             Physics.SyncTransforms();
             float spreadDiameter = entrance.FlyingSpawnSpread * 2f;
             bounds.Expand(new Vector3(spreadDiameter, 0f, spreadDiameter));
+            if (rear ? bounds.min.z <= rearYard.max.z : bounds.max.z >= frontYard.min.z)
+                throw new InvalidOperationException("Flying monster can spawn inside the playable yard: " + id);
             if (Physics.CheckBox(bounds.center, bounds.extents, Quaternion.identity, ~0,
                     QueryTriggerInteraction.Ignore) ||
                 Physics.BoxCast(bounds.center, bounds.extents, direction, out _, Quaternion.identity, distance, ~0,

@@ -447077,7 +447077,7 @@ Transform:
   m_GameObject: {fileID: 1827692713}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.98793435, z: -0, w: -0.15487324}
-  m_LocalPosition: {x: 36, y: 16, z: 94}
+  m_LocalPosition: {x: 49.5, y: 16, z: 136}
   m_LocalScale: {x: 2.2, y: 0.12, z: 2.2}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -447139,7 +447139,7 @@ MonoBehaviour:
   useTargetWaypoint: 0
   targetPoint: {fileID: 0}
   targetPosition: {x: 0, y: 0, z: 0}
-  travelDirection: {x: -36, y: 0, z: -112}
+  travelDirection: {x: -49.5, y: 0, z: -154}
   moveSpeed: 8
   groundSpawnAreaSize: {x: 0, y: 0}
   groundRouteLateralSpread: 0
@@ -467399,7 +467399,7 @@ Transform:
   m_GameObject: {fileID: 1919494718}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.98793435, z: -0, w: 0.15487324}
-  m_LocalPosition: {x: -36, y: 16, z: 94}
+  m_LocalPosition: {x: -49.5, y: 16, z: 136}
   m_LocalScale: {x: 2.2, y: 0.12, z: 2.2}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -467461,7 +467461,7 @@ MonoBehaviour:
   useTargetWaypoint: 0
   targetPoint: {fileID: 0}
   targetPosition: {x: 0, y: 0, z: 0}
-  travelDirection: {x: 36, y: 0, z: -112}
+  travelDirection: {x: 49.5, y: 0, z: -154}
   moveSpeed: 8
   groundSpawnAreaSize: {x: 0, y: 0}
   groundRouteLateralSpread: 0
