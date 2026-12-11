@@ -17,13 +17,20 @@ public static partial class DoubleLayerFacilityAuthoring
     private const string RearLeftAirSpawnId = "enemy-spawn-flying-rear-left";
     private const string RearRightAirSpawnId = "enemy-spawn-flying-rear-right";
     private const string FacilityCeilingPanelMaterialPath = "Assets/Resources/FacilityCeilingPanel.mat";
-    private static readonly (string suffix, string name, Vector3 position)[] FacilityCeilingPanels =
+    private const float FacilityCeilingPanelHeight = 5.34f;
+    private const float FacilityCeilingPanelThickness = .12f;
+    private const float FacilityCeilingCellSize = 1f;
+    private const float FacilityCeilingSuspensionTop = 6.1f;
+    private const string FacilityCeilingPanelPrefix = "Facility Ceiling Trap Panel ";
+    private const string FacilityCeilingHangerPrefix = "Facility Ceiling Panel Suspension ";
+    private const string FacilityCeilingGridPrefix = "FacilityCeilingTrapPlacementGrid_";
+    private static readonly (string name, float centerX, float roadHalfWidth, string oldSuffix)[] FacilityCeilingJunctions =
     {
-        ("Front_Beam_West", "Facility Ceiling Trap Panel Front Beam West", new Vector3(-15.5f, 5.34f, -25f)),
-        ("Front_Beam_East", "Facility Ceiling Trap Panel Front Beam East", new Vector3(15.5f, 5.34f, -25f)),
-        ("Workshop_Beam_West", "Facility Ceiling Trap Panel Workshop Beam West", new Vector3(-15.5f, 5.34f, -12f)),
-        ("Workshop_Beam_East", "Facility Ceiling Trap Panel Workshop Beam East", new Vector3(15.5f, 5.34f, -12f))
+        ("West Junction", -InteriorParallelRoadCenterX, InteriorParallelRoadHalfWidth, "Front_Beam_West"),
+        ("Center Junction", 0f, InteriorMainRoadHalfWidth, "Workshop_Beam_West"),
+        ("East Junction", InteriorParallelRoadCenterX, InteriorParallelRoadHalfWidth, "Front_Beam_East")
     };
+    private static string FacilityCeilingOutput => Path.Combine(OutputDirectory, "ceiling-junctions");
 
     // Gameplay is applied after the geometry import so the facility keeps its
     // authored multi-storey cargo routes instead of a flat imported path grid.
@@ -352,26 +359,36 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         ValidateGroundRoads(world, lanes);
         ValidateFacilityRoadsideWallPanels(world.transform, wallGrids);
-        ValidateFacilityCeilingTrapPanels(ceilingGrids);
+        ValidateFacilityCeilingTrapPanels(world.transform, ceilingGrids);
         ValidateFacilityAirRoutes(world, cores[0], entrances, groundGrids);
         var sentry = Resources.Load<TrapDefinition>("AutoSentryTurret").Prefab.GetComponentInChildren<AutoSentryTurret>(true);
         Debug.Log($"FACILITY_GAMEPLAY_PASS: {entrances.Length} entrances, {groundGrids.Length} ground/platform grids and " +
-            $"{ceilingGrids.Length} ceiling grids ({ceilingGrids.Length * 64} cells), " +
+            $"{ceilingGrids.Length} ceiling grids ({ceilingGrids.Sum(grid => grid.Columns * grid.Rows)} cells), " +
             $"{exteriorCells} front yard / {rearCells} rear yard / {wingCells} side wings / {allCells} total usable 1m cells; " +
             $"current sentry prefab range {sentry.DetectionRange:F1}m. Ground missions use authored ramp heights.");
     }
 
-    private static void ValidateFacilityCeilingTrapPanels(TrapPlacementGrid[] grids)
+    private static void ValidateFacilityCeilingTrapPanels(Transform world, TrapPlacementGrid[] grids)
     {
         var trap = Resources.Load<TrapDefinition>("ThroatLamp");
-        if (grids.Length != 4 || trap == null || trap.MountType != TrapMountType.Ceiling)
-            throw new InvalidOperationException("Facility requires four ceiling panels and a ceiling trap definition.");
+        int panelCount = FacilityCeilingJunctions.Length;
+        if (grids.Length != panelCount || trap == null || trap.MountType != TrapMountType.Ceiling)
+            throw new InvalidOperationException($"Facility requires {panelCount} junction panels and a ceiling trap definition.");
 
-        foreach (var grid in grids)
+        var groundRoad = world.Find(RoadGroup + "/Ground Road 0")?.GetComponent<TrapPlacementGrid>();
+        if (groundRoad == null) throw new InvalidOperationException("Facility ground road grid is missing.");
+        foreach (var junction in FacilityCeilingJunctions)
         {
-            if (grid.Columns != 8 || grid.Rows != 8 || Mathf.Abs(grid.CellSize - 1f) > .001f
-                || grid.SupportCollider == null || !grid.SupportsDefinition(trap))
-                throw new InvalidOperationException("Invalid 8m ceiling trap grid: " + grid.name);
+            Bounds expected = FacilityCeilingPanelBounds(junction.centerX, junction.roadHalfWidth);
+            Transform panel = world.Find(FacilityCeilingPanelPrefix + junction.name);
+            var grid = grids.SingleOrDefault(candidate => candidate.transform.parent == panel);
+            if (grid == null || grid.SupportCollider == null || grid.SupportCollider.transform != panel ||
+                !grid.SupportsDefinition(trap) || Mathf.Abs(grid.CellSize - FacilityCeilingCellSize) > .001f ||
+                Mathf.Abs(grid.Columns * grid.CellSize - expected.size.x) > .001f ||
+                Mathf.Abs(grid.Rows * grid.CellSize - expected.size.z) > .001f ||
+                (grid.SupportCollider.bounds.center - expected.center).sqrMagnitude > .000001f ||
+                (grid.SupportCollider.bounds.size - expected.size).sqrMagnitude > .000001f)
+                throw new InvalidOperationException("Invalid ceiling panel or grid bounds at " + junction.name);
 
             for (int y = 0; y < grid.Rows; y++)
             for (int x = 0; x < grid.Columns; x++)
@@ -381,6 +398,11 @@ public static partial class DoubleLayerFacilityAuthoring
                     throw new InvalidOperationException("Ceiling panel contains a closed trap cell: " + grid.name + cell);
                 if (!grid.HasSurfaceSupport(cell, Vector2Int.one, trap, out string failure))
                     throw new InvalidOperationException("Ceiling panel cell lacks trap support: " + grid.name + cell + " " + failure);
+                Vector3 center = expected.min + new Vector3((x + .5f) * grid.CellSize, -grid.SurfaceOffset,
+                    (y + .5f) * grid.CellSize);
+                if ((grid.CellToWorld(cell) - center).sqrMagnitude > .000001f ||
+                    !groundRoad.TryWorldToCell(center, out var roadCell) || !groundRoad.IsOpen(roadCell))
+                    throw new InvalidOperationException($"Ceiling cell at {junction.name} is misaligned with the ground road at {center}.");
             }
 
             bool canPlace = false;
@@ -388,6 +410,8 @@ public static partial class DoubleLayerFacilityAuthoring
             for (int x = 0; x < grid.Columns && !canPlace; x++)
                 canPlace = grid.CanPlaceTrap(new Vector2Int(x, y), trap, out _);
             if (!canPlace) throw new InvalidOperationException("No valid ceiling trap footprint on " + grid.name);
+            Debug.Log($"FACILITY_CEILING_JUNCTION_PASS: {junction.name} centered at ({expected.center.x}, " +
+                $"{expected.center.z}), {grid.Columns}x{grid.Rows} one-metre cells.");
         }
     }
 
@@ -667,15 +691,61 @@ public static partial class DoubleLayerFacilityAuthoring
             grid.gameObject.AddComponent<PlatformTrapGridLines>();
     }
 
+    private static Bounds FacilityCeilingPanelBounds(float centerX, float roadHalfWidth)
+    {
+        return new Bounds(new Vector3(centerX, FacilityCeilingPanelHeight, SideLaneZ),
+            new Vector3(roadHalfWidth * 2f, FacilityCeilingPanelThickness, SideLaneHalfWidth * 2f));
+    }
+
     private static void CreateFacilityCeilingTrapPanels(Transform parent)
     {
-        foreach (var item in FacilityCeilingPanels)
+        const string removedSuffix = "Workshop_Beam_East";
+        Transform oldPanel = parent.Find(FacilityCeilingPanelPrefix + removedSuffix.Replace('_', ' '));
+        if (oldPanel != null) UnityEngine.Object.DestroyImmediate(oldPanel.gameObject);
+        for (int x = -1; x <= 1; x += 2)
+        for (int z = -1; z <= 1; z += 2)
         {
-            Transform existing = parent.Find(item.name);
-            var panel = existing != null ? existing.gameObject : GameObject.CreatePrimitive(PrimitiveType.Cube);
-            panel.name = item.name;
-            ConfigureFacilityCeilingPanel(panel, item.suffix, item.position, parent);
+            Transform oldHanger = parent.Find($"{FacilityCeilingHangerPrefix}{removedSuffix} {x} {z}");
+            if (oldHanger != null) UnityEngine.Object.DestroyImmediate(oldHanger.gameObject);
         }
+
+        foreach (var junction in FacilityCeilingJunctions)
+        {
+            string panelName = FacilityCeilingPanelPrefix + junction.name;
+            Transform existing = parent.Find(panelName) ??
+                parent.Find(FacilityCeilingPanelPrefix + junction.oldSuffix.Replace('_', ' '));
+            var panel = existing != null ? existing.gameObject : GameObject.CreatePrimitive(PrimitiveType.Cube);
+            panel.name = panelName;
+            ConfigureFacilityCeilingPanel(panel, junction.name.Replace(' ', '_'),
+                FacilityCeilingPanelBounds(junction.centerX, junction.roadHalfWidth), parent, junction.oldSuffix);
+        }
+    }
+
+    [MenuItem("MapForge/Update Facility Ceiling Trap Panels")]
+    public static void UpdateFacilityCeilingTrapPanels()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new InvalidOperationException("Stop Play Mode before changing facility ceiling panels.");
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        GameObject world = scene.GetRootGameObjects().FirstOrDefault(root => root.name == MapForgeWorldImporter.RootName);
+        if (world == null) throw new InvalidOperationException("Facility scene has no MapForgeWorld root.");
+
+        string backupDirectory = Path.Combine(FacilityCeilingOutput, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+        Directory.CreateDirectory(backupDirectory);
+        File.Copy(ScenePath, Path.Combine(backupDirectory, Path.GetFileName(ScenePath)));
+        File.Copy(ScenePath + ".meta", Path.Combine(backupDirectory, Path.GetFileName(ScenePath) + ".meta"));
+
+        CreateFacilityCeilingTrapPanels(world.transform);
+        Physics.SyncTransforms();
+        ValidateFacilityCeilingTrapPanels(world.transform, world.GetComponentsInChildren<TrapPlacementGrid>(true)
+            .Where(grid => grid.IsCeilingSurface).ToArray());
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene, ScenePath))
+            throw new IOException("Could not save facility ceiling trap panels.");
+        Debug.Log("FACILITY_CEILING_UPDATE_PASS: backup at " + backupDirectory);
     }
 
     [MenuItem("MapForge/Clean Legacy Facility Trap Grids")]
@@ -698,8 +768,8 @@ public static partial class DoubleLayerFacilityAuthoring
 
         CreateFacilityCeilingTrapPanels(world.transform);
 
-        var newPanelTransforms = FacilityCeilingPanels
-            .Select(item => world.transform.Find(item.name))
+        var newPanelTransforms = FacilityCeilingJunctions
+            .Select(junction => world.transform.Find(FacilityCeilingPanelPrefix + junction.name))
             .Where(transform => transform != null).ToArray();
         var legacyGrids = world.GetComponentsInChildren<TrapPlacementGrid>(true)
             .Where(grid => (grid.IsWallSurface && !IsFacilityRoadsideWallGrid(grid, world.transform)) || (grid.IsCeilingSurface
@@ -723,25 +793,18 @@ public static partial class DoubleLayerFacilityAuthoring
         foreach (var support in legacySupports)
             if (support != null) UnityEngine.Object.DestroyImmediate(support);
 
-        foreach (var item in FacilityCeilingPanels)
-        {
-            var panel = world.GetComponentsInChildren<Transform>(true)
-                .FirstOrDefault(transform => transform.name == item.name)?.gameObject;
-            if (panel == null) throw new InvalidOperationException("Missing facility ceiling panel: " + item.name);
-            ConfigureFacilityCeilingPanel(panel, item.suffix, item.position, world.transform);
-        }
-
+        CreateFacilityCeilingTrapPanels(world.transform);
         Physics.SyncTransforms();
         var remainingGrids = world.GetComponentsInChildren<TrapPlacementGrid>(true);
         if (remainingGrids.Any(grid => grid.IsWallSurface && !IsFacilityRoadsideWallGrid(grid, world.transform)))
             throw new InvalidOperationException("Legacy wall trap grids remain in the facility.");
-        ValidateFacilityCeilingTrapPanels(remainingGrids.Where(grid => grid.IsCeilingSurface).ToArray());
+        ValidateFacilityCeilingTrapPanels(world.transform, remainingGrids.Where(grid => grid.IsCeilingSurface).ToArray());
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new IOException("Could not save facility ceiling trap panels.");
         Debug.Log("FACILITY_LEGACY_GRIDS_CLEAN_PASS: removed " + legacyGrids.Length
-            + " legacy wall/ceiling grids and " + legacySupports.Count + " support objects, retained four 8x8 ceiling boards.");
+            + " legacy wall/ceiling grids and " + legacySupports.Count + " support objects.");
     }
 
     private static bool IsLegacyTrapMountSupport(GameObject candidate)
@@ -751,16 +814,13 @@ public static partial class DoubleLayerFacilityAuthoring
             || candidate.name.StartsWith("Ceiling Panel Suspension", StringComparison.Ordinal);
     }
 
-    private static void ConfigureFacilityCeilingPanel(GameObject panel, string suffix, Vector3 position,
-        Transform suspensionParent)
+    private static void ConfigureFacilityCeilingPanel(GameObject panel, string suffix, Bounds bounds,
+        Transform suspensionParent, string oldSuffix)
     {
-        float panelHeight = position.y;
-        const float panelThickness = 0.12f;
-        const float suspensionTop = 6.1f;
         panel.transform.SetParent(suspensionParent, false);
-        panel.transform.position = position;
+        panel.transform.position = bounds.center;
         panel.transform.rotation = Quaternion.identity;
-        panel.transform.localScale = new Vector3(8f, panelThickness, 8f);
+        panel.transform.localScale = bounds.size;
         panel.SetActive(true);
         panel.isStatic = true;
         var support = panel.GetComponent<BoxCollider>() ?? panel.AddComponent<BoxCollider>();
@@ -773,22 +833,25 @@ public static partial class DoubleLayerFacilityAuthoring
         for (int x = -1; x <= 1; x += 2)
         for (int z = -1; z <= 1; z += 2)
         {
-            string hangerName = "Facility Ceiling Panel Suspension " + suffix + " " + x + " " + z;
-            Transform existingHanger = suspensionParent.Find(hangerName);
+            string hangerName = $"{FacilityCeilingHangerPrefix}{suffix} {x} {z}";
+            Transform existingHanger = suspensionParent.Find(hangerName) ??
+                suspensionParent.Find($"{FacilityCeilingHangerPrefix}{oldSuffix} {x} {z}");
             GameObject hanger = existingHanger != null ? existingHanger.gameObject
                 : GameObject.CreatePrimitive(PrimitiveType.Cube);
             hanger.name = hangerName;
             hanger.transform.SetParent(suspensionParent, false);
-            hanger.transform.position = new Vector3(panel.transform.position.x + x * 4.08f,
-                (panelHeight + suspensionTop) * 0.5f, panel.transform.position.z + z * 4.08f);
+            const float hangerInset = .12f;
+            hanger.transform.position = new Vector3(bounds.center.x + x * (bounds.extents.x - hangerInset),
+                (bounds.center.y + FacilityCeilingSuspensionTop) * .5f,
+                bounds.center.z + z * (bounds.extents.z - hangerInset));
             hanger.transform.rotation = Quaternion.identity;
-            hanger.transform.localScale = new Vector3(0.12f, suspensionTop - panelHeight, 0.12f);
+            hanger.transform.localScale = new Vector3(.12f, FacilityCeilingSuspensionTop - bounds.center.y, .12f);
             hanger.isStatic = true;
             var hangerRenderer = hanger.GetComponent<Renderer>();
             if (hangerRenderer != null) hangerRenderer.sharedMaterial = panelMaterial;
         }
 
-        string gridName = "FacilityCeilingTrapPlacementGrid_" + suffix;
+        string gridName = FacilityCeilingGridPrefix + suffix;
         var grid = panel.GetComponentsInChildren<TrapPlacementGrid>(true).FirstOrDefault();
         if (grid == null)
         {
@@ -799,12 +862,9 @@ public static partial class DoubleLayerFacilityAuthoring
         grid.gameObject.name = gridName;
         var mapping = new MapForgeSceneOrganization.CeilingTrapGridMap
         {
-            columns = 8,
-            rows = 8,
-            cellSize = 1f,
+            cellSize = FacilityCeilingCellSize,
             surfaceOffset = 0.01f,
-            autoFit = true,
-            openCells = Enumerable.Repeat(true, 64).ToArray()
+            autoFit = true
         };
         CeilingTrapGridAuthoring.Configure(grid, support, mapping);
     }
@@ -830,7 +890,7 @@ public static partial class DoubleLayerFacilityAuthoring
     public static void RenderFacilityCeilingPanelPreview()
     {
         ValidateSavedScene();
-        string previewDirectory = Path.Combine(OutputDirectory, "ceiling-trap-boards-20261121", "preview");
+        string previewDirectory = Path.Combine(FacilityCeilingOutput, "preview");
         Directory.CreateDirectory(previewDirectory);
         Camera camera = Camera.main;
         Vector3 position = camera.transform.position;
@@ -841,9 +901,13 @@ public static partial class DoubleLayerFacilityAuthoring
         try
         {
             camera.targetTexture = target;
-            camera.fieldOfView = 72f;
-            RenderShot(camera, target, new Vector3(-24f, 2.2f, -26f),
-                new Vector3(-15.5f, 5.2f, -25f), "ceiling-panel-view.png", Vector3.up, previewDirectory);
+            camera.fieldOfView = 78f;
+            foreach (var junction in FacilityCeilingJunctions)
+            {
+                string fileName = junction.name.Replace(' ', '-').ToLowerInvariant() + ".png";
+                RenderShot(camera, target, new Vector3(junction.centerX, 1.6f, SideLaneZ - 10.5f),
+                    new Vector3(junction.centerX, 4.4f, SideLaneZ), fileName, Vector3.up, previewDirectory);
+            }
             Debug.Log("FACILITY_CEILING_PREVIEW_PASS: " + previewDirectory);
         }
         finally

@@ -7571,118 +7571,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 27961028}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &28075192
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 28075193}
-  - component: {fileID: 28075196}
-  - component: {fileID: 28075195}
-  - component: {fileID: 28075194}
-  m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Workshop_Beam_East 1 -1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
-  m_IsActive: 1
---- !u!4 &28075193
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 28075192}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 19.58, y: 5.7200003, z: -16.08}
-  m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 990773179}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &28075194
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 28075192}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: f11490ef5508c984fbc361e1583eb497, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 1
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &28075195
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 28075192}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!33 &28075196
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 28075192}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &28108345
 GameObject:
   m_ObjectHideFlags: 0
@@ -8338,7 +8226,7 @@ GameObject:
   - component: {fileID: 29287642}
   - component: {fileID: 29287641}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Front_Beam_East 1 -1
+  m_Name: Facility Ceiling Panel Suspension East_Junction 1 -1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -8353,7 +8241,7 @@ Transform:
   m_GameObject: {fileID: 29287639}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 19.58, y: 5.7200003, z: -29.08}
+  m_LocalPosition: {x: 27.88, y: 5.7200003, z: -21.88}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15165,7 +15053,7 @@ GameObject:
   - component: {fileID: 61368798}
   - component: {fileID: 61368799}
   m_Layer: 0
-  m_Name: FacilityCeilingTrapPlacementGrid_Workshop_Beam_West
+  m_Name: FacilityCeilingTrapPlacementGrid_Center_Junction
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -15181,7 +15069,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
   m_LocalPosition: {x: -0.5, y: -0.49999955, z: -0.5}
-  m_LocalScale: {x: 0.125, y: 0.12499997, z: 8.333331}
+  m_LocalScale: {x: 0.0625, y: 0.12499997, z: 8.333331}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 173246234}
@@ -15199,7 +15087,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrapPlacementGrid
   surfaceKind: 1
-  columns: 8
+  columns: 16
   rows: 8
   cellSize: 1
   placementHeight: 0
@@ -15211,7 +15099,7 @@ MonoBehaviour:
   wallSupportNormalTolerance: 5
   wallSupportInsetRatio: 0.15
   monsterClearanceHeight: 2
-  openCells: 01010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101y
+  openCells: 0101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101y
   walkableTrapsOnly: 0
 --- !u!1 &61951318
 GameObject:
@@ -30995,7 +30883,7 @@ GameObject:
   - component: {fileID: 133070599}
   - component: {fileID: 133070600}
   m_Layer: 0
-  m_Name: FacilityCeilingTrapPlacementGrid_Front_Beam_East
+  m_Name: FacilityCeilingTrapPlacementGrid_East_Junction
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -38273,7 +38161,7 @@ GameObject:
   - component: {fileID: 164436130}
   - component: {fileID: 164436129}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Workshop_Beam_West -1 -1
+  m_Name: Facility Ceiling Panel Suspension Center_Junction -1 -1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -38288,7 +38176,7 @@ Transform:
   m_GameObject: {fileID: 164436127}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -19.58, y: 5.7200003, z: -16.08}
+  m_LocalPosition: {x: -7.88, y: 5.7200003, z: -21.88}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -40501,7 +40389,7 @@ GameObject:
   - component: {fileID: 173246235}
   - component: {fileID: 173246236}
   m_Layer: 0
-  m_Name: Facility Ceiling Trap Panel Workshop Beam West
+  m_Name: Facility Ceiling Trap Panel Center Junction
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -40516,8 +40404,8 @@ Transform:
   m_GameObject: {fileID: 173246233}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -15.5, y: 5.34, z: -12}
-  m_LocalScale: {x: 8, y: 0.12, z: 8}
+  m_LocalPosition: {x: 0, y: 5.34, z: -18}
+  m_LocalScale: {x: 16, y: 0.12, z: 8}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 61368798}
@@ -56268,7 +56156,7 @@ GameObject:
   - component: {fileID: 241250596}
   - component: {fileID: 241250595}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Front_Beam_West 1 -1
+  m_Name: Facility Ceiling Panel Suspension West_Junction 1 -1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -56283,7 +56171,7 @@ Transform:
   m_GameObject: {fileID: 241250593}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -11.42, y: 5.7200003, z: -29.08}
+  m_LocalPosition: {x: -20.12, y: 5.7200003, z: -21.88}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -57640,7 +57528,7 @@ GameObject:
   - component: {fileID: 246187698}
   - component: {fileID: 246187697}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Front_Beam_West -1 -1
+  m_Name: Facility Ceiling Panel Suspension West_Junction -1 -1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -57655,7 +57543,7 @@ Transform:
   m_GameObject: {fileID: 246187695}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -19.58, y: 5.7200003, z: -29.08}
+  m_LocalPosition: {x: -27.88, y: 5.7200003, z: -21.88}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -77390,7 +77278,7 @@ GameObject:
   - component: {fileID: 334442524}
   - component: {fileID: 334442523}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Workshop_Beam_West -1 1
+  m_Name: Facility Ceiling Panel Suspension Center_Junction -1 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -77405,7 +77293,7 @@ Transform:
   m_GameObject: {fileID: 334442521}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -19.58, y: 5.7200003, z: -7.92}
+  m_LocalPosition: {x: -7.88, y: 5.7200003, z: -14.12}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -88577,118 +88465,6 @@ MonoBehaviour:
   triggerSize: {x: 1, y: 1, z: 1}
   triggerRadius: 1
   triggerEvents: []
---- !u!1 &379564409
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 379564410}
-  - component: {fileID: 379564413}
-  - component: {fileID: 379564412}
-  - component: {fileID: 379564411}
-  m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Workshop_Beam_East -1 1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
-  m_IsActive: 1
---- !u!4 &379564410
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 379564409}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 11.42, y: 5.7200003, z: -7.92}
-  m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 990773179}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &379564411
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 379564409}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: f11490ef5508c984fbc361e1583eb497, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 1
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &379564412
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 379564409}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!33 &379564413
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 379564409}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &380263468
 GameObject:
   m_ObjectHideFlags: 0
@@ -136747,65 +136523,6 @@ MonoBehaviour:
   triggerSize: {x: 1, y: 1, z: 1}
   triggerRadius: 1
   triggerEvents: []
---- !u!1 &578839349
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 578839350}
-  - component: {fileID: 578839351}
-  m_Layer: 0
-  m_Name: FacilityCeilingTrapPlacementGrid_Workshop_Beam_East
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &578839350
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 578839349}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -0.5, y: -0.49999955, z: -0.5}
-  m_LocalScale: {x: 0.125, y: 0.12499997, z: 8.333331}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1089161850}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &578839351
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 578839349}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c94f60d2887e08445a11eb5e8a11d966, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrapPlacementGrid
-  surfaceKind: 1
-  columns: 8
-  rows: 8
-  cellSize: 1
-  placementHeight: 0
-  trapParent: {fileID: 0}
-  surfaceType: 2
-  supportCollider: {fileID: 1089161851}
-  surfaceOffset: 0.01
-  wallSupportProbeDistance: 0.1
-  wallSupportNormalTolerance: 5
-  wallSupportInsetRatio: 0.15
-  monsterClearanceHeight: 2
-  openCells: 01010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101y
-  walkableTrapsOnly: 0
 --- !u!1 &581418772
 GameObject:
   m_ObjectHideFlags: 0
@@ -175693,7 +175410,7 @@ GameObject:
   - component: {fileID: 731135847}
   - component: {fileID: 731135846}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Workshop_Beam_West 1 1
+  m_Name: Facility Ceiling Panel Suspension Center_Junction 1 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -175708,7 +175425,7 @@ Transform:
   m_GameObject: {fileID: 731135844}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -11.42, y: 5.7200003, z: -7.92}
+  m_LocalPosition: {x: 7.88, y: 5.7200003, z: -14.12}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -202292,7 +202009,7 @@ GameObject:
   - component: {fileID: 844592304}
   - component: {fileID: 844592303}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Workshop_Beam_West 1 -1
+  m_Name: Facility Ceiling Panel Suspension Center_Junction 1 -1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -202307,7 +202024,7 @@ Transform:
   m_GameObject: {fileID: 844592301}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -11.42, y: 5.7200003, z: -16.08}
+  m_LocalPosition: {x: 7.88, y: 5.7200003, z: -21.88}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -241273,11 +240990,6 @@ Transform:
   - {fileID: 334442522}
   - {fileID: 844592302}
   - {fileID: 731135845}
-  - {fileID: 1089161850}
-  - {fileID: 1111194688}
-  - {fileID: 379564410}
-  - {fileID: 28075193}
-  - {fileID: 1056691218}
   - {fileID: 335326393}
   - {fileID: 819649881}
   - {fileID: 1458481396}
@@ -256209,118 +255921,6 @@ MonoBehaviour:
   triggerSize: {x: 1, y: 1, z: 1}
   triggerRadius: 1
   triggerEvents: []
---- !u!1 &1056691217
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1056691218}
-  - component: {fileID: 1056691221}
-  - component: {fileID: 1056691220}
-  - component: {fileID: 1056691219}
-  m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Workshop_Beam_East 1 1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
-  m_IsActive: 1
---- !u!4 &1056691218
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1056691217}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 19.58, y: 5.7200003, z: -7.92}
-  m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 990773179}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &1056691219
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1056691217}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: f11490ef5508c984fbc361e1583eb497, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 1
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &1056691220
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1056691217}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!33 &1056691221
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1056691217}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1057295387
 GameObject:
   m_ObjectHideFlags: 0
@@ -263404,119 +263004,6 @@ MonoBehaviour:
   triggerSize: {x: 1, y: 1, z: 1}
   triggerRadius: 1
   triggerEvents: []
---- !u!1 &1089161849
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1089161850}
-  - component: {fileID: 1089161853}
-  - component: {fileID: 1089161851}
-  - component: {fileID: 1089161852}
-  m_Layer: 0
-  m_Name: Facility Ceiling Trap Panel Workshop Beam East
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
-  m_IsActive: 1
---- !u!4 &1089161850
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1089161849}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 15.5, y: 5.34, z: -12}
-  m_LocalScale: {x: 8, y: 0.12, z: 8}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 578839350}
-  m_Father: {fileID: 990773179}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1089161851
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1089161849}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!23 &1089161852
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1089161849}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: f11490ef5508c984fbc361e1583eb497, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 1
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1089161853
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1089161849}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1089923666
 GameObject:
   m_ObjectHideFlags: 0
@@ -263954,7 +263441,7 @@ GameObject:
   - component: {fileID: 1092129727}
   - component: {fileID: 1092129726}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Front_Beam_East -1 1
+  m_Name: Facility Ceiling Panel Suspension East_Junction -1 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -263969,7 +263456,7 @@ Transform:
   m_GameObject: {fileID: 1092129724}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 11.42, y: 5.7200003, z: -20.92}
+  m_LocalPosition: {x: 20.12, y: 5.7200003, z: -14.12}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -268463,118 +267950,6 @@ MonoBehaviour:
   triggerSize: {x: 1, y: 1, z: 1}
   triggerRadius: 1
   triggerEvents: []
---- !u!1 &1111194687
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1111194688}
-  - component: {fileID: 1111194691}
-  - component: {fileID: 1111194690}
-  - component: {fileID: 1111194689}
-  m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Workshop_Beam_East -1 -1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
-  m_IsActive: 1
---- !u!4 &1111194688
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1111194687}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 11.42, y: 5.7200003, z: -16.08}
-  m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 990773179}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &1111194689
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1111194687}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: f11490ef5508c984fbc361e1583eb497, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 1
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &1111194690
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1111194687}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!33 &1111194691
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1111194687}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1111216763
 GameObject:
   m_ObjectHideFlags: 0
@@ -353417,7 +352792,7 @@ GameObject:
   - component: {fileID: 1474670540}
   - component: {fileID: 1474670539}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Front_Beam_East -1 -1
+  m_Name: Facility Ceiling Panel Suspension East_Junction -1 -1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -353432,7 +352807,7 @@ Transform:
   m_GameObject: {fileID: 1474670537}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 11.42, y: 5.7200003, z: -29.08}
+  m_LocalPosition: {x: 20.12, y: 5.7200003, z: -21.88}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -391038,7 +390413,7 @@ GameObject:
   - component: {fileID: 1624641973}
   - component: {fileID: 1624641972}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Front_Beam_East 1 1
+  m_Name: Facility Ceiling Panel Suspension East_Junction 1 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -391053,7 +390428,7 @@ Transform:
   m_GameObject: {fileID: 1624641970}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 19.58, y: 5.7200003, z: -20.92}
+  m_LocalPosition: {x: 27.88, y: 5.7200003, z: -14.12}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -455136,7 +454511,7 @@ GameObject:
   - component: {fileID: 1895873394}
   - component: {fileID: 1895873395}
   m_Layer: 0
-  m_Name: Facility Ceiling Trap Panel Front Beam East
+  m_Name: Facility Ceiling Trap Panel East Junction
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -455151,7 +454526,7 @@ Transform:
   m_GameObject: {fileID: 1895873392}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 15.5, y: 5.34, z: -25}
+  m_LocalPosition: {x: 24, y: 5.34, z: -18}
   m_LocalScale: {x: 8, y: 0.12, z: 8}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -468293,7 +467668,7 @@ GameObject:
   - component: {fileID: 1954562978}
   - component: {fileID: 1954562977}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Front_Beam_West 1 1
+  m_Name: Facility Ceiling Panel Suspension West_Junction 1 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -468308,7 +467683,7 @@ Transform:
   m_GameObject: {fileID: 1954562975}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -11.42, y: 5.7200003, z: -20.92}
+  m_LocalPosition: {x: -20.12, y: 5.7200003, z: -14.12}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -483468,7 +482843,7 @@ GameObject:
   - component: {fileID: 2017894495}
   - component: {fileID: 2017894496}
   m_Layer: 0
-  m_Name: FacilityCeilingTrapPlacementGrid_Front_Beam_West
+  m_Name: FacilityCeilingTrapPlacementGrid_West_Junction
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -489490,7 +488865,7 @@ GameObject:
   - component: {fileID: 2047044007}
   - component: {fileID: 2047044006}
   m_Layer: 0
-  m_Name: Facility Ceiling Panel Suspension Front_Beam_West -1 1
+  m_Name: Facility Ceiling Panel Suspension West_Junction -1 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -489505,7 +488880,7 @@ Transform:
   m_GameObject: {fileID: 2047044004}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -19.58, y: 5.7200003, z: -20.92}
+  m_LocalPosition: {x: -27.88, y: 5.7200003, z: -14.12}
   m_LocalScale: {x: 0.12, y: 0.75999975, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -509934,7 +509309,7 @@ GameObject:
   - component: {fileID: 2141814352}
   - component: {fileID: 2141814353}
   m_Layer: 0
-  m_Name: Facility Ceiling Trap Panel Front Beam West
+  m_Name: Facility Ceiling Trap Panel West Junction
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -509949,7 +509324,7 @@ Transform:
   m_GameObject: {fileID: 2141814350}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -15.5, y: 5.34, z: -25}
+  m_LocalPosition: {x: -24, y: 5.34, z: -18}
   m_LocalScale: {x: 8, y: 0.12, z: 8}
   m_ConstrainProportionsScale: 0
   m_Children:

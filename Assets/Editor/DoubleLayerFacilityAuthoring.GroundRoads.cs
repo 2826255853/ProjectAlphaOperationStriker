@@ -12,6 +12,7 @@ public static partial class DoubleLayerFacilityAuthoring
     private const string UpperRoadName = "Ground Road Upper";
     private const float InteriorMainRoadHalfWidth = 8f;
     private const float InteriorParallelRoadHalfWidth = 4f;
+    private const float InteriorParallelRoadCenterX = 24f;
     private static string RoadOutput => Path.Combine(OutputDirectory, "ground-road-traps");
 
     private static IEnumerable<string> InteriorGroundRoadObjects()
@@ -235,7 +236,8 @@ public static partial class DoubleLayerFacilityAuthoring
         float x = Mathf.Abs(point.x);
         float z = point.z;
         bool mainRoad = x < InteriorMainRoadHalfWidth && z >= -28f && z < -1f;
-        bool frontBranches = x >= 20f && x < 28f && z >= -29f && z < -21f;
+        bool frontBranches = x >= InteriorParallelRoadCenterX - InteriorParallelRoadHalfWidth &&
+            x < InteriorParallelRoadCenterX + InteriorParallelRoadHalfWidth && z >= -29f && z < -21f;
         bool crossroad = x < 35f && z >= SideLaneZ - SideLaneHalfWidth && z < SideLaneZ + SideLaneHalfWidth;
         return mainRoad || frontBranches || crossroad;
     }

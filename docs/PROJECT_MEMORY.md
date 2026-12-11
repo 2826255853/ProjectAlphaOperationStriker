@@ -1,3 +1,9 @@
+## 2026-12-11 雷鸣工厂一层路口吊板
+
+- 吊板中心与一层三个道路汇合口对齐，X 为 -24、0、24 米，Z 均为 -18 米。东西两个 T 字口使用 8×8 米正方形，中央十字口使用 16×8 米长方形。沿用 5.34 米的板心高度，吊杆移至板角内侧，底面采用 1 米布防格。
+- `DoubleLayerFacilityAuthoring.Gameplay.cs` 的完整生成入口和 `MapForge/Update Facility Ceiling Trap Panels` 共用路口几何。定向更新迁移三块旧板及吊杆，移除第四块旧板，并在保存前备份场景和 `.meta`。
+- 校验覆盖三块板的碰撞体尺寸、256 个布防格的底面支撑及与一层道路格的对齐，并逐板确认喉灯有可用的安装位置。场景备份、Unity 记录和预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\ceiling-junctions\`。
+
 ## 2026-12-11 雷鸣工厂一层布防网格规整
 
 - `DoubleLayerFacilityAuthoring.GroundRoads.cs` 在厂内道路的地面支撑、净空和门槛检查后，按左右镜像的矩形边界收齐中央纵路、正面支路和东西横路。完整生成和局部更新共用边界，怪物通行仍取原道路范围。
