@@ -469,9 +469,15 @@ public sealed class EnemySpawnPoint : MonoBehaviour
             useAlternate ? settings.alternateEnemyPrefab : settings?.enemyPrefab;
         if (selectedPrefab == null) selectedPrefab = enemyPrefab;
         if (selectedPrefab == null && flyingEntrance) selectedPrefab = GetDefaultFlyingEnemyPrefab();
-        Vector3 spawnPosition = GetSpawnPosition();
+        var bossMovement = boss != null && selectedType == MonsterType.Ground && selectedPrefab != null
+            ? selectedPrefab.GetComponent<TF04FoundryBossMovement>() : null;
+        var authoredRoute = selectedType == MonsterType.Ground ? GetComponent<AuthoredMonsterRoute>() : null;
+        // The walker fits the cargo centerline and ends at the approach marker outside the core pedestal.
+        var bossRoute = bossMovement != null && authoredRoute != null ? authoredRoute.GetRoute(spawnSequence, null) : null;
+        Vector3 spawnPosition = bossRoute != null ? bossRoute[0] : GetSpawnPosition();
         float routeLateralOffset = 0f;
-        if (selectedType == MonsterType.Ground && (groundSpawnAreaSize.sqrMagnitude > 0f || groundRouteLateralSpread > 0f))
+        if (selectedType == MonsterType.Ground && bossMovement == null
+            && (groundSpawnAreaSize.sqrMagnitude > 0f || groundRouteLateralSpread > 0f))
         {
             int distributionWave = invasionSize > 0 ? 0 : waveNumber > 0 ? waveNumber : -spawnSequence;
             int distributionCount = invasionSize > 0 ? invasionSize : waveNumber > 0 ? GetEnemiesPerWave(waveNumber) : 1;
@@ -483,8 +489,12 @@ public sealed class EnemySpawnPoint : MonoBehaviour
                 routeLateralOffset = preparedRouteOffsets[distributionIndex];
             }
         }
+        Vector3 direction = travelDirection.sqrMagnitude > 0.001f ? travelDirection : transform.forward;
+        Vector3 groundDirection = Vector3.ProjectOnPlane(direction, Vector3.up);
+        Quaternion spawnRotation = bossMovement != null && groundDirection.sqrMagnitude > 0.001f
+            ? Quaternion.LookRotation(groundDirection) : transform.rotation;
         GameObject enemy = selectedPrefab != null
-            ? Instantiate(selectedPrefab, spawnPosition, transform.rotation, enemyParent)
+            ? Instantiate(selectedPrefab, spawnPosition, spawnRotation, enemyParent)
             : CreatePlaceholderEnemy(spawnPosition);
 
         EnemyInstance instance = enemy.GetComponent<EnemyInstance>() ?? enemy.AddComponent<EnemyInstance>();
@@ -507,17 +517,17 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         float selectedSpeed = useAlternate && settings.alternateMoveSpeed > 0f
             ? settings.alternateMoveSpeed
             : moveSpeed;
-        Vector3 direction = travelDirection.sqrMagnitude > 0.001f ? travelDirection : transform.forward;
+        if (bossMovement != null) selectedSpeed = bossMovement.WalkSpeed;
         Transform destinationPoint = core != null ? core.transform : targetPoint;
         Vector3 destination = destinationPoint != null ? destinationPoint.position : targetPosition;
         if (selectedType == MonsterType.Flying)
         {
             follower.InitializeFlying(destinationPoint, destination, selectedSpeed, selectedHeight, core);
         }
-        else if (TryGetComponent<AuthoredMonsterRoute>(out var authoredRoute))
+        else if (authoredRoute != null)
         {
-            follower.InitializeAuthoredRoute(authoredRoute.GetRoute(spawnSequence, core,
-                spawnPosition, routeLateralOffset, pathGrid), selectedSpeed, core, pathGrid);
+            var route = bossRoute ?? authoredRoute.GetRoute(spawnSequence, core, spawnPosition, routeLateralOffset, pathGrid);
+            follower.InitializeAuthoredRoute(route, selectedSpeed, core, pathGrid, arriveAtRouteEnd: bossRoute != null);
         }
         else if (core != null && useTargetWaypoint)
         {
@@ -528,7 +538,7 @@ public sealed class EnemySpawnPoint : MonoBehaviour
             follower.Initialize(pathGrid, destinationPoint, destination, direction, selectedSpeed, core);
         }
         instance.PathFollower = follower;
-        if (instance.Resolution == EnemyInstance.ResolutionState.Alive
+        if (instance.Resolution == EnemyInstance.ResolutionState.Alive && bossMovement == null
             && selectedType == MonsterType.Ground && enemy.GetComponent<GroundEnemyCombat>() == null
             // 自爆机器人自带索敌/挥臂/自爆逻辑，再套 GroundEnemyCombat 会两边抢 follower 的路径与移动暂停。
             && enemy.GetComponent<SelfDestructBotEnemy>() == null

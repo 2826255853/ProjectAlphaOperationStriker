@@ -151223,7 +151223,7 @@ Transform:
   m_GameObject: {fileID: 636163482}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 5.04, z: -28.9}
+  m_LocalPosition: {x: 0, y: 5.56, z: -28.9}
   m_LocalScale: {x: 16.5, y: 0.16, z: 0.24}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -341301,7 +341301,7 @@ Transform:
   m_GameObject: {fileID: 1416816501}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 5.7, z: -28.8}
+  m_LocalPosition: {x: 0, y: 6.075, z: -28.8}
   m_LocalScale: {x: 15.6, y: 0.65, z: 0.25}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -399716,6 +399716,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WaveManager
   totalWaves: 3
+  bossPreparationSeconds: 20
+  bossGroups:
+  - entrance: {fileID: 376858036}
+    bossName: "\u96F7\u9E23\u5DE5\u5382\u5B88\u536B"
+    bossPrefab: {fileID: 4107788210138162467, guid: 452e3d03e567aa3408469aa3b247a07d, type: 3}
+    bossCount: 1
+    bossHealth: 1000
+    coreDamage: 15
+    escortCount: 0
+    escortPrefab: {fileID: 0}
 --- !u!1 &1668426943
 GameObject:
   m_ObjectHideFlags: 0
@@ -435968,8 +435978,8 @@ Transform:
   m_GameObject: {fileID: 1815119888}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 5.725, z: -29.5}
-  m_LocalScale: {x: 16, y: 1.35, z: 1}
+  m_LocalPosition: {x: 0, y: 5.975, z: -29.5}
+  m_LocalScale: {x: 16, y: 0.85, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2002988715}
@@ -471388,8 +471398,8 @@ Transform:
   m_GameObject: {fileID: 1968029862}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8, y: 2.5, z: -28.9}
-  m_LocalScale: {x: 0.24, y: 5, z: 0.24}
+  m_LocalPosition: {x: 8, y: 2.76, z: -28.9}
+  m_LocalScale: {x: 0.24, y: 5.52, z: 0.24}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 919064645}
@@ -509494,8 +509504,8 @@ Transform:
   m_GameObject: {fileID: 2142147819}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -8, y: 2.5, z: -28.9}
-  m_LocalScale: {x: 0.24, y: 5, z: 0.24}
+  m_LocalPosition: {x: -8, y: 2.76, z: -28.9}
+  m_LocalScale: {x: 0.24, y: 5.52, z: 0.24}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 43259623}

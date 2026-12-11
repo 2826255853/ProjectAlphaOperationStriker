@@ -65,10 +65,13 @@ public static partial class DoubleLayerFacilityAuthoring
         var shortSpearPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ShortSpearDroneAuthoring.PrefabPath);
         var houndPrefab = Resources.Load<GameObject>("CrackjawHound");
         var riftbackPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RiftbackAuthoring.PrefabPath);
+        var bossPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(TF04FoundryBossAuthoring.PrefabPath);
         if (groundPrefab == null || flyingPrefab == null || shortSpearPrefab == null || houndPrefab == null)
             throw new InvalidOperationException($"Facility requires {MaskedSoldierAuthoring.PrefabName}, HurricaneDroneEnemy, ShortSpearDroneEnemy and CrackjawHound prefabs.");
         if (riftbackPrefab == null)
             throw new InvalidOperationException("Build the Riftback prefab before building the facility.");
+        if (bossPrefab == null)
+            throw new InvalidOperationException("Build the Thunder Foundry boss prefab before building the facility.");
         float groundHalfWidth = GetMaximumGroundEnemyHalfWidth(groundPrefab, houndPrefab);
         float middleHalfWidth = GetMaximumGroundEnemyHalfWidth(groundPrefab, riftbackPrefab);
         var authored = document.objects.Where(node => node.id.StartsWith("route-cargo-", StringComparison.Ordinal))
@@ -141,6 +144,8 @@ public static partial class DoubleLayerFacilityAuthoring
                 entrance.gameObject.AddComponent<AuthoredMonsterRoute>().Configure(branches.ToArray());
             }
         }
+        TF04FoundryBossAuthoring.ConfigureBossGroup(manager,
+            instances[MiddleSpawnId].GetComponent<EnemySpawnPoint>(), bossPrefab);
         ConfigureWingIntake(instances, PumpSpawnId, "wing-pump-", "enemy-spawn-upper-left");
         ConfigureWingIntake(instances, WorkshopSpawnId, "wing-workshop-", "enemy-spawn-upper-right");
         ConfigureGroundRoads(world, lanes);

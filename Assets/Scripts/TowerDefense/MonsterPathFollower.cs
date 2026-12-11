@@ -7,6 +7,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
 {
     [SerializeField, Min(0f)] private float moveSpeed = 2f;
     [SerializeField, Min(0f)] private float turnSpeed = 720f;
+    [SerializeField] private bool turnBeforeMoving;
     [SerializeField, Min(0.01f)] private float stoppingDistance = 0.05f;
     [SerializeField] private bool flying;
     [SerializeField, Min(0f)] private float flightHeight = 3f;
@@ -28,6 +29,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
     private bool followingCombatPath;
     private readonly List<Vector3> authoredMissionRoute = new List<Vector3>();
     private bool hasAuthoredMissionRoute;
+    private bool arriveAtAuthoredRouteEnd;
     private int authoredNextWaypoint;
 
     public bool IsInitialized => initialized;
@@ -206,14 +208,16 @@ public sealed class MonsterPathFollower : MonoBehaviour
     }
 
     /// <summary>Follows a validated authored mission, including ramp heights and floor changes.</summary>
+    /// <param name="arriveAtRouteEnd">Use the final authored approach marker for a body that cannot enter the core center.</param>
     public void InitializeAuthoredRoute(IReadOnlyList<Vector3> route, float speed, EnemyCore core,
-        MonsterPathGrid combatGrid = null)
+        MonsterPathGrid combatGrid = null, bool arriveAtRouteEnd = false)
     {
         if (route == null || route.Count == 0) throw new ArgumentException("The authored route is empty.", nameof(route));
         authoredMissionRoute.Clear();
         for (int i = 0; i < route.Count; i++) authoredMissionRoute.Add(route[i]);
         authoredNextWaypoint = 0;
         hasAuthoredMissionRoute = true;
+        arriveAtAuthoredRouteEnd = arriveAtRouteEnd;
         pathGrid = combatGrid;
         destination = core != null ? core.transform : null;
         destinationPoint = route[route.Count - 1];
@@ -280,6 +284,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
             RebuildPath();
         float effectiveSpeed = moveSpeed * (health != null ? health.MovementSpeedMultiplier : 1f);
         float remainingDistance = effectiveSpeed * deltaTime;
+        bool turnOnGround = turnBeforeMoving && !flying;
         while (waypointIndex < waypoints.Count)
         {
             Vector3 target = waypoints[waypointIndex];
@@ -294,6 +299,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
             if (distance > (isLastWaypoint ? stoppingDistance : 0f))
             {
                 if (!followingCombatPath && MissionMovementBlocked) return;
+                if (turnOnGround && TurnInPlace(toTarget, deltaTime)) return;
 
                 float step = Mathf.Min(distance, remainingDistance);
                 if (!flying && step > 0f)
@@ -303,7 +309,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
                     transform.position = reachedWaypoint ? target : position + toTarget * (step / distance);
 
                 float turnTime = effectiveSpeed > 0f ? step / effectiveSpeed : deltaTime;
-                TurnTowards(toTarget, turnTime);
+                if (!turnOnGround) TurnTowards(toTarget, turnTime);
 
                 if (step > 0f && checkCoreArrival && targetCore.IsWithinArrivalRange(transform.position))
                 {
@@ -320,6 +326,16 @@ public sealed class MonsterPathFollower : MonoBehaviour
         }
 
         HandleCurrentDestinationReached();
+    }
+
+    private bool TurnInPlace(Vector3 direction, float deltaTime)
+    {
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.0001f || turnSpeed <= 0f) return false;
+        Quaternion desired = Quaternion.LookRotation(direction);
+        if (Quaternion.Angle(transform.rotation, desired) < 0.1f) return false;
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, desired, turnSpeed * deltaTime);
+        return true;
     }
 
     private void TurnTowards(Vector3 direction, float deltaTime)
@@ -342,7 +358,8 @@ public sealed class MonsterPathFollower : MonoBehaviour
             return;
         }
 
-        if (targetCore == null || targetCore.IsWithinArrivalRange(transform.position))
+        if (targetCore == null || (hasAuthoredMissionRoute && arriveAtAuthoredRouteEnd)
+            || targetCore.IsWithinArrivalRange(transform.position))
             CompleteArrival();
     }
 

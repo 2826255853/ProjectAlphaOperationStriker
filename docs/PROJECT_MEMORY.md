@@ -1,3 +1,10 @@
+## 2026-12-12 雷鸣工厂 TF-04 首领行走
+
+- 正式预制体 `Assets/Resources/TF04FoundryBoss.prefab` 引用桌面 `ThunderFoundryBoss/refined` 的定稿模型。`TF04FoundryBossAuthoring.BuildPrefab` 生成预制体。`MapForge/Update Thunder Foundry Boss Setup` 同步已有场景的中门和首领组，雷鸣工厂完整生成也绑定同一首领组。
+- 第三波清场 20 秒后，1,000 生命的首领从正面中路中心线出场。`TF04FoundryBossMovement` 用真实位移驱动四足步态，坡道上采样脚跟与脚尖支撑。`MonsterPathFollower` 在拐点原地转向，沿既有货运坡道及二层分支，以 3.2 米/秒走到距核心中心约 10 米的接近点，触发一次 15 点突破伤害。本阶段是行走与抵达结算。
+- 中门净高由 4.96 米升至 5.48 米。门楣、门柱及卷帘的位置和尺寸已同步到 Unity 场景与两份地图源。Play Mode 跑通东西两条分支，每条约 240.5 米、78 个游戏秒。逐段采样共 2,880 个姿态，验证坡道支撑和固定场景净空。两轮核心均从 30 点扣至 15 点并进入胜利结算。
+- 验证记录、五张东线实景、运行轨迹及改动前备份见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\integration\`。临时探针及其 `.meta` 已移出 `Assets`，随后保存场景重载、货运路线和 48 套布防网格校验通过。
+
 ## 2026-12-11 最终波后的首领战
 
 - 在场景的 `Wave Manager` 组件配置「最终首领战」。`Boss Preparation Seconds` 默认 20 秒。`Boss Groups` 每项可指定入口、首领名称、预制体、数量、生命、抵达核心的伤害，以及同批普通怪的预制体和数量。默认一名首领、1000 生命、突破扣 15 点、无随行怪。空入口优先选已完成普通波次且通往核心的地面入口，空预制体沿用入口默认怪物。
