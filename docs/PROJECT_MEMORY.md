@@ -1,10 +1,15 @@
+## 2026-12-12 外观版本保留
+
+- 外观迭代按对象存放在桌面素材目录的 `<对象名>\versions\` 下。正式版本使用 `v000001` 格式，制作中加 `.wip` 后缀。新版验收后调用 `.agents/skills/alpha-striker-unity/scripts/complete-appearance-version.ps1` 自动归档，只保留最新两版。命名与旧版迁移以 `AGENTS.md` 为准。
+
 ## 2026-12-12 雷鸣工厂 TF-04 首领行走
 
-- 正式预制体 `Assets/Resources/TF04FoundryBoss.prefab` 引用桌面 `ThunderFoundryBoss/refined` 的定稿模型。`TF04FoundryBossAuthoring.BuildPrefab` 生成预制体。`MapForge/Update Thunder Foundry Boss Setup` 同步已有场景的中门和首领组，雷鸣工厂完整生成也绑定同一首领组。
+- 正式预制体 `Assets/Resources/TF04FoundryBoss.prefab` 嵌套 `Assets/Models/ThunderFoundryBoss/TF04_Refined.fbx`。`TF04FoundryBossAuthoring.BuildPrefab` 生成预制体。`MapForge/Update Thunder Foundry Boss Setup` 同步已有场景的中门和首领组，雷鸣工厂完整生成也绑定同一首领组。
 - 第三波清场 20 秒后，1,000 生命的首领从正面中路中心线出场。`TF04FoundryBossMovement` 用真实位移驱动四足步态，坡道上采样脚跟与脚尖支撑。`MonsterPathFollower` 在拐点原地转向，沿既有货运坡道及二层分支，以 3.2 米/秒走到距核心中心约 10 米的接近点，触发一次 15 点突破伤害。本阶段是行走与抵达结算。
 - 中门净高由 4.96 米升至 5.48 米。门楣、门柱及卷帘的位置和尺寸已同步到 Unity 场景与两份地图源。Play Mode 跑通东西两条分支，每条约 240.5 米、78 个游戏秒。逐段采样共 2,880 个姿态，验证坡道支撑和固定场景净空。两轮核心均从 30 点扣至 15 点并进入胜利结算。
 - 验证记录、五张东线实景、运行轨迹及改动前备份见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\integration\`。临时探针及其 `.meta` 已移出 `Assets`，随后保存场景重载、货运路线和 48 套布防网格校验通过。
 - 2026-12-12 首领烟雾弹布局：主炮塔左右一对挂在 `MainTurret_Yaw`，遥控武器站左右一对挂在 `RemoteStation_Cradle` 后部托架，两组均朝前。Blender 对主炮塔和遥控站分别执行 720 个完整 360°姿态网格净空检查；Unity 正式预制体验证层级、坐标及两轴各 361 个旋转采样。
+- 两块相控阵雷达 `FactorySensor_Array_01` / `FactorySensor_Array_03` 分别固定在同侧 `MissilePod_L_Shell` / `MissilePod_R_Shell` 的外壁，发射架正面各有四个完整可见的发射口。Unity 隔离副本从雷鸣工厂场景加载正式预制体完成验证。定稿和预览存于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000002`，上一版位于 `v000001`。早期 `ThunderFoundryBoss/refined/refine_tf04.py` 的输出早于传感器接入。
 
 ## 2026-12-11 最终波后的首领战
 
