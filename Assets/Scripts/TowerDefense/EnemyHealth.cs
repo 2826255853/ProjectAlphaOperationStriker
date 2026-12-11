@@ -32,6 +32,7 @@ public sealed class EnemyHealth : MonoBehaviour
     [SerializeField, Tooltip("爆炸：爆炸冲击与爆炸范围伤害")] private float explosiveResistancePercent;
 
     public float MaxHealth => maxHealth;
+    internal void SetMaxHealth(float amount) => maxHealth = Mathf.Max(1f, amount);
     public EnemyHitEffectType HitEffectType => hitEffectType;
     public float CurrentHealth { get; private set; }
     public bool IsDead => CurrentHealth <= 0f;

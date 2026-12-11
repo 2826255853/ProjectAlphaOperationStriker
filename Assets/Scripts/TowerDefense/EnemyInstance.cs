@@ -21,6 +21,8 @@ public sealed class EnemyInstance : MonoBehaviour
     internal string DisplayName { get; set; }
     private MonsterPathFollower pathFollower;
     private EnemyHealth health;
+    internal EnemyHealth Health => health;
+    private float? bossCoreDamage;
     private EconomyManager economy;
 
     public MonsterPathFollower PathFollower
@@ -39,6 +41,13 @@ public sealed class EnemyInstance : MonoBehaviour
                 if (pathFollower.HasArrived) HandleArrived(pathFollower);
             }
         }
+    }
+
+    internal void ConfigureBoss(WaveManager.BossGroup boss)
+    {
+        bossCoreDamage = Mathf.Max(0f, boss.coreDamage);
+        var receiver = GetComponent<EnemyHealth>() ?? gameObject.AddComponent<EnemyHealth>();
+        receiver.SetMaxHealth(boss.bossHealth);
     }
 
     internal void Initialize(EnemySpawnPoint spawnPoint, int spawnSequence, int waveNumber, int spawnIndexInWave)
@@ -106,7 +115,8 @@ public sealed class EnemyInstance : MonoBehaviour
             if (IsCurrentRun && SpawnPoint != null && SpawnPoint.Core != null)
             {
                 CoreReached?.Invoke(this);
-                SpawnPoint.Core.TakeDamage(MonsterType);
+                if (bossCoreDamage.HasValue) SpawnPoint.Core.TakeDamage(bossCoreDamage.Value);
+                else SpawnPoint.Core.TakeDamage(MonsterType);
             }
             Destroy(gameObject);
         }

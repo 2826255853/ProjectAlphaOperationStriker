@@ -447,7 +447,13 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         return Mathf.Clamp(Mathf.FloorToInt(waveCount * Mathf.Clamp01(share)), 0, waveCount);
     }
 
-    private EnemyInstance CreateEnemy(int waveNumber, int indexInWave)
+    internal EnemyInstance SpawnInvasionEnemy(int index, int groupSize, GameObject prefab, WaveManager.BossGroup boss)
+    {
+        return CreateEnemy(0, index, groupSize, prefab, boss);
+    }
+
+    private EnemyInstance CreateEnemy(int waveNumber, int indexInWave, int invasionSize = 0,
+        GameObject invasionPrefab = null, WaveManager.BossGroup boss = null)
     {
         WaveSpawnSettings settings = GetWaveSettings(waveNumber);
         MonsterType selectedType = GetMonsterTypeForWave(waveNumber);
@@ -459,17 +465,18 @@ public sealed class EnemySpawnPoint : MonoBehaviour
             && settings != null
             && settings.alternateEnemyPrefab != null
             && UseAlternatePrefab(indexInWave, settings.alternateShare);
-        GameObject selectedPrefab = useAlternate ? settings.alternateEnemyPrefab : settings?.enemyPrefab;
+        GameObject selectedPrefab = invasionSize > 0 ? invasionPrefab :
+            useAlternate ? settings.alternateEnemyPrefab : settings?.enemyPrefab;
         if (selectedPrefab == null) selectedPrefab = enemyPrefab;
         if (selectedPrefab == null && flyingEntrance) selectedPrefab = GetDefaultFlyingEnemyPrefab();
         Vector3 spawnPosition = GetSpawnPosition();
         float routeLateralOffset = 0f;
         if (selectedType == MonsterType.Ground && (groundSpawnAreaSize.sqrMagnitude > 0f || groundRouteLateralSpread > 0f))
         {
-            int distributionWave = waveNumber > 0 ? waveNumber : -spawnSequence;
-            int distributionCount = waveNumber > 0 ? GetEnemiesPerWave(waveNumber) : 1;
+            int distributionWave = invasionSize > 0 ? 0 : waveNumber > 0 ? waveNumber : -spawnSequence;
+            int distributionCount = invasionSize > 0 ? invasionSize : waveNumber > 0 ? GetEnemiesPerWave(waveNumber) : 1;
             EnsureGroundDistribution(distributionWave, distributionCount);
-            int distributionIndex = waveNumber > 0 ? indexInWave - 1 : 0;
+            int distributionIndex = Mathf.Max(0, indexInWave - 1);
             if (distributionIndex >= 0 && distributionIndex < preparedSpawnPositions.Length)
             {
                 spawnPosition = preparedSpawnPositions[distributionIndex];
@@ -487,6 +494,12 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         instance.DisplayName = names.English == null ? string.Empty : $"{names.Chinese} / {names.English}";
         if (names.English != null)
             enemy.name = names.English;
+        if (boss != null)
+        {
+            instance.DisplayName = string.IsNullOrWhiteSpace(boss.bossName) ? "首领" : boss.bossName;
+            if (boss.bossCount > 1) instance.DisplayName += $" {indexInWave}";
+            instance.ConfigureBoss(boss);
+        }
         instance.Initialize(this, spawnSequence, waveNumber, indexInWave);
         follower.enabled = true;
         float selectedHeight = settings?.flightHeight ?? flightHeight;

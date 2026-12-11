@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -12,6 +13,81 @@ public sealed class WaveManager : MonoBehaviour
 {
     [SerializeField, Min(1), Tooltip("全局总波次。场景中的所有出怪口共用此值。")]
     private int totalWaves = 3;
+
+    [Header("最终首领战")]
+    [SerializeField, Min(0), Tooltip("最后一波清场到首领入侵之间的秒数。")]
+    private float bossPreparationSeconds = 20f;
+
+    [Serializable]
+    public sealed class BossGroup
+    {
+        [Tooltip("留空时自动选择通往核心的出怪口，优先地面入口。")]
+        public EnemySpawnPoint entrance;
+        public string bossName = "突击首领";
+        [Tooltip("留空使用入口的默认怪物。")]
+        public GameObject bossPrefab;
+        [Min(1)] public int bossCount = 1;
+        [Min(1f)] public float bossHealth = 1000f;
+        [Min(0f)] public float coreDamage = 15f;
+        [Min(0)] public int escortCount;
+        [Tooltip("随行普通怪预制体，留空使用入口默认怪物。")]
+        public GameObject escortPrefab;
+    }
+
+    [SerializeField, Tooltip("各组同时入场。空列表使用一名默认首领。")]
+    private BossGroup[] bossGroups = { new BossGroup() };
+
+    public enum BossPhase { RegularWaves, Preparing, Fighting }
+    public BossPhase Phase { get; private set; }
+    public float BossWaitRemaining => Mathf.Max(0f, bossStartsAt - Time.time);
+    private float bossStartsAt;
+    private readonly List<(EnemySpawnPoint entrance, BossGroup group)> invasion = new();
+    private readonly List<EnemyInstance> bosses = new();
+    public IReadOnlyList<EnemyInstance> Bosses => bosses;
+
+    internal bool IsBossEntrance(EnemySpawnPoint point) => invasion.Exists(entry => entry.entrance == point);
+
+    internal void PrepareBossBattle(EnemySpawnPoint[] points)
+    {
+        EnemySpawnPoint fallback = null;
+        foreach (EnemySpawnPoint point in points)
+        {
+            if (!point.isActiveAndEnabled || !point.AllWavesAreCompleted || point.Core == null) continue;
+            if (fallback == null || (fallback.IsFlyingEntrance && !point.IsFlyingEntrance)
+                || (fallback.IsFlyingEntrance == point.IsFlyingEntrance && string.CompareOrdinal(point.name, fallback.name) < 0))
+                fallback = point;
+        }
+
+        foreach (BossGroup group in bossGroups ?? Array.Empty<BossGroup>())
+        {
+            if (group == null) continue;
+            EnemySpawnPoint point = group.entrance;
+            if (point == null || !point.isActiveAndEnabled || point.Core == null) point = fallback;
+            if (point != null) invasion.Add((point, group));
+        }
+        if (invasion.Count == 0 && fallback != null) invasion.Add((fallback, new BossGroup()));
+        bossStartsAt = Time.time + Mathf.Max(0f, bossPreparationSeconds);
+        Phase = BossPhase.Preparing;
+    }
+
+    internal void StartBossBattle()
+    {
+        Phase = BossPhase.Fighting;
+        foreach (var (point, group) in invasion)
+        {
+            if (point == null || !point.isActiveAndEnabled || point.Core == null) continue;
+            int count = Mathf.Max(1, group.bossCount);
+            int total = checked(count + Mathf.Max(0, group.escortCount));
+            for (int i = 0; i < total; i++)
+            {
+                if (point.Core.IsDestroyed) return;
+                bool isBoss = i < count;
+                var enemy = point.SpawnInvasionEnemy(i + 1, total, isBoss ? group.bossPrefab : group.escortPrefab,
+                    isBoss ? group : null);
+                if (isBoss && enemy.Resolution == EnemyInstance.ResolutionState.Alive) bosses.Add(enemy);
+            }
+        }
+    }
 
     private bool autoCreated;
 
@@ -42,13 +118,17 @@ public sealed class WaveManager : MonoBehaviour
         }
 
         Instance = this;
+        EnemyInstance.Resolved += HandleEnemyResolved;
         totalWaves = Mathf.Max(1, totalWaves);
     }
 
     private void OnDestroy()
     {
+        EnemyInstance.Resolved -= HandleEnemyResolved;
         if (Instance == this) Instance = null;
     }
+
+    private void HandleEnemyResolved(EnemyInstance enemy, EnemyInstance.ResolutionState _) => bosses.Remove(enemy);
 
     /// <summary>Finds the scene manager or creates a temporary one at runtime.</summary>
     public static WaveManager GetOrCreate()
@@ -93,6 +173,9 @@ public sealed class WaveManager : MonoBehaviour
 
     internal void ResetCompletedWaves()
     {
+        Phase = BossPhase.RegularWaves;
+        invasion.Clear();
+        bosses.Clear();
         if (CompletedWaves == 0) return;
 
         CompletedWaves = 0;

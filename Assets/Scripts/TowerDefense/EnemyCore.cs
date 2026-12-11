@@ -31,10 +31,12 @@ public sealed class EnemyCore : MonoBehaviour
     private void Awake() => CurrentHealth = Mathf.Max(1f, maxHealth);
 
     public void TakeDamage(MonsterType monsterType)
+        => TakeDamage(monsterType == MonsterType.Flying ? flyingDamage : groundDamage);
+
+    public void TakeDamage(float damage)
     {
         if (IsDestroyed) return;
-        float damage = monsterType == MonsterType.Flying ? flyingDamage : groundDamage;
-        CurrentHealth = Mathf.Max(0f, CurrentHealth - damage);
+        CurrentHealth = Mathf.Max(0f, CurrentHealth - Mathf.Max(0f, damage));
         HealthChanged?.Invoke(this);
         if (CurrentHealth <= 0f) Destroyed?.Invoke(this);
     }

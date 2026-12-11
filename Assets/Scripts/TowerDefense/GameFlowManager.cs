@@ -56,11 +56,25 @@ public sealed class GameFlowManager : MonoBehaviour
         if (core != null && core.IsDestroyed) { SetResult(Result.Defeat); return; }
         if (Time.time < nextScan) return;
         nextScan = Time.time + 0.2f;
-        spawnPoints = FindObjectsByType<EnemySpawnPoint>();
-        if (spawnPoints.Length == 0) return;
-        for (int i = 0; i < spawnPoints.Length; i++)
-            if (spawnPoints[i] == null || !spawnPoints[i].AllWavesAreCompleted) return;
-        if (FindAnyObjectByType<EnemyInstance>() == null && (core == null || !core.IsDestroyed))
+        WaveManager waves = WaveManager.Instance;
+        if (waves == null) return;
+        if (waves.Phase == WaveManager.BossPhase.Preparing)
+        {
+            if (waves.BossWaitRemaining <= 0f) waves.StartBossBattle();
+            return;
+        }
+        if (waves.Phase == WaveManager.BossPhase.RegularWaves)
+        {
+            if (waves.CompletedWaves < waves.TotalWaves) return;
+            spawnPoints = EnemySpawnPoint.ActiveSpawnPoints;
+            int wave = EnemySpawnPoint.GetWaveStatus(spawnPoints, out _, out _, out bool complete);
+            if (wave == 0 || !complete) return;
+        }
+        foreach (EnemyHealth enemy in EnemyHealth.ActiveEnemies)
+            if (!enemy.IsDead) return;
+        if (waves.Phase == WaveManager.BossPhase.RegularWaves && core != null)
+            waves.PrepareBossBattle(spawnPoints);
+        else
             SetResult(Result.Victory);
     }
 

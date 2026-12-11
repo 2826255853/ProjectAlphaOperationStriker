@@ -7,6 +7,7 @@ public sealed class MiniMapUI : MonoBehaviour
 {
     private const float RefreshInterval = 0.35f;
     private const float MapSide = 222f;
+    private const int BossPreview = -2;
     private static readonly Color PanelColor = new Color(0.025f, 0.04f, 0.045f, 0.88f);
     private static readonly Color GridColor = new Color(0.35f, 0.48f, 0.49f, 0.28f);
     private static readonly Color RouteColor = new Color(0.28f, 0.83f, 0.88f, 0.9f);
@@ -61,6 +62,10 @@ public sealed class MiniMapUI : MonoBehaviour
         previewWave = 0;
         int wave = EnemySpawnPoint.GetWaveStatus(spawnPoints, out _, out float wait, out _);
         previewWave = wait > 0f ? wave : 0;
+        WaveManager manager = WaveManager.Instance;
+        if (manager != null && manager.Phase == WaveManager.BossPhase.Preparing
+            && GameFlowManager.Instance?.CurrentResult == GameFlowManager.Result.Playing)
+            previewWave = BossPreview;
         EnemyCore sceneCore = FindAnyObjectByType<EnemyCore>();
 
         for (int i = 0; i < spawnPoints.Length; i++)
@@ -101,15 +106,16 @@ public sealed class MiniMapUI : MonoBehaviour
             else IncludeInBounds(spawnPoint.TargetPosition);
         }
 
-        if (previewWave > 0)
+        if (previewWave != 0)
         {
             var routeEntrances = new List<EnemySpawnPoint>();
             for (int i = 0; i < spawnPoints.Length; i++)
             {
                 EnemySpawnPoint spawnPoint = spawnPoints[i];
-                if (spawnPoint == null || !spawnPoint.IsForecastEntrance(previewWave))
-                    continue;
-                routeEntrances.Add(spawnPoint);
+                if (spawnPoint == null) continue;
+                bool forecast = previewWave == BossPreview ? manager.IsBossEntrance(spawnPoint)
+                    : spawnPoint.IsForecastEntrance(previewWave);
+                if (forecast) routeEntrances.Add(spawnPoint);
             }
 
             int sceneHandle = SceneManager.GetActiveScene().GetHashCode();
@@ -206,14 +212,24 @@ public sealed class MiniMapUI : MonoBehaviour
 
         Vector3 target = core != null ? core.Position : GetFallbackDestination(spawnPoint);
         var path = new List<Vector3>();
+        bool viaWaypoint = core != null && spawnPoint.UseTargetWaypoint;
+        Vector3 firstTarget = viaWaypoint ? GetFallbackDestination(spawnPoint) : target;
         if (spawnPoint.PathGrid != null)
         {
-            bool foundPath = spawnPoint.PathGrid.TryFindPath(spawnPoint.transform.position, target,
+            bool foundPath = spawnPoint.PathGrid.TryFindPath(spawnPoint.transform.position, firstTarget,
                 spawnPoint.TravelDirection, path);
             if (!foundPath) return preview;
+            if (viaWaypoint)
+            {
+                var secondLeg = new List<Vector3>();
+                if (!spawnPoint.PathGrid.TryFindPath(firstTarget, target, spawnPoint.TravelDirection, secondLeg))
+                    return preview;
+                path.AddRange(secondLeg);
+            }
         }
         else
         {
+            if (viaWaypoint) path.Add(firstTarget);
             path.Add(target);
         }
         var pointsOnPath = new Vector3[path.Count + 1];
@@ -257,12 +273,13 @@ public sealed class MiniMapUI : MonoBehaviour
         Rect panel = new Rect(18f, top, side, side + 47f);
         DrawRect(panel, PanelColor);
         GUI.Label(new Rect(panel.x + 9f, panel.y + 5f, side - 18f, 20f),
+            previewWave == BossPreview ? "路线预览  ·  首领入侵" :
             previewWave > 0 ? $"路线预览  ·  第 {previewWave} 波" : "小地图", titleStyle);
 
         mapArea = new Rect(panel.x + 8f, panel.y + 27f, side - 16f, side - 16f);
         DrawRect(mapArea, new Color(0.07f, 0.105f, 0.105f, 0.93f));
         DrawGrid();
-        if (previewWave > 0)
+        if (previewWave != 0)
         {
             DrawRoutes();
             DrawSpawnPoints();

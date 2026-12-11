@@ -80,7 +80,7 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
     {
         if (enemy == null) return;
         warnedEnemies.Add(enemy);
-        if (enemy.SpawnIndexInWave == 1)
+        if (enemy.WaveNumber > 0 && enemy.SpawnIndexInWave == 1)
         {
             countdownSeconds.Remove(enemy.WaveNumber);
             Show($"第 {enemy.WaveNumber} 波开始", new Color(1f, 0.68f, 0.2f), 1.6f, 720f, 0.16f);

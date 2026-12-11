@@ -257,14 +257,24 @@ public sealed class WaveStatusUI : MonoBehaviour
             DrawIntel(playing, showLeak);
         if (currentWave <= 0 || totalWaves <= 0) return;
         EnsureStyles();
+        WaveManager waves = WaveManager.Instance;
+        bool bossStage = playing && waves != null && waves.Phase != WaveManager.BossPhase.RegularWaves;
+        if (bossStage) DrawBossBars(waves.Bosses);
         const float width = 260f;
         const float height = 138f;
         Rect panel = new Rect(18f, 18f, width, height);
         GUI.Box(panel, GUIContent.none, panelStyle);
         GUI.Label(new Rect(panel.x + 14f, panel.y + 9f, width - 28f, 28f),
-            $"波次  {Mathf.Max(1, currentWave)} / {totalWaves}", labelStyle);
+            bossStage ? "最终首领战" : $"波次  {Mathf.Max(1, currentWave)} / {totalWaves}", labelStyle);
 
-        if (playing && waitTime > 0f)
+        if (bossStage)
+        {
+            string status = waves.Phase == WaveManager.BossPhase.Preparing
+                ? $"首领将在 {Mathf.CeilToInt(waves.BossWaitRemaining)} 秒后入侵"
+                : waves.Bosses.Count > 0 ? "阻止首领抵达核心" : "清除剩余敌人";
+            GUI.Label(new Rect(panel.x + 14f, panel.y + 39f, width - 28f, 22f), status, accentStyle);
+        }
+        else if (playing && waitTime > 0f)
         {
             GUI.Label(new Rect(panel.x + 14f, panel.y + 39f, width - 28f, 22f),
                 $"下一波将在 {Mathf.CeilToInt(waitTime)} 秒后开始", accentStyle);
@@ -283,6 +293,45 @@ public sealed class WaveStatusUI : MonoBehaviour
         if (player != null)
             GUI.Label(new Rect(panel.x + 14f, panel.y + 110f, width - 28f, 22f),
                 $"玩家  {player.CurrentHealth:0.#} / {player.MaxHealth:0.#}", accentStyle);
+    }
+
+    private void DrawBossBars(IReadOnlyList<EnemyInstance> bosses)
+    {
+        if (bosses.Count == 0) return;
+        const float gap = 8f;
+        float available = Screen.width - 580f;
+        float top = 18f;
+        const float minBarWidth = 216f;
+        if (available < Mathf.Min(2, bosses.Count) * (minBarWidth + gap) - gap)
+        {
+            available = Mathf.Max(1f, Screen.width - 36f);
+            top = 164f;
+        }
+        int columns = Mathf.Clamp(Mathf.FloorToInt((available + gap) / (minBarWidth + gap)), 1, bosses.Count);
+        float width = Mathf.Min(340f, (available - gap * (columns - 1)) / columns);
+        for (int i = 0; i < bosses.Count; i++)
+        {
+            int column = i % columns;
+            int rowSize = Mathf.Min(columns, bosses.Count - i + column);
+            float left = (Screen.width - rowSize * width - (rowSize - 1) * gap) * 0.5f;
+            Rect panel = new Rect(left + column * (width + gap), top + (i / columns) * 52f, width, 46f);
+            EnemyInstance boss = bosses[i];
+            if (boss == null) continue;
+            EnemyHealth health = boss.Health;
+            GUI.Box(panel, GUIContent.none, panelStyle);
+            string hp = $"{Mathf.CeilToInt(health.CurrentHealth)} / {Mathf.CeilToInt(health.MaxHealth)}";
+            float hpWidth = labelStyle.CalcSize(new GUIContent(hp)).x;
+            GUI.Label(new Rect(panel.xMax - 8f - hpWidth, panel.y + 2f, hpWidth, 26f), hp, labelStyle);
+            GUI.Label(new Rect(panel.x + 8f, panel.y + 2f, width - hpWidth - 20f, 26f), boss.DisplayName, labelStyle);
+            Rect bar = new Rect(panel.x + 8f, panel.y + 31f, panel.width - 16f, 7f);
+            Color previous = GUI.color;
+            GUI.color = new Color(0.32f, 0.19f, 0.19f);
+            GUI.DrawTexture(bar, Texture2D.whiteTexture);
+            bar.width *= Mathf.Clamp01(health.CurrentHealth / health.MaxHealth);
+            GUI.color = AlertColor;
+            GUI.DrawTexture(bar, Texture2D.whiteTexture);
+            GUI.color = previous;
+        }
     }
 
     private void DrawIntel(bool playing, bool showLeak)
