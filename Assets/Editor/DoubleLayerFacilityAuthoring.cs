@@ -57,6 +57,7 @@ public static partial class DoubleLayerFacilityAuthoring
         ConfigurePresentation();
         Physics.SyncTransforms();
         ConfigureFacilityGameplay(root);
+        ConfigureGrappleZones(root);
         CreatePeripheralScenery(root.transform);
         ValidatePeripheralScenery(root.transform);
         Validate(scene, document.objects.Length);
@@ -153,6 +154,7 @@ public static partial class DoubleLayerFacilityAuthoring
         ValidateCargoRoutes();
         ValidateExterior();
         var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        ConfigureGrappleZones(world, validateOnly: true);
         ValidateFacilityGameplay(world);
         ValidatePeripheralScenery(world.transform);
         if (!EditorApplication.ExecuteMenuItem("Tools/Tower Defense/Validate Trap Grids"))

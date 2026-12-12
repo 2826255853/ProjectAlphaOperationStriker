@@ -1,3 +1,9 @@
+## 2026-12-12 钩爪与雷鸣工厂二层围栏
+
+- `FirstPersonPlayerBootstrap` 为两套玩家挂载 `PlayerGrappleController`，自动带上 `GrappleHUD` 和 `GrappleVisual`。瞄准 2～30 米内的可达栏段，按 Q 以 60 米/秒发射，固定 0.1 秒后以 20 米/秒直线牵引。按玩家胶囊与 skinWidth 预检路线，垂直落脚后开始 5 秒冷却。牵引期间暂停普通移动和重力，玩家可转动视角。新增障碍或挂点失效会释放钩索。
+- 在实体 BoxCollider 上添加 `GrappleZone`，默认沿顶面长轴设置连续挂点，Inspector 可调整局部起止点和瞄准容差。雷鸣工厂通过 `DoubleLayerFacilityAuthoring.Grapple.cs` 的 `GrappleRailIds` 维护 44 段围栏，完整 Build 与菜单 `MapForge/Update Facility Grapple Zones` 共用配置。地图源 ID 位于父对象，组件挂在几何子对象。出生点正前方的己方无人机会遮挡路线，向侧面瞄准可绕开。
+- 自动化 Play Mode 通过 39 项检查，覆盖两套控制器、正面和两侧中庭及后方栏杆、端点站立和走下、低帧率、遮挡与中断、暂停、菜单、爬梯、无人机、观察、死亡复活及换局。临时探针已移出 Assets，重新编译、场景保存重载、货运路线及 48 套布防网格校验通过。实机截图、探针、`acceptance.log`、`final-validation.log` 和场景备份位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GrappleSystem\`。
+
 ## 2026-12-12 雷鸣工厂十波编队
 
 - `DoubleLayerFacilityAuthoring.Gameplay.cs` 的 `ConfigureLaterWaves` 配置第 4～10 波。完整生成沿用地图源的前三波，`DoubleLayerFacilityAuthoring.UpdateFacilityWaves` 可在批处理中定向更新现有场景。七个地面和四个空中入口各有九段 45 秒准备时间，日照按十波推进，第十波后进入 TF-04 首领战。

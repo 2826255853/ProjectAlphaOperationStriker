@@ -6823,6 +6823,7 @@ GameObject:
   - component: {fileID: 26587793}
   - component: {fileID: 26587792}
   - component: {fileID: 26587791}
+  - component: {fileID: 26587794}
   m_Layer: 0
   m_Name: rear-freight-right-wing-return-south
   m_TagString: Untagged
@@ -6923,6 +6924,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 26587789}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &26587794
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 26587789}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &27174615
 GameObject:
   m_ObjectHideFlags: 0
@@ -18537,6 +18553,7 @@ GameObject:
   - component: {fileID: 74847493}
   - component: {fileID: 74847492}
   - component: {fileID: 74847491}
+  - component: {fileID: 74847494}
   m_Layer: 0
   m_Name: rear-freight-left-outer-rail
   m_TagString: Untagged
@@ -18637,6 +18654,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 74847489}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &74847494
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 74847489}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &75383494
 GameObject:
   m_ObjectHideFlags: 0
@@ -28679,6 +28711,7 @@ GameObject:
   - component: {fileID: 122822955}
   - component: {fileID: 122822954}
   - component: {fileID: 122822953}
+  - component: {fileID: 122822956}
   m_Layer: 0
   m_Name: wing-workshop-lookout-link-rail-21.08
   m_TagString: Untagged
@@ -28779,6 +28812,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 122822951}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &122822956
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 122822951}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &122838782
 GameObject:
   m_ObjectHideFlags: 0
@@ -42480,6 +42528,7 @@ GameObject:
   - component: {fileID: 181994210}
   - component: {fileID: 181994209}
   - component: {fileID: 181994208}
+  - component: {fileID: 181994211}
   m_Layer: 0
   m_Name: turn-outer-guard--1
   m_TagString: Untagged
@@ -42580,6 +42629,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 181994206}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &181994211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181994206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &183347341
 GameObject:
   m_ObjectHideFlags: 0
@@ -45147,6 +45211,7 @@ GameObject:
   - component: {fileID: 192292338}
   - component: {fileID: 192292337}
   - component: {fileID: 192292336}
+  - component: {fileID: 192292339}
   m_Layer: 0
   m_Name: wing-workshop-lookout-link-rail-24.92
   m_TagString: Untagged
@@ -45247,6 +45312,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 192292334}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &192292339
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 192292334}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &193037269
 GameObject:
   m_ObjectHideFlags: 0
@@ -62022,6 +62102,7 @@ GameObject:
   - component: {fileID: 266724513}
   - component: {fileID: 266724512}
   - component: {fileID: 266724511}
+  - component: {fileID: 266724514}
   m_Layer: 0
   m_Name: wing-pump-gallery-rail-21
   m_TagString: Untagged
@@ -62122,6 +62203,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 266724509}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &266724514
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 266724509}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &267854580
 GameObject:
   m_ObjectHideFlags: 0
@@ -68789,6 +68885,7 @@ GameObject:
   - component: {fileID: 300322801}
   - component: {fileID: 300322800}
   - component: {fileID: 300322799}
+  - component: {fileID: 300322802}
   m_Layer: 0
   m_Name: turn-rear-guard--1
   m_TagString: Untagged
@@ -68889,6 +68986,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 300322797}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &300322802
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 300322797}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &300532011
 GameObject:
   m_ObjectHideFlags: 0
@@ -74191,6 +74303,7 @@ GameObject:
   - component: {fileID: 319655652}
   - component: {fileID: 319655651}
   - component: {fileID: 319655650}
+  - component: {fileID: 319655653}
   m_Layer: 0
   m_Name: rear-freight-right-inner-rail-north
   m_TagString: Untagged
@@ -74291,6 +74404,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 319655648}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &319655653
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 319655648}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &319949813
 GameObject:
   m_ObjectHideFlags: 0
@@ -82978,6 +83106,7 @@ GameObject:
   - component: {fileID: 357386259}
   - component: {fileID: 357386258}
   - component: {fileID: 357386257}
+  - component: {fileID: 357386260}
   m_Layer: 0
   m_Name: rear-freight-left-wing-rail-north
   m_TagString: Untagged
@@ -83078,6 +83207,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 357386255}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &357386260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 357386255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &358153525
 GameObject:
   m_ObjectHideFlags: 0
@@ -83180,6 +83324,7 @@ GameObject:
   - component: {fileID: 358239362}
   - component: {fileID: 358239361}
   - component: {fileID: 358239360}
+  - component: {fileID: 358239363}
   m_Layer: 0
   m_Name: wing-pump-lookout-link-rail-24.92
   m_TagString: Untagged
@@ -83280,6 +83425,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 358239358}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &358239363
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 358239358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &358263726
 GameObject:
   m_ObjectHideFlags: 0
@@ -84249,6 +84409,7 @@ GameObject:
   - component: {fileID: 361843023}
   - component: {fileID: 361843022}
   - component: {fileID: 361843021}
+  - component: {fileID: 361843024}
   m_Layer: 0
   m_Name: corridor-inner-1
   m_TagString: Untagged
@@ -84349,6 +84510,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 361843019}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &361843024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 361843019}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &362008201
 GameObject:
   m_ObjectHideFlags: 0
@@ -96587,6 +96763,7 @@ GameObject:
   - component: {fileID: 409676472}
   - component: {fileID: 409676471}
   - component: {fileID: 409676470}
+  - component: {fileID: 409676473}
   m_Layer: 0
   m_Name: wing-workshop-lookout-end-rail
   m_TagString: Untagged
@@ -96687,6 +96864,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 409676468}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &409676473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 409676468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &410099300
 GameObject:
   m_ObjectHideFlags: 0
@@ -97333,6 +97525,7 @@ GameObject:
   - component: {fileID: 413318697}
   - component: {fileID: 413318696}
   - component: {fileID: 413318695}
+  - component: {fileID: 413318698}
   m_Layer: 0
   m_Name: rear-freight-right-wing-return-north
   m_TagString: Untagged
@@ -97433,6 +97626,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 413318693}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &413318698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 413318693}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &413355291
 GameObject:
   m_ObjectHideFlags: 0
@@ -119368,6 +119576,7 @@ GameObject:
   - component: {fileID: 501959511}
   - component: {fileID: 501959510}
   - component: {fileID: 501959509}
+  - component: {fileID: 501959512}
   m_Layer: 0
   m_Name: turn-outer-guard-1
   m_TagString: Untagged
@@ -119468,6 +119677,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 501959507}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &501959512
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 501959507}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &502158499
 GameObject:
   m_ObjectHideFlags: 0
@@ -120421,6 +120645,7 @@ GameObject:
   - component: {fileID: 505205773}
   - component: {fileID: 505205772}
   - component: {fileID: 505205771}
+  - component: {fileID: 505205774}
   m_Layer: 0
   m_Name: rear-yard-crosswalk-rail-north
   m_TagString: Untagged
@@ -120521,6 +120746,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 505205769}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &505205774
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 505205769}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &506003286
 GameObject:
   m_ObjectHideFlags: 0
@@ -132299,6 +132539,7 @@ GameObject:
   - component: {fileID: 557404273}
   - component: {fileID: 557404272}
   - component: {fileID: 557404271}
+  - component: {fileID: 557404274}
   m_Layer: 0
   m_Name: 2f-front-edge-rail
   m_TagString: Untagged
@@ -132399,6 +132640,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 557404269}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &557404274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 557404269}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &557793770
 GameObject:
   m_ObjectHideFlags: 0
@@ -147071,6 +147327,7 @@ GameObject:
   - component: {fileID: 621579293}
   - component: {fileID: 621579292}
   - component: {fileID: 621579291}
+  - component: {fileID: 621579294}
   m_Layer: 0
   m_Name: upper-route-stop--1
   m_TagString: Untagged
@@ -147171,6 +147428,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 621579289}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &621579294
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 621579289}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &621647698
 GameObject:
   m_ObjectHideFlags: 0
@@ -148719,6 +148991,7 @@ GameObject:
   - component: {fileID: 629662654}
   - component: {fileID: 629662653}
   - component: {fileID: 629662652}
+  - component: {fileID: 629662655}
   m_Layer: 0
   m_Name: rear-freight-left-wing-rail-south
   m_TagString: Untagged
@@ -148819,6 +149092,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 629662650}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &629662655
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 629662650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &629699899
 GameObject:
   m_ObjectHideFlags: 0
@@ -154078,6 +154366,7 @@ GameObject:
   - component: {fileID: 644062391}
   - component: {fileID: 644062390}
   - component: {fileID: 644062389}
+  - component: {fileID: 644062392}
   m_Layer: 0
   m_Name: rear-freight-left-wing-return-north
   m_TagString: Untagged
@@ -154178,6 +154467,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 644062387}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &644062392
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 644062387}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &644606768
 GameObject:
   m_ObjectHideFlags: 0
@@ -156316,6 +156620,7 @@ GameObject:
   - component: {fileID: 651720284}
   - component: {fileID: 651720283}
   - component: {fileID: 651720282}
+  - component: {fileID: 651720285}
   m_Layer: 0
   m_Name: turn-rear-guard-1
   m_TagString: Untagged
@@ -156416,6 +156721,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 651720280}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &651720285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 651720280}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &652326331
 GameObject:
   m_ObjectHideFlags: 0
@@ -164196,6 +164516,7 @@ GameObject:
   - component: {fileID: 683776746}
   - component: {fileID: 683776745}
   - component: {fileID: 683776744}
+  - component: {fileID: 683776747}
   m_Layer: 0
   m_Name: wing-pump-gallery-rail-14
   m_TagString: Untagged
@@ -164296,6 +164617,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 683776742}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &683776747
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 683776742}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &684575308
 GameObject:
   m_ObjectHideFlags: 0
@@ -165476,6 +165812,7 @@ GameObject:
   - component: {fileID: 689582514}
   - component: {fileID: 689582513}
   - component: {fileID: 689582512}
+  - component: {fileID: 689582515}
   m_Layer: 0
   m_Name: turn-rear-guard-outer--1
   m_TagString: Untagged
@@ -165576,6 +165913,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 689582510}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &689582515
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 689582510}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &689678119
 GameObject:
   m_ObjectHideFlags: 0
@@ -166654,6 +167006,7 @@ GameObject:
   - component: {fileID: 693954444}
   - component: {fileID: 693954443}
   - component: {fileID: 693954442}
+  - component: {fileID: 693954445}
   m_Layer: 0
   m_Name: turn-rear-guard-outer-1
   m_TagString: Untagged
@@ -166754,6 +167107,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 693954440}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &693954445
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 693954440}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &694073510
 GameObject:
   m_ObjectHideFlags: 0
@@ -192010,6 +192378,7 @@ GameObject:
   - component: {fileID: 804801496}
   - component: {fileID: 804801495}
   - component: {fileID: 804801494}
+  - component: {fileID: 804801497}
   m_Layer: 0
   m_Name: wing-pump-lookout-link-rail-21.08
   m_TagString: Untagged
@@ -192110,6 +192479,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 804801492}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &804801497
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804801492}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &805434622
 GameObject:
   m_ObjectHideFlags: 0
@@ -201834,6 +202218,7 @@ GameObject:
   - component: {fileID: 843574051}
   - component: {fileID: 843574050}
   - component: {fileID: 843574049}
+  - component: {fileID: 843574052}
   m_Layer: 0
   m_Name: wing-pump-gallery-outer
   m_TagString: Untagged
@@ -201934,6 +202319,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 843574047}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &843574052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 843574047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &844430382
 GameObject:
   m_ObjectHideFlags: 0
@@ -217117,6 +217517,7 @@ GameObject:
   - component: {fileID: 903378461}
   - component: {fileID: 903378460}
   - component: {fileID: 903378459}
+  - component: {fileID: 903378462}
   m_Layer: 0
   m_Name: wing-stair-bridge-guard-25
   m_TagString: Untagged
@@ -217217,6 +217618,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 903378457}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &903378462
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 903378457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &903654546
 GameObject:
   m_ObjectHideFlags: 0
@@ -218723,6 +219139,7 @@ GameObject:
   - component: {fileID: 911871576}
   - component: {fileID: 911871575}
   - component: {fileID: 911871574}
+  - component: {fileID: 911871577}
   m_Layer: 0
   m_Name: wing-pump-lookout-end-rail
   m_TagString: Untagged
@@ -218823,6 +219240,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 911871572}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &911871577
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 911871572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &912113852
 GameObject:
   m_ObjectHideFlags: 0
@@ -253453,6 +253885,7 @@ GameObject:
   - component: {fileID: 1046801098}
   - component: {fileID: 1046801097}
   - component: {fileID: 1046801096}
+  - component: {fileID: 1046801099}
   m_Layer: 0
   m_Name: upper-route-stop-1
   m_TagString: Untagged
@@ -253553,6 +253986,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1046801094}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1046801099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046801094}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &1047188991
 GameObject:
   m_ObjectHideFlags: 0
@@ -269002,6 +269450,7 @@ GameObject:
   - component: {fileID: 1113386941}
   - component: {fileID: 1113386940}
   - component: {fileID: 1113386939}
+  - component: {fileID: 1113386942}
   m_Layer: 0
   m_Name: wing-stair-bridge-guard-21
   m_TagString: Untagged
@@ -269102,6 +269551,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1113386937}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1113386942
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1113386937}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &1115095164
 GameObject:
   m_ObjectHideFlags: 0
@@ -330076,6 +330540,7 @@ GameObject:
   - component: {fileID: 1367121609}
   - component: {fileID: 1367121608}
   - component: {fileID: 1367121607}
+  - component: {fileID: 1367121610}
   m_Layer: 0
   m_Name: rear-freight-right-inner-rail-south
   m_TagString: Untagged
@@ -330176,6 +330641,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1367121605}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1367121610
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1367121605}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &1367791901
 GameObject:
   m_ObjectHideFlags: 0
@@ -364168,6 +364648,7 @@ GameObject:
   - component: {fileID: 1523661018}
   - component: {fileID: 1523661017}
   - component: {fileID: 1523661016}
+  - component: {fileID: 1523661019}
   m_Layer: 0
   m_Name: atrium-edge--1
   m_TagString: Untagged
@@ -364268,6 +364749,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1523661014}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1523661019
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1523661014}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &1525488351
 GameObject:
   m_ObjectHideFlags: 0
@@ -368474,6 +368970,7 @@ GameObject:
   - component: {fileID: 1541243887}
   - component: {fileID: 1541243886}
   - component: {fileID: 1541243885}
+  - component: {fileID: 1541243888}
   m_Layer: 0
   m_Name: rear-freight-right-outer-rail
   m_TagString: Untagged
@@ -368574,6 +369071,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1541243883}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1541243888
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1541243883}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &1541314771
 GameObject:
   m_ObjectHideFlags: 0
@@ -401593,6 +402105,7 @@ GameObject:
   - component: {fileID: 1673842187}
   - component: {fileID: 1673842186}
   - component: {fileID: 1673842185}
+  - component: {fileID: 1673842188}
   m_Layer: 0
   m_Name: corridor-inner--1
   m_TagString: Untagged
@@ -401693,6 +402206,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1673842183}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1673842188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1673842183}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &1673905692
 GameObject:
   m_ObjectHideFlags: 0
@@ -420780,6 +421308,7 @@ GameObject:
   - component: {fileID: 1752502999}
   - component: {fileID: 1752502998}
   - component: {fileID: 1752502997}
+  - component: {fileID: 1752503000}
   m_Layer: 0
   m_Name: rear-freight-right-wing-rail-south
   m_TagString: Untagged
@@ -420880,6 +421409,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1752502995}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1752503000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1752502995}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &1752838738
 GameObject:
   m_ObjectHideFlags: 0
@@ -426880,6 +427424,7 @@ GameObject:
   - component: {fileID: 1778903649}
   - component: {fileID: 1778903648}
   - component: {fileID: 1778903647}
+  - component: {fileID: 1778903650}
   m_Layer: 0
   m_Name: rear-freight-left-inner-rail-south
   m_TagString: Untagged
@@ -426980,6 +427525,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1778903645}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1778903650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1778903645}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &1779684956
 GameObject:
   m_ObjectHideFlags: 0
@@ -432449,6 +433009,7 @@ GameObject:
   - component: {fileID: 1801927363}
   - component: {fileID: 1801927362}
   - component: {fileID: 1801927361}
+  - component: {fileID: 1801927364}
   m_Layer: 0
   m_Name: wing-stair-bridge-guard-25-east
   m_TagString: Untagged
@@ -432549,6 +433110,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1801927359}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1801927364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1801927359}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &1802643333
 GameObject:
   m_ObjectHideFlags: 0
@@ -443011,6 +443587,7 @@ GameObject:
   - component: {fileID: 1842933323}
   - component: {fileID: 1842933322}
   - component: {fileID: 1842933321}
+  - component: {fileID: 1842933324}
   m_Layer: 0
   m_Name: rear-yard-crosswalk-rail-south
   m_TagString: Untagged
@@ -443111,6 +443688,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1842933319}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1842933324
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1842933319}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &1843106869
 GameObject:
   m_ObjectHideFlags: 0
@@ -451831,6 +452423,7 @@ GameObject:
   - component: {fileID: 1879988180}
   - component: {fileID: 1879988179}
   - component: {fileID: 1879988178}
+  - component: {fileID: 1879988181}
   m_Layer: 0
   m_Name: wing-pump-balcony-north-return
   m_TagString: Untagged
@@ -451931,6 +452524,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1879988176}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1879988181
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1879988176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &1880844385
 GameObject:
   m_ObjectHideFlags: 0
@@ -484840,6 +485448,7 @@ GameObject:
   - component: {fileID: 2025158378}
   - component: {fileID: 2025158377}
   - component: {fileID: 2025158376}
+  - component: {fileID: 2025158379}
   m_Layer: 0
   m_Name: rear-atrium-guard
   m_TagString: Untagged
@@ -484940,6 +485549,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2025158374}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2025158379
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2025158374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &2025271423
 GameObject:
   m_ObjectHideFlags: 0
@@ -496332,6 +496956,7 @@ GameObject:
   - component: {fileID: 2078260893}
   - component: {fileID: 2078260892}
   - component: {fileID: 2078260891}
+  - component: {fileID: 2078260894}
   m_Layer: 0
   m_Name: rear-freight-left-inner-rail-north
   m_TagString: Untagged
@@ -496432,6 +497057,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2078260889}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2078260894
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2078260889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &2078458374
 GameObject:
   m_ObjectHideFlags: 0
@@ -499324,6 +499964,7 @@ GameObject:
   - component: {fileID: 2095528636}
   - component: {fileID: 2095528635}
   - component: {fileID: 2095528634}
+  - component: {fileID: 2095528637}
   m_Layer: 0
   m_Name: atrium-edge-1
   m_TagString: Untagged
@@ -499424,6 +500065,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2095528632}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2095528637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2095528632}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &2096171773
 GameObject:
   m_ObjectHideFlags: 0
@@ -500309,6 +500965,7 @@ GameObject:
   - component: {fileID: 2098480190}
   - component: {fileID: 2098480189}
   - component: {fileID: 2098480188}
+  - component: {fileID: 2098480191}
   m_Layer: 0
   m_Name: rear-freight-right-wing-rail-north
   m_TagString: Untagged
@@ -500409,6 +501066,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2098480186}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2098480191
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2098480186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.5, y: 0.5, z: 0}
+  end: {x: 0.5, y: 0.5, z: 0}
+  aimTolerance: 0.2
 --- !u!1 &2098843459
 GameObject:
   m_ObjectHideFlags: 0
@@ -503121,6 +503793,7 @@ GameObject:
   - component: {fileID: 2115589327}
   - component: {fileID: 2115589326}
   - component: {fileID: 2115589325}
+  - component: {fileID: 2115589328}
   m_Layer: 0
   m_Name: core-back-guard
   m_TagString: Untagged
@@ -503221,6 +503894,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2115589323}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2115589328
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2115589323}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &2116174530
 GameObject:
   m_ObjectHideFlags: 0
@@ -511047,6 +511735,7 @@ GameObject:
   - component: {fileID: 2145770401}
   - component: {fileID: 2145770400}
   - component: {fileID: 2145770399}
+  - component: {fileID: 2145770402}
   m_Layer: 0
   m_Name: rear-freight-left-wing-return-south
   m_TagString: Untagged
@@ -511147,6 +511836,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2145770397}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2145770402
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2145770397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &2146621439
 GameObject:
   m_ObjectHideFlags: 0

@@ -68,6 +68,8 @@ public sealed class LadderClimbing : MonoBehaviour
             return;
         }
 
+        if (TryGetComponent(out PlayerGrappleController grapple) && grapple.ControlsMotion) return;
+
         // Climbing is entered deliberately with vertical input. This prevents
         // a player spawned inside/near a trigger from being put into the state
         // before they interact with the ladder.

@@ -112,6 +112,12 @@ public sealed class FirstPersonController : MonoBehaviour
         UpdateCursor();
         if (GameStartMenu.CursorOwned) return;
         UpdateView();
+        if (TryGetComponent(out PlayerGrappleController grapple) && grapple.ControlsMotion)
+        {
+            horizontalVelocity = Vector3.zero;
+            verticalVelocity = forwardInput = 0f;
+            return;
+        }
         UpdateStance();
         UpdateMovement();
     }
@@ -384,6 +390,7 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
         UpdateCursor();
         if (GameStartMenu.CursorOwned) return;
 
+        if (TryGetComponent(out PlayerGrappleController grapple) && grapple.ControlsMotion) return;
         if (WasJumpPressed())
         {
             jumpRequested = true;
@@ -395,6 +402,13 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
         if (GameStartMenu.CursorOwned) return;
         if (characterController == null || !characterController.enabled)
         {
+            return;
+        }
+
+        if (TryGetComponent(out PlayerGrappleController grapple) && grapple.ControlsMotion)
+        {
+            verticalVelocity = 0f;
+            jumpRequested = false;
             return;
         }
 
