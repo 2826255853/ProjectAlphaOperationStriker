@@ -10,6 +10,21 @@ public sealed class GrappleHUD : MonoBehaviour
     private Vector2 position;
     private bool visible;
     private float remaining, progress;
+    private PlayerGrappleController grapple;
+    private GUIStyle countdown;
+    private const int Size = 160;
+    private Texture2D badge;
+    private readonly Color32[] colors = new Color32[Size * Size];
+    private readonly Color32[] pixels = new Color32[Size * Size];
+    private readonly float[] angles = new float[Size * Size];
+    private float lastFill = -1;
+
+    private void Start() => grapple = GetComponent<PlayerGrappleController>();
+
+    private void OnDestroy()
+    {
+        if (badge) Destroy(badge);
+    }
 
     public void Hide() => visible = false;
 
@@ -24,7 +39,10 @@ public sealed class GrappleHUD : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!visible || Event.current.type != EventType.Repaint) return;
+        if (Event.current.type != EventType.Repaint) return;
+        if (grapple && grapple.ShowCooldownIcon)
+            DrawBadge(grapple.CooldownRemaining, grapple.CooldownDuration);
+        if (!visible) return;
         label ??= new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.MiddleCenter, fontSize = 14, fontStyle = FontStyle.Bold,
@@ -65,6 +83,94 @@ public sealed class GrappleHUD : MonoBehaviour
         }
         GUI.color = previousColor;
         GUI.matrix = previous;
+    }
+
+    private void DrawBadge(float seconds, float duration)
+    {
+        float fill = seconds > 0 && duration > 0 ? Mathf.Clamp01(1 - seconds / duration) : 1;
+        UpdateBadge(fill);
+        Matrix4x4 matrix = GUI.matrix;
+        Color tint = GUI.color;
+        float scale = Mathf.Clamp(Screen.height / 1080f, .75f, 2f);
+        GUI.matrix = Matrix4x4.TRS(new Vector3(72 * scale, Screen.height * .56f, 0),
+            Quaternion.identity, new Vector3(scale, scale, 1));
+        GUI.color = Color.white;
+        GUI.DrawTexture(new Rect(-40, -40, 80, 80), badge);
+        if (seconds > 0)
+        {
+            float angle = fill * 2 * Mathf.PI;
+            Vector2 direction = new Vector2(Mathf.Sin(angle), -Mathf.Cos(angle));
+            Stroke(Vector2.zero, direction * (38 / HexRadius(direction)), Color.white);
+            countdown ??= new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 22, fontStyle = FontStyle.Bold, padding = new RectOffset(),
+                alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white }
+            };
+            string digits = Mathf.CeilToInt(seconds).ToString();
+            Rect timer = new Rect(30, 25, Mathf.Max(26, countdown.CalcSize(new GUIContent(digits)).x + 8), 26);
+            Box(timer, Color.black);
+            GUI.color = Color.white;
+            GUI.Label(timer, digits, countdown);
+        }
+        GUI.matrix = matrix;
+        GUI.color = tint;
+    }
+
+    // Distance in units of the circumradius of a point-up regular hexagon.
+    private static float HexRadius(Vector2 p)
+    {
+        float x = Mathf.Abs(p.x) / Mathf.Sqrt(3);
+        return Mathf.Max(2 * x, x + Mathf.Abs(p.y));
+    }
+
+    private void UpdateBadge(float fill)
+    {
+        if (!badge)
+        {
+            badge = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave
+            };
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                Vector2 p = new Vector2(i % Size + .5f, i / Size + .5f) / Size * 2 - Vector2.one;
+                colors[i] = BadgeColor(p);
+                angles[i] = Mathf.Repeat(Mathf.Atan2(p.x, p.y) / (2 * Mathf.PI), 1);
+            }
+            lastFill = -1;
+        }
+        if (lastFill == fill) return;
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            Color32 color = colors[i];
+            if (angles[i] >= fill)
+            {
+                byte gray = (byte)((color.r + 2 * color.g + color.b) / 6);
+                color.r = color.g = color.b = gray;
+            }
+            pixels[i] = color;
+        }
+        badge.SetPixels32(pixels);
+        badge.Apply(false);
+        lastFill = fill;
+    }
+
+    private static Color BadgeColor(Vector2 p)
+    {
+        float radius = HexRadius(p);
+        if (radius > 1) return Color.clear;
+        if (radius > .95f || radius > .82f && radius < .87f) return Ink;
+        if (radius >= .87f) return Cyan;
+
+        // Eye, shank, curved lower jaw and inward-facing barb.
+        float eye = Vector2.Distance(p, new Vector2(.12f, .44f));
+        Vector2 bend = p - new Vector2(-.09f, -.2f);
+        bool hook = Mathf.Abs(eye - .13f) < .052f ||
+            (Mathf.Abs(p.x - .12f) < .066f && p.y >= -.2f && p.y < .34f) ||
+            (bend.y <= 0 && Mathf.Abs(bend.magnitude - .21f) < .066f) ||
+            (p.y > -.21f && p.y < .095f && p.x >= -.366f && p.x < -.27f - p.y * .85f);
+        if (hook) return new Color32(184, 255, 247, 255);
+        return Color.Lerp(new Color32(6, 38, 58, 255), new Color32(0, 143, 157, 255), (p.y + 1) * .5f);
     }
 
     private static Vector2 Arc(int i, int count, float radius)

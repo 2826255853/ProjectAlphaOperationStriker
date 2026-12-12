@@ -17,6 +17,9 @@ public sealed class PlayerGrappleController : MonoBehaviour
     public Phase State { get; private set; }
     public bool ControlsMotion => State == Phase.Pulling || State == Phase.Landing;
     public float CooldownRemaining => Mathf.Max(0, readyAt - Time.time);
+    public float CooldownDuration => cooldown;
+    public bool ShowCooldownIcon => isActiveAndEnabled && HasControl && Time.timeScale > 0 &&
+        !GameStartMenu.BlocksPlayerCursor && !TrapSelectionMenu.CursorOwned;
 
     private CharacterController motor;
     private Camera view;
