@@ -44,7 +44,7 @@ Step 3 - 交互/验收：需要的 UI、预览和旧功能回归；注明未覆�
 
 1. **只用新版输入系统。** 新增输入代码写 `using UnityEngine.InputSystem`，不要用 `Input.GetKey` / `Input.GetAxis`。工程启用了 `ENABLE_INPUT_SYSTEM`，`Packages/manifest.json` 已带 `com.unity.inputsystem`。
 2. **图形类编辑必须能预览、能撤回。** 三类改动各自的撤回手段不同：
-   - Blender 建模在本次 `.wip` 版本目录进行，已有正式版时先从最新版复制 `.blend`。用 `bpy.ops.render.render(write_still=True)` 生成 PNG 预览，验收后按 `AGENTS.md` 的外观版本规范归档并清理旧版。
+   - Blender 建模在本次 `.wip` 版本目录进行，已有正式版时先从最新版复制 `.blend`。用 `bpy.ops.render.render(write_still=True)` 生成 PNG 预览，验收后按 `AGENTS.md` 的外观版本规范归档。
    - MapForge 改地图：编辑器有 80 步内存内撤销，但**关闭页面即丢失**。改前备份该地图实际源 JSON，改后重新导出；双层设施等专用源见任务路由。
    - Unity 改场景：**全量导入**（`MapForgeWorldImporter.Import`）会覆盖目标场景。改前备份本次相关源文件、场景和 `.meta` 到桌面对应子目录；已有合适的提交也可作为恢复点。增量同步的手工对象保留机制见 [mapforge-pipeline.md](references/mapforge-pipeline.md)。不要把自动 stash、提交或整文件回滚作为前置条件；撤回仅覆盖本次改动，保留用户已有工作。
 3. **地图不能遮挡怪物前进道路。** 平台/陷阱网格的可放置格必须排除怪物通道格，这条由 `TrapGridAuthoring` 的掩码函数保证——不要手写一套新的格子逻辑，见 [references/mapforge-pipeline.md](references/mapforge-pipeline.md)。
@@ -72,7 +72,7 @@ Step 3 - 交互/验收：需要的 UI、预览和旧功能回归；注明未覆�
 - 按陷阱名建子目录（如 `陷阱素材文件夹\Flamethrower\`）。外观版本的源文件、导出件和预览图放入同一个 `versions\v000001.wip` 目录，按实际版本编号递增。其他制作中间态放在对象子目录。命名、迁移和保留规则见 `AGENTS.md`。
 - 什么才进仓库：只有**定稿**资源，即模型 `Assets/Models/<TrapName>/*.fbx`（含贴图）、最终预制体与陷阱定义（飞行怪物那套在 `Assets/Resources/`，双联导弹发射器在 `Assets/Prefabs/DualMissileLauncher.prefab` + `Assets/Resources/DualMissileLauncherLoaded.asset` + `Assets/TrapDefinitions/DualMissileLauncherLoaded.asset`），以及导入生成的材质库 `Assets/MapForgeMaterials/<场景名哈希>/`（生成物但被跟踪，见 [references/mapforge-pipeline.md](references/mapforge-pipeline.md)）。已有 `const string` 引用的路径（如 `HurricaneDroneAuthoring.ModelPath`、`MissileLauncherTurretAuthoring.LauncherModelPath`）不要顺手搬家。
 - 汇报时给出该文件夹下的完整绝对路径，用户要能直接点开看预览图。
-- 新版验收通过后，从项目根目录调用 `.agents/skills/alpha-striker-unity/scripts/complete-appearance-version.ps1`，传入 `-ObjectName` 和 `-Version`。脚本归档本版并清理至最近两版。汇报使用脚本返回的正式版路径。
+- 新版验收通过后，从项目根目录调用 `.agents/skills/alpha-striker-unity/scripts/complete-appearance-version.ps1`，传入 `-ObjectName` 和 `-Version`。脚本保留全部正式版本，并返回本次归档的正式版路径供汇报使用。
 
 ## 按任务读取
 

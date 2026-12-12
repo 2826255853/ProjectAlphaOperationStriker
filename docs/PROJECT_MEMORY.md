@@ -1,6 +1,6 @@
 ## 2026-12-12 外观版本保留
 
-- 外观迭代按对象存放在桌面素材目录的 `<对象名>\versions\` 下。正式版本使用 `v000001` 格式，制作中加 `.wip` 后缀。新版验收后调用 `.agents/skills/alpha-striker-unity/scripts/complete-appearance-version.ps1` 自动归档，只保留最新两版。命名与旧版迁移以 `AGENTS.md` 为准。
+- 外观迭代按对象存放在桌面素材目录的 `<对象名>\versions\` 下。正式版本使用 `v000001` 格式，制作中加 `.wip` 后缀。新版验收后调用 `.agents/skills/alpha-striker-unity/scripts/complete-appearance-version.ps1` 自动归档，并保留全部正式版本。命名与旧版迁移以 `AGENTS.md` 为准。
 
 ## 2026-12-12 雷鸣工厂 TF-04 首领行走
 
@@ -8,7 +8,8 @@
 - 第三波清场 20 秒后，1,000 生命的首领从正面中路中心线出场。`TF04FoundryBossMovement` 用真实位移驱动四足步态，坡道上采样脚跟与脚尖支撑。`MonsterPathFollower` 在拐点原地转向，沿既有货运坡道及二层分支，以 3.2 米/秒走到距核心中心约 10 米的接近点，触发一次 15 点突破伤害。本阶段是行走与抵达结算。
 - 中门净高由 4.96 米升至 5.48 米。门楣、门柱及卷帘的位置和尺寸已同步到 Unity 场景与两份地图源。Play Mode 跑通东西两条分支，每条约 240.5 米、78 个游戏秒。逐段采样共 2,880 个姿态，验证坡道支撑和固定场景净空。两轮核心均从 30 点扣至 15 点并进入胜利结算。
 - 验证记录、五张东线实景、运行轨迹及改动前备份见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\integration\`。临时探针及其 `.meta` 已移出 `Assets`，随后保存场景重载、货运路线和 48 套布防网格校验通过。
-- 2026-12-12 首领当前外观为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000007`，回退版为 `v000006`。后部两组烟雾弹随 `RemoteStation_Cradle` 转动。主炮塔的 `BowSmoke_L` 和 `BowSmoke_R` 连同托架前移 0.40 米，顺前坡下倾 10°。`BossMortar_Port_L` 和 `BossMortar_Port_R` 前移 0.34 米，分别位于同侧烟雾弹后方 0.888 米。舱盖绕后缘 `BossMortar_HatchHinge_L` 和 `BossMortar_HatchHinge_R` 同步向后翻开 108°。源模型 `TF04_FoundrySteel.blend` 与 FBX 保留开合动画。Unity 导入器关闭动画，编辑器开盖预览在闭合姿态上绕局部 X 轴旋转 -108°。
+- 2026-12-12 首领当前外观为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000008`，回退版为 `v000007`。本版的 `rebuild.py` 从原始外壳按连通网格恢复顶盖、侧壁和后格栅，再按左右舱口重开凹槽。复杂面在导出前进行三角化。固定侧板属于 `MainTurret_Yaw_Shell`，弧面炮盾 `InductionLance_Mantlet` 与电磁炮共用父节点 `InductionLance_Pitch`。Unity 以初始局部旋转右乘绕局部 X 轴的旋转，正角抬头。FBX 回读与场景引用的正式预制体均按 -2° 到 +12°、步长 0.1° 验证 141 个姿态。活动件与固定网格无相交，Unity 验证了同步俯仰、归位、75 个网格、材质与碰撞盒。实景见 `UnityLow.png`、`UnityFront.png`、`UnityHigh.png` 与 `UnityDeck.png`。
+- v000007 起，后部两组烟雾弹随 `RemoteStation_Cradle` 转动。主炮塔的 `BowSmoke_L` 和 `BowSmoke_R` 连同托架前移 0.40 米，顺前坡下倾 10°。`BossMortar_Port_L` 和 `BossMortar_Port_R` 前移 0.34 米，分别位于同侧烟雾弹后方 0.888 米。舱盖绕后缘 `BossMortar_HatchHinge_L` 和 `BossMortar_HatchHinge_R` 同步向后翻开 108°。源模型 `TF04_FoundrySteel.blend` 与 FBX 保留开合动画。Unity 导入器关闭动画，编辑器开盖预览在闭合姿态上绕局部 X 轴旋转 -108°。
 - v000007 的炮管模型内径在 Unity 中实测左右均为 120 mm。FBX 回读验证了两侧炮管网格通过敞开舱口的空间、51 帧左右镜像开合及遥控站 720 个转向角度。Unity 通过场景引用的正式预制体检查双盖开闭姿态、四组烟雾弹挂点、74 个网格、材质与碰撞盒。闭盖俯视图见 `Overhead.png`，开盖近景见 `UnityDeck.png`，托架侧视图见 `Detail.png`。
 - 两块相控阵雷达 `FactorySensor_Array_01` / `FactorySensor_Array_03` 分别固定在同侧 `MissilePod_L_Shell` / `MissilePod_R_Shell` 的外壁。两条固定条之间，雷达靠前、型号铭牌靠后，间隔约 8.6 cm。铭牌由舱壳网格复用原图集字形排版。早期 `ThunderFoundryBoss/refined/refine_tf04.py` 的输出早于传感器接入。
 - TF-04 深灰钢制外观初版 v000004 的 68 个网格统一使用 `TF04_FoundryCoat.mat` 和四张 2K 图集，含切线空间法线图。关节压环、密封套及固定板并入各自运动部件。该版 Unity 隔离副本东线 Play Mode 采样 1,422 个姿态，行走 240.53 米并完成结算。与当时的 v000003 在相同姿态对比，中央路口吊板与顶部组件存在既有重叠，新增包围盒重叠和新增顶点接触均为零。
