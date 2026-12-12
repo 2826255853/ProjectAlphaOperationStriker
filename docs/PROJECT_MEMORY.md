@@ -1,9 +1,15 @@
+## 2026-12-12 CC-19 行走与近战动画
+
+- Ember、Lichen 两种预制体共用 `Assets/Models/CinderCyborg/CC19.controller`。在 Unity 执行 `CinderCyborgAuthoring.Build`，由 `CinderCyborgMotionBaker` 按当前模型骨架生成待机、行走、追击、左右挥爪、双手锤地六个 .anim 片段。模型源沿用 v000003。
+- `CinderCyborgAnimation` 按实际移动速度调整步频，锁定玩家移动时伸左掌跑动。地面近战 `AttackStarted` 默认依次播放左爪、右爪、锤地，前摇 0.5 秒，间隔 1.2 秒。可单独调用 `PlayLightAttack()` 和 `PlayHeavyAttack()`。布置波次仍由出怪口配置。
+- 两种配色逐帧采样并拍摄，锤地第 15 帧前方最低点离地约 0.3 mm。Ember 在独立道路 Play Mode 实测由行走转入追击、连续四次命中、丢失目标后恢复行走。动画源文件、预制体副本、`CC19-Motion.gif` 和 `play2.log` 归档在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinderCyborg\versions\v000004`。
+
 ## 2026-12-12 CC-19 防火服赛博格外观
 
-- 红橙版 `Assets/Resources/CinderCyborgEmber.prefab` 与暗黄绿版 `Assets/Resources/CinderCyborgLichen.prefab` 共用 `Assets/Models/CinderCyborg/CC19.fbx`。单蒙皮网格、41 根骨骼、119,568 个三角面。两套 URP Lit 材质各有一张底色图，共用 2K 切线法线、金属度与光滑度、指示灯发光贴图。
+- 红橙版 `Assets/Resources/CinderCyborgEmber.prefab` 与暗黄绿版 `Assets/Resources/CinderCyborgLichen.prefab` 共用 `Assets/Models/CinderCyborg/CC19.fbx`。单蒙皮网格、41 根骨骼、129,560 个三角面。两套 URP Lit 材质各有一张底色图，共用 2K 切线法线、金属度与光滑度、指示灯发光贴图。
 - `CinderCyborgAuthoring.Build` 可从模型重建两份独立站姿外观。Unity 重载实测两者均高 1.962843 米，朝向 +Z，脚底 Y=0。当前交付范围为外观与骨架。正背面实拍已核对两种配色，临时检查和拍摄脚本及其 .meta 已移出 Assets。
-- 当前外观为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinderCyborg\versions\v000002`，回退版为 `v000001`。本版按人体比例收窄肩甲和四肢，连通裤腿与髋部，调整护具、裁片、缝线和关节褶皱。两套现有预制体已在 Unity 重载并核对站姿、骨架和材质。对照图 `CC19_Comparison.png` 左旧右新，实拍见 `UnityPair.png`、`UnityBack.png`。
-- Blender 运行 `build.py` 组装 `mesh.py`、`tailoring.py`、`body.py` 与 `limbs.py`，生成 `CC19.blend` 和 `CC19.fbx`。`tailoring.py` 负责骨架与网格的比例调整和贴身裁剪，`paint.py` 可重建贴图，`audit.py` 用于 FBX 回读。
+- 当前外观为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinderCyborg\versions\v000003`，回退版为 `v000002`。髋关节上移 100 mm，膝关节上移 49 mm，缩短腰腹和手臂。Unity 实测两侧髋、膝、踝离地分别为 1.064、0.591、0.129 米。`CC19_Comparison.png` 与 `BootComparison.png` 左旧右新，实拍见 `UnityPair.png`、`UnityBack.png` 和 `UnityBoots.png`。
+- Blender 运行 `build.py` 组装 `mesh.py`、`tailoring.py`、`body.py`、`boots.py` 与 `limbs.py`，生成 `CC19.blend` 和 `CC19.fbx`。`tailoring.py` 负责骨架与网格的比例调整和贴身裁剪，`boots.py` 根据鞋楦截面生成圆头护甲、弧形扣带、足弓和分段鞋底，`paint.py` 可重建贴图，`audit.py` 用于 FBX 回读。
 
 ## 2026-12-12 外观版本保留
 

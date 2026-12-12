@@ -26,8 +26,9 @@ public static class CinderCyborgAuthoring
         importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), ember.name), ember);
         importer.SaveAndReimport();
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
-        SaveAppearance(model, ember, "CinderCyborgEmber");
-        SaveAppearance(model, lichen, "CinderCyborgLichen");
+        var controller = SaveAppearance(model, ember, "CinderCyborgEmber", null);
+        SaveAppearance(model, lichen, "CinderCyborgLichen", controller);
+        AssetDatabase.SaveAssets();
     }
 
     static Texture2D ImportTexture(string name, TextureImporterType type, bool srgb)
@@ -69,7 +70,8 @@ public static class CinderCyborgAuthoring
         return material;
     }
 
-    static void SaveAppearance(GameObject model, Material finish, string name)
+    static RuntimeAnimatorController SaveAppearance(GameObject model, Material finish, string name,
+        RuntimeAnimatorController controller)
     {
         var root = new GameObject(name);
         var baked = new Mesh();
@@ -102,11 +104,23 @@ public static class CinderCyborgAuthoring
                 throw new InvalidOperationException($"Unexpected CC19 height {height:F3} m");
             instance.transform.position -= Vector3.up * floor;
             PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
+            if (!controller) controller = new CinderCyborgMotionBaker(root.transform, skin).Build(Folder);
+            skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 3.2f);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(skin);
+            root.AddComponent<CinderCyborgAnimation>();
+            var animator = root.GetComponent<Animator>();
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            var combat = new SerializedObject(root.GetComponent<GroundEnemyCombat>());
+            combat.FindProperty("attackWindup").floatValue = CinderCyborgAnimation.ImpactTime;
+            combat.FindProperty("attackInterval").floatValue = 1.2f;
+            combat.ApplyModifiedPropertiesWithoutUndo();
             string path = $"Assets/Resources/{name}.prefab";
             var saved = PrefabUtility.SaveAsPrefabAsset(root, path);
             if (!saved || saved.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterial != finish)
                 throw new InvalidOperationException($"Failed to save {name} with {finish.name}");
             Debug.Log($"{name} ready, height {height:F3} m, {skin.bones.Length} bones.");
+            return controller;
         }
         finally
         {

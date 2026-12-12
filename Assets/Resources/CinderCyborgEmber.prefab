@@ -9,6 +9,11 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 96740023612743005}
+  - component: {fileID: 3583620009920995439}
+  - component: {fileID: 5710701556365309509}
+  - component: {fileID: 8692316007674468857}
+  - component: {fileID: 2597000486454571636}
+  - component: {fileID: 2777995454687499804}
   m_Layer: 0
   m_Name: CinderCyborgEmber
   m_TagString: Untagged
@@ -32,6 +37,100 @@ Transform:
   - {fileID: 3934539574185919178}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &3583620009920995439
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1678100092283374829}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: bdcf5eb0211f53e4dad48ef57b49559f, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &5710701556365309509
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1678100092283374829}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d8c6b4e3f1a4b2ca9e7d6f801234567, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterPathFollower
+  moveSpeed: 2
+  turnSpeed: 720
+  turnBeforeMoving: 0
+  stoppingDistance: 0.05
+  flying: 0
+  flightHeight: 3
+--- !u!114 &8692316007674468857
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1678100092283374829}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79d9f4f8d7f64a7db6b5a1eb9e5f0f12, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
+  maxHealth: 100
+  hitEffectType: 0
+  fireResistancePercent: 0
+  electricResistancePercent: 0
+  frostResistancePercent: 0
+  lightResistancePercent: 0
+  rangedPhysicalResistancePercent: 0
+  meleePhysicalResistancePercent: 0
+  explosiveResistancePercent: 0
+--- !u!114 &2597000486454571636
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1678100092283374829}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba52d1a69c874e46938bbdb9437bfb00, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GroundEnemyCombat
+  playerDetectionDistance: 8
+  playerDisengageDistance: 12
+  roadHeightTolerance: 0.6
+  trapDetectionDistance: 8
+  attackRange: 1.5
+  attackDamage: 10
+  attackInterval: 1.2
+  attackWindup: 0.5
+  repathInterval: 0.25
+--- !u!114 &2777995454687499804
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1678100092283374829}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7826885b6c816d43a46348332fdd81d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CinderCyborgAnimation
 --- !u!1001 &3535593545751389473
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -62,7 +161,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 242dd142efd588d4fb845856e74f3b4d, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.00000040118513
+      value: -0.00000039076482
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 242dd142efd588d4fb845856e74f3b4d, type: 3}
       propertyPath: m_LocalRotation.z
@@ -80,9 +179,37 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 724107084741781161, guid: 242dd142efd588d4fb845856e74f3b4d, type: 3}
+      propertyPath: m_AABB.m_Center.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 724107084741781161, guid: 242dd142efd588d4fb845856e74f3b4d, type: 3}
+      propertyPath: m_AABB.m_Center.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 724107084741781161, guid: 242dd142efd588d4fb845856e74f3b4d, type: 3}
+      propertyPath: m_AABB.m_Extent.x
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 724107084741781161, guid: 242dd142efd588d4fb845856e74f3b4d, type: 3}
+      propertyPath: m_AABB.m_Extent.y
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 724107084741781161, guid: 242dd142efd588d4fb845856e74f3b4d, type: 3}
+      propertyPath: m_AABB.m_Extent.z
+      value: 1.6
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 242dd142efd588d4fb845856e74f3b4d, type: 3}
       propertyPath: m_Name
       value: CC19
+      objectReference: {fileID: 0}
+    - target: {fileID: 5337399216788442229, guid: 242dd142efd588d4fb845856e74f3b4d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5337399216788442229, guid: 242dd142efd588d4fb845856e74f3b4d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.0749998
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
