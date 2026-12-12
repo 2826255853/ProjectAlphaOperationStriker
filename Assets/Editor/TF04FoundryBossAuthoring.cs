@@ -47,6 +47,7 @@ public static class TF04FoundryBossAuthoring
             movement.FindProperty("modelRoot").objectReferenceValue = modelRoot;
             movement.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<EnemyInstance>();
+            TF04LanceEffectsAuthoring.Attach(root, visual.transform);
 
             if (PrefabUtility.SaveAsPrefabAsset(root, PrefabPath) == null)
                 throw new IOException("Could not save the TF04 prefab: " + PrefabPath);

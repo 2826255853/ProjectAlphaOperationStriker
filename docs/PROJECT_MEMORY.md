@@ -1,3 +1,9 @@
+## 2026-12-13 雷鸣工厂 TF-04 电磁炮声光
+
+- `TF04FoundryBossAuthoring.BuildPrefab` 调用 `TF04LanceEffectsAuthoring.Attach`，把沿炮管推进的蓝色光带、四段短弧、动态反光、3D 充能音源和炮口挂在 `InductionLance_Pitch` 下。首领生成并初始化为 Alive 后演出一次，默认充能 2.4 秒。Play Mode 下在 TF04LanceEffects 组件菜单选择「预览电磁炮充能和开火」可重播。攻击动画可单独调用 BeginCharge、CancelCharge、Fire。当前为视听演出，无新增伤害结算。
+- `Assets/Models/ThunderFoundryBoss/TF04MuzzleDischarge.prefab` 在开火点独立播放七层世界空间粒子、短时暖光和 3.3 秒空间音效，播放结束自动销毁。菜单「Tools/塔防/重建 TF-04 炮口特效资源」可重新生成此预制体。两段原创 48 kHz 单声道 WAV、压力波贴图和电弧着色器在同一目录。
+- 从雷鸣工厂场景首领组取得正式预制体，Play Mode 验证登场、俯仰、开火时序、音源与各粒子层、取消及回收，随后移出本次探针并重新编译生成正式预制体。带声预览 `TF04-Lance.mp4` 使用 48 fps 实机画面按开火帧合成 WAV。制作源、参考页、预览及修改前备份在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000009`。模型基于 v000008。
+
 ## 2026-12-12 钩爪与雷鸣工厂二层围栏
 
 - `FirstPersonPlayerBootstrap` 为两套玩家挂载 `PlayerGrappleController`，自动带上 `GrappleHUD` 和 `GrappleVisual`。瞄准 2～30 米内的可达栏段，按 Q 以 60 米/秒发射，固定 0.1 秒后以 20 米/秒直线牵引。按玩家胶囊与 skinWidth 预检路线，垂直落脚后开始 5 秒冷却。牵引期间暂停普通移动和重力，玩家可转动视角。新增障碍或挂点失效会释放钩索。
