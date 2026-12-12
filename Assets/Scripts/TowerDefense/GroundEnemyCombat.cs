@@ -43,7 +43,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         : trapTarget != null ? trapTarget.transform : null;
     public bool IsTargetingPlayer => playerTarget != null;
     public bool IsAttacking { get; private set; }
-    public bool IsHeavyAttack => cyborg != null && cyborg.WindingUpSlam;
+    public bool IsHeavyAttack => cyborg != null && cyborg.PerformingSlam;
     public event Action<Transform> AttackStarted;
     public event Action<GroundEnemyCombat, Transform> Attacked;
 
@@ -88,12 +88,13 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         if (IsHeavyAttack)
         {
             IsAttacking = true;
-            attackWindupRemaining -= Time.deltaTime * attackSpeed;
-            if (attackWindupRemaining > 0f) return;
-            if (windupTarget && CanTargetPlayer(playerTarget, attackRange) && cyborg.InSlamArea(playerTarget))
+            // Keep the original facing through recovery, even when the player dodges.
+            bool finished = cyborg.AdvanceSlam(Time.deltaTime * attackSpeed, out bool impact);
+            if (impact && windupTarget && CanTargetPlayer(playerTarget, attackRange) && cyborg.InSlamArea(playerTarget))
                 DealDamage(playerTarget.FeetPosition, attackDamage * CinderCyborgCombat.SlamMultiplier);
+            if (!finished) return;
             windupTarget = null;
-            cyborg.Reset();
+            cyborg.FinishSlam();
             nextRepathTime = 0f;
             return;
         }
@@ -177,7 +178,8 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         if (cyborg != null) cyborg.DirectSwipe = false;
         float playerRange = player != null && player == playerTarget
             ? playerDisengageDistance : playerDetectionDistance;
-        if (CanTargetPlayer(player, playerRange)
+        if ((cyborg == null || cyborg.Chasing || cyborg.CanStartChase(player))
+            && CanTargetPlayer(player, playerRange)
             && TryBuildCombatPath(player.FeetPosition, true, playerDisengageDistance, out _))
         {
             playerTarget = player;

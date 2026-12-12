@@ -103,7 +103,7 @@ internal sealed class CinderCyborgMotionBaker
         Bake(Chase, RoundToInt(Fps * ChaseDuration), true, t => Gait(t, true), 2);
         Bake(Left, 27, false, t => Swipe(t, -1), 3);
         Bake(Right, 27, false, t => Swipe(t, 1), 4);
-        Bake(Slam, 35, false, GroundSlam, 5);
+        Bake(Slam, RoundToInt(Fps * SlamDuration), false, GroundSlam, 5);
         EditorUtility.SetDirty(machine);
         return controller;
     }

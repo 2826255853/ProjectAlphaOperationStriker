@@ -11,6 +11,7 @@ public sealed class CinderCyborgAnimation : MonoBehaviour
     public const string Right = "CC19_SwipeRight";
     public const string Slam = "CC19_GroundSlam";
     public const float ImpactTime = 0.5f;
+    public const float SlamDuration = 35f / 30f;
     public const float WalkStride = 1.48f;
     public const float ChaseStride = 2.12f;
     public const float ChaseDuration = 2f / 3f;

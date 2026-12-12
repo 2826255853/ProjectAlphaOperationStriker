@@ -2,7 +2,8 @@
 
 - Ember、Lichen 两种预制体共用 `Assets/Models/CinderCyborg/CC19.controller`。在 Unity 执行 `CinderCyborgAuthoring.Build`，由 `CinderCyborgMotionBaker` 按当前模型骨架生成待机、行走、追击、左右挥爪、双手锤地六个 .anim 片段。模型源沿用 v000003。
 - `GroundEnemyCombat` 检测到 `CinderCyborgAnimation` 时启用 `CinderCyborgCombat`。挡路陷阱优先，陷阱和初遇时已在 1.5 米内的可见玩家受左右交替轻击（10 点）。近身轻击允许玩家站在路边。8 米内视线无遮挡、脚下为可达开放怪物格的玩家触发 1.6 倍速追击，丢失视线、离开网格或超距时解除追击。视线按眼睛至玩家躯干的遮挡判定。
-- 追到贴身后停步锁定落点，前摇 0.5 秒后复核距离、视线、脚下格与 0.75 米落点半径，命中扣 25 点，挥空也消耗攻击间隔（1.2 秒）。下一次攻击重新选招。`CinderCyborgAnimation` 按实际移动速度调整步频，收到 `AttackStarted` 时按 `IsHeavyAttack` 选片段。布置波次仍由出怪口配置。
+- 初次追击另需玩家位于怪物正面 180° 内。已锁定时允许转身跟随，贴身轻击可对身后玩家发动。重击结束后每只怪物独立冷却 5 秒，期间可正常行走、轻击玩家和陷阱。冷却到期后按索敌周期重新判定。
+- 追到贴身后停步锁定落点，前摇 0.5 秒后复核距离、视线、脚下格与 0.75 米落点半径，命中扣 25 点。命中或挥空均在收招结束（动作第 35 帧，30 fps，受攻速影响）开始追击冷却。攻击间隔 1.2 秒。`CinderCyborgAnimation` 按实际移动速度调整步频，收到 `AttackStarted` 时按 `IsHeavyAttack` 选片段。布置波次仍由出怪口配置。
 - 两种正式预制体在独立道路 Play Mode 通过 18 项检查，包含遮挡、禁行格、近身侧移闪避、轻重击伤害与恢复任务路线。探针和日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinderCyborg\combat\`。
 - 两种配色逐帧采样并拍摄，锤地第 15 帧前方最低点离地约 0.3 mm。Ember 在独立道路 Play Mode 实测由行走转入追击、连续四次命中、丢失目标后恢复行走。动画源文件、预制体副本、`CC19-Motion.gif` 和 `play2.log` 归档在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinderCyborg\versions\v000004`。
 

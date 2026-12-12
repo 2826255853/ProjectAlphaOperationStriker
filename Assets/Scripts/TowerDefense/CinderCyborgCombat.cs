@@ -7,28 +7,55 @@ internal sealed class CinderCyborgCombat
     public const float ChaseSpeedMultiplier = 1.6f;
     public const float SlamMultiplier = 2.5f;
     private const float SlamRadius = 0.75f;
+    private const float ChaseCooldown = 5f;
 
     private readonly Transform body;
     private readonly RaycastHit[] hits = new RaycastHit[16];
     private Vector3 slamPoint;
+    private float nextChaseTime;
+    private float slamElapsed;
 
     public bool Chasing { get; set; }
     public bool DirectSwipe { get; set; }
-    public bool WindingUpSlam { get; private set; }
+    public bool PerformingSlam { get; private set; }
 
     public CinderCyborgCombat(Transform body) => this.body = body;
+
+    public bool CanStartChase(PlayerHealth player)
+    {
+        if (!player || Time.time < nextChaseTime) return false;
+        Vector3 offset = player.FeetPosition - body.position;
+        offset.y = 0f;
+        // TODO(确认): 初次锁定取正面 180 度，已锁定后允许转身跟随。
+        return Vector3.Dot(body.forward, offset) > 0f;
+    }
+
+    public void FinishSlam()
+    {
+        Reset();
+        nextChaseTime = Time.time + ChaseCooldown;
+    }
 
     public void Reset()
     {
         DirectSwipe = false;
         Chasing = false;
-        WindingUpSlam = false;
+        PerformingSlam = false;
     }
 
     public void BeginAttack(Vector3 target)
     {
-        WindingUpSlam = Chasing;
+        PerformingSlam = Chasing;
+        slamElapsed = 0f;
         slamPoint = target;
+    }
+
+    public bool AdvanceSlam(float attackDelta, out bool impact)
+    {
+        float previous = slamElapsed;
+        slamElapsed += attackDelta;
+        impact = previous < CinderCyborgAnimation.ImpactTime && slamElapsed >= CinderCyborgAnimation.ImpactTime;
+        return slamElapsed >= CinderCyborgAnimation.SlamDuration;
     }
 
     public bool InSlamArea(PlayerHealth player)
