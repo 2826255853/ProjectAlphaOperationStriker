@@ -1,8 +1,9 @@
 ## 2026-12-12 CC-19 防火服赛博格外观
 
-- 红橙版 `Assets/Resources/CinderCyborgEmber.prefab` 与暗黄绿版 `Assets/Resources/CinderCyborgLichen.prefab` 共用 `Assets/Models/CinderCyborg/CC19.fbx`。单蒙皮网格、41 根骨骼、85,768 个三角面。两套 URP Lit 材质各有一张底色图，共用 2K 切线法线、金属度与光滑度、指示灯发光贴图。
+- 红橙版 `Assets/Resources/CinderCyborgEmber.prefab` 与暗黄绿版 `Assets/Resources/CinderCyborgLichen.prefab` 共用 `Assets/Models/CinderCyborg/CC19.fbx`。单蒙皮网格、41 根骨骼、119,568 个三角面。两套 URP Lit 材质各有一张底色图，共用 2K 切线法线、金属度与光滑度、指示灯发光贴图。
 - `CinderCyborgAuthoring.Build` 可从模型重建两份独立站姿外观。Unity 重载实测两者均高 1.962843 米，朝向 +Z，脚底 Y=0。当前交付范围为外观与骨架。正背面实拍已核对两种配色，临时检查和拍摄脚本及其 .meta 已移出 Assets。
-- 制作目录为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinderCyborg\versions\v000001`。贴图由 `paint.py` 生成，Blender 运行 `build.py` 组装 `mesh.py`、`body.py` 与 `limbs.py` 并导出模型。源文件为 `CC19.blend`，整体验收图为 `CC19_Pair.png`、`CC19_Back.png`、`UnityPair.png` 和 `UnityBack.png`。
+- 当前外观为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinderCyborg\versions\v000002`，回退版为 `v000001`。本版按人体比例收窄肩甲和四肢，连通裤腿与髋部，调整护具、裁片、缝线和关节褶皱。两套现有预制体已在 Unity 重载并核对站姿、骨架和材质。对照图 `CC19_Comparison.png` 左旧右新，实拍见 `UnityPair.png`、`UnityBack.png`。
+- Blender 运行 `build.py` 组装 `mesh.py`、`tailoring.py`、`body.py` 与 `limbs.py`，生成 `CC19.blend` 和 `CC19.fbx`。`tailoring.py` 负责骨架与网格的比例调整和贴身裁剪，`paint.py` 可重建贴图，`audit.py` 用于 FBX 回读。
 
 ## 2026-12-12 外观版本保留
 
