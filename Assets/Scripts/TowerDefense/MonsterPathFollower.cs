@@ -43,6 +43,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
     public MonsterPathGrid PathGrid => pathGrid;
     public bool IsFollowingCombatPath => followingCombatPath;
     public bool CombatMovementPaused { get; set; }
+    internal float CombatSpeedMultiplier { get; set; } = 1f;
     public bool MissionMovementBlocked { get; set; }
     internal Vector3 MissionStep
     {
@@ -283,6 +284,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
         if (!followingCombatPath && !hasAuthoredMissionRoute && destination != null && pathGrid != null && (destination.position - lastPathTarget).sqrMagnitude > pathGrid.CellSize * pathGrid.CellSize)
             RebuildPath();
         float effectiveSpeed = moveSpeed * (health != null ? health.MovementSpeedMultiplier : 1f);
+        if (followingCombatPath) effectiveSpeed *= CombatSpeedMultiplier;
         float remainingDistance = effectiveSpeed * deltaTime;
         bool turnOnGround = turnBeforeMoving && !flying;
         while (waypointIndex < waypoints.Count)

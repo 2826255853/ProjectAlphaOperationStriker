@@ -23,7 +23,6 @@ public sealed class CinderCyborgAnimation : MonoBehaviour
     string motion;
     bool rightNext;
     bool attacking;
-    bool heavyDue;
 
     void Awake()
     {
@@ -36,7 +35,6 @@ public sealed class CinderCyborgAnimation : MonoBehaviour
     {
         previousPosition = transform.position;
         rightNext = false;
-        heavyDue = false;
         attacking = false;
         motion = null;
         combat.AttackStarted += BeginAttack;
@@ -50,8 +48,7 @@ public sealed class CinderCyborgAnimation : MonoBehaviour
 
     void BeginAttack(Transform target)
     {
-        // TODO(确认): 默认两次交替轻击接一次重击。
-        if (heavyDue) PlayHeavyAttack();
+        if (combat.IsHeavyAttack) PlayHeavyAttack();
         else PlayLightAttack();
         attackTarget = target;
     }
@@ -59,13 +56,11 @@ public sealed class CinderCyborgAnimation : MonoBehaviour
     public void PlayLightAttack()
     {
         Attack(rightNext ? Right : Left);
-        heavyDue = rightNext;
         rightNext = !rightNext;
     }
 
     public void PlayHeavyAttack()
     {
-        heavyDue = false;
         Attack(Slam);
     }
 

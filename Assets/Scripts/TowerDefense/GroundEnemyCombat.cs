@@ -37,11 +37,13 @@ public sealed class GroundEnemyCombat : MonoBehaviour
     private float attackCooldownRemaining;
     private float attackWindupRemaining;
     private Transform windupTarget;
+    private CinderCyborgCombat cyborg;
 
     public Transform CurrentTarget => playerTarget != null ? playerTarget.transform
         : trapTarget != null ? trapTarget.transform : null;
     public bool IsTargetingPlayer => playerTarget != null;
     public bool IsAttacking { get; private set; }
+    public bool IsHeavyAttack => cyborg != null && cyborg.WindingUpSlam;
     public event Action<Transform> AttackStarted;
     public event Action<GroundEnemyCombat, Transform> Attacked;
 
@@ -49,6 +51,8 @@ public sealed class GroundEnemyCombat : MonoBehaviour
     {
         follower = GetComponent<MonsterPathFollower>();
         health = GetComponent<EnemyHealth>();
+        if (TryGetComponent<CinderCyborgAnimation>(out _))
+            cyborg = new CinderCyborgCombat(transform);
     }
 
     private void OnValidate()
@@ -81,7 +85,19 @@ public sealed class GroundEnemyCombat : MonoBehaviour
             return;
         }
 
-        // Check range/road validity every frame so a player cannot be hit after leaving the road.
+        if (IsHeavyAttack)
+        {
+            IsAttacking = true;
+            attackWindupRemaining -= Time.deltaTime * attackSpeed;
+            if (attackWindupRemaining > 0f) return;
+            if (windupTarget && CanTargetPlayer(playerTarget, attackRange) && cyborg.InSlamArea(playerTarget))
+                DealDamage(playerTarget.FeetPosition, attackDamage * CinderCyborgCombat.SlamMultiplier);
+            windupTarget = null;
+            cyborg.Reset();
+            nextRepathTime = 0f;
+            return;
+        }
+
         bool targetInvalid = playerTarget != null ? !CanTargetPlayer(playerTarget, playerDisengageDistance)
             : trapTarget != null ? !CanTargetTrap(trapTarget) : follower.IsFollowingCombatPath;
         if (targetInvalid || Time.time >= nextRepathTime)
@@ -99,7 +115,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         float distance = PlanarDistance(transform.position, targetPosition);
         // Requiring the remaining route to fit in melee range prevents attacks across closed cells/corners.
         float remainingDistance = follower.RemainingPathDistance + PlanarDistance(pathEnd, targetPosition);
-        IsAttacking = distance <= attackRange && remainingDistance <= attackRange;
+        IsAttacking = distance <= attackRange && (cyborg?.DirectSwipe == true || remainingDistance <= attackRange);
         follower.CombatMovementPaused = IsAttacking;
         if (windupTarget != CurrentTarget || !IsAttacking) windupTarget = null;
         if (!IsAttacking) return;
@@ -120,26 +136,45 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         else
         {
             if (attackCooldownRemaining > 0f) return;
+            if (cyborg != null && direction.sqrMagnitude > 0.0001f
+                && Vector3.Dot(transform.forward, direction.normalized) < 0.98f) return;
             attackCooldownRemaining = attackInterval;
             if (attackWindup > 0f)
             {
                 attackWindupRemaining = attackWindup;
                 windupTarget = CurrentTarget;
+                cyborg?.BeginAttack(targetPosition);
                 AttackStarted?.Invoke(windupTarget);
                 return;
             }
         }
+        DealDamage(targetPosition, attackDamage);
+    }
+
+    private void DealDamage(Vector3 targetPosition, float damage)
+    {
         Transform attackedTarget = CurrentTarget;
-        if (playerTarget != null) playerTarget.TakeDamage(attackDamage, transform.position);
-        else trapTarget.TakeDamage(attackDamage);
+        if (playerTarget != null) playerTarget.TakeDamage(damage, transform.position);
+        else trapTarget.TakeDamage(damage);
         Debug.DrawLine(transform.position + Vector3.up, targetPosition + Vector3.up, Color.yellow, 0.2f);
         Attacked?.Invoke(this, attackedTarget);
     }
 
     private void SelectTarget()
     {
-        if (TryInterceptRoadBlocker()) return;
         PlayerHealth player = PlayerHealth.Instance;
+        if (TryInterceptRoadBlocker()) return;
+        if (cyborg != null && !cyborg.Chasing && cyborg.CanSee(player, attackRange, roadHeightTolerance))
+        {
+            playerTarget = player;
+            trapTarget = null;
+            cyborg.DirectSwipe = true;
+            candidatePath.Clear();
+            candidatePath.Add(transform.position);
+            BeginCombatPath(candidatePath);
+            return;
+        }
+        if (cyborg != null) cyborg.DirectSwipe = false;
         float playerRange = player != null && player == playerTarget
             ? playerDisengageDistance : playerDetectionDistance;
         if (CanTargetPlayer(player, playerRange)
@@ -147,11 +182,13 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         {
             playerTarget = player;
             trapTarget = null;
+            if (cyborg != null) cyborg.Chasing = true;
             BeginCombatPath(candidatePath);
             return;
         }
 
         playerTarget = null;
+        cyborg?.Reset();
         // Recheck permissions as well as health and reachability for the current trap.
         if (CanTargetTrap(trapTarget)
             && TryBuildCombatPath(TrapContact(trapTarget), false, trapDetectionDistance * 2f, out _))
@@ -210,6 +247,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
             selectedPath.AddRange(candidatePath);
         }
         if (first == null) return false;
+        cyborg?.Reset();
         playerTarget = null;
         trapTarget = first;
         BeginCombatPath(selectedPath);
@@ -218,6 +256,12 @@ public sealed class GroundEnemyCombat : MonoBehaviour
 
     private bool CanTargetPlayer(PlayerHealth player, float range)
     {
+        if (cyborg != null)
+        {
+            if (cyborg.DirectSwipe) return cyborg.CanSee(player, attackRange, roadHeightTolerance);
+            range = Mathf.Min(range, playerDetectionDistance);
+            if (!cyborg.CanSee(player, range, roadHeightTolerance)) return false;
+        }
         if (player == null || !player.isActiveAndEnabled || player.IsDead || follower.PathGrid == null) return false;
         Vector3 feet = player.FeetPosition;
         return PlanarDistance(transform.position, feet) <= range
@@ -264,12 +308,15 @@ public sealed class GroundEnemyCombat : MonoBehaviour
 
     private void BeginCombatPath(List<Vector3> path)
     {
+        if (cyborg != null)
+            follower.CombatSpeedMultiplier = cyborg.Chasing ? CinderCyborgCombat.ChaseSpeedMultiplier : 1f;
         pathEnd = path[path.Count - 1];
         follower.FollowCombatPath(path);
     }
 
     private void OnDisable()
     {
+        cyborg?.Reset();
         playerTarget = null;
         trapTarget = null;
         windupTarget = null;
