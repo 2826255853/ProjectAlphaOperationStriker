@@ -1,3 +1,9 @@
+## 2026-12-12 CC-19 防火服赛博格外观
+
+- 红橙版 `Assets/Resources/CinderCyborgEmber.prefab` 与暗黄绿版 `Assets/Resources/CinderCyborgLichen.prefab` 共用 `Assets/Models/CinderCyborg/CC19.fbx`。单蒙皮网格、41 根骨骼、85,768 个三角面。两套 URP Lit 材质各有一张底色图，共用 2K 切线法线、金属度与光滑度、指示灯发光贴图。
+- `CinderCyborgAuthoring.Build` 可从模型重建两份独立站姿外观。Unity 重载实测两者均高 1.962843 米，朝向 +Z，脚底 Y=0。当前交付范围为外观与骨架。正背面实拍已核对两种配色，临时检查和拍摄脚本及其 .meta 已移出 Assets。
+- 制作目录为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinderCyborg\versions\v000001`。贴图由 `paint.py` 生成，Blender 运行 `build.py` 组装 `mesh.py`、`body.py` 与 `limbs.py` 并导出模型。源文件为 `CC19.blend`，整体验收图为 `CC19_Pair.png`、`CC19_Back.png`、`UnityPair.png` 和 `UnityBack.png`。
+
 ## 2026-12-12 外观版本保留
 
 - 外观迭代按对象存放在桌面素材目录的 `<对象名>\versions\` 下。正式版本使用 `v000001` 格式，制作中加 `.wip` 后缀。新版验收后调用 `.agents/skills/alpha-striker-unity/scripts/complete-appearance-version.ps1` 自动归档，并保留全部正式版本。命名与旧版迁移以 `AGENTS.md` 为准。
