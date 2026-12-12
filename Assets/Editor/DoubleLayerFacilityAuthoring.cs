@@ -124,7 +124,7 @@ public static partial class DoubleLayerFacilityAuthoring
         sun.shadows = LightShadows.Soft;
         RenderSettings.sun = sun;
         var sunPosition = sun.GetComponent<SunPositionController>() ?? sun.gameObject.AddComponent<SunPositionController>();
-        sunPosition.Configure(SunPositionController.ProgressSource.CompletedWaves, 9f, 12f, 600f, 3,
+        sunPosition.Configure(SunPositionController.ProgressSource.CompletedWaves, 9f, 12f, 600f, FacilityWaveCount,
             AnimationCurve.Linear(0f, 0f, 1f, 1f));
 
         var lights = new GameObject("Facility Interior Lighting");

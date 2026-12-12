@@ -42,7 +42,7 @@ public static partial class DoubleLayerFacilityAuthoring
         var gameplay = new GameObject("Facility Gameplay");
         gameplay.transform.SetParent(world.transform, false);
         var manager = gameplay.AddComponent<WaveManager>();
-        manager.TotalWaves = 3;
+        manager.TotalWaves = FacilityWaveCount;
 
         EnemyCore core = instances["energy-core"].gameObject.AddComponent<EnemyCore>();
         var sourceCore = document.objects.First(node => node.id == "energy-core").unity.enemyCore;
@@ -109,9 +109,9 @@ public static partial class DoubleLayerFacilityAuthoring
             if (flying) entrance.transform.rotation = Quaternion.LookRotation(entrance.TravelDirection, Vector3.up);
             var serialized = new SerializedObject(entrance);
             var waves = serialized.FindProperty("waveSpawnSettings");
-            waves.arraySize = 3;
-            if (flying && mapping.waves?.Length != waves.arraySize)
-                throw new InvalidOperationException("An air route requires a count for every wave: " + node.id);
+            waves.arraySize = FacilityWaveCount;
+            if (flying && (mapping.waves == null || mapping.waves.Length < 3))
+                throw new InvalidOperationException("Missing opening air waves: " + node.id);
             int[] groundCounts = { 3, 4, 2 };
             for (int i = 0; i < 3; i++)
             {
@@ -133,10 +133,7 @@ public static partial class DoubleLayerFacilityAuthoring
                 if (i + 1 == RiftbackWave && node.id == MiddleSpawnId)
                     ConfigureRiftbackWave(wave, riftbackPrefab);
             }
-            var delays = serialized.FindProperty("waveTransitionDelays");
-            delays.arraySize = 2;
-            for (int i = 0; i < 2; i++) delays.GetArrayElementAtIndex(i).floatValue = 45f;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            ConfigureLaterWaves(entrance, node.id, serialized);
             if (!flying)
             {
                 var branches = new List<Transform[]>();
@@ -153,6 +150,126 @@ public static partial class DoubleLayerFacilityAuthoring
             instances[FrontLeftAirSpawnId].GetComponent<EnemySpawnPoint>(),
             instances[FrontRightAirSpawnId].GetComponent<EnemySpawnPoint>());
         Physics.SyncTransforms();
+    }
+
+    private const int FacilityWaveCount = 10;
+
+    private static GameObject RequiredEnemy(string path)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (!prefab) throw new FileNotFoundException("Missing facility enemy", path);
+        return prefab;
+    }
+
+    private static void ConfigureLaterWaves(EnemySpawnPoint entrance, string id, SerializedObject data)
+    {
+        data.FindProperty("totalWaves").intValue = FacilityWaveCount;
+        var waves = data.FindProperty("waveSpawnSettings");
+        waves.arraySize = FacilityWaveCount;
+        var delays = data.FindProperty("waveTransitionDelays");
+        delays.arraySize = FacilityWaveCount - 1;
+        for (int i = 0; i < delays.arraySize; i++)
+            delays.GetArrayElementAtIndex(i).floatValue = 45f;
+
+        var soldier = entrance.EnemyPrefab;
+        var runner = RequiredEnemy(FastRunnerAuthoring.PrefabPath);
+        var hound = RequiredEnemy("Assets/Resources/CrackjawHound.prefab");
+        var bot = RequiredEnemy(SelfDestructBotAuthoring.EnemyPrefabPath);
+        var ember = RequiredEnemy("Assets/Resources/CinderCyborgEmber.prefab");
+        var lichen = RequiredEnemy("Assets/Resources/CinderCyborgLichen.prefab");
+        var spider = RequiredEnemy(MechanicalSpiderAuthoring.PrefabPath);
+        var beast = RequiredEnemy(RiftbackAuthoring.PrefabPath);
+
+        void Set(int number, int count, GameObject primary, GameObject alternate = null, int mixed = 0)
+        {
+            var wave = waves.GetArrayElementAtIndex(number - 1);
+            wave.FindPropertyRelative("enabled").boolValue = count > 0;
+            wave.FindPropertyRelative("enemyCount").intValue = count;
+            wave.FindPropertyRelative("enemyPrefab").objectReferenceValue = primary;
+            wave.FindPropertyRelative("monsterType").enumValueIndex = (int)entrance.MonsterType;
+            wave.FindPropertyRelative("flightHeight").floatValue = waves.GetArrayElementAtIndex(2)
+                .FindPropertyRelative("flightHeight").floatValue;
+            wave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue = alternate;
+            wave.FindPropertyRelative("alternateShare").floatValue = mixed == 0 ? 0f : (float)mixed / count;
+            wave.FindPropertyRelative("alternateMoveSpeed").floatValue =
+                alternate == runner ? MonsterSpeciesCatalog.FastRunner.MoveSpeed :
+                alternate == hound ? 4f : alternate == beast ? RiftbackAnimation.WalkReferenceSpeed : 0f;
+        }
+
+        // TODO(确认): 第四波起按入口轮换快攻、拆防和重型编队，末波全线出击。
+        switch (id)
+        {
+            case MiddleSpawnId:
+                Set(4, 4, soldier, runner, 2);
+                Set(5, 4, soldier, bot, 1);
+                Set(6, 4, soldier, beast, 1);
+                Set(7, 3, soldier, spider, 1);
+                Set(8, 5, ember, beast, 2);
+                Set(9, 5, lichen, spider, 2);
+                Set(10, 6, spider, beast, 3);
+                break;
+            case "enemy-spawn-left":
+            case "enemy-spawn-right":
+                Set(4, 4, soldier, runner, 2);
+                Set(5, 3, soldier, hound, 1);
+                Set(6, 0, soldier);
+                Set(7, 5, soldier, bot, 2);
+                Set(8, 4, soldier, runner, 2);
+                Set(9, 5, soldier, hound, 3);
+                Set(10, 6, soldier, runner, 3);
+                break;
+            case "enemy-spawn-upper-left":
+            case "enemy-spawn-upper-right":
+                Set(4, 0, soldier);
+                Set(5, 3, soldier, bot, 1);
+                Set(6, 4, soldier, runner, 2);
+                Set(7, 3, soldier, hound, 2);
+                Set(8, 4, soldier, bot, 2);
+                Set(9, 5, soldier, runner, 3);
+                Set(10, 6, soldier, bot, 2);
+                break;
+            case PumpSpawnId:
+            case WorkshopSpawnId:
+                var cyborg = id == PumpSpawnId ? ember : lichen;
+                Set(4, 2, soldier, hound, 1);
+                Set(5, 0, soldier);
+                Set(6, 4, soldier, cyborg, 2);
+                Set(7, 2, cyborg);
+                Set(8, 3, cyborg, hound, 1);
+                Set(9, 4, cyborg, bot, 1);
+                Set(10, 5, cyborg, hound, 2);
+                break;
+            case FrontLeftAirSpawnId:
+            case FrontRightAirSpawnId:
+            case RearLeftAirSpawnId:
+            case RearRightAirSpawnId:
+                int[] counts = id == FrontLeftAirSpawnId || id == FrontRightAirSpawnId
+                    ? new[] { 2, 1, 2, 2, 3, 2, 3 }
+                    : new[] { 0, 2, 1, 2, 1, 3, 3 };
+                for (int i = 0; i < counts.Length; i++)
+                    Set(i + 4, counts[i], entrance.EnemyPrefab);
+                break;
+            default:
+                throw new InvalidOperationException("Unknown facility spawn: " + id);
+        }
+        data.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    public static void UpdateFacilityWaves()
+    {
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        world.GetComponentInChildren<WaveManager>().TotalWaves = FacilityWaveCount;
+        foreach (var entrance in world.GetComponentsInChildren<EnemySpawnPoint>(true))
+            ConfigureLaterWaves(entrance, entrance.GetComponent<MapForgeObjectProperties>().objectId,
+                new SerializedObject(entrance));
+        var sun = new SerializedObject(UnityEngine.Object.FindFirstObjectByType<SunPositionController>());
+        sun.FindProperty("wavesToEnd").intValue = FacilityWaveCount;
+        sun.ApplyModifiedPropertiesWithoutUndo();
+        ValidateFacilityGameplay(world);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save facility waves.");
+        ValidateSavedScene();
     }
 
     private static void ConfigureRiftbackWave(SerializedProperty wave, GameObject prefab)
@@ -252,6 +369,27 @@ public static partial class DoubleLayerFacilityAuthoring
     private static void ValidateFacilityGameplay(GameObject world)
     {
         var entrances = world.GetComponentsInChildren<EnemySpawnPoint>(true);
+        if (world.GetComponentInChildren<WaveManager>().TotalWaves != FacilityWaveCount ||
+            entrances.Any(point => point.TotalWaves != FacilityWaveCount ||
+                point.WaveTransitionCount != FacilityWaveCount - 1))
+            throw new InvalidOperationException("Incomplete facility wave schedule.");
+        for (int number = 1; number <= FacilityWaveCount; number++)
+        {
+            int count = 0;
+            var roster = new HashSet<string>();
+            foreach (var point in entrances.Where(item => item.IsWaveEnabled(number)))
+            {
+                var wave = new SerializedObject(point).FindProperty("waveSpawnSettings")
+                    .GetArrayElementAtIndex(number - 1);
+                int size = point.GetEnemiesPerWave(number);
+                count += size;
+                roster.Add(wave.FindPropertyRelative("enemyPrefab").objectReferenceValue.name);
+                var alternate = wave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue;
+                if (alternate && EnemySpawnPoint.GetAlternateCount(size, wave.FindPropertyRelative("alternateShare").floatValue) > 0)
+                    roster.Add(alternate.name);
+            }
+            Debug.Log($"FACILITY_WAVE {number}: {count} enemies, {string.Join(", ", roster)}");
+        }
         float groundHalfWidth = GetMaximumGroundEnemyHalfWidth(
             AssetDatabase.LoadAssetAtPath<GameObject>(MaskedSoldierAuthoring.PrefabPath),
             Resources.Load<GameObject>("CrackjawHound"));
@@ -586,7 +724,7 @@ public static partial class DoubleLayerFacilityAuthoring
                 $"clear for {prefab.name} and covered by {padId}.");
         }
 
-        int[] expectedCounts = { 2, 3, 4 };
+        int[] expectedCounts = { 2, 3, 4, 4, 6, 6, 8, 8, 10, 12 };
         for (int wave = 1; wave <= expectedCounts.Length; wave++)
         {
             int count = air.Values.Where(item => item.IsWaveEnabled(wave)).Sum(item => item.GetEnemiesPerWave(wave));

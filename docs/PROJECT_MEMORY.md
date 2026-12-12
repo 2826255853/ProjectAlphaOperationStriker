@@ -1,3 +1,8 @@
+## 2026-12-12 雷鸣工厂十波编队
+
+- `DoubleLayerFacilityAuthoring.Gameplay.cs` 的 `ConfigureLaterWaves` 配置第 4～10 波。完整生成沿用地图源的前三波，`DoubleLayerFacilityAuthoring.UpdateFacilityWaves` 可在批处理中定向更新现有场景。七个地面和四个空中入口各有九段 45 秒准备时间，日照按十波推进，第十波后进入 TF-04 首领战。
+- Unity 保存及重载验证通过。各波数量为 11、17、14、20、22、26、31、35、43、52。末波覆盖蒙面突击兵、轻装追击兵、裂颚猎犬、裂脊角兽、自爆机器人、机械蜘蛛、两款 CC-19、飓风和短矛无人机。尚未实机通关测试。
+
 ## 2026-12-12 CC-19 行走与近战动画
 
 - Ember、Lichen 两种预制体共用 `Assets/Models/CinderCyborg/CC19.controller`。在 Unity 执行 `CinderCyborgAuthoring.Build`，由 `CinderCyborgMotionBaker` 按当前模型骨架生成待机、行走、追击、左右挥爪、双手锤地六个 .anim 片段。模型源沿用 v000003。
