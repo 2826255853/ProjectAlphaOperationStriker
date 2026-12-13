@@ -131,6 +131,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RiftbackAnimation
   animator: {fileID: 5135280573716953244}
+  slamRoot: {fileID: 1064859372121733198}
 --- !u!1001 &1598421422636287245
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -196,6 +197,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1aeac316615e4f1aac4bff9340de6b00, type: 3}
+--- !u!4 &1064859372121733198 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1795133214026890563, guid: 1aeac316615e4f1aac4bff9340de6b00, type: 3}
+  m_PrefabInstance: {fileID: 1598421422636287245}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1271143940487193318 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1aeac316615e4f1aac4bff9340de6b00, type: 3}

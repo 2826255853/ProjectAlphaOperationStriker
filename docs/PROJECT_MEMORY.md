@@ -1,3 +1,9 @@
+## 2026-12-13 绯甲角兽咆哮扑地
+
+- `RiftbackAuthoring.BuildCrimson` 将同骨架的独立动画 `Assets/Models/CrimsonRiftback/GroundSlam.fbx` 绑定到绯甲角兽控制器和预制体。Play Mode 下选中独立实例，在 RiftbackAnimation 组件菜单选择「预览绯甲角兽咆哮扑地」，或调用 `PlayGroundSlam()`。当前为显式播放，自动出招、伤害判定与音效待接入。
+- 动画 30 fps，共 4.6 秒。张口仰头后半站，后足右、左、右迈三步，第 119 帧双爪同时落地，肩背下沉后恢复站姿。LateUpdate 把 MotionRoot 的前进量转给实例根节点。独立预制体 Play Mode 转向 90° 连播两次，各前移 2.2275 米并恢复待机。正式源码重建通过。
+- `C:\Users\ASUS\Desktop\陷阱素材文件夹\CrimsonRiftback\versions\v000003` 中的 build.py 和 slam.py 生成动作源及独立 FBX，GroundSlam.mp4 为 Unity 逐帧采样的侧面与斜前方预览，sheet.png 为关键帧，poses.txt 和 play2.log 记录验收结果。基础模型来自 v000002。
+
 ## 2026-12-13 绯甲角兽
 
 - `RiftbackAuthoring.BuildCrimson` 使用 `Assets/Models/CrimsonRiftback/CrimsonRiftback.fbx` 生成独立控制器和 `Assets/Resources/CrimsonRiftback.prefab`。深葡萄酒红叠甲和皮肤使用独立底色图，与裂脊角兽共用法线、金属度和光滑度贴图。模型制作脚本 `build.py` 和生成器使用相同的 1.375 倍系数，尺寸已烘入网格、骨架和动作位移，预制体缩放为 1。行走状态速度为 1/1.375，近战距离 5.5 米。

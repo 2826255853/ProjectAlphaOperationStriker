@@ -38,6 +38,13 @@ public static class RiftbackAuthoring
         AnimationClip hornRam = FindClip(clips, "HornRam");
         AnimationClip fangBite = FindClip(clips, "FangBite");
         AnimatorController controller = BuildController(folder + name + ".controller", walk, hornRam, fangBite, size);
+        if (prefabPath == CrimsonPrefabPath)
+        {
+            var slam = AssetDatabase.LoadAssetAtPath<AnimationClip>(CrimsonFolder + "GroundSlam.fbx");
+            if (!slam || slam.isLooping)
+                throw new InvalidOperationException("Expected the non-looping Crimson Riftback ground slam.");
+            SetState(controller.layers[0].stateMachine, "GroundSlam", slam, 1f, new Vector3(240, 310));
+        }
         var root = new GameObject(name);
         try
         {
@@ -90,6 +97,8 @@ public static class RiftbackAuthoring
 
             var animation = new SerializedObject(root.AddComponent<RiftbackAnimation>());
             animation.FindProperty("animator").objectReferenceValue = animator;
+            if (prefabPath == CrimsonPrefabPath)
+                animation.FindProperty("slamRoot").objectReferenceValue = bones.Single(bone => bone.name == "MotionRoot");
             animation.ApplyModifiedPropertiesWithoutUndo();
             if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
                 throw new InvalidOperationException($"Could not save {prefabPath}.");

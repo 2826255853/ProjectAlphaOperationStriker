@@ -8,10 +8,12 @@ public sealed class RiftbackAnimation : MonoBehaviour
     private static readonly int Walk = Animator.StringToHash("Base Layer.Walk");
     private static readonly int HornRam = Animator.StringToHash("Base Layer.HornRam");
     private static readonly int FangBite = Animator.StringToHash("Base Layer.FangBite");
+    private static readonly int GroundSlam = Animator.StringToHash("Base Layer.GroundSlam");
 
     public const float WalkReferenceSpeed = 2.5f;
 
     [SerializeField] private Animator animator;
+    [SerializeField] private Transform slamRoot;
 
     private GroundEnemyCombat combat;
     private EnemyHealth health;
@@ -19,6 +21,7 @@ public sealed class RiftbackAnimation : MonoBehaviour
     private Transform attackTarget;
     private int state;
     private bool useHornRam;
+    private float slamTravel;
 
     private void Awake()
     {
@@ -38,6 +41,36 @@ public sealed class RiftbackAnimation : MonoBehaviour
     {
         combat.AttackStarted -= PlayAttack;
         attackTarget = null;
+        if (state == GroundSlam && animator.isActiveAndEnabled)
+            animator.Play(Idle, 0, 0f);
+    }
+
+    [ContextMenu("预览绯甲角兽咆哮扑地")]
+    public void PlayGroundSlam()
+    {
+        if (!Application.isPlaying || !isActiveAndEnabled || !slamRoot || !animator.isActiveAndEnabled
+            || health.IsDead || state == GroundSlam || combat.IsAttacking) return;
+
+        attackTarget = null;
+        slamTravel = 0f;
+        state = GroundSlam;
+        animator.speed = health.AttackSpeedMultiplier;
+        animator.CrossFadeInFixedTime(GroundSlam, 0.1f, 0, 0f);
+    }
+
+    private bool UpdateGroundSlam()
+    {
+        animator.speed = health.AttackSpeedMultiplier;
+        AnimatorStateInfo playing = animator.GetCurrentAnimatorStateInfo(0);
+        if (playing.fullPathHash != GroundSlam) return animator.IsInTransition(0);
+
+        // The clip stores cumulative travel. Transfer each delta to the actor once.
+        float travel = transform.InverseTransformPoint(slamRoot.position).z;
+        transform.position += transform.TransformVector(Vector3.forward * (travel - slamTravel));
+        slamRoot.localPosition = Vector3.zero;
+        slamTravel = travel;
+        previousPosition = transform.position;
+        return playing.normalizedTime < 1f;
     }
 
     private void PlayAttack(Transform target)
@@ -51,6 +84,7 @@ public sealed class RiftbackAnimation : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (state == GroundSlam && UpdateGroundSlam()) return;
         Vector3 position = transform.position;
         float distance = (position - previousPosition).magnitude;
         previousPosition = position;
@@ -70,7 +104,11 @@ public sealed class RiftbackAnimation : MonoBehaviour
         int nextState = moveSpeed > 0.01f ? Walk : Idle;
         animator.speed = nextState == Walk ? moveSpeed / WalkReferenceSpeed : 1f;
         if (state == nextState) return;
-        animator.CrossFadeInFixedTime(nextState, 0.1f, 0, 0f);
+        // A blend out of the translated final pose would apply part of the stride again.
+        if (state == GroundSlam)
+            animator.Play(nextState, 0, 0f);
+        else
+            animator.CrossFadeInFixedTime(nextState, 0.1f, 0, 0f);
         state = nextState;
     }
 }
