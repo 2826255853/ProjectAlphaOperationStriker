@@ -47,7 +47,7 @@ public static class FirstPersonPlayerBootstrap
             EnsureHipFireCrosshair(legacyPlayer.gameObject);
             EnsureLadderClimbStateLogger(legacyPlayer.gameObject);
             SetupDroneIntegration(legacyPlayer.gameObject);
-            EnsureGrapple(legacyPlayer.gameObject);
+            EnsurePlayerAbilities(legacyPlayer.gameObject);
             EnsureTacticalPing(legacyPlayer.gameObject);
             return;
         }
@@ -146,13 +146,15 @@ public static class FirstPersonPlayerBootstrap
 
         EnsureHipFireCrosshair(player);
         EnsureWeaponScopeSight(player);
-        EnsureGrapple(player);
+        EnsurePlayerAbilities(player);
     }
 
-    private static void EnsureGrapple(GameObject player)
+    private static void EnsurePlayerAbilities(GameObject player)
     {
         if (!player.TryGetComponent<PlayerGrappleController>(out _))
             player.AddComponent<PlayerGrappleController>();
+        if (!player.TryGetComponent<PlayerSkills>(out _))
+            player.AddComponent<PlayerSkills>();
     }
 
     private static void DisableGrenadeKeyboardBindings(InputActionAsset actions)

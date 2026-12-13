@@ -20,6 +20,7 @@ public sealed class PlayerGrappleController : MonoBehaviour
     public float CooldownDuration => cooldown;
     public bool ShowCooldownIcon => isActiveAndEnabled && HasControl && Time.timeScale > 0 &&
         !GameStartMenu.BlocksPlayerCursor && !TrapSelectionMenu.CursorOwned;
+    public bool CanUseSkills => ShowCooldownIcon && !ControlsMotion && (!input || input.inputIsActive);
 
     private CharacterController motor;
     private Camera view;

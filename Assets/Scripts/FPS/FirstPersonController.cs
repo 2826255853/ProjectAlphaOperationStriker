@@ -259,8 +259,9 @@ public sealed class FirstPersonController : MonoBehaviour
             verticalDisplacement = verticalVelocity * Time.deltaTime;
         }
 
+        float multiplier = TryGetComponent(out PlayerSkills skills) ? skills.SpeedMultiplier : 1f;
         CollisionFlags flags = characterController.Move(
-            horizontalVelocity * Time.deltaTime + Vector3.up * verticalDisplacement);
+            horizontalVelocity * (Time.deltaTime * multiplier) + Vector3.up * verticalDisplacement);
 
         if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
         {
@@ -439,7 +440,9 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
         }
 
         verticalVelocity -= gravity * Time.deltaTime;
-        characterController.Move(Vector3.up * (verticalVelocity * Time.deltaTime));
+        Vector3 movement = Vector3.up * (verticalVelocity * Time.deltaTime);
+        if (TryGetComponent(out PlayerSkills skills)) movement += skills.ExtraPackageMovement();
+        characterController.Move(movement);
     }
 
     private void UpdateStance()

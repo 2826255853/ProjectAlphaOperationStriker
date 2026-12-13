@@ -104,7 +104,7 @@ internal static class HurricaneDroneGunEffectsAuthoring
         return material;
     }
 
-    static ParticleSystem Emitter(Transform parent, string name, Material material,
+    internal static ParticleSystem Emitter(Transform parent, string name, Material material,
         float lifeMin, float lifeMax, float sizeMin, float sizeMax, float speedMin, float speedMax,
         float angle, int capacity)
     {
@@ -136,7 +136,7 @@ internal static class HurricaneDroneGunEffectsAuthoring
         return system;
     }
 
-    static void ConfigureCases(ParticleSystem system, Mesh mesh)
+    internal static void ConfigureCases(ParticleSystem system, Mesh mesh)
     {
         var renderer = system.GetComponent<ParticleSystemRenderer>();
         renderer.renderMode = ParticleSystemRenderMode.Mesh;
@@ -166,7 +166,7 @@ internal static class HurricaneDroneGunEffectsAuthoring
         collision.minKillSpeed = 0.35f;
     }
 
-    static void Smoke(ParticleSystem system, float opacity, float growth)
+    internal static void Smoke(ParticleSystem system, float opacity, float growth)
     {
         var main = system.main;
         main.startRotation = new ParticleSystem.MinMaxCurve(-Mathf.PI, Mathf.PI);
@@ -186,7 +186,7 @@ internal static class HurricaneDroneGunEffectsAuthoring
         system.GetComponent<ParticleSystemRenderer>().sortMode = ParticleSystemSortMode.Distance;
     }
 
-    static void Stretch(ParticleSystem system, float length, float speed)
+    internal static void Stretch(ParticleSystem system, float length, float speed)
     {
         var renderer = system.GetComponent<ParticleSystemRenderer>();
         renderer.renderMode = ParticleSystemRenderMode.Stretch;
@@ -194,14 +194,14 @@ internal static class HurricaneDroneGunEffectsAuthoring
         renderer.velocityScale = speed;
     }
 
-    static void Grow(ParticleSystem system, float start, float end)
+    internal static void Grow(ParticleSystem system, float start, float end)
     {
         var size = system.sizeOverLifetime;
         size.enabled = true;
         size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, start, 1f, end));
     }
 
-    static void Fade(ParticleSystem system, Color start, Color end, params GradientAlphaKey[] alpha)
+    internal static void Fade(ParticleSystem system, Color start, Color end, params GradientAlphaKey[] alpha)
     {
         var color = system.colorOverLifetime;
         color.enabled = true;
@@ -210,7 +210,7 @@ internal static class HurricaneDroneGunEffectsAuthoring
         color.color = gradient;
     }
 
-    static GradientAlphaKey Key(float opacity, float time) => new GradientAlphaKey(opacity, time);
+    internal static GradientAlphaKey Key(float opacity, float time) => new GradientAlphaKey(opacity, time);
 
     static T Require<T>(string path) where T : Object =>
         AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new FileNotFoundException("缺少飓风无人机开火资源", path);

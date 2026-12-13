@@ -198,6 +198,7 @@ public sealed class PlayerLifeStateController : MonoBehaviour
             || observerMode.IsDriverComponent(behaviour)) return false;
         return behaviour is FirstPersonController
                || behaviour is PlayerGrappleController
+               || behaviour is PlayerSkills
                || behaviour is FPSPackagePlayerMotion
                || behaviour is FPSHitscanShooter
                || behaviour is FPSPlayer

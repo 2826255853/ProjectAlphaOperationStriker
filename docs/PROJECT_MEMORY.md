@@ -1,3 +1,15 @@
+## 2026-12-13 雷鸣工厂 TF-04 双挂机炮声光
+
+- `TF04FoundryBossAuthoring.BuildPrefab` 调用 `TF04CannonEffectsAuthoring.Attach`，绑定遥控站左右机炮、滑盖和抛壳点。首领登场 3.85 秒后默认左右交替演出 12 发。Play Mode 下可从 `TF04CannonEffects` 菜单「预览机炮短点射」重播，动画可调用 Fire、PlayBurst、CancelBurst。该组件只负责视听表现。
+- `Assets/Models/ThunderFoundryBoss/TF04CannonFlash.prefab` 每侧复用一套世界空间粒子、曳光和空间音源。菜单「Tools/塔防/重建 TF-04 机炮特效资源」重新生成。弹壳复用 HurricaneDrone 的 SpentCase，TF04BrassSound 过滤首领自身碰撞盒，在场景表面回弹并播放金属声。TF04Vent.fbx 的滑盖绑定在保留世界单位的挂点下。
+- 从雷鸣工厂首领组取得正式预制体，Play Mode 验证两轮共 24 发，记录 39 次地面接触音，滑盖开合、两侧挂点、粒子、音源、取消与清理通过。探针已移出并用正式源码重新生成预制体。带声预览 TF04-Cannon.mp4 由 48 fps 实机画面与事件帧混音合成。源文件、实拍参考、改前备份及日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000010`。
+
+## 2026-12-13 玩家技能与疾跑
+
+- `FirstPersonPlayerBootstrap.EnsurePlayerAbilities` 给两套角色挂载 `PlayerSkills`。疾跑按 F 触发，`TimedSkill` 用游戏时间计 3 秒生效期，随后冷却 10 秒。禁用时结束生效期，死亡由 `PlayerLifeStateController` 处理。输入条件共用 `PlayerGrappleController.CanUseSkills`。
+- `FirstPersonController.cs` 中旧控制器直接倍乘水平位移。KINEMATION 玩家由 `PlayerSkills` 在 Update 前记录位置，`FPSPackagePlayerMotion.LateUpdate` 把本帧额外水平位移与原垂直移动一起交给 CharacterController。钩爪牵引和爬梯使用各自的移动逻辑。
+- `GrappleHUD.Badge` 共用六边形、指针与冷却数字。下方疾跑图标生效时顺时针变灰，冷却期间顺时针恢复原色。验证日志与分阶段图标贴图在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\SprintSkill`。
+
 ## 2026-12-13 雷鸣工厂 TF-04 电磁炮声光
 
 - `TF04FoundryBossAuthoring.BuildPrefab` 调用 `TF04LanceEffectsAuthoring.Attach`，把沿炮管推进的蓝色光带、四段短弧、动态反光、3D 充能音源和炮口挂在 `InductionLance_Pitch` 下。首领生成并初始化为 Alive 后演出一次，默认充能 2.4 秒。Play Mode 下在 TF04LanceEffects 组件菜单选择「预览电磁炮充能和开火」可重播。攻击动画可单独调用 BeginCharge、CancelCharge、Fire。当前为视听演出，无新增伤害结算。

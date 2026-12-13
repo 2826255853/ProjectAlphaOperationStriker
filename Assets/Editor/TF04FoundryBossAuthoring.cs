@@ -48,6 +48,7 @@ public static class TF04FoundryBossAuthoring
             movement.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<EnemyInstance>();
             TF04LanceEffectsAuthoring.Attach(root, visual.transform);
+            TF04CannonEffectsAuthoring.Attach(root, visual.transform);
 
             if (PrefabUtility.SaveAsPrefabAsset(root, PrefabPath) == null)
                 throw new IOException("Could not save the TF04 prefab: " + PrefabPath);
