@@ -26,8 +26,10 @@ public static class CinderCyborgAuthoring
         importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), ember.name), ember);
         importer.SaveAndReimport();
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
-        var controller = SaveAppearance(model, ember, "CinderCyborgEmber", null);
-        SaveAppearance(model, lichen, "CinderCyborgLichen", controller);
+        var controller = SaveAppearance(model, ember, MonsterSpeciesCatalog.CinderCyborgEmberPrefabName,
+            MonsterSpeciesCatalog.CinderCyborgEmber, null);
+        SaveAppearance(model, lichen, MonsterSpeciesCatalog.CinderCyborgLichenPrefabName,
+            MonsterSpeciesCatalog.CinderCyborgLichen, controller);
         AssetDatabase.SaveAssets();
     }
 
@@ -70,8 +72,24 @@ public static class CinderCyborgAuthoring
         return material;
     }
 
+    internal static void ApplySpecies(GameObject root, MonsterSpecies species)
+    {
+        var health = root.GetComponent<EnemyHealth>();
+        var stats = new SerializedObject(health);
+        stats.FindProperty("maxHealth").floatValue = species.MaxHealth;
+        stats.ApplyModifiedPropertiesWithoutUndo();
+        foreach (var type in DamageTypeCatalog.All)
+            health.SetResistancePercent(type, species.GetResistancePercent(type));
+        root.GetComponent<MonsterPathFollower>().MoveSpeed = species.MoveSpeed;
+        var combat = new SerializedObject(root.GetComponent<GroundEnemyCombat>());
+        combat.FindProperty("attackWindup").floatValue = CinderCyborgAnimation.ImpactTime;
+        combat.FindProperty("attackInterval").floatValue = species.AttackInterval;
+        combat.FindProperty("attackDamage").floatValue = species.AttackDamage;
+        combat.ApplyModifiedPropertiesWithoutUndo();
+    }
+
     static RuntimeAnimatorController SaveAppearance(GameObject model, Material finish, string name,
-        RuntimeAnimatorController controller)
+        MonsterSpecies species, RuntimeAnimatorController controller)
     {
         var root = new GameObject(name);
         var baked = new Mesh();
@@ -111,10 +129,7 @@ public static class CinderCyborgAuthoring
             var animator = root.GetComponent<Animator>();
             animator.runtimeAnimatorController = controller;
             animator.applyRootMotion = false;
-            var combat = new SerializedObject(root.GetComponent<GroundEnemyCombat>());
-            combat.FindProperty("attackWindup").floatValue = CinderCyborgAnimation.ImpactTime;
-            combat.FindProperty("attackInterval").floatValue = 1.2f;
-            combat.ApplyModifiedPropertiesWithoutUndo();
+            ApplySpecies(root, species);
             string path = $"Assets/Resources/{name}.prefab";
             var saved = PrefabUtility.SaveAsPrefabAsset(root, path);
             if (!saved || saved.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterial != finish)

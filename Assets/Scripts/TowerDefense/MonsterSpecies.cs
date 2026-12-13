@@ -88,6 +88,8 @@ public static class MonsterSpeciesCatalog
     public const string LightPursuitTrooperEnglishName = "Light Pursuit Trooper";
     public const string LightPursuitTrooperPrefabName = "LightPursuitTrooper";
     public const string RiftbackPrefabName = "Riftback";
+    public const string CinderCyborgEmberPrefabName = "CinderCyborgEmber";
+    public const string CinderCyborgLichenPrefabName = "CinderCyborgLichen";
 
     /// <summary>
     /// 轻装追击兵：攻击 8、血量 40、移速快、光属性易伤（关卡设计文档“怪物详细介绍·普通怪·地面”）。
@@ -104,8 +106,18 @@ public static class MonsterSpeciesCatalog
         traitSummary: "移速快、体型小不易命中；光属性易伤",
         (DamageType.Light, -30f));
 
+    public static readonly MonsterSpecies CinderCyborgEmber = new MonsterSpecies(
+        "cinder_cyborg_ember", "红橙改造人", maxHealth: 100f, attackDamage: 10f,
+        attackInterval: 1.2f, moveSpeed: 2f, modelScale: 1f, traitSummary: "火属性减伤 30%",
+        (DamageType.Fire, 30f));
+
+    public static readonly MonsterSpecies CinderCyborgLichen = new MonsterSpecies(
+        "cinder_cyborg_lichen", "黄绿改造人", maxHealth: 100f, attackDamage: 10f,
+        attackInterval: 1.2f, moveSpeed: 2f, modelScale: 1f, traitSummary: "电属性减伤 30%",
+        (DamageType.Electric, 30f));
+
     /// <summary>全部已定义种类；顺序稳定，便于测试与图鉴遍历。</summary>
-    public static readonly IReadOnlyList<MonsterSpecies> All = new[] { FastRunner };
+    public static readonly IReadOnlyList<MonsterSpecies> All = new[] { FastRunner, CinderCyborgEmber, CinderCyborgLichen };
 
     // 根据原始预制体名识别兵种，旧版预制体也能显示现行名称。
     internal static (string Chinese, string English) GetNamesForPrefab(string prefabName) => prefabName switch
@@ -113,6 +125,8 @@ public static class MonsterSpeciesCatalog
         MaskedAssaultTrooperPrefabName or "MaskedSoldier" => (MaskedAssaultTrooperName, MaskedAssaultTrooperEnglishName),
         LightPursuitTrooperPrefabName or "FastRunner" => (LightPursuitTrooperName, LightPursuitTrooperEnglishName),
         RiftbackPrefabName => ("裂脊角兽", "Riftback"),
+        CinderCyborgEmberPrefabName => (CinderCyborgEmber.DisplayName, "Cinder Cyborg Ember"),
+        CinderCyborgLichenPrefabName => (CinderCyborgLichen.DisplayName, "Cinder Cyborg Lichen"),
         _ => default
     };
 

@@ -92,7 +92,7 @@ MonoBehaviour:
   maxHealth: 100
   hitEffectType: 0
   fireResistancePercent: 0
-  electricResistancePercent: 0
+  electricResistancePercent: 30
   frostResistancePercent: 0
   lightResistancePercent: 0
   rangedPhysicalResistancePercent: 0

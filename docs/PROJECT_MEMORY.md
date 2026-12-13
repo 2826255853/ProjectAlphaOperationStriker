@@ -39,6 +39,7 @@
 
 ## 2026-12-12 CC-19 行走与近战动画
 
+- 2026-12-13：`MonsterSpeciesCatalog` 分别登记红橙改造人 Ember（火抗 30%）与黄绿改造人 Lichen（电抗 30%）。`CinderCyborgAuthoring.ApplySpecies` 将数值写入各自预制体，沿用 `EnemyHealth` 分类结算。Unity 编辑模式两份预制体各验证七类伤害，基础 50 点对应抗性扣 35 点，其余扣 50 点。
 - Ember、Lichen 两种预制体共用 `Assets/Models/CinderCyborg/CC19.controller`。在 Unity 执行 `CinderCyborgAuthoring.Build`，由 `CinderCyborgMotionBaker` 按当前模型骨架生成待机、行走、追击、左右挥爪、双手锤地六个 .anim 片段。模型源沿用 v000003。
 - `GroundEnemyCombat` 检测到 `CinderCyborgAnimation` 时启用 `CinderCyborgCombat`。挡路陷阱优先，陷阱和初遇时已在 1.5 米内的可见玩家受左右交替轻击（10 点）。近身轻击允许玩家站在路边。8 米内视线无遮挡、脚下为可达开放怪物格的玩家触发 1.6 倍速追击，丢失视线、离开网格或超距时解除追击。视线按眼睛至玩家躯干的遮挡判定。
 - 初次追击另需玩家位于怪物正面 180° 内。已锁定时允许转身跟随，贴身轻击可对身后玩家发动。重击结束后每只怪物独立冷却 5 秒，期间可正常行走、轻击玩家和陷阱。冷却到期后按索敌周期重新判定。
