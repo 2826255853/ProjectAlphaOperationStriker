@@ -21,9 +21,9 @@ public static class RiftbackAuthoring
     [MenuItem("Tools/Tower Defense/Riftback/Build Crimson Riftback")]
     public static void BuildCrimson()
     {
-        // The FBX contains double-size geometry, bone translations and stride lengths.
+        // The 5 m FBX bakes this scale into the mesh, skeleton and walk stride.
         BuildPrefab(CrimsonFolder, CrimsonPrefabPath, MonsterSpeciesCatalog.CrimsonRiftbackPrefabName,
-            2f, MonsterSpeciesCatalog.CrimsonRiftback);
+            1.375f, MonsterSpeciesCatalog.CrimsonRiftback);
     }
 
     private static void BuildPrefab(string folder, string prefabPath, string name, float size, MonsterSpecies species)

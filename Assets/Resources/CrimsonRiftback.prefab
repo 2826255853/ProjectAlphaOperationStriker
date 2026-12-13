@@ -56,8 +56,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 5.494689, y: 7.816307, z: 15.8961}
-  m_Center: {x: -0.0014247894, y: 3.9081535, z: -0.051588535}
+  m_Size: {x: 3.7775989, y: 5.37371, z: 10.928569}
+  m_Center: {x: -0.0009794235, y: 2.686855, z: -0.03546667}
 --- !u!114 &2374649457252257155
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -113,7 +113,7 @@ MonoBehaviour:
   playerDisengageDistance: 14
   roadHeightTolerance: 0.6
   trapDetectionDistance: 8
-  attackRange: 8
+  attackRange: 5.5
   attackDamage: 24
   attackInterval: 1.75
   attackWindup: 0.75

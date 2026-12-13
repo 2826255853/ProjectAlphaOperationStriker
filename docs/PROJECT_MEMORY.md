@@ -1,9 +1,9 @@
 ## 2026-12-13 绯甲角兽
 
-- `RiftbackAuthoring.BuildCrimson` 使用 `Assets/Models/CrimsonRiftback/CrimsonRiftback.fbx` 生成独立控制器和 `Assets/Resources/CrimsonRiftback.prefab`。模型采用紫红叠甲、头冠棘、背棘、腿甲及尾甲，独立底色图与裂脊角兽共用法线、金属度和光滑度贴图。两倍尺寸已烘入网格、骨架和动作位移，预制体缩放为 1。行走状态使用半速匹配步幅，近战距离 8 米。
+- `RiftbackAuthoring.BuildCrimson` 使用 `Assets/Models/CrimsonRiftback/CrimsonRiftback.fbx` 生成独立控制器和 `Assets/Resources/CrimsonRiftback.prefab`。深葡萄酒红叠甲和皮肤使用独立底色图，与裂脊角兽共用法线、金属度和光滑度贴图。模型制作脚本 `build.py` 和生成器使用相同的 1.375 倍系数，尺寸已烘入网格、骨架和动作位移，预制体缩放为 1。行走状态速度为 1/1.375，近战距离 5.5 米。
 - `MonsterSpeciesCatalog.CrimsonRiftback` 暂定生命 250，近远程物理减伤 40%，爆炸减伤 25%，火焰易伤 10%。攻击伤害 24，间隔 1.75 秒，前摇 0.75 秒。出怪口负责实际移速。
-- Unity 编辑模式重载验证 9 个蒙皮网格、388,327 个三角面、行走、角撞、撕咬及七类伤害。行走首帧长 × 宽 × 高为 14.814 × 5.963 × 7.264 米，原型为 7.407 × 2.790 × 3.212 米。当前为独立怪物，尚未编入波次。背棘高于雷鸣工厂一层路口吊板，布置前需核对路线净空。
-- 制作源、材质、FBX、预制体副本、`UnityPair.png` 同尺度对比及验证记录位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CrimsonRiftback\versions\v000001`。运行 paint.py 生成底色，Blender 运行 build.py 调用 anatomy.py、carapace.py、render.py 生成带动作模型和三张预览。
+- Unity 编辑模式重载验证 9 个蒙皮网格、388,327 个三角面、行走、角撞、撕咬及七类伤害。行走首帧长 × 宽 × 高为 10.185 × 4.100 × 4.994 米，43 帧高度范围 4.889～5.006 米。生成的根碰撞盒高 5.374 米。尚未编入波次，布置前需核对路线净空。
+- 制作源、材质、FBX、预制体副本、`UnityCrimson.png`、与裂脊角兽的同尺度对比 `UnityPair.png` 及验证记录位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CrimsonRiftback\versions\v000002`，回退版为 `v000001`。使用 Python 3.14 和对象目录下 `paint-deps` 中的 NumPy、Pillow 运行 paint.py 生成底色，Blender 运行 build.py 调用 anatomy.py、carapace.py、render.py 生成带动作模型和三张预览。
 
 ## 2026-12-13 雷鸣工厂 TF-04 下沉式长条舱口
 
