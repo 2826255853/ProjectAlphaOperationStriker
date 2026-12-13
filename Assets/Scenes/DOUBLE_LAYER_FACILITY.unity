@@ -88165,7 +88165,7 @@ MonoBehaviour:
     enemyPrefab: {fileID: 7160222295312663286, guid: 7710ab44d35ee474298b3992ac676129, type: 3}
     monsterType: 0
     flightHeight: 3
-    alternateEnemyPrefab: {fileID: 5265363952765970684, guid: 7c27b535fe0a6c2478d487e118ac08ba, type: 3}
+    alternateEnemyPrefab: {fileID: 6679982312745090807, guid: 8f766fc44601d1248a1cae8895af764a, type: 3}
     alternateShare: 0.33333334
     alternateMoveSpeed: 0
   - enabled: 1
@@ -88181,12 +88181,12 @@ MonoBehaviour:
     enemyPrefab: {fileID: 3558190849603725095, guid: 915aed9d6c505004dac3fac7ff141344, type: 3}
     monsterType: 0
     flightHeight: 3
-    alternateEnemyPrefab: {fileID: 5265363952765970684, guid: 7c27b535fe0a6c2478d487e118ac08ba, type: 3}
+    alternateEnemyPrefab: {fileID: 6679982312745090807, guid: 8f766fc44601d1248a1cae8895af764a, type: 3}
     alternateShare: 0.4
     alternateMoveSpeed: 0
   - enabled: 1
     enemyCount: 6
-    enemyPrefab: {fileID: 5265363952765970684, guid: 7c27b535fe0a6c2478d487e118ac08ba, type: 3}
+    enemyPrefab: {fileID: 6679982312745090807, guid: 8f766fc44601d1248a1cae8895af764a, type: 3}
     monsterType: 0
     flightHeight: 3
     alternateEnemyPrefab: {fileID: 7974010483756885265, guid: 30b4dd23ec993f044a8cca9e1e5ddbef, type: 3}

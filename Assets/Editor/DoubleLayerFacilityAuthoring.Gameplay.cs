@@ -177,7 +177,7 @@ public static partial class DoubleLayerFacilityAuthoring
         var bot = RequiredEnemy(SelfDestructBotAuthoring.EnemyPrefabPath);
         var ember = RequiredEnemy("Assets/Resources/CinderCyborgEmber.prefab");
         var lichen = RequiredEnemy("Assets/Resources/CinderCyborgLichen.prefab");
-        var spider = RequiredEnemy(MechanicalSpiderAuthoring.PrefabPath);
+        var spider = RequiredEnemy(MechanicalSpiderAuthoring.ArtilleryPrefabPath);
         var beast = RequiredEnemy(RiftbackAuthoring.PrefabPath);
 
         void Set(int number, int count, GameObject primary, GameObject alternate = null, int mixed = 0)

@@ -12,6 +12,8 @@ public static class MechanicalSpiderAuthoring
     public const string MaterialPath = "Assets/Models/MechanicalSpider/Materials/MechanicalSpider_Vent.mat";
     public const string PrefabPath = "Assets/Resources/MechanicalSpider.prefab";
     public const string ResourceName = "MechanicalSpider";
+    public const string ArtilleryPrefabPath = "Assets/Resources/ArtillerySpider.prefab";
+    private const string ArtilleryModelPath = "Assets/Models/ArtillerySpider/ArtillerySpider.fbx";
     public const float MaxLength = 7.5f;
     public const float MaxWidth = 5f;
 
@@ -30,14 +32,27 @@ public static class MechanicalSpiderAuthoring
         Validate();
     }
 
-    public static void Build()
+    public static void Build() => BuildSpider(false);
+
+    [MenuItem("Tools/Tower Defense/Mechanical Spider/Build Artillery")]
+    public static void BuildArtillery() => BuildSpider(true);
+
+    public static void BuildAndIntegrateArtillery()
+    {
+        BuildArtillery();
+        DoubleLayerFacilityAuthoring.UpdateFacilityWaves();
+    }
+
+    private static void BuildSpider(bool artillery)
     {
         AssetDatabase.Refresh();
-        BindModelMaterials();
-        GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
-        if (model == null) throw new FileNotFoundException("Mechanical spider FBX not found", ModelPath);
+        if (!artillery) BindModelMaterials();
+        string modelPath = artillery ? ArtilleryModelPath : ModelPath;
+        string prefabPath = artillery ? ArtilleryPrefabPath : PrefabPath;
+        GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+        if (model == null) throw new FileNotFoundException("Mechanical spider FBX not found", modelPath);
 
-        GameObject root = new GameObject(ResourceName);
+        GameObject root = new GameObject(artillery ? "ArtillerySpider" : ResourceName);
         try
         {
             GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(model);
@@ -50,24 +65,38 @@ public static class MechanicalSpiderAuthoring
                 throw new InvalidOperationException($"Model exceeds dimensions: {bounds.size.x:F2} x {bounds.size.z:F2} m");
 
             BoxCollider bodyCollider = root.AddComponent<BoxCollider>();
-            Bounds hull = FindPart(visual.transform, "Spider_Body_Armor").GetComponent<Renderer>().bounds;
+            Bounds hull = artillery ? bounds : FindPart(visual.transform, "Spider_Body_Armor").GetComponent<Renderer>().bounds;
             bodyCollider.center = hull.center;
             bodyCollider.size = hull.size;
 
             EnemyHealth health = root.AddComponent<EnemyHealth>();
             health.SetResistancePercent(DamageType.Electric, ElectricResistancePercent);
-            GroundEnemyCombat combat = root.AddComponent<GroundEnemyCombat>();
-            SetFloat(combat, "playerDetectionDistance", 10f);
-            SetFloat(combat, "playerDisengageDistance", 14f);
-            SetFloat(combat, "trapDetectionDistance", 8f);
-            SetFloat(combat, "attackRange", 2.4f);
-            SetFloat(combat, "attackDamage", 24f);
-            SetFloat(combat, "attackInterval", 1.4f);
-
-            MechanicalSpiderEnemy spider = root.AddComponent<MechanicalSpiderEnemy>();
-            ConfigureSpider(spider, visual);
+            if (artillery)
+            {
+                ArtillerySpiderCombat artilleryCombat = root.AddComponent<ArtillerySpiderCombat>();
+                SetFloat(artilleryCombat, "detectionRange", 20f);
+                SetFloat(artilleryCombat, "terminalRange", 5f);
+                SetFloat(artilleryCombat, "splashRadius", 0.75f);
+                SetFloat(artilleryCombat, "damage", 2f);
+                SetFloat(artilleryCombat, "attackCooldown", 2f);
+                SerializedObject artilleryData = new SerializedObject(artilleryCombat);
+                artilleryData.FindProperty("cannon").objectReferenceValue = FindPart(visual.transform, "Cannon_57mm_Turret");
+                artilleryData.ApplyModifiedPropertiesWithoutUndo();
+            }
+            else
+            {
+                GroundEnemyCombat combat = root.AddComponent<GroundEnemyCombat>();
+                SetFloat(combat, "playerDetectionDistance", 10f);
+                SetFloat(combat, "playerDisengageDistance", 14f);
+                SetFloat(combat, "trapDetectionDistance", 8f);
+                SetFloat(combat, "attackRange", 2.4f);
+                SetFloat(combat, "attackDamage", 24f);
+                SetFloat(combat, "attackInterval", 1.4f);
+                MechanicalSpiderEnemy spider = root.AddComponent<MechanicalSpiderEnemy>();
+                ConfigureSpider(spider, visual);
+            }
             Directory.CreateDirectory(Path.GetDirectoryName(PrefabPath) ?? "Assets/Resources");
-            if (PrefabUtility.SaveAsPrefabAsset(root, PrefabPath, out bool saved) == null || !saved)
+            if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath, out bool saved) == null || !saved)
                 throw new InvalidOperationException("Could not save mechanical spider prefab");
         }
         finally
@@ -77,7 +106,7 @@ public static class MechanicalSpiderAuthoring
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log($"MECHANICAL_SPIDER_BUILD_PASS prefab={PrefabPath}");
+        Debug.Log($"MECHANICAL_SPIDER_BUILD_PASS prefab={prefabPath}");
     }
 
     public static void Validate()

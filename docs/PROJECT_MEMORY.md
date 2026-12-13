@@ -1840,3 +1840,9 @@
 - `TF04FoundryBossAuthoring.BuildPrefab` 通过 `TF04MortarEffectsAuthoring.Attach` 接入 `BossMortar_RecessedTube_L/R` 炮口。`TF04MortarEffects.FireLeft/FireRight(target)` 播放炮口焰、推进剂烟、压力波与发射声，并生成带钢制弹体、尾烟和空间飞行啸声的迫击炮弹。弹体以 38 m/s 飞向目标，抛物线高度 12 米，抵达后播放高爆弹火球、滚烟、热碎片、压力波与爆炸声。`Explode(position, normal)` 可供后续攻击逻辑直接调用；本阶段未添加伤害、索敌或自动射击时序。
 - 资源为 `Assets/Models/ThunderFoundryBoss/TF04MortarMuzzle.prefab`、`TF04MortarRound.prefab`、`TF04MortarExplosion.prefab` 和三段 48 kHz WAV。独立重建菜单为「Tools/塔防/重建 TF-04 迫击炮特效资源」，预览菜单为「Tools/塔防/渲染 TF-04 迫击炮特效预览」。
 - 音效为原创程序合成的发射、弹体飞行啸声与爆炸 WAV，生成源、日志和 Unity 渲染预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\MortarEffects\`。Unity 6000.6.12f1 下生成首领预制体与预览通过，尚未进行人工 Play Mode 音画验收。
+## 2026-12-13 机械蜘蛛炮兵型游戏接入
+
+- `Assets/Editor/MechanicalSpiderAuthoring.cs` 增加炮兵预制体生成入口，使用 `Assets/Models/ArtillerySpider/ArtillerySpider.fbx` 生成 `Assets/Resources/ArtillerySpider.prefab`，并把 `Cannon_57mm_Turret` 绑定到远程攻击组件。普通机械蜘蛛生成路径保持可用。
+- `Assets/Scripts/TowerDefense/ArtillerySpiderCombat.cs` 负责炮兵索敌与攻击：20 米内选择玩家或可被敌人攻击的陷阱，命中点 0.75 米内造成 2 点范围伤害，开火冷却 2 秒。开火停步 0.35 秒后，5 米外在冷却期间继续沿任务路线前进；进入 5 米后持续停步并按冷却射击。
+- `DoubleLayerFacilityAuthoring.Gameplay.cs` 将设施波次中原机械蜘蛛入口改为炮兵预制体；`MechanicalSpiderAuthoring.BuildAndIntegrateArtillery` 重建预制体和雷鸣工厂波次。
+- Unity 6000.6.12f1 批处理生成与 `DoubleLayerFacilityAuthoring.UpdateFacilityWaves` 场景验证通过，场景波次 YAML 已引用炮兵资源。未执行人工 Play Mode 战斗验收。
