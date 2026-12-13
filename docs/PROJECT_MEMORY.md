@@ -1814,3 +1814,9 @@
 - `TF04FoundryBossAuthoring.BuildPrefab` 通过 `TF04GrenadeEffectsAuthoring.Attach` 接入 `RemoteStation_40mmMuzzle`。`TF04GrenadeLauncherEffects.Fire()` 播放炮口火光、推进剂烟、40 mm 黄铜弹壳抛射与发射声；`TF04BrassSound` 过滤 Boss 自身并处理弹壳回弹、金属声。`Explode(position, normal)` 播放爆炸火球、滚烟、灼热碎片、压力波、闪光和低频爆炸声。Play Mode 组件菜单可预览完整发射与爆炸。
 - 独立资源 `Assets/Models/ThunderFoundryBoss/TF04GrenadeShot.prefab`、`TF04GrenadeExplosion.prefab` 与四段 48 kHz WAV。音效生成源和构建日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\GrenadeLauncher\`。最终音效在 Unity `6000.6.12f1` 下导入并由 Boss 预制体生成入口验证通过。
 - `Fire()` 与 `Explode()` 提供动画事件/后续攻击逻辑调用点；本任务没有新增 Boss 榴弹伤害或飞行弹道逻辑，也未进行人工 Play Mode 画面验收。
+
+## 2026-12-13 雷鸣工厂 TF-04 迫击炮声光
+
+- `TF04FoundryBossAuthoring.BuildPrefab` 通过 `TF04MortarEffectsAuthoring.Attach` 接入 `BossMortar_RecessedTube_L/R` 炮口。`TF04MortarEffects.FireLeft/FireRight(target)` 播放炮口焰、推进剂烟、压力波与发射声，并生成带钢制弹体、尾烟和空间飞行啸声的迫击炮弹。弹体以 38 m/s 飞向目标，抛物线高度 12 米，抵达后播放高爆弹火球、滚烟、热碎片、压力波与爆炸声。`Explode(position, normal)` 可供后续攻击逻辑直接调用；本阶段未添加伤害、索敌或自动射击时序。
+- 资源为 `Assets/Models/ThunderFoundryBoss/TF04MortarMuzzle.prefab`、`TF04MortarRound.prefab`、`TF04MortarExplosion.prefab` 和三段 48 kHz WAV。独立重建菜单为「Tools/塔防/重建 TF-04 迫击炮特效资源」，预览菜单为「Tools/塔防/渲染 TF-04 迫击炮特效预览」。
+- 音效为原创程序合成的发射、弹体飞行啸声与爆炸 WAV，生成源、日志和 Unity 渲染预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\MortarEffects\`。Unity 6000.6.12f1 下生成首领预制体与预览通过，尚未进行人工 Play Mode 音画验收。
