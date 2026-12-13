@@ -783,6 +783,7 @@ MonoBehaviour:
   walkSpeed: 3.2
   cycleDistance: 2.4
   footLift: 0.38
+  mortarPitchAmplitude: 5
 --- !u!114 &2973950510157158126
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -1,3 +1,13 @@
+## 2026-12-13 雷鸣工厂 TF-04 下沉式长条舱口
+
+- `TF04_Refined.fbx` 的炮塔外壳与两侧舱框已改成纵向长槽。两块盖板沿外侧长边向外打开 100°，`BossMortar_HatchHinge_L/R` 在闭合时局部旋转为单位旋转。Blender 源文件保留开合动画，Unity 默认开盖。原有 `TF04FoundryBossMovement` 驱动舱内炮身俯仰。
+- FBX 回读验证双侧共 202 个俯仰姿态、202 个舱盖姿态与 9,898 条开口视线。雷鸣工厂场景引用的正式预制体在 Play Mode 实测仰角 50°～60°，炮管最高点至少低于 `BossMortar_Port_L/R` 基准面 3.23 厘米。版本目录 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000012` 包含 build.py、源模型、修改前备份、TF04-Open.png、TF04-Closed.png、TF04-Pair.png 和 TF04-Slot.mp4。
+
+## 2026-12-13 雷鸣工厂 TF-04 双迫击炮俯仰
+
+- `TF04_Refined.fbx` 默认打开两侧舱盖，`BossMortar_RecessedTube_L/R` 以各自座圈中心为转轴，沿炮塔前方上仰 55°。Unity 仍禁用 FBX 动画导入。`TF04FoundryBossMovement` 在首领存活时按游戏时间驱动两侧炮身同步俯仰，四秒往返一次。预制体的 `Mortar Pitch Amplitude` 为 0～5°，默认 5°。停用组件时恢复初始局部旋转。
+- FBX 回读检查左右各 101 个姿态，炮身与固定网格无相交。雷鸣工厂首领组引用的预制体在 Play Mode 实测仰角 50°～60°，两侧内径均为 120 mm。源文件、改前备份、`TF04-Pair.png`、`TF04-Detail.png` 和 `TF04-Pitch.mp4` 见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000011`。
+
 ## 2026-12-13 雷鸣工厂 TF-04 双挂机炮声光
 
 - `TF04FoundryBossAuthoring.BuildPrefab` 调用 `TF04CannonEffectsAuthoring.Attach`，绑定遥控站左右机炮、滑盖和抛壳点。首领登场 3.85 秒后默认左右交替演出 12 发。Play Mode 下可从 `TF04CannonEffects` 菜单「预览机炮短点射」重播，动画可调用 Fire、PlayBurst、CancelBurst。该组件只负责视听表现。

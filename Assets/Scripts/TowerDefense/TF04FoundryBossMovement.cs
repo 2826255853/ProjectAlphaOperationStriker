@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Plants the walker's articulated feet on the route's walking surface.</summary>
+/// <summary>Animates the walker's planted feet and deck-mounted mortars.</summary>
 [DisallowMultipleComponent, RequireComponent(typeof(MonsterPathFollower))]
 public sealed class TF04FoundryBossMovement : MonoBehaviour
 {
@@ -11,18 +11,26 @@ public sealed class TF04FoundryBossMovement : MonoBehaviour
     private const float BodySampleOffset = 4.5f;
     private const float GroundSearchHeight = 1.4f;
     private const float SoleHalfLength = .9f;
+    private const float MortarCycleSeconds = 4f;
 
     [SerializeField] private Transform modelRoot;
     // TODO(确认): 首版行走速度按整条货运路线的交战时间暂定。
     [SerializeField, Min(.1f)] private float walkSpeed = 3.2f;
     [SerializeField, Min(.1f)] private float cycleDistance = 2.4f;
     [SerializeField, Min(0f)] private float footLift = .38f;
+    // TODO(确认): 战斗时两侧同步缓慢俯仰，默认每四秒往返一次。
+    [SerializeField, Range(0f, 5f)] private float mortarPitchAmplitude = 5f;
 
     internal float WalkSpeed => walkSpeed;
 
     private readonly Leg[] legs = new Leg[LegNames.Length];
     private readonly RaycastHit[] groundHits = new RaycastHit[24];
     private MonsterPathFollower pathFollower;
+    private EnemyInstance enemy;
+    private Transform leftMortar;
+    private Transform rightMortar;
+    private Quaternion leftRest;
+    private Quaternion rightRest;
     private Vector3 previousPosition;
     private float previousYaw;
     private float gaitPhase;
@@ -40,6 +48,14 @@ public sealed class TF04FoundryBossMovement : MonoBehaviour
         var pivots = new Dictionary<string, Transform>();
         foreach (Transform part in modelRoot.GetComponentsInChildren<Transform>(true))
             pivots.TryAdd(part.name, part);
+        enemy = GetComponent<EnemyInstance>();
+        if (pivots.TryGetValue("BossMortar_RecessedTube_L", out leftMortar)
+            && pivots.TryGetValue("BossMortar_RecessedTube_R", out rightMortar))
+        {
+            leftRest = leftMortar.localRotation;
+            rightRest = rightMortar.localRotation;
+        }
+
         for (int i = 0; i < legs.Length; i++)
         {
             string prefix = LegNames[i];
@@ -62,6 +78,14 @@ public sealed class TF04FoundryBossMovement : MonoBehaviour
 
     private void LateUpdate()
     {
+        float pitch = 0f;
+        if (enemy != null && enemy.Resolution == EnemyInstance.ResolutionState.Alive)
+        {
+            float phase = (Time.time - enemy.SpawnTime) * (2f * Mathf.PI / MortarCycleSeconds);
+            pitch = mortarPitchAmplitude * Mathf.Sin(phase);
+        }
+        SetMortarPitch(pitch);
+
         if (!pathFollower.IsInitialized || pathFollower.HasArrived) return;
 
         Vector3 position = transform.position;
@@ -106,6 +130,16 @@ public sealed class TF04FoundryBossMovement : MonoBehaviour
             leg.Swinging = swinging;
             leg.PlaceFoot();
         }
+    }
+
+    private void OnDisable() => SetMortarPitch(0f);
+
+    private void SetMortarPitch(float degrees)
+    {
+        if (leftMortar == null || rightMortar == null) return;
+        Quaternion offset = Quaternion.AngleAxis(degrees, Vector3.right);
+        leftMortar.localRotation = leftRest * offset;
+        rightMortar.localRotation = rightRest * offset;
     }
 
     private void AlignBodyToGround()
