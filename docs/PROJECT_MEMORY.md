@@ -1,3 +1,9 @@
+## 2026-12-13 机械蜘蛛炮兵型外观
+
+- 独立模型 `Assets/Models/ArtillerySpider/ArtillerySpider.fbx` 的导入设置复用普通机械蜘蛛的 Surface、Optics、Vent 三套材质。模型朝向与普通版一致，在 Unity 中绕 Y 轴转 180° 后朝 +Z。目前交付范围为静态模型。
+- `Dorsal_Saddle` 随背甲固定，`Cannon_57mm_Turret` 下包含 `Cannon_Fairing` 和 `Turret_Optics`。背部四块格栅分列座圈前后。FBX 回读检查默认姿态下的分件接触、步足和散热口避让。Unity 导入验证共 43 个网格、94,008 个三角面，宽 4.959、长 5.412、高 3.327 米，八足落地。临时检查代码已移出，正式源码编译与普通机械蜘蛛预制体验证通过。
+- `C:\Users\ASUS\Desktop\陷阱素材文件夹\ArtillerySpider\versions\v000002` 保存打包贴图的 Blender 源、FBX、生成脚本、检查记录和六张预览。Blender 运行 `build_artillery_spider.py` 调用 `dorsal_pod.py` 和 `artillery_spider_mesh.py`。整机图为 `artillery-spider-preview.png`，turret 和 saddle 两张特写只在渲染时隐藏部分近侧步足。
+
 ## 2026-12-13 绯甲角兽咆哮扑地
 
 - `RiftbackAuthoring.BuildCrimson` 将同骨架的独立动画 `Assets/Models/CrimsonRiftback/GroundSlam.fbx` 绑定到绯甲角兽控制器和预制体。Play Mode 下选中独立实例，在 RiftbackAnimation 组件菜单选择「预览绯甲角兽咆哮扑地」，或调用 `PlayGroundSlam()`。当前为显式播放，自动出招、伤害判定与音效待接入。
