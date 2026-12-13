@@ -1,3 +1,9 @@
+## 2026-12-13 机械蜘蛛炮兵型移动与 57 mm 炮击表现
+
+- `Assets/Scripts/TowerDefense/ArtillerySpiderPresentation.cs` 为炮兵预制体生成入口接入程序化八足步态、炮管后坐、炮口闪光与烟、黄铜弹壳抛射、短程可见 57 mm 炮弹和命中爆炸。表现触发点为 `ArtillerySpiderCombat` 的真实攻击循环。旧攻击结算仍立即执行范围伤害。
+- `MechanicalSpiderAuthoring.BuildArtillery` 已重建 `Assets/Resources/ArtillerySpider.prefab`，并根据 `Cannon_Fairing` 自动生成炮口与抛壳挂点。炮兵 FBX 当前是静态模型，没有骨骼动画，因此步态按 `Leg_` 网格名旋转，不是骨骼驱动动画。
+- 制作参考为 57 mm Bofors 操作影像与 M777 实弹炮口影像。表现由运行时代码生成，没有独立音效或独立特效预制体。Unity 6000.6.12f1 批处理重建通过，尚未进行人工 Play Mode 画面验收。
+
 ## 2026-12-13 机械蜘蛛炮兵型外观
 
 - 独立模型 `Assets/Models/ArtillerySpider/ArtillerySpider.fbx` 的导入设置复用普通机械蜘蛛的 Surface、Optics、Vent 三套材质。模型朝向与普通版一致，在 Unity 中绕 Y 轴转 180° 后朝 +Z。目前交付范围为静态模型。

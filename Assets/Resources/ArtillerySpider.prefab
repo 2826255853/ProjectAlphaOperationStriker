@@ -1,5 +1,67 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &22159350431982066
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1850679620311128597}
+  m_Layer: 0
+  m_Name: Cannon_57mm_MuzzleSocket
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1850679620311128597
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 22159350431982066}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.000000059604645, z: -1, w: 0}
+  m_LocalPosition: {x: 0, y: 1.2290001, z: 4.1829987}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1600975852073376471}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4955750890162456694
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7300294042590709710}
+  m_Layer: 0
+  m_Name: Cannon_57mm_CasePortSocket
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7300294042590709710
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4955750890162456694}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.50000006, y: -0.49999997, z: -0.50000006, w: -0.49999997}
+  m_LocalPosition: {x: 0.36199996, y: 1.229, z: 2.6649995}
+  m_LocalScale: {x: 1.0000002, y: 1.0000001, z: 1.0000001}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1600975852073376471}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6679982312745090807
 GameObject:
   m_ObjectHideFlags: 0
@@ -13,6 +75,7 @@ GameObject:
   - component: {fileID: 512045496849851535}
   - component: {fileID: 1947320397811755960}
   - component: {fileID: 4720160031528207017}
+  - component: {fileID: 5855605999304225596}
   m_Layer: 0
   m_Name: ArtillerySpider
   m_TagString: Untagged
@@ -114,6 +177,24 @@ MonoBehaviour:
   damage: 2
   attackCooldown: 2
   cannon: {fileID: 4510942181595801078}
+  presentation: {fileID: 5855605999304225596}
+--- !u!114 &5855605999304225596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6679982312745090807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ad90daf8f7442cab90809e1d62f4601, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArtillerySpiderPresentation
+  turret: {fileID: 4510942181595801078}
+  cannon: {fileID: 6332796171107566885}
+  muzzle: {fileID: 1850679620311128597}
+  casePort: {fileID: 7300294042590709710}
+  gaitFrequency: 1.8
 --- !u!1001 &1278308107188092220
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -168,7 +249,13 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 53b603a8707be014c9a0d09fcfb49651, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1850679620311128597}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 53b603a8707be014c9a0d09fcfb49651, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7300294042590709710}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 53b603a8707be014c9a0d09fcfb49651, type: 3}
 --- !u!4 &1600975852073376471 stripped
@@ -179,5 +266,10 @@ Transform:
 --- !u!4 &4510942181595801078 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3397790481284159690, guid: 53b603a8707be014c9a0d09fcfb49651, type: 3}
+  m_PrefabInstance: {fileID: 1278308107188092220}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6332796171107566885 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5071029969470142489, guid: 53b603a8707be014c9a0d09fcfb49651, type: 3}
   m_PrefabInstance: {fileID: 1278308107188092220}
   m_PrefabAsset: {fileID: 0}

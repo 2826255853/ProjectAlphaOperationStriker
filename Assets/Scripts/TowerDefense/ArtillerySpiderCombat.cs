@@ -9,6 +9,7 @@ public sealed class ArtillerySpiderCombat : MonoBehaviour
     [SerializeField, Min(0f)] private float damage = 2f;
     [SerializeField, Min(0.01f)] private float attackCooldown = 2f;
     [SerializeField] private Transform cannon;
+    [SerializeField] private ArtillerySpiderPresentation presentation;
 
     private readonly Collider[] overlap = new Collider[64];
     private MonsterPathFollower follower;
@@ -65,6 +66,7 @@ public sealed class ArtillerySpiderCombat : MonoBehaviour
         cooldown = attackCooldown;
         firePause = 0.35f;
         follower.CombatMovementPaused = true;
+        if (presentation != null) presentation.Fire(aim);
         ApplySplash(aim);
     }
 

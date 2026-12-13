@@ -74,14 +74,41 @@ public static class MechanicalSpiderAuthoring
             if (artillery)
             {
                 ArtillerySpiderCombat artilleryCombat = root.AddComponent<ArtillerySpiderCombat>();
+                ArtillerySpiderPresentation presentation = root.AddComponent<ArtillerySpiderPresentation>();
                 SetFloat(artilleryCombat, "detectionRange", 20f);
                 SetFloat(artilleryCombat, "terminalRange", 5f);
                 SetFloat(artilleryCombat, "splashRadius", 0.75f);
                 SetFloat(artilleryCombat, "damage", 2f);
                 SetFloat(artilleryCombat, "attackCooldown", 2f);
                 SerializedObject artilleryData = new SerializedObject(artilleryCombat);
-                artilleryData.FindProperty("cannon").objectReferenceValue = FindPart(visual.transform, "Cannon_57mm_Turret");
+                Transform turret = FindPart(visual.transform, "Cannon_57mm_Turret");
+                artilleryData.FindProperty("cannon").objectReferenceValue = turret;
+                artilleryData.FindProperty("presentation").objectReferenceValue = presentation;
                 artilleryData.ApplyModifiedPropertiesWithoutUndo();
+                SerializedObject presentationData = new SerializedObject(presentation);
+                presentationData.FindProperty("turret").objectReferenceValue = turret;
+                Transform barrel = FindPart(visual.transform, "Cannon_57mm_Barrel")
+                    ?? FindPart(visual.transform, "Cannon_Fairing");
+                presentationData.FindProperty("cannon").objectReferenceValue = barrel;
+                Transform muzzle = FindPart(visual.transform, "Cannon_57mm_Muzzle");
+                Transform casePort = FindPart(visual.transform, "Cannon_57mm_CasePort");
+                if (muzzle == null || casePort == null)
+                {
+                    Renderer shell = barrel != null ? barrel.GetComponentInChildren<Renderer>(true) : null;
+                    if (shell != null)
+                    {
+                        Bounds shellBounds = shell.bounds;
+                        if (muzzle == null)
+                            muzzle = CreateSocket(visual.transform, "Cannon_57mm_MuzzleSocket",
+                                shellBounds.center + visual.transform.forward * shellBounds.extents.z, visual.transform.forward);
+                        if (casePort == null)
+                            casePort = CreateSocket(visual.transform, "Cannon_57mm_CasePortSocket",
+                                shellBounds.center + visual.transform.right * shellBounds.extents.x, visual.transform.right);
+                    }
+                }
+                presentationData.FindProperty("muzzle").objectReferenceValue = muzzle;
+                presentationData.FindProperty("casePort").objectReferenceValue = casePort;
+                presentationData.ApplyModifiedPropertiesWithoutUndo();
             }
             else
             {
@@ -314,6 +341,14 @@ public static class MechanicalSpiderAuthoring
     {
         return root.GetComponentsInChildren<Transform>(true)
             .FirstOrDefault(transform => transform.name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+
+    private static Transform CreateSocket(Transform parent, string name, Vector3 position, Vector3 forward)
+    {
+        GameObject socket = new GameObject(name);
+        socket.transform.SetPositionAndRotation(position, Quaternion.LookRotation(forward, Vector3.up));
+        socket.transform.SetParent(parent, true);
+        return socket.transform;
     }
 
     private static Bounds CalculateBounds(GameObject root)
