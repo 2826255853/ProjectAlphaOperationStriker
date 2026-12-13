@@ -88,6 +88,7 @@ public static class MonsterSpeciesCatalog
     public const string LightPursuitTrooperEnglishName = "Light Pursuit Trooper";
     public const string LightPursuitTrooperPrefabName = "LightPursuitTrooper";
     public const string RiftbackPrefabName = "Riftback";
+    public const string CrimsonRiftbackPrefabName = "CrimsonRiftback";
     public const string CinderCyborgEmberPrefabName = "CinderCyborgEmber";
     public const string CinderCyborgLichenPrefabName = "CinderCyborgLichen";
 
@@ -116,8 +117,19 @@ public static class MonsterSpeciesCatalog
         attackInterval: 1.2f, moveSpeed: 2f, modelScale: 1f, traitSummary: "电属性减伤 30%",
         (DamageType.Electric, 30f));
 
+    // TODO(确认): 绯甲角兽暂定 250 生命，重甲主要抵抗物理和爆炸，保留轻微火焰弱点。
+    public static readonly MonsterSpecies CrimsonRiftback = new MonsterSpecies(
+        "crimson_riftback", "绯甲角兽", maxHealth: 250f, attackDamage: 24f,
+        attackInterval: 1.75f, moveSpeed: RiftbackAnimation.WalkReferenceSpeed, modelScale: 1f,
+        traitSummary: "近战和远程物理减伤 40%，爆炸减伤 25%，火焰易伤 10%",
+        (DamageType.MeleePhysical, 40f), (DamageType.RangedPhysical, 40f),
+        (DamageType.Explosive, 25f), (DamageType.Fire, -10f));
+
     /// <summary>全部已定义种类；顺序稳定，便于测试与图鉴遍历。</summary>
-    public static readonly IReadOnlyList<MonsterSpecies> All = new[] { FastRunner, CinderCyborgEmber, CinderCyborgLichen };
+    public static readonly IReadOnlyList<MonsterSpecies> All = new[]
+    {
+        FastRunner, CinderCyborgEmber, CinderCyborgLichen, CrimsonRiftback
+    };
 
     // 根据原始预制体名识别兵种，旧版预制体也能显示现行名称。
     internal static (string Chinese, string English) GetNamesForPrefab(string prefabName) => prefabName switch
@@ -125,6 +137,7 @@ public static class MonsterSpeciesCatalog
         MaskedAssaultTrooperPrefabName or "MaskedSoldier" => (MaskedAssaultTrooperName, MaskedAssaultTrooperEnglishName),
         LightPursuitTrooperPrefabName or "FastRunner" => (LightPursuitTrooperName, LightPursuitTrooperEnglishName),
         RiftbackPrefabName => ("裂脊角兽", "Riftback"),
+        CrimsonRiftbackPrefabName => (CrimsonRiftback.DisplayName, "Crimson Riftback"),
         CinderCyborgEmberPrefabName => (CinderCyborgEmber.DisplayName, "Cinder Cyborg Ember"),
         CinderCyborgLichenPrefabName => (CinderCyborgLichen.DisplayName, "Cinder Cyborg Lichen"),
         _ => default
