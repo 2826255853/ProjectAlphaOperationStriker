@@ -1798,3 +1798,9 @@
 - 正式特效预制体为 `Assets/Resources/EnemyHitImpacts/BloodImpact.prefab` 与 `ElectricImpact.prefab`。四张透明贴图和 URP 粒子材质位于 `Assets/Models/EnemyHitImpacts/`。血液叠加扇形血膜与受重力影响的液滴，电击叠加蓝白接触电弧与金属火星。在 Unity 检视器里调整各层。
 - 实际扣血时由 `EnemyHitImpactFx` 实例化独立预制体。玩家射线命中使用接触点和法线，其他伤害优先使用敌人根碰撞体中心。致命命中可继续播放，实例在 1.2 秒回收。旧的运行时粒子和材质生成已删除。
 - 隔离 Play Mode 通过 17 项检查，覆盖两套正式特效的纹理与发射层、四种正式怪物配置、射线命中位置与朝向、零伤害、关闭选项和致命受击回收。逐帧预览、生成源图、预制体备份与已移出的探针源码保存在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyHitImpacts/`。
+
+## 2026-12-13 雷鸣工厂 TF-04 榴弹发射声光
+
+- `TF04FoundryBossAuthoring.BuildPrefab` 通过 `TF04GrenadeEffectsAuthoring.Attach` 接入 `RemoteStation_40mmMuzzle`。`TF04GrenadeLauncherEffects.Fire()` 播放炮口火光、推进剂烟、40 mm 黄铜弹壳抛射与发射声；`TF04BrassSound` 过滤 Boss 自身并处理弹壳回弹、金属声。`Explode(position, normal)` 播放爆炸火球、滚烟、灼热碎片、压力波、闪光和低频爆炸声。Play Mode 组件菜单可预览完整发射与爆炸。
+- 独立资源 `Assets/Models/ThunderFoundryBoss/TF04GrenadeShot.prefab`、`TF04GrenadeExplosion.prefab` 与四段 48 kHz WAV。音效生成源和构建日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\GrenadeLauncher\`。最终音效在 Unity `6000.6.12f1` 下导入并由 Boss 预制体生成入口验证通过。
+- `Fire()` 与 `Explode()` 提供动画事件/后续攻击逻辑调用点；本任务没有新增 Boss 榴弹伤害或飞行弹道逻辑，也未进行人工 Play Mode 画面验收。

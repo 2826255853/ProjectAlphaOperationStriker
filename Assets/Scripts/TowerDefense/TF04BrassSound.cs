@@ -16,7 +16,8 @@ public sealed class TF04BrassSound : MonoBehaviour
         cases = GetComponent<ParticleSystem>();
         particles = new ParticleSystem.Particle[cases.main.maxParticles];
         var boss = GetComponentInParent<TF04CannonEffects>();
-        owner = boss ? boss.transform : transform.root;
+        var grenadeLauncher = GetComponentInParent<TF04GrenadeLauncherEffects>();
+        owner = boss ? boss.transform : grenadeLauncher ? grenadeLauncher.transform : transform.root;
     }
 
     private void LateUpdate()
