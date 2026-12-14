@@ -127,8 +127,19 @@ public static partial class DoubleLayerFacilityAuthoring
         ConfigureNightLighting(sunPosition);
 
         var lights = new GameObject("Facility Interior Lighting");
-        foreach (float x in new[] { -24f, 0f, 24f })
+        foreach (float x in new[] { -24f, 24f })
         foreach (float z in new[] { -24f, -4f, 16f, 36f, 50f })
+            AddLight(x, z);
+
+        // The freight ramp and split platform have no ceiling. Mount the pair
+        // under the wing slabs and keep the rear housing inside the slab edge.
+        AddLight(0f, -24f);
+        AddLight(0f, -4f);
+        AddLight(-12f, 16f);
+        AddLight(12f, 16f);
+        AddLight(0f, 51f);
+
+        void AddLight(float x, float z)
         {
             var lamp = new GameObject($"Lower Floor Light {x} {z}");
             lamp.transform.SetParent(lights.transform, false);

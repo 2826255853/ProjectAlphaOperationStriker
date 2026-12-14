@@ -79611,7 +79611,7 @@ GameObject:
   - component: {fileID: 343046437}
   - component: {fileID: 343046438}
   m_Layer: 0
-  m_Name: Lower Floor Light 0 50
+  m_Name: Lower Floor Light 0 51
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -79626,7 +79626,7 @@ Transform:
   m_GameObject: {fileID: 343046436}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 5.5, z: 50}
+  m_LocalPosition: {x: 0, y: 5.5, z: 51}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -259790,7 +259790,7 @@ GameObject:
   - component: {fileID: 1069963262}
   - component: {fileID: 1069963263}
   m_Layer: 0
-  m_Name: Lower Floor Light 0 36
+  m_Name: Lower Floor Light 12 16
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -259805,7 +259805,7 @@ Transform:
   m_GameObject: {fileID: 1069963261}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 5.5, z: 36}
+  m_LocalPosition: {x: 12, y: 5.5, z: 16}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -359041,7 +359041,7 @@ GameObject:
   - component: {fileID: 1499013984}
   - component: {fileID: 1499013985}
   m_Layer: 0
-  m_Name: Lower Floor Light 0 16
+  m_Name: Lower Floor Light -12 16
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -359056,7 +359056,7 @@ Transform:
   m_GameObject: {fileID: 1499013983}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 5.5, z: 16}
+  m_LocalPosition: {x: -12, y: 5.5, z: 16}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
