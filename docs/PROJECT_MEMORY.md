@@ -1881,3 +1881,9 @@
 - `Assets/Scripts/TowerDefense/ArtillerySpiderCombat.cs` 负责炮兵索敌与攻击：20 米内选择玩家或可被敌人攻击的陷阱，命中点 0.75 米内造成 2 点范围伤害，开火冷却 2 秒。开火停步 0.35 秒后，5 米外在冷却期间继续沿任务路线前进；进入 5 米后持续停步并按冷却射击。
 - `DoubleLayerFacilityAuthoring.Gameplay.cs` 将设施波次中原机械蜘蛛入口改为炮兵预制体；`MechanicalSpiderAuthoring.BuildAndIntegrateArtillery` 重建预制体和雷鸣工厂波次。
 - Unity 6000.6.12f1 批处理生成与 `DoubleLayerFacilityAuthoring.UpdateFacilityWaves` 场景验证通过，场景波次 YAML 已引用炮兵资源。未执行人工 Play Mode 战斗验收。
+## 2026-12-14 TF-04 Boss 登场电影镜头与控制冻结
+
+- `TF04BossEntranceCinematic` 新增独立电影摄像机，按停电远景、外围弹道打击、巡航导弹跟拍、迫击炮、烟幕显形、飓风编队、首领推进、遥控站扫描、右前足砸地和电磁炮充能组织全流程；详细分镜见 `docs/TF04_BOSS_ENTRANCE_STORYBOARD.md`。
+- `BossEntranceCinematicState.IsPlaying` 为全局控制门。演出期屏蔽第一人称/无人机输入并停用玩家移动、射击与无人机飞行脚本。演出期暂停所有活动陷阱实例上的行为脚本，结束或演出组件销毁时按原状态恢复；摄像机和音频监听也按原启用状态恢复。
+- 首领在无人机揭示后沿既有任务路线前进一小段，再展示遥控站与砸地。导弹、烟幕、裂纹和无人机编队仍由运行时代码生成。
+- Unity `6000.6.12f1` 批处理脚本编译成功，未运行测试或 Play Mode。逐镜头手绘板、云层遮月动画、专用重型机械环境音和实机预览视频仍待后续制作；构图、镜头时长与特效密度需要实机确认。

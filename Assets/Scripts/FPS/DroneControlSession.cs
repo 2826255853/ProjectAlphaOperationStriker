@@ -148,6 +148,7 @@ public sealed class DroneControlSession : MonoBehaviour, IObserverModeDriver
     /// <summary>Requests a player/drone mode toggle.</summary>
     public void RequestToggle()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (GameStartMenu.BlocksPlayerCursor || TrapSelectionMenu.CursorOwned) return;
 
         if (State == DroneControlState.Player)
@@ -551,6 +552,7 @@ public sealed class DroneControlSession : MonoBehaviour, IObserverModeDriver
 
     private void Update()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         // Monitor drone destruction
         if (droneRoot == null && State == DroneControlState.Drone)
         {

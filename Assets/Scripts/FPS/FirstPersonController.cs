@@ -109,6 +109,7 @@ public sealed class FirstPersonController : MonoBehaviour
 
     private void Update()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         UpdateCursor();
         if (GameStartMenu.CursorOwned) return;
         UpdateView();
@@ -383,6 +384,7 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
 
     private void Update()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (characterController == null || !characterController.enabled)
         {
             return;
@@ -400,6 +402,7 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (GameStartMenu.CursorOwned) return;
         if (characterController == null || !characterController.enabled)
         {

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Plays the one-time arrival reveal before handing the boss to normal combat.</summary>
@@ -12,10 +13,16 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
     [SerializeField, Min(.1f)] private float walkSpeedAfterReveal = 3.2f;
 
     private Camera sceneCamera;
-    private Vector3 cameraPosition;
-    private Quaternion cameraRotation;
+    private Camera[] gameplayCameras;
+    private bool[] gameplayCameraStates;
+    private AudioListener[] gameplayListeners;
+    private bool[] gameplayListenerStates;
+    private readonly List<Behaviour> pausedTrapBehaviours = new List<Behaviour>();
+    private readonly List<bool> pausedTrapBehaviourStates = new List<bool>();
     private float savedWalkSpeed;
-    private bool restoreCamera;
+    private bool ownsCinematicLock;
+    private readonly List<Behaviour> pausedControlBehaviours = new List<Behaviour>();
+    private readonly List<bool> pausedControlBehaviourStates = new List<bool>();
 
     private IEnumerator Start()
     {
@@ -25,12 +32,13 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         MonsterPathFollower follower = GetComponent<MonsterPathFollower>();
         if (follower != null) { savedWalkSpeed = follower.MoveSpeed; follower.MoveSpeed = 0f; }
         if (visualRoot != null) visualRoot.gameObject.SetActive(false);
-        sceneCamera = Camera.main;
+        AcquireCinematicControl();
         if (sceneCamera != null)
         {
-            cameraPosition = sceneCamera.transform.position;
-            cameraRotation = sceneCamera.transform.rotation;
-            restoreCamera = true;
+            Vector3 openingFocus = transform.position + Vector3.up * 1.2f;
+            Vector3 openingPosition = openingFocus + transform.forward * 26f + Vector3.up * 15f;
+            sceneCamera.transform.SetPositionAndRotation(openingPosition,
+                Quaternion.LookRotation(openingFocus - openingPosition, Vector3.up));
         }
         yield return new WaitForSeconds(openingDelay);
         yield return RevealRoutine(follower);
@@ -42,6 +50,7 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         FacilityLightning storm = FindAnyObjectByType<FacilityLightning>();
         if (lighting != null) lighting.TriggerPowerOutage();
         Vector3 center = transform.position + Vector3.up * 1.2f;
+        yield return MoveCamera(center + transform.forward * 26f + Vector3.up * 15f, center, .9f);
 
         // Lightning and a succession of impacts establish the silhouette of the facility.
         for (int i = 0; i < 6; i++)
@@ -55,6 +64,7 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
             }
             Vector3 side = transform.right * (i < 3 ? -1f : 1f);
             Vector3 impact = center + side * (18f + (i % 3) * 5f) + transform.forward * ((i % 3) * 8f);
+            yield return MoveCamera(impact - transform.forward * 12f + Vector3.up * 8f, impact, .32f);
             yield return MissileImpact(impact, center + side * 9f, false, i == 2);
         }
 
@@ -63,11 +73,14 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         {
             Vector3 side = transform.right * (i == 0 ? -1f : 1f);
             Vector3 impact = center + side * 15f + transform.forward * 17f;
-            yield return MissileImpact(impact, center + side * 21f + Vector3.up * 2f, true);
+            Vector3 launch = center + side * 21f + Vector3.up * 2f;
+            yield return MoveCamera(launch - transform.forward * 8f + Vector3.up * 2.5f, launch + transform.forward * 10f, .45f);
+            yield return MissileImpact(impact, launch, true);
         }
 
         TF04MortarEffects mortar = GetComponent<TF04MortarEffects>();
         Vector3 lane = center + transform.forward * 9f;
+        yield return MoveCamera(transform.position - transform.forward * 13f + transform.right * 16f + Vector3.up * 8f, lane, .65f);
         if (mortar != null) mortar.FireLeft(lane - transform.right * 2f);
         yield return new WaitForSeconds(.8f);
         if (mortar != null) mortar.FireRight(lane + transform.right * 2f);
@@ -75,12 +88,21 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
 
         // Smoke hides the reveal cut, then headlights and a drone formation frame the boss.
         SpawnSmoke(center);
+        yield return MoveCamera(center - transform.forward * 19f + transform.right * 7f + Vector3.up * 6f, center + Vector3.up * 3f, .5f);
         yield return new WaitForSeconds(1.1f);
         if (visualRoot != null) visualRoot.gameObject.SetActive(true);
         SpawnHeadlightBeams(center);
         SpawnDroneRanks(center);
         yield return FocusOnBoss(1.1f);
         yield return new WaitForSeconds(1.4f);
+        if (follower != null)
+        {
+            follower.MoveSpeed = savedWalkSpeed > .1f ? savedWalkSpeed : walkSpeedAfterReveal;
+            yield return new WaitForSeconds(1.8f);
+            follower.MoveSpeed = 0f;
+        }
+        yield return MoveCamera(transform.position - transform.forward * 17f + transform.right * 9f + Vector3.up * 6f,
+            transform.position + Vector3.up * 3f, .55f);
         ScanRemoteWeaponStation();
         yield return new WaitForSeconds(.65f);
         yield return SlamFrontRightLeg();
@@ -93,11 +115,7 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         if (follower != null) follower.MoveSpeed = savedWalkSpeed > .1f ? savedWalkSpeed : walkSpeedAfterReveal;
         TF04CannonEffects cannons = GetComponent<TF04CannonEffects>();
         if (cannons != null) cannons.PlayBurst();
-        if (restoreCamera && sceneCamera != null)
-        {
-            sceneCamera.transform.SetPositionAndRotation(cameraPosition, cameraRotation);
-            sceneCamera = null;
-        }
+        ReleaseCinematicControl();
     }
 
     private IEnumerator MissileImpact(Vector3 impact, Vector3 launch, bool cruise = false, bool focusCamera = false)
@@ -141,7 +159,109 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         Vector3 desired = focus - direction.normalized * 7f + Vector3.up * 2f;
         sceneCamera.transform.position = Vector3.Lerp(sceneCamera.transform.position, desired, Time.deltaTime * 3f);
         sceneCamera.transform.rotation = Quaternion.Slerp(sceneCamera.transform.rotation,
-            Quaternion.LookRotation(direction - sceneCamera.transform.position, Vector3.up), Time.deltaTime * 4f);
+            Quaternion.LookRotation(direction.normalized, Vector3.up), Time.deltaTime * 4f);
+    }
+
+    private IEnumerator MoveCamera(Vector3 position, Vector3 focus, float duration)
+    {
+        if (sceneCamera == null) yield break;
+        Transform view = sceneCamera.transform;
+        Vector3 startPosition = view.position;
+        Quaternion startRotation = view.rotation;
+        Quaternion targetRotation = Quaternion.LookRotation(focus - position, Vector3.up);
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+            view.SetPositionAndRotation(Vector3.Lerp(startPosition, position, blend),
+                Quaternion.Slerp(startRotation, targetRotation, blend));
+            yield return null;
+        }
+        view.SetPositionAndRotation(position, targetRotation);
+    }
+
+    private void AcquireCinematicControl()
+    {
+        if (ownsCinematicLock) return;
+        ownsCinematicLock = true;
+        BossEntranceCinematicState.IsPlaying = true;
+
+        Camera sourceCamera = Camera.main;
+        gameplayCameras = FindObjectsByType<Camera>(FindObjectsSortMode.None);
+        gameplayCameraStates = new bool[gameplayCameras.Length];
+        gameplayListeners = FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
+        gameplayListenerStates = new bool[gameplayListeners.Length];
+        for (int i = 0; i < gameplayCameras.Length; i++)
+        {
+            gameplayCameraStates[i] = gameplayCameras[i].enabled;
+            if (gameplayCameras[i].enabled) gameplayCameras[i].enabled = false;
+        }
+        for (int i = 0; i < gameplayListeners.Length; i++)
+        {
+            gameplayListenerStates[i] = gameplayListeners[i].enabled;
+            if (gameplayListeners[i].enabled) gameplayListeners[i].enabled = false;
+        }
+
+        GameObject cameraObject = new GameObject("TF-04 Boss Entrance Cinematic Camera");
+        sceneCamera = cameraObject.AddComponent<Camera>();
+        if (sourceCamera != null)
+        {
+            sceneCamera.CopyFrom(sourceCamera);
+            sceneCamera.enabled = true;
+            sceneCamera.transform.SetPositionAndRotation(sourceCamera.transform.position, sourceCamera.transform.rotation);
+        }
+        else
+        {
+            sceneCamera.fieldOfView = 58f;
+            sceneCamera.nearClipPlane = .1f;
+            sceneCamera.farClipPlane = 500f;
+        }
+        sceneCamera.tag = "Untagged";
+        sceneCamera.gameObject.AddComponent<AudioListener>();
+
+        foreach (TrapInstance trap in TrapInstance.ActiveTraps)
+        {
+            if (trap == null) continue;
+            foreach (Behaviour behaviour in trap.GetComponentsInChildren<Behaviour>(true))
+            {
+                if (behaviour == null || behaviour is TrapInstance || !behaviour.enabled) continue;
+                pausedTrapBehaviours.Add(behaviour);
+                pausedTrapBehaviourStates.Add(behaviour.enabled);
+                behaviour.enabled = false;
+            }
+        }
+        foreach (MonoBehaviour behaviour in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+        {
+            if (behaviour == null || !(behaviour.GetType().Name is "QuadcopterFlightController" or "FirstPersonController"
+                    or "FPSPackagePlayerMotion" or "PlayerInput" or "FPSHitscanShooter"
+                    or "PlayerWeaponCategorySwitcher" or "PlayerGrappleController" or "PlayerObserverMode"
+                    or "PlayerSprintAimBridge" or "LadderClimbing")) continue;
+            pausedControlBehaviours.Add(behaviour);
+            pausedControlBehaviourStates.Add(behaviour.enabled);
+            behaviour.enabled = false;
+        }
+    }
+
+    private void ReleaseCinematicControl()
+    {
+        if (!ownsCinematicLock) return;
+        ownsCinematicLock = false;
+        if (sceneCamera != null) Destroy(sceneCamera.gameObject);
+        sceneCamera = null;
+        for (int i = 0; gameplayCameras != null && i < gameplayCameras.Length; i++)
+            if (gameplayCameras[i] != null) gameplayCameras[i].enabled = gameplayCameraStates[i];
+        for (int i = 0; gameplayListeners != null && i < gameplayListeners.Length; i++)
+            if (gameplayListeners[i] != null) gameplayListeners[i].enabled = gameplayListenerStates[i];
+        for (int i = 0; i < pausedTrapBehaviours.Count; i++)
+            if (pausedTrapBehaviours[i] != null) pausedTrapBehaviours[i].enabled = pausedTrapBehaviourStates[i];
+        for (int i = 0; i < pausedControlBehaviours.Count; i++)
+            if (pausedControlBehaviours[i] != null) pausedControlBehaviours[i].enabled = pausedControlBehaviourStates[i];
+        pausedTrapBehaviours.Clear();
+        pausedTrapBehaviourStates.Clear();
+        pausedControlBehaviours.Clear();
+        pausedControlBehaviourStates.Clear();
+        BossEntranceCinematicState.IsPlaying = false;
     }
 
     private IEnumerator FocusOnBoss(float duration)
@@ -324,7 +444,19 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (restoreCamera && sceneCamera != null)
-            sceneCamera.transform.SetPositionAndRotation(cameraPosition, cameraRotation);
+        RestoreBossMovement();
+        ReleaseCinematicControl();
+    }
+
+    private void OnDisable()
+    {
+        RestoreBossMovement();
+        ReleaseCinematicControl();
+    }
+
+    private void RestoreBossMovement()
+    {
+        MonsterPathFollower follower = GetComponent<MonsterPathFollower>();
+        if (follower != null && savedWalkSpeed > .1f) follower.MoveSpeed = savedWalkSpeed;
     }
 }
