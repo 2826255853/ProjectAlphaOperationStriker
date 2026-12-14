@@ -434,14 +434,18 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
 
     private IEnumerator ScanRoutine(Transform station, Quaternion rest)
     {
+        float yaw = 0f;
         for (int i = 0; i < 4; i++)
         {
-            Quaternion target = rest * Quaternion.Euler(0f, i % 2 == 0 ? -38f : 38f, 0f);
+            float targetYaw = i % 2 == 0 ? -38f : 38f;
             float elapsed = 0f;
             while (elapsed < .36f)
             {
                 elapsed += Time.deltaTime;
-                station.localRotation = Quaternion.Slerp(station.localRotation, target, Time.deltaTime * 8f);
+                yaw = Mathf.Lerp(yaw, targetYaw, Time.deltaTime * 8f);
+                // Express world up in the pivot parent's space, preserving the model's imported rest rotation.
+                Vector3 yawAxis = station.parent.InverseTransformDirection(Vector3.up);
+                station.localRotation = Quaternion.AngleAxis(yaw, yawAxis) * rest;
                 yield return null;
             }
         }
