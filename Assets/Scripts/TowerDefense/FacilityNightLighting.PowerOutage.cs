@@ -32,8 +32,19 @@ public sealed partial class FacilityNightLighting
     [ContextMenu("触发工厂停电（运行时）")]
     public void TriggerPowerOutage()
     {
+        BeginPowerOutage(outageDuration);
+    }
+
+    public void TriggerCinematicPowerOutage(float duration)
+    {
+        if (PowerOutageActive) return;
+        BeginPowerOutage(duration);
+    }
+
+    private void BeginPowerOutage(float duration)
+    {
         if (!Application.isPlaying || !isActiveAndEnabled) return;
-        restoreAt = Time.timeAsDouble + outageDuration;
+        restoreAt = Time.timeAsDouble + Mathf.Max(.1f, duration);
         if (PowerOutageActive) return;
         wallet = EconomyManager.GetOrCreate();
         wallet.RunStarted += ResetPower;

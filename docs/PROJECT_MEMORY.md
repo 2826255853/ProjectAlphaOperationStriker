@@ -1,3 +1,16 @@
+## 2026-12-14 TF-04 Boss 高速与低空导弹镜头
+
+- `TF04BossEntranceCinematic` 将原外围弹道打击段改为五枚高超声速导弹从高处沿直线连续命中同一地面落点，机位在五次冲击期间保持固定；随后两枚亚音速巡航导弹以低空直线掠向厂房，镜头位于各自尾部后方并朝机头取景。厂房表面优先由射线命中定位，没有碰撞命中时按场景网格 Renderer 的包围盒回退。
+- 高超声速升力体与亚音速巡航弹分别使用 `TF04HypersonicGlider.fbx` / `TF04SubsonicCruiseMissile.fbx` 和独立预制体。`TF04EntranceAuthoring.Rebuild` 只重建两份新预制体，再将引用绑定到 `Assets/Resources/TF04FoundryBoss.prefab`，保留已有烟幕、爆炸及开场延时配置。
+- Blender 源、FBX 副本和模型预览暂存于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000014.wip`。视觉参考为 DARPA HAWC 公开飞行试验资料和美国海军 Tomahawk 公开资料；未找到可核实的高超声速导弹终端垂直俯冲实录，俯冲段作为电影化表达处理。
+- Unity `ProjectVersion.txt` 对应编辑器执行 `TF04EntranceAuthoring.Rebuild` 成功，输出 `TF04_ENTRANCE_ASSETS_PASS`。Blender 5.3.1 FBX 导出和模型预览成功；未运行 Play Mode，镜头时长、实际墙面命中点和尾随视角仍需实机目视验收。
+
+## 2026-12-14 TF-04 Boss 出场二稿《断电之后》
+
+- `TF04BossEntranceCinematic` 将出场流程压至约 15 秒。停电后 3.8 秒显形，随后沿真实路线以 1.92 m/s 前进 3 秒。右前足真实触地时生成地裂与足底烟尘，并让镜头后撤 0.8 米。收脚后按 `EnemyInstance.DisplayName` 报幕，再以高机位展示双列飓风无人机、遥控站单次扫描和 2.4 秒电磁炮充能，最后返回开场机位交还控制。
+- `TF04FoundryBossMovement` 提供足底触地事件、摆动脚收地和 0.1 米机身承重下沉。交还控制后首段行走会在约 0.4 秒内平滑恢复车身高度。`FacilityNightLighting.TriggerCinematicPowerOutage` 仅在当前未停电时设置 20 秒停电，使正常交还控制后约 5 秒复电，已有停电时保留计时。
+- 编队无人机在交战前侧向离场并统一清理，头灯光源挂在实体灯头下。报幕字幕已接入，电台语音尚未制作。Unity 6000.6.12f1 的 `TF04FoundryBossAuthoring.BuildPrefab` 编译及执行成功。全量重建期间模型/灯光序列化数据也发生变化，最终仅保留 `openingDelay: 0`，其他预制体数据回到改前版本。未运行 Play Mode。
+
 ## 2026-12-14 TF-04 独立 Boss 测试关卡
 
 - `Tools/Tower Defense/Create TF-04 Boss Test Level` 从雷鸣工厂复制出 `Assets/Scenes/TF04_BOSS_TEST.unity`，保留原场景的玩家出生点、核心和 TF-04 货运路线，只启用中路出怪口。普通波次禁用后由 `WaveManager` 进入既有 Boss 阶段，零准备时间生成一名 1000 生命的 TF-04，无需修改主场景。

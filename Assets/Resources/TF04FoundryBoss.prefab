@@ -844,9 +844,11 @@ MonoBehaviour:
   visualRoot: {fileID: 2739251992933859495}
   droneVisualPrefab: {fileID: 919132149155446097, guid: 7c1307b3a46ed84418e3f85233d13c10, type: 3}
   missilePrefab: {fileID: 6970555538669454897, guid: e0eeb68456ae3ce40a016150ab94b7a4, type: 3}
+  hypersonicMissilePrefab: {fileID: 1868035057554747631, guid: 97dbc8b7ab66fe74f929e53e1e7ca2af, type: 3}
+  subsonicCruiseMissilePrefab: {fileID: 7643770268773369278, guid: 13f7882b84dbc3b44984aeb6cd47d845, type: 3}
   explosionPrefab: {fileID: 7834588230808535210, guid: d3d9c7be2c9f38441ab6c14c8057b529, type: 3}
   smokePrefab: {fileID: 6483828348834691501, guid: d57c31267d777514aae19f5c02918f10, type: 3}
-  openingDelay: 0.8
+  openingDelay: 0
   chargeDuration: 2.4
   walkSpeedAfterReveal: 3.2
 --- !u!114 &5078631969276545188

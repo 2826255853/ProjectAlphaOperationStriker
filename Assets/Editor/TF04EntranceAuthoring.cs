@@ -14,6 +14,8 @@ internal static class TF04EntranceAuthoring
     internal static void Bind(SerializedObject cinematic)
     {
         cinematic.FindProperty("missilePrefab").objectReferenceValue = Prefab("Missile", Missile);
+        cinematic.FindProperty("hypersonicMissilePrefab").objectReferenceValue = Prefab("HypersonicMissile", HypersonicMissile);
+        cinematic.FindProperty("subsonicCruiseMissilePrefab").objectReferenceValue = Prefab("SubsonicCruiseMissile", SubsonicCruiseMissile);
         cinematic.FindProperty("explosionPrefab").objectReferenceValue = Prefab("Explosion", Explosion);
         cinematic.FindProperty("smokePrefab").objectReferenceValue = Prefab("Smoke", Smoke);
     }
@@ -21,11 +23,27 @@ internal static class TF04EntranceAuthoring
     [MenuItem("Tools/塔防/重建 TF-04 登场特效")]
     public static void Rebuild()
     {
-        Prefab("Missile", Missile, true);
-        Prefab("Explosion", Explosion, true);
-        Prefab("Smoke", Smoke, true);
+        Prefab("HypersonicMissile", HypersonicMissile, true);
+        Prefab("SubsonicCruiseMissile", SubsonicCruiseMissile, true);
+        RebindBossPrefab();
         AssetDatabase.SaveAssets();
         Debug.Log("TF04_ENTRANCE_ASSETS_PASS");
+    }
+
+    private static void RebindBossPrefab()
+    {
+        const string bossPath = "Assets/Resources/TF04FoundryBoss.prefab";
+        GameObject root = PrefabUtility.LoadPrefabContents(bossPath);
+        try
+        {
+            var cinematicComponent = root.GetComponent<TF04BossEntranceCinematic>();
+            if (cinematicComponent == null) throw new MissingComponentException("TF04BossEntranceCinematic");
+            var cinematic = new SerializedObject(cinematicComponent);
+            Bind(cinematic);
+            cinematic.ApplyModifiedPropertiesWithoutUndo();
+            if (!PrefabUtility.SaveAsPrefabAsset(root, bossPath)) throw new IOException(bossPath);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
     }
 
     private static GameObject Prefab(string kind, Action<GameObject> build, bool rebuild = false)
@@ -60,6 +78,7 @@ internal static class TF04EntranceAuthoring
         {
             "Pearl" => new Color(.85f, .89f, .93f),
             "Carbon" => new Color(.19f, .24f, .31f),
+            "Intake" => new Color(.035f, .045f, .055f),
             "Vermilion" => new Color(1f, .32f, .065f),
             "Signal" => new Color(1f, .64f, .15f),
             _ => throw new InvalidDataException(source.name)
@@ -76,19 +95,38 @@ internal static class TF04EntranceAuthoring
 
     private static void Missile(GameObject root)
     {
-        var model = Load<GameObject>(Folder + "TF04Comet.fbx");
+        BuildMissile(root, "TF04Comet.fbx", true);
+    }
+
+    private static void HypersonicMissile(GameObject root)
+    {
+        BuildMissile(root, "TF04HypersonicGlider.fbx", true);
+    }
+
+    private static void SubsonicCruiseMissile(GameObject root)
+    {
+        BuildMissile(root, "TF04SubsonicCruiseMissile.fbx", false);
+    }
+
+    private static void BuildMissile(GameObject root, string modelFile, bool hypersonic)
+    {
+        var model = Load<GameObject>(Folder + modelFile);
         var body = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
-        var renderer = body.GetComponentInChildren<MeshRenderer>();
-        renderer.sharedMaterials = Array.ConvertAll(renderer.sharedMaterials, Paint);
-        var glow = Plume(root, "Hot core", "MissileGlow", .15f, 10f, .41f, new Color(1f, .72f, .31f));
+        foreach (var renderer in body.GetComponentsInChildren<MeshRenderer>())
+            renderer.sharedMaterials = Array.ConvertAll(renderer.sharedMaterials, Paint);
+        var glow = Plume(root, "Hot core", "MissileGlow", .15f, hypersonic ? 18f : 5.5f,
+            hypersonic ? .58f : .28f, hypersonic ? new Color(.66f, .84f, 1f) : new Color(1f, .63f, .27f));
         var main = glow.main;
         main.simulationSpace = ParticleSystemSimulationSpace.Local;
-        var trail = Plume(root, "Vapour wake", "MissileBillow", 1.22f, .45f, .87f, new Color(.76f, .79f, .82f, .43f));
+        var trail = Plume(root, "Vapour wake", "MissileBillow", hypersonic ? .7f : 1.22f,
+            hypersonic ? 1.1f : .45f, hypersonic ? .44f : .87f,
+            hypersonic ? new Color(.49f, .69f, .87f, .3f) : new Color(.76f, .79f, .82f, .43f));
         var emission = trail.emission;
         emission.rateOverTime = 0f;
         trail.gameObject.AddComponent<TF04EntranceWake>();
-        Grow(trail, .48f, 1.8f);
-        Point(root, "Amber spill", Vector3.back * 1.32f, new Color(1f, .46f, .14f), 5f, 3f);
+        Grow(trail, .48f, hypersonic ? 1.25f : 1.8f);
+        Point(root, "Amber spill", Vector3.back * 1.32f,
+            hypersonic ? new Color(.35f, .68f, 1f) : new Color(1f, .46f, .14f), hypersonic ? 8f : 5f, 3f);
         Point(root, "Cold glint", new Vector3(0f, 1.2f, .55f), new Color(.68f, .82f, 1f), 4f, 2.3f);
         Point(root, "Bounce", new Vector3(0f, -1.65f, -.08f), new Color(.7f, .78f, 1f), 1.9f, 2.8f);
     }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -34,6 +35,9 @@ public sealed class TF04FoundryBossMovement : MonoBehaviour
     private Vector3 previousPosition;
     private float previousYaw;
     private float gaitPhase;
+    private float settledBodyDrop;
+
+    internal event Action<int, Pose> FootTouchedDown;
 
     private void Awake()
     {
@@ -97,6 +101,7 @@ public sealed class TF04FoundryBossMovement : MonoBehaviour
         float distance = Mathf.Max(travel.magnitude, Mathf.Abs(turn) * Mathf.Deg2Rad * BodySampleOffset);
         if (distance < .0001f) return;
 
+        settledBodyDrop = Mathf.MoveTowards(settledBodyDrop, 0f, .25f * Time.deltaTime);
         gaitPhase = Mathf.Repeat(gaitPhase + distance / cycleDistance, 1f);
         AlignBodyToGround();
         // Aim past the next touchdown so the foot can stay planted while the body moves over it.
@@ -113,6 +118,7 @@ public sealed class TF04FoundryBossMovement : MonoBehaviour
                 leg.Takeoff = leg.Foot;
                 leg.Touchdown = MatchSoleToGround(predictedPosition + predictedRotation * leg.RestSole, predictedRotation);
             }
+            bool touchedDown = !swinging && leg.Swinging;
             if (swinging)
             {
                 float progress = phase / SwingFraction;
@@ -129,6 +135,7 @@ public sealed class TF04FoundryBossMovement : MonoBehaviour
             }
             leg.Swinging = swinging;
             leg.PlaceFoot();
+            if (touchedDown) FootTouchedDown?.Invoke(i, leg.Foot);
         }
     }
 
@@ -149,6 +156,26 @@ public sealed class TF04FoundryBossMovement : MonoBehaviour
         leg.PlaceFoot();
     }
 
+    internal void SettleFeet()
+    {
+        foreach (Leg leg in legs)
+        {
+            if (leg == null) continue;
+            if (leg.Swinging) leg.Foot = MatchSoleToGround(leg.Foot.position, transform.rotation);
+            leg.Swinging = false;
+            leg.PlaceFoot();
+        }
+    }
+
+    internal void LowerBody(float distance)
+    {
+        if (modelRoot == null || distance <= 0f) return;
+        modelRoot.position -= Vector3.up * distance;
+        settledBodyDrop += distance;
+        foreach (Leg leg in legs)
+            if (leg != null) leg.PlaceFoot();
+    }
+
     private void SetMortarPitch(float degrees)
     {
         if (leftMortar == null || rightMortar == null) return;
@@ -165,7 +192,8 @@ public sealed class TF04FoundryBossMovement : MonoBehaviour
         Vector3 rear = ReadGround(position - offset);
         Vector3 forward = (front - rear).normalized;
         Vector3 up = Vector3.Cross(forward, transform.right);
-        modelRoot.SetPositionAndRotation((front + rear) * .5f, Quaternion.LookRotation(forward, up));
+        modelRoot.SetPositionAndRotation((front + rear) * .5f - Vector3.up * settledBodyDrop,
+            Quaternion.LookRotation(forward, up));
     }
 
     private Pose MatchSoleToGround(Vector3 foot, Quaternion heading)
