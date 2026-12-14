@@ -1910,3 +1910,8 @@
 - Boss 登场演出期间禁用场景内所有 Canvas，包括演出期间新建的 Canvas；演出正常结束、组件禁用或销毁时，按各 Canvas 原启用状态恢复。
 - 首领在无人机揭示后沿既有任务路线前进一小段，再展示遥控站与砸地。导弹、烟幕、裂纹和无人机编队仍由运行时代码生成。
 - Unity `6000.6.12f1` 批处理脚本编译成功，未运行测试或 Play Mode。逐镜头手绘板、云层遮月动画、专用重型机械环境音和实机预览视频仍待后续制作；构图、镜头时长与特效密度需要实机确认。
+## 2026-12-15 TF-04 Boss 烟雾弹投放表现
+
+- TF04SmokeGrenadeEffects 接入 TF-04 首领预制体生成器，按默认 24 秒间隔交替从主炮塔两侧的 BowSmoke_L/R 发射。抛物线烟雾弹落在首领前方地面后生成持续约 17 秒的扩散灰烟。释放、发射和落地分别复用 TF04GrenadeAction.wav、TF04GrenadeReport.wav、TF04GrenadeCaseClink.wav，烟雾复用 AirburstSoot.mat。FireLeft / FireRight 可供后续战斗逻辑手动触发。当前只表现烟幕，不改变伤害或敌我遮挡规则。
+- TF04FoundryBossAuthoring.BuildPrefab 使用项目记录的 Unity 6000.6.12f1 成功编译并重建 TF04FoundryBoss.prefab。未进行人工 Play Mode 观感验收，烟幕范围、间隔和音量仍可在组件 Inspector 调整。
+

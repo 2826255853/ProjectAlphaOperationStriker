@@ -57,6 +57,7 @@ public static class TF04FoundryBossAuthoring
             TF04CannonEffectsAuthoring.Attach(root, visual.transform);
             TF04GrenadeEffectsAuthoring.Attach(root, visual.transform);
             TF04MortarEffectsAuthoring.Attach(root, visual.transform);
+            TF04SmokeGrenadeEffectsAuthoring.Attach(root, visual.transform);
 
             if (PrefabUtility.SaveAsPrefabAsset(root, PrefabPath) == null)
                 throw new IOException("Could not save the TF04 prefab: " + PrefabPath);
