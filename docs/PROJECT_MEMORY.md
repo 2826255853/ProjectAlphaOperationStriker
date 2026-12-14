@@ -1,3 +1,14 @@
+## 2026-12-14 TF-04 独立 Boss 测试关卡
+
+- `Tools/Tower Defense/Create TF-04 Boss Test Level` 从雷鸣工厂复制出 `Assets/Scenes/TF04_BOSS_TEST.unity`，保留原场景的玩家出生点、核心和 TF-04 货运路线，只启用中路出怪口。普通波次禁用后由 `WaveManager` 进入既有 Boss 阶段，零准备时间生成一名 1000 生命的 TF-04，无需修改主场景。
+- 新建关卡及生成器通过 Unity `6000.6.12f1` 批处理编译和场景生成。尚未进行人工 Play Mode 战斗验收。
+
+## 2026-12-14 TF-04 Boss 登场即时演算
+
+- `TF04BossEntranceCinematic` 接在 `TF04FoundryBossAuthoring.BuildPrefab` 生成的 Boss 预制体上。Boss 出生后暂时停住路线速度，以 TF-04 出生点和朝向组织镜头。流程包含停电与闪电、六次弹道冲击、两次巡航导弹镜头、左右迫击炮、烟幕显形、飓风无人机两列编队、遥控站扫描、右前足砸地裂纹和电磁炮充能。完成后恢复原路线速度。
+- 弹道与巡航导弹、爆炸燃烧、烟幕、裂纹和无人机漂移由运行时代码生成。飓风无人机编队直接引用 `HurricaneDroneAuthoring.ModelPath` 的模型。首次电磁炮充能与遥控站短点射由登场演出接管，充能结束并恢复行走后开始原有的机炮短点射。
+- 预制体使用项目配置的 Unity 编辑器重建并通过批处理编译。尚未进行人工 Play Mode 音画验收；云层遮月和重型机械环境音尚未单独制作，演出镜头与模型挂点需在实机画面复核。
+
 ## 2026-12-14 雷鸣工厂停电
 
 - 方向光上的 `FacilityNightLighting.PowerOutage.cs` 监听本场景 `EnemyInstance.Spawned`，按 RunId 去重。默认第 9 波首敌触发，持续 30 个游戏秒，Inspector 可调整，波次 0 为仅手动。运行时组件菜单可触发停电或恢复供电。暂停冻结计时，换局和禁用时复位，`GameEventFeedbackUI` 提示停电及定时复电。

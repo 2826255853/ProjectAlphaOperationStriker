@@ -25,12 +25,7 @@ public sealed class TF04CannonEffects : MonoBehaviour
 
     private void Start()
     {
-        // TODO(确认): 默认在登场电磁炮演出后接一次双管交替短点射。
-        if (TryGetComponent(out EnemyInstance enemy) && enemy.Resolution == EnemyInstance.ResolutionState.Alive)
-        {
-            remaining = burstLength;
-            nextShot = Time.time + entranceDelay;
-        }
+        // The entrance director and combat state start this weapon explicitly.
     }
 
     [ContextMenu("预览机炮短点射")]

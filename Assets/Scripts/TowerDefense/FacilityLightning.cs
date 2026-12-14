@@ -93,6 +93,8 @@ public sealed class FacilityLightning : MonoBehaviour
         else pendingThunder.Add(lastStrike + thunderDelay);
     }
 
+    public void PlayCinematicStrike() => Strike();
+
     private void ResetStorm(Guid runId)
     {
         ScheduleNext();

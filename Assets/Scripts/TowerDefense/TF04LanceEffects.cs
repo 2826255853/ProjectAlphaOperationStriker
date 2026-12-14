@@ -24,9 +24,7 @@ public sealed class TF04LanceEffects : MonoBehaviour
 
     private void Start()
     {
-        // TODO(确认): 首领登场时播放一次，后续可由攻击动画分别触发充能与开火。
-        if (TryGetComponent(out EnemyInstance enemy) && enemy.Resolution == EnemyInstance.ResolutionState.Alive)
-            PlaySequence();
+        // The entrance director owns the first charge cue. Combat can start it explicitly later.
     }
 
     [ContextMenu("预览电磁炮充能和开火")]

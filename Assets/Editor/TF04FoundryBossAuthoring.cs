@@ -47,6 +47,10 @@ public static class TF04FoundryBossAuthoring
             movement.FindProperty("modelRoot").objectReferenceValue = modelRoot;
             movement.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<EnemyInstance>();
+            var entrance = new SerializedObject(root.AddComponent<TF04BossEntranceCinematic>());
+            entrance.FindProperty("visualRoot").objectReferenceValue = visual.transform;
+            entrance.FindProperty("droneVisualPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(HurricaneDroneAuthoring.ModelPath);
+            entrance.ApplyModifiedPropertiesWithoutUndo();
             TF04LanceEffectsAuthoring.Attach(root, visual.transform);
             TF04CannonEffectsAuthoring.Attach(root, visual.transform);
             TF04GrenadeEffectsAuthoring.Attach(root, visual.transform);
