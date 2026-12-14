@@ -126,15 +126,11 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         FacilityLightning storm = FindAnyObjectByType<FacilityLightning>();
         if (lighting != null) lighting.TriggerCinematicPowerOutage(20f);
         Vector3 start = transform.position;
-        Vector3 center = start + Vector3.up * 1.2f;
         if (sceneCamera != null) CutTo(openingCameraPosition, openingCameraTarget, 54f);
 
         // Hold on the amber route lights while the boss remains hidden.
         yield return new WaitForSeconds(1.8f);
-        Vector3 side = transform.right;
-        Vector3 groundImpact = center + side * 21f + transform.forward * 8f;
-        yield return HypersonicImpactBarrage(groundImpact, side, storm, lighting);
-        yield return SubsonicFactoryStrikes(start, side, storm, lighting);
+        // Missile attack routines and their prefabs remain available as reserved material.
         if (lighting != null) lighting.SetLightning(Vector4.zero);
         float revealWait = 3.8f - (Time.time - sequenceStarted);
         if (revealWait > 0f) yield return new WaitForSeconds(revealWait);
