@@ -23,6 +23,13 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
     private bool ownsCinematicLock;
     private readonly List<Behaviour> pausedControlBehaviours = new List<Behaviour>();
     private readonly List<bool> pausedControlBehaviourStates = new List<bool>();
+    private readonly List<Canvas> hiddenCanvases = new List<Canvas>();
+    private readonly List<bool> hiddenCanvasStates = new List<bool>();
+
+    private void Update()
+    {
+        if (ownsCinematicLock) HideGameplayCanvases();
+    }
 
     private IEnumerator Start()
     {
@@ -186,6 +193,7 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         if (ownsCinematicLock) return;
         ownsCinematicLock = true;
         BossEntranceCinematicState.IsPlaying = true;
+        HideGameplayCanvases();
 
         Camera sourceCamera = Camera.main;
         gameplayCameras = FindObjectsByType<Camera>(FindObjectsSortMode.None);
@@ -257,11 +265,27 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
             if (pausedTrapBehaviours[i] != null) pausedTrapBehaviours[i].enabled = pausedTrapBehaviourStates[i];
         for (int i = 0; i < pausedControlBehaviours.Count; i++)
             if (pausedControlBehaviours[i] != null) pausedControlBehaviours[i].enabled = pausedControlBehaviourStates[i];
+        for (int i = 0; i < hiddenCanvases.Count; i++)
+            if (hiddenCanvases[i] != null) hiddenCanvases[i].enabled = hiddenCanvasStates[i];
         pausedTrapBehaviours.Clear();
         pausedTrapBehaviourStates.Clear();
         pausedControlBehaviours.Clear();
         pausedControlBehaviourStates.Clear();
+        hiddenCanvases.Clear();
+        hiddenCanvasStates.Clear();
         BossEntranceCinematicState.IsPlaying = false;
+    }
+
+    private void HideGameplayCanvases()
+    {
+        Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (Canvas canvas in canvases)
+        {
+            if (canvas == null || hiddenCanvases.Contains(canvas)) continue;
+            hiddenCanvases.Add(canvas);
+            hiddenCanvasStates.Add(canvas.enabled);
+            canvas.enabled = false;
+        }
     }
 
     private IEnumerator FocusOnBoss(float duration)
