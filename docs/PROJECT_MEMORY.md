@@ -1,3 +1,9 @@
+## 2026-12-14 雷鸣工厂夜景
+
+- `DoubleLayerFacilityAuthoring.ConfigureNightLighting` 用于完整生成和菜单 `MapForge/Update Facility Night Lighting` 定向更新。场景方向光上的 `SunPositionController` 按十波将 9 时推进至 22 时，每波过渡 24 个游戏秒。第六波结束时亮起引导灯和路灯，第八波结束时进入完整夜景。Play Mode 中在该组件菜单选择「切换雷鸣工厂夜景预览（运行时）」可即时切换，波次变化自动退出预览。
+- `FacilityNightLighting` 与其 Fixtures、Atmosphere 分文件在运行时生成无碰撞灯具、厂房剪影和烟尘，按地图源 ID 连接已有灯头、楼梯、护栏、核心与厂房窗户。四个着色器在 `Assets/Models/FacilityPeriphery/`，通过场景显式引用。天空在原日间天空盒上叠加夜空，光柱采用透明锥形网格。
+- Unity 图形批处理输出 10 张预览，Play Mode 调用 WaveManager 的波次完成事件验证黄昏 16 盏、夜间 52 盏新增灯、警示灯旋转、预览与换局复位。移出探针后正式场景、货运通行和 48 套陷阱网格校验通过。预览、场景与源码、play2.log 和 final-validation.log 位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000002`，回退版为 `v000001`。
+
 ## 2026-12-13 机械蜘蛛炮兵型移动与 57 mm 炮击表现
 
 - `Assets/Scripts/TowerDefense/ArtillerySpiderPresentation.cs` 为炮兵预制体生成入口接入程序化八足步态、炮管后坐、炮口闪光与烟、黄铜弹壳抛射、短程可见 57 mm 炮弹和命中爆炸。表现触发点为 `ArtillerySpiderCombat` 的真实攻击循环。旧攻击结算仍立即执行范围伤害。

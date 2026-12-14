@@ -14,10 +14,10 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 0
+  m_Fog: 1
   m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   m_FogMode: 3
-  m_FogDensity: 0.01
+  m_FogDensity: 0
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
   m_AmbientSkyColor: {r: 0.5, g: 0.55, b: 0.62, a: 1}
@@ -137083,6 +137083,7 @@ GameObject:
   - component: {fileID: 581638096}
   - component: {fileID: 581638095}
   - component: {fileID: 2100000001}
+  - component: {fileID: 2100000002}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -137163,7 +137164,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 581638094}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.3649717, y: -0.2778159, z: 0.115075134, w: 0.88111955}
+  m_LocalRotation: {x: 0.6532815, y: -0.27059805, z: -0.27059805, w: 0.6532815}
   m_LocalPosition: {x: 0, y: 3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -501312,7 +501313,7 @@ MonoBehaviour:
   sun: {fileID: 581638095}
   progressSource: 1
   startHour: 9
-  endHour: 12
+  endHour: 22
   durationSeconds: 600
   wavesToEnd: 10
   progressCurve:
@@ -501339,6 +501340,23 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &2100000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 581638094}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3be4f4973f15a9e4398d18105f04e499, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FacilityNightLighting
+  skyShader: {fileID: 4800000, guid: 39127fc5b24b9864d93e62a826dc990b, type: 3}
+  beamShader: {fileID: 4800000, guid: 4337b8cbc00746c44abf592e0a099940, type: 3}
+  hazeShader: {fileID: 4800000, guid: 496f80d77ae4f844aa2f2a25517cdf84, type: 3}
+  glowShader: {fileID: 4800000, guid: c74de342fd1c181409195d568cd42436, type: 3}
+  litShader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
 --- !u!1 &2100647764
 GameObject:
   m_ObjectHideFlags: 0

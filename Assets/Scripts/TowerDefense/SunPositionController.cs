@@ -23,6 +23,18 @@ public sealed class SunPositionController : MonoBehaviour
     private EconomyManager wallet;
     private float elapsedRunSeconds;
     private bool runStarted;
+    private float currentProgress;
+    private float targetProgress;
+    private FacilityNightLighting facilityLighting;
+    private bool previewNight;
+
+    [ContextMenu("切换雷鸣工厂夜景预览（运行时）")]
+    private void ToggleNightPreview()
+    {
+        if (!Application.isPlaying || facilityLighting == null) return;
+        previewNight = !previewNight;
+        ApplyProgress(currentProgress);
+    }
 
     public void Configure(ProgressSource source, float fromHour, float toHour, float seconds, int waveCount,
         AnimationCurve curve)
@@ -33,6 +45,7 @@ public sealed class SunPositionController : MonoBehaviour
         endHour = Mathf.Clamp(toHour, 0f, 24f);
         durationSeconds = Mathf.Max(0.01f, seconds);
         wavesToEnd = Mathf.Max(1, waveCount);
+        targetProgress = 0f;
         progressCurve = curve ?? AnimationCurve.Linear(0f, 0f, 1f, 1f);
         ApplyProgress(0f);
     }
@@ -46,9 +59,11 @@ public sealed class SunPositionController : MonoBehaviour
             return;
         }
 
+        facilityLighting = GetComponent<FacilityNightLighting>();
         waveManager = WaveManager.GetOrCreate();
         waveManager.CompletedWavesChanged += HandleCompletedWavesChanged;
         HandleCompletedWavesChanged(waveManager.CompletedWaves);
+        if (facilityLighting != null) ApplyProgress(targetProgress);
 
         wallet = EconomyManager.Instance;
         if (wallet != null)
@@ -71,6 +86,8 @@ public sealed class SunPositionController : MonoBehaviour
     private void Update()
     {
         if (wallet == null) BindWallet();
+        if (progressSource == ProgressSource.CompletedWaves && currentProgress != targetProgress)
+            ApplyProgress(Mathf.MoveTowards(currentProgress, targetProgress, Time.deltaTime / (wavesToEnd * 24f)));
         if (progressSource != ProgressSource.InGameTime || !runStarted) return;
 
         elapsedRunSeconds += Time.deltaTime;
@@ -105,8 +122,12 @@ public sealed class SunPositionController : MonoBehaviour
 
     private void HandleCompletedWavesChanged(int completedWaves)
     {
-        if (progressSource == ProgressSource.CompletedWaves)
-            ApplyProgress(completedWaves / (float)wavesToEnd);
+        if (progressSource != ProgressSource.CompletedWaves) return;
+        bool wasPreviewing = previewNight;
+        previewNight = false;
+        targetProgress = Mathf.Clamp01(completedWaves / (float)wavesToEnd);
+        if (facilityLighting == null || targetProgress < currentProgress) ApplyProgress(targetProgress);
+        else if (wasPreviewing) ApplyProgress(currentProgress);
     }
 
     private void ApplyProgress(float progress)
@@ -115,12 +136,14 @@ public sealed class SunPositionController : MonoBehaviour
         if (sun == null) return;
 
         float normalized = Mathf.Clamp01(progress);
+        currentProgress = normalized;
         float evaluated = progressCurve != null ? progressCurve.Evaluate(normalized) : normalized;
-        float hour = Mathf.Lerp(startHour, endHour, Mathf.Clamp01(evaluated));
+        float hour = previewNight ? 22f : Mathf.Lerp(startHour, endHour, Mathf.Clamp01(evaluated));
         // With latitude and axial tilt omitted, the sun follows an east-west arc overhead at noon.
         float hourAngle = (hour - 12f) * 15f;
         Vector3 sunDirection = new Vector3(-Mathf.Sin(hourAngle * Mathf.Deg2Rad),
             Mathf.Cos(hourAngle * Mathf.Deg2Rad), 0f);
         sun.transform.rotation = Quaternion.LookRotation(-sunDirection, Vector3.forward);
+        if (facilityLighting != null) facilityLighting.SetHour(hour);
     }
 }

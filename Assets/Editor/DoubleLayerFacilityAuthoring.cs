@@ -111,7 +111,6 @@ public static partial class DoubleLayerFacilityAuthoring
         camera.farClipPlane = 250f;
         camera.fieldOfView = 75f;
         // FirstPersonPlayerBootstrap uses this camera as the spawn marker, just like the main map.
-        RenderSettings.fog = false;
         Material skybox = AssetDatabase.LoadAssetAtPath<Material>(SkyboxMaterialPath);
         if (skybox == null)
             throw new InvalidOperationException("Factory skybox material is missing: " + SkyboxMaterialPath);
@@ -125,8 +124,7 @@ public static partial class DoubleLayerFacilityAuthoring
         sun.shadows = LightShadows.Soft;
         RenderSettings.sun = sun;
         var sunPosition = sun.GetComponent<SunPositionController>() ?? sun.gameObject.AddComponent<SunPositionController>();
-        sunPosition.Configure(SunPositionController.ProgressSource.CompletedWaves, 9f, 12f, 600f, FacilityWaveCount,
-            AnimationCurve.Linear(0f, 0f, 1f, 1f));
+        ConfigureNightLighting(sunPosition);
 
         var lights = new GameObject("Facility Interior Lighting");
         foreach (float x in new[] { -24f, 0f, 24f })
@@ -142,6 +140,42 @@ public static partial class DoubleLayerFacilityAuthoring
             light.color = new Color(.8f, .88f, 1f);
             light.shadows = LightShadows.None;
         }
+    }
+
+    private static void ConfigureNightLighting(SunPositionController clock)
+    {
+        clock.Configure(SunPositionController.ProgressSource.CompletedWaves, 9f, 22f, 600f,
+            FacilityWaveCount, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+        // Keep the exponential fog variant in player builds even though the day starts clear.
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogDensity = 0f;
+        var lighting = clock.GetComponent<FacilityNightLighting>() ?? clock.gameObject.AddComponent<FacilityNightLighting>();
+        var data = new SerializedObject(lighting);
+        void Bind(string field, string name)
+        {
+            var shader = Shader.Find(name);
+            if (shader == null) throw new InvalidOperationException("Missing shader " + name);
+            data.FindProperty(field).objectReferenceValue = shader;
+        }
+        Bind("skyShader", "Alpha Striker/Facility/Night sky");
+        Bind("beamShader", "Alpha Striker/Facility/Light shaft");
+        Bind("hazeShader", "Alpha Striker/Facility/Drift");
+        Bind("glowShader", "Alpha Striker/Facility/Glow");
+        Bind("litShader", "Universal Render Pipeline/Lit");
+        data.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(clock);
+    }
+
+    [MenuItem("MapForge/Update Facility Night Lighting")]
+    public static void UpdateNightLighting()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play Mode first.");
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        ConfigureNightLighting(RenderSettings.sun.GetComponent<SunPositionController>());
+        if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Could not save " + ScenePath);
+        Debug.Log("FACILITY_NIGHT_SAVED");
     }
 
     [MenuItem("MapForge/Validate Double Layer Facility")]
