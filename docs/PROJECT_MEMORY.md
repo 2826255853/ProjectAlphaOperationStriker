@@ -5,6 +5,9 @@
 
 ## 2026-12-14 TF-04 Boss 登场即时演算
 
+- 空中编队使用本场景 `enemy-spawn-flying-front-left` 和 `enemy-spawn-flying-front-right` 两个既有入口，以入口朝向为纵列轴，每侧 7 架、间隔 8.5 米。独立测试关使用停用入口的坐标，编队由登场演出生成。
+- 独立测试关 Play Mode 验证 14 架无人机的点位、取景和演出结束。截图与验证日志位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\DroneEntranceColumns`。
+
 - `TF04BossEntranceCinematic` 接在 `TF04FoundryBossAuthoring.BuildPrefab` 生成的 Boss 预制体上。Boss 出生后暂时停住路线速度，以 TF-04 出生点和朝向组织镜头。流程包含停电与闪电、六次弹道冲击、两次巡航导弹镜头、左右迫击炮、烟幕显形、飓风无人机两列编队、遥控站扫描、右前足砸地裂纹和电磁炮充能。完成后恢复原路线速度。
 - 弹道与巡航导弹、爆炸燃烧、烟幕、裂纹和无人机漂移由运行时代码生成。飓风无人机编队直接引用 `HurricaneDroneAuthoring.ModelPath` 的模型。首次电磁炮充能与遥控站短点射由登场演出接管，充能结束并恢复行走后开始原有的机炮短点射。
 - 预制体使用项目配置的 Unity 编辑器重建并通过批处理编译。尚未进行人工 Play Mode 音画验收；云层遮月和重型机械环境音尚未单独制作，演出镜头与模型挂点需在实机画面复核。

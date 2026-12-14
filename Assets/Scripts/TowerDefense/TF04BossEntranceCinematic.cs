@@ -6,6 +6,11 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class TF04BossEntranceCinematic : MonoBehaviour
 {
+    private const string LeftDroneEntranceId = "enemy-spawn-flying-front-left";
+    private const string RightDroneEntranceId = "enemy-spawn-flying-front-right";
+    private const int DronesPerColumn = 7;
+    private const float DroneSpacing = 8.5f;
+
     [SerializeField] private Transform visualRoot;
     [SerializeField] private GameObject droneVisualPrefab;
     [SerializeField, Min(0f)] private float openingDelay = .8f;
@@ -99,9 +104,7 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         yield return new WaitForSeconds(1.1f);
         if (visualRoot != null) visualRoot.gameObject.SetActive(true);
         SpawnHeadlightBeams(center);
-        SpawnDroneRanks(center);
-        yield return FocusOnBoss(1.1f);
-        yield return new WaitForSeconds(1.4f);
+        yield return RevealDroneColumns(storm);
         if (follower != null)
         {
             follower.MoveSpeed = savedWalkSpeed > .1f ? savedWalkSpeed : walkSpeedAfterReveal;
@@ -365,22 +368,52 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         }
     }
 
-    private void SpawnDroneRanks(Vector3 center)
+    private IEnumerator RevealDroneColumns(FacilityLightning storm)
     {
-        if (droneVisualPrefab == null) return;
-        for (int row = 0; row < 2; row++)
-        for (int i = 0; i < 7; i++)
+        EnemySpawnPoint left = null;
+        EnemySpawnPoint right = null;
+        // The boss test scene retains the side entrances with their GameObjects inactive.
+        EnemySpawnPoint[] entrances = FindObjectsByType<EnemySpawnPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (EnemySpawnPoint entrance in entrances)
         {
-            var drone = Instantiate(droneVisualPrefab);
+            if (entrance.gameObject.scene != gameObject.scene || !entrance.IsFlyingEntrance) continue;
+            if (!entrance.TryGetComponent(out MapForgeObjectProperties mapObject)) continue;
+            if (mapObject.objectId == LeftDroneEntranceId) left = entrance;
+            if (mapObject.objectId == RightDroneEntranceId) right = entrance;
+        }
+
+        if (droneVisualPrefab == null || left == null || right == null)
+        {
+            yield return FocusOnBoss(1.1f);
+            yield return new WaitForSeconds(1.4f);
+            yield break;
+        }
+
+        Vector3 leftCenter = SpawnDroneColumn(left, 0);
+        Vector3 rightCenter = SpawnDroneColumn(right, DronesPerColumn);
+        Vector3 focus = (leftCenter + rightCenter) * .5f;
+        Vector3 cameraPosition = focus - transform.forward * 66f + transform.right * 22f + Vector3.up * 32f;
+        yield return MoveCamera(cameraPosition, focus, 1.1f);
+        yield return new WaitForSeconds(.25f);
+        if (storm != null) storm.PlayCinematicStrike();
+        yield return new WaitForSeconds(1.15f);
+    }
+
+    private Vector3 SpawnDroneColumn(EnemySpawnPoint entrance, int firstIndex)
+    {
+        Vector3 origin = entrance.transform.position;
+        origin.y = Mathf.Max(origin.y, entrance.EntranceAltitude);
+        Vector3 step = entrance.transform.forward * DroneSpacing;
+        for (int i = 0; i < DronesPerColumn; i++)
+        {
+            var drone = Instantiate(droneVisualPrefab, origin + step * i, entrance.transform.rotation);
             drone.name = "Hurricane Drone Cinematic Formation";
-            drone.transform.position = center + transform.forward * (row == 0 ? -10f : -17f)
-                + transform.right * ((i - 3) * 3.2f) + Vector3.up * (9f + (i % 2) * 1.2f);
-            drone.transform.rotation = transform.rotation;
             foreach (Collider collider in drone.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             foreach (MonoBehaviour behaviour in drone.GetComponentsInChildren<MonoBehaviour>(true)) behaviour.enabled = false;
-            StartCoroutine(DroneHover(drone.transform, i + row * 7));
+            StartCoroutine(DroneHover(drone.transform, firstIndex + i));
             Destroy(drone, 18f);
         }
+        return origin + step * ((DronesPerColumn - 1) * .5f);
     }
 
     private IEnumerator DroneHover(Transform drone, int index)
