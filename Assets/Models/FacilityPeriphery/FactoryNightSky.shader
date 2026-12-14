@@ -14,6 +14,7 @@ Shader "Alpha Striker/Facility/Night sky"
 
             float _Blend, _Night;
             float3 _MoonDirection;
+            float4 _Lightning; // Horizontal direction (xz), path seed, flash envelope.
 
             struct SkyVertex { float4 position : SV_POSITION; float3 ray : TEXCOORD0; };
 
@@ -55,6 +56,57 @@ Shader "Alpha Striker/Facility/Night sky"
                 return value;
             }
 
+            float ArcPath(float y, float seed)
+            {
+                float x = 0;
+                float scale = .145;
+                [unroll] for (int i = 0; i < 7; i++)
+                {
+                    float t = y / scale;
+                    float2 cell = float2(floor(t), seed + i * 17);
+                    x += scale * (lerp(Hash(cell), Hash(cell + float2(1, 0)), frac(t)) - .5);
+                    scale *= .5;
+                }
+                return x;
+            }
+
+            float ArcLight(float distance, float width)
+            {
+                float d = abs(distance) / width;
+                return 3.8 * saturate(1.3 - d) + .48 * exp(-d * .21) + .15 * exp(-d * .05);
+            }
+
+            float Lightning(float3 dir, float cloud)
+            {
+                float2 axis = _Lightning.xy;
+                float facing = dot(dir.xz, axis);
+                float glow = saturate(dot(dir, float3(axis.x * .8, .6, axis.y * .8)));
+                float light = (.09 + pow(glow, 9) * .8) * (.52 + cloud);
+                float x = dot(dir.xz, float2(axis.y, -axis.x));
+                float y = dir.y;
+                float width = max(.00145, fwidth(x) * .88);
+                if (facing > 0 && abs(x) < .55 && y > 0 && y < .87)
+                {
+                    float seed = _Lightning.z;
+                    float arc = ArcLight(x - ArcPath(y, seed), width);
+                    [unroll] for (int i = 0; i < 5; i++)
+                    {
+                        float start = .24 + .12 * i + .07 * Hash(float2(i, seed));
+                        float lengthY = .13 + .21 * Hash(float2(i + 12, seed));
+                        float drop = start - y;
+                        if (drop > 0 && drop < lengthY)
+                        {
+                            float forkSeed = seed + 31 * (i + 1);
+                            float fork = ArcPath(start, seed) + drop * (i % 2 == 0 ? .55 : -.69)
+                                + ArcPath(y, forkSeed) - ArcPath(start, forkSeed);
+                            arc += .46 * (1 - drop / lengthY) * ArcLight(x - fork, width * .68);
+                        }
+                    }
+                    light += arc * smoothstep(0, .04, y) * (1 - smoothstep(.58, .87, y));
+                }
+                return light;
+            }
+
             half4 Frag(SkyVertex input) : SV_Target
             {
                 float3 dir = normalize(input.ray);
@@ -81,7 +133,13 @@ Shader "Alpha Striker/Facility/Night sky"
                 uv.x += _Time.y * .016;
                 float cloud = smoothstep(.39, .77, Clouds(uv)) * smoothstep(.015, .18, altitude);
                 float3 cloudColor = lerp(float3(.23, .172, .21), float3(.023, .042, .082) + halo * .53, _Night);
-                return half4(lerp(color, cloudColor, cloud * .77), _Blend);
+                color = lerp(color, cloudColor, cloud * .77);
+                if (_Lightning.w <= 0) return half4(color, _Blend);
+                float flash = Lightning(dir, cloud) * _Lightning.w;
+                float alpha = max(_Blend, saturate(flash));
+                // Preserve the daylight skybox under the translucent overlay.
+                float3 rgb = color * _Blend + float3(.62, .78, 1) * flash;
+                return half4(rgb / max(alpha, .0001), alpha);
             }
             ENDHLSL
         }

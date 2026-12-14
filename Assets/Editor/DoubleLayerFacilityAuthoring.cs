@@ -164,6 +164,16 @@ public static partial class DoubleLayerFacilityAuthoring
         Bind("glowShader", "Alpha Striker/Facility/Glow");
         Bind("litShader", "Universal Render Pipeline/Lit");
         data.ApplyModifiedPropertiesWithoutUndo();
+        var lightning = clock.GetComponent<FacilityLightning>() ?? clock.gameObject.AddComponent<FacilityLightning>();
+        var storm = new SerializedObject(lightning);
+        var clip = storm.FindProperty("thunderClip");
+        if (clip.objectReferenceValue == null)
+        {
+            const string path = "Assets/Models/FacilityPeriphery/Thunder.wav";
+            clip.objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (clip.objectReferenceValue == null) throw new InvalidOperationException("Missing thunder " + path);
+            storm.ApplyModifiedPropertiesWithoutUndo();
+        }
         EditorUtility.SetDirty(clock);
     }
 

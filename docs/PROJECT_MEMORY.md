@@ -1,3 +1,9 @@
+## 2026-12-14 雷鸣工厂闪电与雷声
+
+- 方向光 `Directional Light` 上的 `FacilityLightning` 按游戏时间随机间隔 12～28 秒触发，最短和最长设成相同值可固定间隔。雷声默认延迟 2 秒，设为 0 可同步播放。进入游戏后，组件菜单「预览闪电与雷声（运行时）」可立即触发。每次雷声独立计时，暂停时冻结，换局取消。
+- `DoubleLayerFacilityAuthoring.ConfigureNightLighting` 负责挂载组件并绑定 `Assets/Models/FacilityPeriphery/Thunder.wav`。昼夜共用 `FactoryNightSky.shader` 绘制分叉与云光，`FacilityNightLighting.SetLightning` 在对应时刻的日月光上叠加闪光。
+- Unity 昼夜渲染、Play Mode 间隔与延迟、重叠、暂停、禁用和复位探针通过，移出探针后 `ValidateSavedScene` 通过。预览、合成脚本、改前备份和验证日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000003`。
+
 ## 2026-12-14 雷鸣工厂夜景
 
 - `DoubleLayerFacilityAuthoring.ConfigureNightLighting` 用于完整生成和菜单 `MapForge/Update Facility Night Lighting` 定向更新。场景方向光上的 `SunPositionController` 按十波将 9 时推进至 22 时，每波过渡 24 个游戏秒。第六波结束时亮起引导灯和路灯，第八波结束时进入完整夜景。Play Mode 中在该组件菜单选择「切换雷鸣工厂夜景预览（运行时）」可即时切换，波次变化自动退出预览。

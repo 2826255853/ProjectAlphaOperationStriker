@@ -32,6 +32,9 @@ public sealed partial class FacilityNightLighting : MonoBehaviour
     private Light sun;
     private Color daylight;
     private float brightness;
+    private Color baseSunColor;
+    private float baseSunIntensity;
+    private Vector4 lightning;
     private Material sky, beam, dust, smoke, red, glow;
     private Renderer skyRenderer;
     private Transform motes;
@@ -81,13 +84,13 @@ public sealed partial class FacilityNightLighting : MonoBehaviour
         darkness = Fade(hour, 16.4f, 19.4f);
         float sunset = Fade(hour, 15.5f, 17.8f);
         float moonrise = Fade(hour, 18f, 19.4f);
-        sun.color = Color.Lerp(Color.Lerp(daylight, new Color(1f, .63f, .39f), sunset), Moon, moonrise);
-        sun.intensity = brightness * (1f - Fade(hour, 16f, 18f)) + .48f * moonrise;
+        baseSunColor = Color.Lerp(Color.Lerp(daylight, new Color(1f, .63f, .39f), sunset), Moon, moonrise);
+        baseSunIntensity = brightness * (1f - Fade(hour, 16f, 18f)) + .48f * moonrise;
         if (hour >= 18f) sun.transform.rotation = Quaternion.LookRotation(-MoonDirection);
 
         sky.SetFloat("_Blend", Fade(hour, 16.2f, 18f));
         sky.SetFloat("_Night", darkness);
-        skyRenderer.enabled = hour > 16.2f;
+        SetLightning(lightning);
         foreach (var effect in nightEffects) effect.enabled = darkness > 0f;
         RenderSettings.ambientMode = darkness > 0 ? AmbientMode.Trilight : AmbientMode.Skybox;
         RenderSettings.ambientSkyColor = Color.Lerp(new Color(.64f, .68f, .75f), Ambient, darkness);
@@ -123,6 +126,16 @@ public sealed partial class FacilityNightLighting : MonoBehaviour
         dust.SetFloat("_Opacity", darkness);
         smoke.SetFloat("_Opacity", darkness);
         AnimateSignals();
+    }
+
+    public void SetLightning(Vector4 strike)
+    {
+        lightning = strike;
+        if (skyRenderer == null || sun == null) return;
+        skyRenderer.enabled = lastHour > 16.2f || strike.w > 0f;
+        sky.SetVector("_Lightning", strike);
+        sun.color = Color.Lerp(baseSunColor, new Color(.74f, .84f, 1f), strike.w);
+        sun.intensity = baseSunIntensity + 3.6f * strike.w;
     }
 
     private void LateUpdate()
