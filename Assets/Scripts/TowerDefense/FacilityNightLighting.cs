@@ -118,6 +118,8 @@ public sealed partial class FacilityNightLighting : MonoBehaviour
 
         foreach (var lamp in interior)
         {
+            // Some scene lights are already gone when an active outage ends on unload.
+            if (!lamp) continue;
             lamp.color = Color.Lerp(new Color(.8f, .88f, 1f), Factory, darkness);
             lamp.enabled = !PowerOutageActive;
             lamp.intensity = Mathf.Lerp(2.5f, 22f, darkness);

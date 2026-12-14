@@ -13,11 +13,16 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
 
     [SerializeField] private Transform visualRoot;
     [SerializeField] private GameObject droneVisualPrefab;
+    [SerializeField] private GameObject missilePrefab;
+    [SerializeField] private GameObject explosionPrefab;
+    [SerializeField] private GameObject smokePrefab;
     [SerializeField, Min(0f)] private float openingDelay = .8f;
     [SerializeField, Min(0f)] private float chargeDuration = 2.4f;
     [SerializeField, Min(.1f)] private float walkSpeedAfterReveal = 3.2f;
 
     private Camera sceneCamera;
+    private GameObject revealLights;
+    private GameObject activeMissile;
     private Camera[] gameplayCameras;
     private bool[] gameplayCameraStates;
     private AudioListener[] gameplayListeners;
@@ -48,9 +53,8 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         if (sceneCamera != null)
         {
             Vector3 openingFocus = transform.position + Vector3.up * 1.2f;
-            Vector3 openingPosition = openingFocus + transform.forward * 26f + Vector3.up * 15f;
-            sceneCamera.transform.SetPositionAndRotation(openingPosition,
-                Quaternion.LookRotation(openingFocus - openingPosition, Vector3.up));
+            CutTo(openingFocus + transform.forward * 16f - Vector3.up * .65f,
+                openingFocus + Vector3.up * 3f, 54f);
         }
         yield return new WaitForSeconds(openingDelay);
         yield return RevealRoutine(follower);
@@ -62,7 +66,7 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         FacilityLightning storm = FindAnyObjectByType<FacilityLightning>();
         if (lighting != null) lighting.TriggerPowerOutage();
         Vector3 center = transform.position + Vector3.up * 1.2f;
-        yield return MoveCamera(center + transform.forward * 26f + Vector3.up * 15f, center, .9f);
+        yield return MoveCamera(center + transform.forward * 13f - Vector3.up * .65f, center + Vector3.up * 3f, .9f);
 
         // Lightning and a succession of impacts establish the silhouette of the facility.
         for (int i = 0; i < 6; i++)
@@ -76,50 +80,61 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
             }
             Vector3 side = transform.right * (i < 3 ? -1f : 1f);
             Vector3 impact = center + side * (18f + (i % 3) * 5f) + transform.forward * ((i % 3) * 8f);
-            yield return MoveCamera(impact - transform.forward * 12f + Vector3.up * 8f, impact, .32f);
-            yield return MissileImpact(impact, center + side * 9f, false, i == 2);
+            yield return MissileImpact(impact, center + side * 9f, side, false, i % 3 == 2);
         }
 
-        // Two lower, flatter passes read as cruise missiles. The camera follows the second one.
         for (int i = 0; i < 2; i++)
         {
             Vector3 side = transform.right * (i == 0 ? -1f : 1f);
             Vector3 impact = center + side * 15f + transform.forward * 17f;
             Vector3 launch = center + side * 21f + Vector3.up * 2f;
-            yield return MoveCamera(launch - transform.forward * 8f + Vector3.up * 2.5f, launch + transform.forward * 10f, .45f);
-            yield return MissileImpact(impact, launch, true);
+            yield return MissileImpact(impact, launch, side, true, true);
         }
 
         TF04MortarEffects mortar = GetComponent<TF04MortarEffects>();
         Vector3 lane = center + transform.forward * 9f;
-        yield return MoveCamera(transform.position - transform.forward * 13f + transform.right * 16f + Vector3.up * 8f, lane, .65f);
+        CutTo(lane + transform.forward * 7f - Vector3.up * .75f + transform.right * 3f,
+            lane + Vector3.up * 2f, 55f);
         if (mortar != null) mortar.FireLeft(lane - transform.right * 2f);
         yield return new WaitForSeconds(.8f);
         if (mortar != null) mortar.FireRight(lane + transform.right * 2f);
         yield return new WaitForSeconds(1.4f);
 
-        // Smoke hides the reveal cut, then headlights and a drone formation frame the boss.
-        SpawnSmoke(center);
-        yield return MoveCamera(center - transform.forward * 19f + transform.right * 7f + Vector3.up * 6f, center + Vector3.up * 3f, .5f);
-        yield return new WaitForSeconds(1.1f);
+        // Keep the curtain between the lens and the front of the chassis during the reveal.
+        Vector3 screen = center + transform.forward * 7.2f;
+        if (smokePrefab) Instantiate(smokePrefab, screen, transform.rotation);
+        CutTo(center + transform.forward * 14f + transform.right * 2f - Vector3.up * .55f,
+            center + Vector3.up * 2.1f, 47f);
+        yield return new WaitForSeconds(.64f);
         if (visualRoot != null) visualRoot.gameObject.SetActive(true);
-        SpawnHeadlightBeams(center);
+        LightChassis();
+        SpawnHeadlightBeams();
+        yield return MoveCamera(center + transform.forward * 12.5f + transform.right * 4f - Vector3.up * .65f,
+            center + Vector3.up * 2.1f, 2.45f);
         yield return RevealDroneColumns(storm);
-        if (follower != null)
+
+        if (follower != null) follower.MoveSpeed = savedWalkSpeed > .1f ? savedWalkSpeed : walkSpeedAfterReveal;
+        yield return FocusOnBoss(1.8f);
+        if (follower != null) follower.MoveSpeed = 0f;
+
+        Transform station = FindChild(visualRoot, "RemoteStation_Yaw") ?? FindChild(visualRoot, "RemoteStation_Yaw_Pivot");
+        if (station != null)
         {
-            follower.MoveSpeed = savedWalkSpeed > .1f ? savedWalkSpeed : walkSpeedAfterReveal;
-            yield return new WaitForSeconds(1.8f);
-            follower.MoveSpeed = 0f;
+            Vector3 detail = station.position + Vector3.up * .43f;
+            CutTo(detail + transform.forward * .65f + transform.right * 4.25f - Vector3.up * .25f, detail, 36f);
+            yield return ScanRoutine(station, station.localRotation);
         }
-        yield return MoveCamera(transform.position - transform.forward * 17f + transform.right * 9f + Vector3.up * 6f,
-            transform.position + Vector3.up * 3f, .55f);
-        ScanRemoteWeaponStation();
-        yield return new WaitForSeconds(.65f);
         yield return SlamFrontRightLeg();
 
         TF04LanceEffects lance = GetComponent<TF04LanceEffects>();
+        Transform tip = FindChild(visualRoot, "Main Cannon Muzzle");
+        Vector3 focus = tip != null ? tip.position : transform.position + Vector3.up * 4f;
+        CutTo(focus + transform.forward * 1.7f - transform.right * 3.8f + Vector3.up * .24f,
+            focus - transform.forward * 1.45f, 34f);
         if (lance != null) lance.BeginCharge();
-        yield return new WaitForSeconds(chargeDuration);
+        yield return MoveCamera(focus + transform.forward * 1.95f - transform.right * .36f + Vector3.up * 1f,
+            focus - transform.forward * 1.3f, chargeDuration * .78f);
+        yield return FocusOnBoss(chargeDuration * .22f);
         if (lance != null) lance.CancelCharge();
 
         if (follower != null) follower.MoveSpeed = savedWalkSpeed > .1f ? savedWalkSpeed : walkSpeedAfterReveal;
@@ -128,48 +143,60 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         ReleaseCinematicControl();
     }
 
-    private IEnumerator MissileImpact(Vector3 impact, Vector3 launch, bool cruise = false, bool focusCamera = false)
+    private IEnumerator MissileImpact(Vector3 impact, Vector3 launch, Vector3 side, bool cruise, bool track)
     {
-        GameObject missile = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        missile.name = cruise ? "Boss Entrance Cruise Missile" : "Boss Entrance Ballistic Missile";
-        missile.transform.position = launch;
-        missile.transform.localScale = cruise ? new Vector3(.16f, .9f, .16f) : new Vector3(.24f, .65f, .24f);
-        Collider body = missile.GetComponent<Collider>();
-        if (body != null) Destroy(body);
-        Renderer renderer = missile.GetComponent<Renderer>();
-        renderer.material = new Material(Shader.Find("Standard")) { color = new Color(.12f, .16f, .19f) };
-        TrailRenderer trail = missile.AddComponent<TrailRenderer>();
-        trail.time = .7f;
-        trail.startWidth = cruise ? .17f : .28f;
-        trail.endWidth = .015f;
-        trail.material = new Material(Shader.Find("Sprites/Default"));
-        trail.startColor = new Color(1f, .55f, .18f, .9f);
-        trail.endColor = new Color(.2f, .2f, .2f, 0f);
-        float duration = cruise ? .85f : .58f;
-        Vector3 start = launch;
-        Vector3 control = Vector3.Lerp(start, impact, .5f) + Vector3.up * (cruise ? 1.5f : 7f);
-        float elapsed = 0f;
-        while (elapsed < duration)
+        Vector3 control = Vector3.Lerp(launch, impact, .5f) + Vector3.up * (cruise ? 1.5f : 7f);
+        float duration = cruise ? 1.05f : .58f;
+        Vector3 forward = (impact - launch).normalized;
+        Vector3 across = Vector3.Cross(Vector3.up, forward).normalized;
+        if (Vector3.Dot(across, -side) < 0f) across = -across;
+        Vector3 low = impact + transform.forward * (track ? 5.4f : 6.7f) - side * 3.2f - Vector3.up * .77f;
+        Vector3 target = impact + Vector3.up * 1.32f;
+        if (!track) CutTo(low, target, 52f);
+
+        activeMissile = missilePrefab ? Instantiate(missilePrefab, launch, Quaternion.LookRotation(control - launch)) : null;
+        for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
         {
-            elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / duration);
-            missile.transform.position = (1f - t) * (1f - t) * start + 2f * (1f - t) * t * control + t * t * impact;
-            missile.transform.rotation = Quaternion.LookRotation((impact - missile.transform.position).normalized, Vector3.up) * Quaternion.Euler(90f, 0f, 0f);
-            if ((cruise || focusCamera) && sceneCamera != null)
-                AimCamera(missile.transform.position + Vector3.up * 2f, impact - missile.transform.position);
+            float t = elapsed / duration;
+            Vector3 a = Vector3.Lerp(launch, control, t);
+            Vector3 b = Vector3.Lerp(control, impact, t);
+            Vector3 position = Vector3.Lerp(a, b, t);
+            if (activeMissile) activeMissile.transform.SetPositionAndRotation(position, Quaternion.LookRotation(b - a));
+            if (track)
+            {
+                // A side dolly follows the silhouette, then lets the prop run ahead into the impact cut.
+                float lag = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.62f, 1f, t));
+                Vector3 offset = across * (cruise ? 2.15f : 2.1f) + forward * (.96f - 2.7f * lag);
+                CutTo(position + offset - Vector3.up * .63f, position + forward * .17f, cruise ? 42f : 49f);
+            }
             yield return null;
         }
-        Destroy(missile);
-        SpawnExplosion(impact, cruise ? 3.2f : 4.8f);
-        if (cruise) yield return new WaitForSeconds(.45f);
+        if (activeMissile)
+        {
+            foreach (ParticleSystem ps in activeMissile.GetComponentsInChildren<ParticleSystem>())
+            {
+                if (ps.main.simulationSpace != ParticleSystemSimulationSpace.World) continue;
+                ps.transform.SetParent(null, true);
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                Destroy(ps.gameObject, ps.main.startLifetime.constantMax + .1f);
+            }
+            Destroy(activeMissile);
+            activeMissile = null;
+        }
+        if (track) CutTo(low, target, 51f);
+        if (explosionPrefab)
+        {
+            var blast = Instantiate(explosionPrefab, impact, Quaternion.identity);
+            if (cruise) blast.transform.localScale *= .8f;
+        }
+        yield return MoveCamera(low + transform.forward * .76f, target + Vector3.up * .4f, cruise ? .65f : .4f);
     }
 
-    private void AimCamera(Vector3 focus, Vector3 direction)
+    private void CutTo(Vector3 position, Vector3 focus, float fieldOfView)
     {
-        Vector3 desired = focus - direction.normalized * 7f + Vector3.up * 2f;
-        sceneCamera.transform.position = Vector3.Lerp(sceneCamera.transform.position, desired, Time.deltaTime * 3f);
-        sceneCamera.transform.rotation = Quaternion.Slerp(sceneCamera.transform.rotation,
-            Quaternion.LookRotation(direction.normalized, Vector3.up), Time.deltaTime * 4f);
+        if (sceneCamera == null) return;
+        sceneCamera.fieldOfView = fieldOfView;
+        sceneCamera.transform.SetPositionAndRotation(position, Quaternion.LookRotation(focus - position, Vector3.up));
     }
 
     private IEnumerator MoveCamera(Vector3 position, Vector3 focus, float duration)
@@ -258,6 +285,8 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
     {
         if (!ownsCinematicLock) return;
         ownsCinematicLock = false;
+        if (activeMissile) Destroy(activeMissile);
+        if (revealLights) Destroy(revealLights);
         if (sceneCamera != null) Destroy(sceneCamera.gameObject);
         sceneCamera = null;
         for (int i = 0; gameplayCameras != null && i < gameplayCameras.Length; i++)
@@ -293,66 +322,38 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
 
     private IEnumerator FocusOnBoss(float duration)
     {
-        if (sceneCamera == null) yield break;
-        Transform view = sceneCamera.transform;
-        Vector3 startPosition = view.position;
-        Quaternion startRotation = view.rotation;
-        Vector3 focus = transform.position + Vector3.up * 2.7f;
-        Vector3 endPosition = transform.position - transform.forward * 16f + transform.right * 8f + Vector3.up * 7f;
-        Quaternion endRotation = Quaternion.LookRotation(focus - endPosition, Vector3.up);
-        float elapsed = 0f;
-        while (elapsed < duration)
+        for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
         {
-            elapsed += Time.deltaTime;
-            float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
-            view.SetPositionAndRotation(Vector3.Lerp(startPosition, endPosition, blend),
-                Quaternion.Slerp(startRotation, endRotation, blend));
+            float t = Mathf.SmoothStep(0f, 1f, elapsed / duration);
+            Vector3 position = transform.position + transform.forward * (14.5f - t * 1.5f)
+                + transform.right * (7f - 2f * t) + Vector3.up * .63f;
+            CutTo(position, transform.position + Vector3.up * 3.05f, 48f);
             yield return null;
         }
     }
 
-    private static void SpawnExplosion(Vector3 position, float radius)
+    private void LightChassis()
     {
-        GameObject flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        flash.name = "Boss Entrance Impact Flash";
-        flash.transform.position = position;
-        flash.transform.localScale = Vector3.one * .3f;
-        if (flash.TryGetComponent(out Collider collider)) Destroy(collider);
-        Renderer renderer = flash.GetComponent<Renderer>();
-        renderer.material = new Material(Shader.Find("Standard")) { color = new Color(1f, .3f, .045f) };
-        renderer.material.EnableKeyword("_EMISSION");
-        renderer.material.SetColor("_EmissionColor", new Color(3f, .55f, .08f));
-        Light light = flash.AddComponent<Light>();
-        light.color = new Color(1f, .28f, .055f);
-        light.intensity = 7f;
-        light.range = radius * 3f;
-        var fire = flash.AddComponent<ParticleSystem>();
-        var main = fire.main;
-        main.duration = 3.2f; main.loop = false; main.startLifetime = new ParticleSystem.MinMaxCurve(.45f, 1.8f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(.8f, 4.5f); main.startSize = new ParticleSystem.MinMaxCurve(.25f, 1.3f);
-        main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, .72f, .2f), new Color(.78f, .12f, .025f));
-        var emission = fire.emission; emission.rateOverTime = 0f;
-        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 40), new ParticleSystem.Burst(.45f, 18) });
-        var shape = fire.shape; shape.shapeType = ParticleSystemShapeType.Hemisphere; shape.radius = radius * .38f;
-        fire.Play();
-        Destroy(flash, 3.5f);
+        // Local fill keeps panel edges readable while the factory mains are off.
+        revealLights = new GameObject("TF-04 Reveal Lights");
+        revealLights.transform.SetParent(transform, false);
+        AddFill("Storm key", new Vector3(4.5f, 7.8f, 9f), new Color(.62f, .78f, 1f), 165f);
+        AddFill("Door spill", new Vector3(-6f, 3.7f, 3.5f), new Color(1f, .43f, .17f), 70f);
+        AddFill("Deck rim", new Vector3(3f, 7f, -5.5f), new Color(.48f, .73f, 1f), 80f);
     }
 
-    private static void SpawnSmoke(Vector3 center)
+    private void AddFill(string label, Vector3 offset, Color color, float intensity)
     {
-        var smoke = new GameObject("TF-04 Entrance Smoke Screen");
-        smoke.transform.position = center;
-        var particles = smoke.AddComponent<ParticleSystem>();
-        var main = particles.main;
-        main.duration = 7f; main.loop = false; main.startLifetime = 3f;
-        main.startSpeed = 1.2f; main.startSize = 5f; main.startColor = new Color(.24f, .27f, .3f, .72f);
-        var emission = particles.emission; emission.rateOverTime = 0f; emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 44) });
-        var shape = particles.shape; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = 2.5f;
-        particles.Play();
-        Destroy(smoke, 7f);
+        var light = new GameObject(label).AddComponent<Light>();
+        light.transform.SetParent(revealLights.transform, false);
+        light.transform.localPosition = offset;
+        light.type = LightType.Point;
+        light.color = color;
+        light.intensity = intensity;
+        light.range = 16f;
     }
 
-    private void SpawnHeadlightBeams(Vector3 center)
+    private void SpawnHeadlightBeams()
     {
         if (visualRoot == null) return;
         foreach (string name in new[] { "Headlight_L", "Headlight_R", "Headlamp_L", "Headlamp_R" })
@@ -392,8 +393,8 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         Vector3 leftCenter = SpawnDroneColumn(left, 0);
         Vector3 rightCenter = SpawnDroneColumn(right, DronesPerColumn);
         Vector3 focus = (leftCenter + rightCenter) * .5f;
-        Vector3 cameraPosition = focus - transform.forward * 66f + transform.right * 22f + Vector3.up * 32f;
-        yield return MoveCamera(cameraPosition, focus, 1.1f);
+        Vector3 cameraPosition = focus + transform.forward * 47f - Vector3.up * 14f;
+        CutTo(cameraPosition, focus, 66f);
         yield return new WaitForSeconds(.25f);
         if (storm != null) storm.PlayCinematicStrike();
         yield return new WaitForSeconds(1.15f);
@@ -431,13 +432,6 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         }
     }
 
-    private void ScanRemoteWeaponStation()
-    {
-        if (visualRoot == null) return;
-        Transform station = FindChild(visualRoot, "RemoteStation_Yaw") ?? FindChild(visualRoot, "RemoteStation_Yaw_Pivot");
-        if (station != null) StartCoroutine(ScanRoutine(station, station.localRotation));
-    }
-
     private IEnumerator ScanRoutine(Transform station, Quaternion rest)
     {
         for (int i = 0; i < 4; i++)
@@ -456,17 +450,21 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
 
     private IEnumerator SlamFrontRightLeg()
     {
-        Transform hip = FindChild(visualRoot, "Fore_R_Hip");
-        if (hip != null)
+        if (!TryGetComponent(out TF04FoundryBossMovement walk) || !walk.isActiveAndEnabled) yield break;
+        Pose support = walk.FrontRightSupport();
+        Vector3 sole = support.position;
+        Vector3 outside = Vector3.Dot(sole - transform.position, transform.right) > 0f ? transform.right : -transform.right;
+        CutTo(sole + outside * 3.3f + transform.forward * 2.5f + Vector3.up * .26f, sole + Vector3.up * .74f, 46f);
+        for (float elapsed = 0f; elapsed < .56f; elapsed += Time.deltaTime)
         {
-            Quaternion rest = hip.localRotation;
-            hip.localRotation = rest * Quaternion.Euler(-31f, 0f, 0f);
-            yield return new WaitForSeconds(.42f);
-            SpawnCracks(hip.position + transform.forward * 2f);
-            hip.localRotation = rest;
+            float lift = elapsed < .4f ? Mathf.SmoothStep(0f, 1f, elapsed / .4f)
+                : 1f - Mathf.Pow((elapsed - .4f) / .16f, 2f);
+            walk.PoseFrontRightFoot(support, lift * .95f);
+            yield return null;
         }
-        else SpawnCracks(transform.position + transform.forward * 2f);
-        yield return new WaitForSeconds(.35f);
+        walk.PoseFrontRightFoot(support, 0f);
+        SpawnCracks(sole);
+        yield return new WaitForSeconds(.45f);
     }
 
     private static void SpawnCracks(Vector3 origin)
@@ -477,7 +475,8 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
             float angle = i * Mathf.PI / 4f + .16f;
             var fissure = new GameObject("TF-04 Ground Fissure");
             var line = fissure.AddComponent<LineRenderer>();
-            line.useWorldSpace = true; line.positionCount = 4; line.widthMultiplier = .12f; line.material = crack;
+            line.useWorldSpace = true; line.positionCount = 4; line.startWidth = .056f; line.endWidth = .003f;
+            line.sharedMaterial = crack;
             Vector3 direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
             float length = 2.3f + (i % 3) * .7f;
             for (int p = 0; p < 4; p++)
@@ -489,6 +488,7 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
             }
             Destroy(fissure, 5f);
         }
+        Destroy(crack, 5f);
     }
 
     private static Transform FindChild(Transform root, string childName)

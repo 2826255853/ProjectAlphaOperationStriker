@@ -134,6 +134,21 @@ public sealed class TF04FoundryBossMovement : MonoBehaviour
 
     private void OnDisable() => SetMortarPitch(0f);
 
+    // The walk cycle can pause mid-stride. Use its leg solver for the entrance close-up.
+    internal Pose FrontRightSupport()
+    {
+        Leg leg = legs[1];
+        return MatchSoleToGround(leg.Foot.position, transform.rotation);
+    }
+
+    internal void PoseFrontRightFoot(Pose support, float lift)
+    {
+        Leg leg = legs[1];
+        leg.Foot = new Pose(support.position + Vector3.up * lift, support.rotation);
+        leg.Swinging = false;
+        leg.PlaceFoot();
+    }
+
     private void SetMortarPitch(float degrees)
     {
         if (leftMortar == null || rightMortar == null) return;

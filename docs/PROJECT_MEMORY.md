@@ -5,12 +5,14 @@
 
 ## 2026-12-14 TF-04 Boss 登场即时演算
 
+- `Assets/Models/ThunderFoundryBoss/Entrance/` 下的 `TF04EntranceMissile.prefab`、`TF04EntranceExplosion.prefab`、`TF04EntranceSmoke.prefab` 可分别拖入场景。导弹使用原创 `TF04Comet.fbx`，沿本地 +Z 朝向，移动时由 `TF04EntranceWake` 补齐尾烟。爆炸与烟幕在生成时播放，`TF04EntranceEffect` 负责闪光衰减和回收。材质复用 DualMissileExhaust 粒子贴图，爆炸音复用 TF04MortarBlast。
+- `TF04EntranceAuthoring.Bind` 在重建首领时绑定三项引用，已有预制体保留手工调整。菜单「Tools/塔防/重建 TF-04 登场特效」会用代码中的参数重建三份预制体。镜头由 `TF04BossEntranceCinematic` 控制，低位跟拍、烟中显形、扫描与充能特写之间用切镜衔接，落足取 `TF04FoundryBossMovement` 的地面采样与步足解算。停电期间的局部补光随镜头控制权一起释放。
 - 空中编队使用本场景 `enemy-spawn-flying-front-left` 和 `enemy-spawn-flying-front-right` 两个既有入口，以入口朝向为纵列轴，每侧 7 架、间隔 8.5 米。独立测试关使用停用入口的坐标，编队由登场演出生成。
 - 独立测试关 Play Mode 验证 14 架无人机的点位、取景和演出结束。截图与验证日志位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\DroneEntranceColumns`。
 
 - `TF04BossEntranceCinematic` 接在 `TF04FoundryBossAuthoring.BuildPrefab` 生成的 Boss 预制体上。Boss 出生后暂时停住路线速度，以 TF-04 出生点和朝向组织镜头。流程包含停电与闪电、六次弹道冲击、两次巡航导弹镜头、左右迫击炮、烟幕显形、飓风无人机两列编队、遥控站扫描、右前足砸地裂纹和电磁炮充能。完成后恢复原路线速度。
-- 弹道与巡航导弹、爆炸燃烧、烟幕、裂纹和无人机漂移由运行时代码生成。飓风无人机编队直接引用 `HurricaneDroneAuthoring.ModelPath` 的模型。首次电磁炮充能与遥控站短点射由登场演出接管，充能结束并恢复行走后开始原有的机炮短点射。
-- 预制体使用项目配置的 Unity 编辑器重建并通过批处理编译。尚未进行人工 Play Mode 音画验收；云层遮月和重型机械环境音尚未单独制作，演出镜头与模型挂点需在实机画面复核。
+- 裂纹和无人机漂移仍由运行时代码生成。飓风无人机编队直接引用 `HurricaneDroneAuthoring.ModelPath` 的模型。首次电磁炮充能与遥控站短点射由登场演出接管，充能结束并恢复行走后开始原有的机炮短点射。
+- 视觉参考采用 NASA 的 Artemis I 夜间发射照片与 USGS 的基拉韦厄火山喷发烟柱照片。独立测试关开启夜景预览录制 24 fps 实机画面，608 帧中 563 帧仰拍。核对 8 次飞越、8 次爆炸、1 次显形烟幕、14 架无人机同框及演出后恢复行走。移出临时探针后正式编译及 `ValidateSavedScene` 通过。源文件、改前备份、无声视频 `TF04-Entrance.mp4`、分镜图 `Storyboard.jpg` 和日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000013`。尚未人工验收音效。
 
 ## 2026-12-14 雷鸣工厂停电
 

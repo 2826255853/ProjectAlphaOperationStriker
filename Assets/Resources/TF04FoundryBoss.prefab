@@ -843,6 +843,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TF04BossEntranceCinematic
   visualRoot: {fileID: 2739251992933859495}
   droneVisualPrefab: {fileID: 919132149155446097, guid: 7c1307b3a46ed84418e3f85233d13c10, type: 3}
+  missilePrefab: {fileID: 6970555538669454897, guid: e0eeb68456ae3ce40a016150ab94b7a4, type: 3}
+  explosionPrefab: {fileID: 7834588230808535210, guid: d3d9c7be2c9f38441ab6c14c8057b529, type: 3}
+  smokePrefab: {fileID: 6483828348834691501, guid: d57c31267d777514aae19f5c02918f10, type: 3}
   openingDelay: 0.8
   chargeDuration: 2.4
   walkSpeedAfterReveal: 3.2
