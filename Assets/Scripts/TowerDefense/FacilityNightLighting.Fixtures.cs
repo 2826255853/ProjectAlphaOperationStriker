@@ -5,6 +5,7 @@ using UnityEngine.Rendering;
 public sealed partial class FacilityNightLighting
 {
     private const float GuideHour = 16.5f;
+    private enum Circuit { Mains, BatteryBacked, Standby }
     private readonly Dictionary<Material, List<CombineInstance>> batches = new();
     private Mesh cube, cylinder, cone;
     private Material steel, casing, warm, guide, cyan, orange, window;
@@ -17,11 +18,11 @@ public sealed partial class FacilityNightLighting
         return surface;
     }
 
-    private Material Lens(string label, Color color, float power, float hour)
+    private Material Lens(string label, Color color, float power, float hour, Circuit circuit = Circuit.Mains)
     {
         var surface = Surface(label, color * .35f);
         surface.EnableKeyword("_EMISSION");
-        emitters.Add((surface, color.linear * power, hour));
+        emitters.Add((surface, color.linear * power, hour, circuit));
         return surface;
     }
 
@@ -50,7 +51,7 @@ public sealed partial class FacilityNightLighting
     }
 
     private Light Lamp(string label, Vector3 position, Color color, float power, float range, float hour,
-        float angle = 0f)
+        float angle = 0f, Circuit circuit = Circuit.Mains)
     {
         var lamp = new GameObject(label).AddComponent<Light>();
         lamp.transform.SetParent(rig, false);
@@ -64,7 +65,7 @@ public sealed partial class FacilityNightLighting
             lamp.innerSpotAngle = angle * .56f;
         }
         lamp.shadows = LightShadows.None;
-        lamps.Add((lamp, power, hour));
+        lamps.Add((lamp, power, hour, circuit));
         return lamp;
     }
 
@@ -76,18 +77,22 @@ public sealed partial class FacilityNightLighting
         steel = Surface("Galvanized fittings", new Color(.53f, .58f, .63f), .64f, .63f);
         casing = Surface("Painted steel", new Color(.22f, .26f, .31f), .36f, .46f);
         warm = Lens("Work lights", Factory, 3.8f, 17.55f);
-        guide = Lens("Amber guides", Amber, 2.1f, GuideHour);
+        guide = Lens("Amber guides", Amber, 2.1f, GuideHour, Circuit.BatteryBacked);
         cyan = Lens("Core energy", Energy, 1.1f, 17.1f);
-        orange = Lens("Rotary lamps", Warning, 4f, 17f);
+        orange = Lens("Rotary lamps", Warning, 4f, 17f, Circuit.BatteryBacked);
         red = Surface("Obstruction lights", Color.red);
         red.EnableKeyword("_EMISSION");
         window = Lens("Factory glazing", Factory, .76f, 17.9f);
 
+        var backup = Lens("Emergency strips", Warning, 3f, 0f, Circuit.Standby);
         foreach (var lamp in interior)
         {
             var position = lamp.transform.position;
             Box(casing, position + Vector3.up * .37f, 1.92f, .36f, .57f);
             Box(warm, position + Vector3.up * .16f, 1.71f, .08f, .45f);
+            Box(backup, position + new Vector3(-.91f, .16f, 0), .09f, .08f, .45f);
+            Box(backup, position + new Vector3(.91f, .16f, 0), .09f, .08f, .45f);
+            Lamp("Emergency lighting", position, Warning, 15f, 10f, 0f, circuit: Circuit.Standby);
         }
         ConnectExistingFixtures();
         BuildYard();
@@ -103,6 +108,7 @@ public sealed partial class FacilityNightLighting
 
     private void ConnectExistingFixtures()
     {
+        var streetLens = Lens("Street lamps", Amber, 2.1f, GuideHour);
         foreach (var node in FindObjectsByType<MapForgeObjectProperties>(FindObjectsInactive.Include))
         {
             if (node.gameObject.scene != gameObject.scene) continue;
@@ -129,7 +135,7 @@ public sealed partial class FacilityNightLighting
             if (street)
             {
                 var underside = new Vector3(center.x, bounds.min.y, center.z);
-                Box(guide, underside, bounds.size.x * .84f, .045f, .32f);
+                Box(streetLens, underside, bounds.size.x * .84f, .045f, .32f);
                 Lamp("Street light", underside + Vector3.down * .2f, Amber, 76f, 13f, GuideHour, 108f)
                     .transform.forward = Vector3.down;
             }
@@ -207,7 +213,8 @@ public sealed partial class FacilityNightLighting
         Round(orange, mount + Vector3.up * .55f, .34f, .4f);
         Round(steel, mount + Vector3.up * .78f, .39f, .06f);
         halos.Add((mount + Vector3.up * .55f, 1.96f, .24f, Glow.Warning));
-        beacons.Add(Lamp("Rotating warning", mount + Vector3.up * .55f, Warning, 49f, 12f, 17f, 56f));
+        beacons.Add(Lamp("Rotating warning", mount + Vector3.up * .55f, Warning, 49f, 12f, 17f, 56f,
+            Circuit.BatteryBacked));
     }
 
     private void Obstruction(Vector3 mount)

@@ -34,7 +34,7 @@ public sealed partial class FacilityNightLighting
         mesh.SetUVs(0, corners);
         mesh.SetUVs(1, sizes);
         mesh.SetTriangles(indices, 0);
-        nightEffects.Add(Draw(mesh.name, mesh, glow).GetComponent<Renderer>());
+        haloRenderer = Draw(mesh.name, mesh, glow).GetComponent<Renderer>();
         halos.Clear();
     }
 

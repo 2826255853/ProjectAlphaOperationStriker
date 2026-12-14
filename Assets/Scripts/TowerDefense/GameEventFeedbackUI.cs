@@ -151,6 +151,15 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         }
     }
 
+    internal static void ShowPowerChange(bool outage)
+    {
+        if (instance == null) return;
+        if (outage)
+            instance.Show("工厂停电　应急照明已启动", new Color(.86f, .24f, .08f), 2.4f, 180f, .2f);
+        else
+            instance.Show("工厂供电已恢复", new Color(.08f, .53f, .39f), 1.6f, 680f, .14f);
+    }
+
     private void Show(string text, Color color, float duration, float frequency, float volume)
     {
         message = text;

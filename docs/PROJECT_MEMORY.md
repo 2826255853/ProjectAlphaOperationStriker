@@ -1,3 +1,9 @@
+## 2026-12-14 雷鸣工厂停电
+
+- 方向光上的 `FacilityNightLighting.PowerOutage.cs` 监听本场景 `EnemyInstance.Spawned`，按 RunId 去重。默认第 9 波首敌触发，持续 30 个游戏秒，Inspector 可调整，波次 0 为仅手动。运行时组件菜单可触发停电或恢复供电。暂停冻结计时，换局和禁用时复位，`GameEventFeedbackUI` 提示停电及定时复电。
+- 灯具与自发光材质共用 `Circuit` 分类。停电时启用 15 盏一层备用红灯，保留 12 盏旋转警示灯及道路、楼梯引导条和航空障碍灯。主光基础强度归零，`SetLightning` 同时驱动方向光和环境光，使有顶棚的下层在闪电时可见。复电按当前时刻重新计算。
+- Unity 渲染与 Play Mode 探针验证实际出怪口触发、重复出怪、闪光回落、暂停、提示、复电、跨时段和换局。移出探针后正式编译及 `ValidateSavedScene` 通过。外场、核心和一层三组对比图、源码和验证日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000004`。
+
 ## 2026-12-14 雷鸣工厂闪电与雷声
 
 - 方向光 `Directional Light` 上的 `FacilityLightning` 按游戏时间随机间隔 12～28 秒触发，最短和最长设成相同值可固定间隔。雷声默认延迟 2 秒，设为 0 可同步播放。进入游戏后，组件菜单「预览闪电与雷声（运行时）」可立即触发。每次雷声独立计时，暂停时冻结，换局取消。
