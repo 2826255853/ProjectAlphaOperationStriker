@@ -1,3 +1,9 @@
+## 2026-12-15 《雷霆之后》独立预览临时交付
+
+- 用户确认只做独立预览，保留正式登场。Unity 入口为 Tools > Alpha Striker > 雷霆之后 > 直接播放 或 打开分段预览。见 [制作手册](即时演算制作手册.md)。独立场景和 Timeline 在 Assets/Editor/AfterThunderStage.unity 与 AfterThunder.playable。AfterThunderView 仅编辑器编译。
+- 临时版保存在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000015.wip\screening`。review.mp4、storyboard.jpg 和 report.md 已导出。2560 × 1440，30 fps，共 900 帧，11 个事件误差均为零帧，原始音频短 5.33 ms。16.10 秒右前足落地，29.00 秒交还，位置、旋转、FOV 误差均为零。前一轮 audit01.result 记录了 12 秒和 25 秒停止重播、背向交还及输入恢复。
+- 按用户要求在第三次整片录制后暂停。保留 .wip，不归档。待处理 URP _AdditionalShadowParams 警告、室内光影及终版画面复看、两句中文合成语音和整体试听、直接播放自然结束与重播、移出探针后的正式编译及正式关卡回归。桌面 AfterThunderLive.cs 尚未运行。正式 Boss 脚本、预制体及场景未改。
+
 ## 2026-12-15 TF-04 战斗烟雾弹落地特效 v3
 
 - `TF04SmokeGrenadeEffects.SpawnSmoke` 同时播放 `Assets/Models/ThunderFoundryBoss/SmokeGrenade/` 下的 `TF04SmokeBurst.prefab` 和 `TF04SmokeScreen.prefab`。`TF04SmokeGrenadeEffectsAuthoring.BindScreen` 在重建 Boss 时绑定这两项。落地不再使用导弹烟灰材质，登场烟幕和足底扬尘仍由登场演出控制。

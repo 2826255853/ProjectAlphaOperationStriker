@@ -85,6 +85,15 @@ namespace AlphaStriker.Cinematics
         [MenuItem("Tools/Alpha Striker/Cinematic Preview")]
         static void Open() => GetWindow<CinematicPreviewWindow>("演出预览");
 
+        internal static CinematicPreviewWindow Bind(PlayableDirector source)
+        {
+            var window = GetWindow<CinematicPreviewWindow>("演出预览");
+            window.director = source;
+            window.Reload();
+            window.Repaint();
+            return window;
+        }
+
         public static void ValidatePlan()
         {
             var p = Read(out _);
@@ -152,6 +161,8 @@ namespace AlphaStriker.Cinematics
                 if (GUILayout.Button("停止并复位")) Cancel();
                 return;
             }
+            if (!EditorApplication.isPlayingOrWillChangePlaymode && GUILayout.Button("打开《雷霆之后》独立布景"))
+                AfterThunderPreview.Prepare();
             if (GUILayout.Button("重读分镜")) Reload();
             if (plan == null) return;
             director = (PlayableDirector)EditorGUILayout.ObjectField("独立预览 Timeline", director, typeof(PlayableDirector), true);
@@ -215,6 +226,8 @@ namespace AlphaStriker.Cinematics
                     for (; frame < limit; frame++)
                     {
                         if (record && frame == first && !(audio = AudioRenderer.Start())) throw new IOException("AudioRenderer.Start");
+                        if (!director || !director.playableGraph.IsValid())
+                            throw new OperationCanceledException("导演已停止，采集已取消。");
                         director.time = frame / (double)plan.fps;
                         director.Evaluate();
                         await Awaitable.EndOfFrameAsync();
