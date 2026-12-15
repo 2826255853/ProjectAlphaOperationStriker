@@ -1960,3 +1960,8 @@
 - TF04SmokeGrenadeEffects 接入 TF-04 首领预制体生成器，按默认 24 秒间隔交替从主炮塔两侧的 BowSmoke_L/R 发射。抛物线烟雾弹落在首领前方地面后生成持续约 17 秒的扩散灰烟。释放、发射和落地分别复用 TF04GrenadeAction.wav、TF04GrenadeReport.wav、TF04GrenadeCaseClink.wav，烟雾复用 AirburstSoot.mat。FireLeft / FireRight 可供后续战斗逻辑手动触发。当前只表现烟幕，不改变伤害或敌我遮挡规则。
 - TF04FoundryBossAuthoring.BuildPrefab 使用项目记录的 Unity 6000.6.12f1 成功编译并重建 TF04FoundryBoss.prefab。未进行人工 Play Mode 观感验收，烟幕范围、间隔和音量仍可在组件 Inspector 调整。
 
+## 2026-12-15 RedMantle 接入
+
+- 新增 `Assets/Scripts/TowerDefense/RedMantleStateMachine.cs`：小跑（默认）→ 贴身左右挥刀（自动交替）→ 玩家进入前方 10m / 60° 半角扇形累计 2s 后停步双刀前摇 2s → 以 2 倍小跑速度沿 `MonsterPathFollower.PathGrid` 追击并跳斩，追击超过 10s 或玩家离开通行网格/死亡时回小跑并进入 5s 锁定冷却。动作通过 `Animator` / `Animation` 触发器和 `StateChanged`、`AnimationRequested`、`MeleeSwingStarted`、`MeleeHit`、`JumpSlashStarted`、`JumpSlashImpact` 预留，未制作实际动作资源。
+- `MonsterSpeciesCatalog.RedMantle` 当前暂定生命 180、攻击 18、间隔 1.2s、小跑 2.5m/s；`Assets/Editor/RedMantleAuthoring.cs` 生成 `Assets/Resources/RedMantle.prefab`（复用 `Assets/Models/RedMantle/RM_Alloy.mat`）。`EnemySpawnPoint` 不再给 RedMantle 额外挂 `GroundEnemyCombat`。
+- 雷鸣工厂 `DoubleLayerFacilityAuthoring.Gameplay.cs` 第 7 波中路混刷 1 只 RedMantle，并新增 `DoubleLayerFacilityAuthoring.UpdateFacilityRedMantleWave` 定向更新场景。Unity 6000.6.12f1 生成与校验通过，`RedMantleStateMachineTests` 5/5 通过（`C:\Users\ASUS\Desktop\陷阱素材文件夹\RedMantle\test-results\20261215-173451-701\editmode-results.xml`）。尚未人工 Play Mode 战斗与动作资源验收。

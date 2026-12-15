@@ -91,6 +91,7 @@ public static class MonsterSpeciesCatalog
     public const string CrimsonRiftbackPrefabName = "CrimsonRiftback";
     public const string CinderCyborgEmberPrefabName = "CinderCyborgEmber";
     public const string CinderCyborgLichenPrefabName = "CinderCyborgLichen";
+    public const string RedMantlePrefabName = "RedMantle";
 
     /// <summary>
     /// 轻装追击兵：攻击 8、血量 40、移速快、光属性易伤（关卡设计文档“怪物详细介绍·普通怪·地面”）。
@@ -125,10 +126,16 @@ public static class MonsterSpeciesCatalog
         (DamageType.MeleePhysical, 40f), (DamageType.RangedPhysical, 40f),
         (DamageType.Explosive, 25f), (DamageType.Fire, -10f));
 
+    // TODO(确认): RedMantle 的数值暂按中甲双刀突击怪设定，后续按关卡平衡调整。
+    public static readonly MonsterSpecies RedMantle = new MonsterSpecies(
+        "red_mantle", "赤斗篷", maxHealth: 180f, attackDamage: 18f,
+        attackInterval: 1.2f, moveSpeed: 2.5f, modelScale: 1f,
+        traitSummary: "小跑巡逻；贴身左右挥刀；前方扇形持续锁定后双刀前摇、双倍速度跳斩追击");
+
     /// <summary>全部已定义种类；顺序稳定，便于测试与图鉴遍历。</summary>
     public static readonly IReadOnlyList<MonsterSpecies> All = new[]
     {
-        FastRunner, CinderCyborgEmber, CinderCyborgLichen, CrimsonRiftback
+        FastRunner, CinderCyborgEmber, CinderCyborgLichen, CrimsonRiftback, RedMantle
     };
 
     // 根据原始预制体名识别兵种，旧版预制体也能显示现行名称。
@@ -140,6 +147,7 @@ public static class MonsterSpeciesCatalog
         CrimsonRiftbackPrefabName => (CrimsonRiftback.DisplayName, "Crimson Riftback"),
         CinderCyborgEmberPrefabName => (CinderCyborgEmber.DisplayName, "Cinder Cyborg Ember"),
         CinderCyborgLichenPrefabName => (CinderCyborgLichen.DisplayName, "Cinder Cyborg Lichen"),
+        RedMantlePrefabName => (RedMantle.DisplayName, "Red Mantle"),
         _ => default
     };
 

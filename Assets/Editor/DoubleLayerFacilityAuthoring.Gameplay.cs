@@ -65,11 +65,14 @@ public static partial class DoubleLayerFacilityAuthoring
         var shortSpearPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ShortSpearDroneAuthoring.PrefabPath);
         var houndPrefab = Resources.Load<GameObject>("CrackjawHound");
         var riftbackPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RiftbackAuthoring.PrefabPath);
+        var redMantlePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RedMantleAuthoring.PrefabPath);
         var bossPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(TF04FoundryBossAuthoring.PrefabPath);
         if (groundPrefab == null || flyingPrefab == null || shortSpearPrefab == null || houndPrefab == null)
             throw new InvalidOperationException($"Facility requires {MaskedSoldierAuthoring.PrefabName}, HurricaneDroneEnemy, ShortSpearDroneEnemy and CrackjawHound prefabs.");
         if (riftbackPrefab == null)
             throw new InvalidOperationException("Build the Riftback prefab before building the facility.");
+        if (redMantlePrefab == null)
+            throw new InvalidOperationException("Build the RedMantle prefab before building the facility.");
         if (bossPrefab == null)
             throw new InvalidOperationException("Build the Thunder Foundry boss prefab before building the facility.");
         float groundHalfWidth = GetMaximumGroundEnemyHalfWidth(groundPrefab, houndPrefab);
@@ -179,6 +182,7 @@ public static partial class DoubleLayerFacilityAuthoring
         var lichen = RequiredEnemy("Assets/Resources/CinderCyborgLichen.prefab");
         var spider = RequiredEnemy(MechanicalSpiderAuthoring.ArtilleryPrefabPath);
         var beast = RequiredEnemy(RiftbackAuthoring.PrefabPath);
+        var redMantle = RequiredEnemy(RedMantleAuthoring.PrefabPath);
 
         void Set(int number, int count, GameObject primary, GameObject alternate = null, int mixed = 0)
         {
@@ -193,7 +197,8 @@ public static partial class DoubleLayerFacilityAuthoring
             wave.FindPropertyRelative("alternateShare").floatValue = mixed == 0 ? 0f : (float)mixed / count;
             wave.FindPropertyRelative("alternateMoveSpeed").floatValue =
                 alternate == runner ? MonsterSpeciesCatalog.FastRunner.MoveSpeed :
-                alternate == hound ? 4f : alternate == beast ? RiftbackAnimation.WalkReferenceSpeed : 0f;
+                alternate == hound ? 4f : alternate == beast ? RiftbackAnimation.WalkReferenceSpeed :
+                alternate == redMantle ? MonsterSpeciesCatalog.RedMantle.MoveSpeed : 0f;
         }
 
         // TODO(确认): 第四波起按入口轮换快攻、拆防和重型编队，末波全线出击。
@@ -207,6 +212,12 @@ public static partial class DoubleLayerFacilityAuthoring
                 Set(8, 5, ember, beast, 2);
                 Set(9, 5, lichen, spider, 2);
                 Set(10, 6, spider, beast, 3);
+                // RedMantle 先接入第 7 波中路混刷：每波 3 只中 1 只，避免改变既有波次总量与测试断言。
+                var redMantleWave = waves.GetArrayElementAtIndex(6);
+                redMantleWave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue = redMantle;
+                redMantleWave.FindPropertyRelative("alternateShare").floatValue = 1f / 3f;
+                redMantleWave.FindPropertyRelative("alternateMoveSpeed").floatValue =
+                    MonsterSpeciesCatalog.RedMantle.MoveSpeed;
                 break;
             case "enemy-spawn-left":
             case "enemy-spawn-right":
@@ -270,6 +281,23 @@ public static partial class DoubleLayerFacilityAuthoring
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save facility waves.");
         ValidateSavedScene();
+    }
+
+    public static void UpdateFacilityRedMantleWave()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RedMantleAuthoring.PrefabPath);
+        if (prefab == null) throw new InvalidOperationException("Build the RedMantle prefab first.");
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        var entrance = world.GetComponentsInChildren<EnemySpawnPoint>(true)
+            .Single(item => item.GetComponent<MapForgeObjectProperties>().objectId == MiddleSpawnId);
+        ConfigureLaterWaves(entrance, MiddleSpawnId, new SerializedObject(entrance));
+        ValidateFacilityGameplay(world);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene))
+            throw new IOException("Could not save the RedMantle wave.");
+        ValidateSavedScene();
+        Debug.Log("FACILITY_REDMANTLE_WAVE_UPDATED");
     }
 
     private static void ConfigureRiftbackWave(SerializedProperty wave, GameObject prefab)
