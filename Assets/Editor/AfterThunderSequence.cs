@@ -148,27 +148,37 @@ namespace AlphaStriker.Cinematics
                 Mark("lightOff");
             }
             SampleCharge();
-            if (shot.shot.StartsWith("B", StringComparison.Ordinal))
+            // The A clip borrows the eye only for the exterior insert.
+            bool exterior = shot.shot == "A" && T >= 7 && T < 13;
+            if (exterior || shot.shot.StartsWith("B", StringComparison.Ordinal))
             {
                 bool taking = view.CanLook;
                 if (taking) view.Take(dolly);
-                float u = Mathf.Clamp01((float)((seconds - clip.start) / clip.duration));
+                float u = exterior ? Mathf.InverseLerp(7, 13, T)
+                    : Mathf.Clamp01((float)((seconds - clip.start) / clip.duration));
                 float progress = shot.move.Evaluate(u);
                 Vector3 anchor = shot.shot switch
                 {
+                    "A" => gate,
                     "B1" => halt - Vector3.forward * 5.25f,
                     "B2" => halt - Vector3.forward * 2.86f,
                     _ => halt
                 };
                 Vector3 eye = anchor + shot.eye + shot.dolly * progress;
                 Vector3 aim = anchor + shot.aim + shot.pan * progress;
+                if (exterior)
+                {
+                    float Kick(float age) => Decay(age, 8) * Mathf.Sin(age * 42);
+                    aim.y += .22f * Kick(T - FarHit) + .41f * Kick(T - NearHit);
+                }
                 dolly.SetPositionAndRotation(eye, Quaternion.LookRotation(aim - eye));
                 view.eye.fieldOfView = shot.fieldOfView + shot.lens.Evaluate(u);
                 depth.active = shot.shot is "B1" or "B4" or "B5";
                 depth.focusDistance.Override(shot.focus.Evaluate(u));
-                if (taking) Mark("take");
-                if (active != clip && shot.shot != "B1") Mark(shot.shot);
+                if (!exterior && taking) Mark("take");
+                if (!exterior && active != clip && shot.shot != "B1") Mark(shot.shot);
             }
+            else if (shot.shot == "A" && !view.CanLook) view.Release();
             // The final contact normally returns the eye in LateUpdate. Also recover on direct seeks.
             if (T > 29.02f && !view.CanLook) HandBack();
             active = clip;

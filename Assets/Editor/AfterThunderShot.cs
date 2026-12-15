@@ -21,6 +21,10 @@ namespace AlphaStriker.Cinematics
             focus = AnimationCurve.Constant(0, 1, (position - target).magnitude);
             switch (id)
             {
+                case "A":
+                    dolly = new Vector3(1,-.24f,2.5f);
+                    pan = new Vector3(0,-.6f,0);
+                    break;
                 case "B1":
                     focus = AnimationCurve.EaseInOut(.06f, .84f, .43f, 4.2f);
                     break;

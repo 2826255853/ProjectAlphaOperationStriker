@@ -1,3 +1,9 @@
+## 2026-12-15 《雷霆之后》第二波外景
+
+- 独立预览的 A 片段在 7–13 秒从中门斜前方仰拍，机位参数见 `Assets/Editor/AfterThunder.playable`。第 13 秒恢复玩家视角。上层高窗和外墙细节由 `AfterThunderSet.BuildFacade` 在预览中生成。
+- `AfterThunderImpacts.secondWave` 复用现有 AGM-158 风格模型，以 0.85 马赫的动画速度掠入，在第 330、373 帧分别命中 `front-wall-2` 和 `front-wall-1` 的正面。爆点读取独立布景的网格边界。正式关卡与首领出场脚本未改。
+- 全片 900 帧，16 项事件零帧差。速度、两次接触、视角复位、中断重播、切换至正式关卡和移出探针后的编译均通过。原速片段、慢放与全片见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000019.wip\review`。听感待验。
+
 ## 2026-12-15 《雷霆之后》第一波分三处落地
 
 - 独立预览 A2 在第 67、75、84 帧依次照亮远处通道中央、中景右侧和左前方。调度见 `Assets/Editor/AfterThunderImpacts.cs` 中的 `firstWave`，反光和延迟轰响共用该表。机位、切点、第二波时序和正式关卡保持原样。

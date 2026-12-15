@@ -879,11 +879,11 @@ MonoBehaviour:
   m_Name: A
   m_EditorClassIdentifier: Assembly-CSharp-Editor::AlphaStriker.Cinematics.AfterThunderShot
   shot: A
-  eye: {x: 0, y: 0, z: 0}
-  aim: {x: 0, y: 0, z: 0}
-  dolly: {x: 0, y: 0, z: 0}
-  pan: {x: 0, y: 0, z: 0}
-  fieldOfView: 0
+  eye: {x: -14.6, y: 0.95, z: -29.5}
+  aim: {x: -2, y: 6.9, z: -1}
+  dolly: {x: 1, y: -0.24, z: 2.5}
+  pan: {x: 0, y: -0.6, z: 0}
+  fieldOfView: 37
   move:
     serializedVersion: 2
     m_Curve:

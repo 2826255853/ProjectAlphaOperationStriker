@@ -77,7 +77,7 @@ namespace AlphaStriker.Cinematics
                 incoming.volume = Mathf.Lerp(.038f,.33f,Ease(7,11,T));
             }
             if (Hit(9.27f)) Cue("Undertone",gate,.19f,1,true);
-            if (Hit(12.43f)) Cue("Tread",gate,.63f,.63f);
+            if (Hit(NearHit)) Cue("Tread",gate,.63f,.63f);
             if (!idle && T >= 15) idle = Cue("Idle",halt,.08f,1,false,true);
             if (idle)
             {

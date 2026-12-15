@@ -89,6 +89,7 @@ namespace AlphaStriker.Cinematics
             BuildPendant();
             BuildBridge();
             BuildInterior();
+            BuildFacade();
             // Preserve foreground offsets in the tracking shots as the walker moves away from the gate.
             lane = Node("Middle lane", world);
             lane.position = halt + Vector3.forward * 12.2f;
@@ -117,6 +118,48 @@ namespace AlphaStriker.Cinematics
 
             chip = Shape(lane,"Loose clinker",new Vector3(-5,.05f,-10),new Vector3(.097f,.079f,.15f),steel);
             chip.localRotation = Quaternion.Euler(3,27,8);
+        }
+
+        // The isolated stage only contains the lower storey. Extend the roofline for the low angle.
+        void BuildFacade()
+        {
+            var siding = Paint("Blue steel cladding",new Color(.22f,.29f,.36f),.32f);
+            var lit = Paint("Clerestory glass",new Color(.18f,.24f,.28f),.1f);
+            lit.SetColor("_EmissionColor",Ice*.68f);
+            var dark = Paint("Unlit glass",new Color(.08f,.12f,.17f));
+            var red = Paint("Roof marker",Color.red);
+            red.SetColor("_EmissionColor",new Color(3,.044f,.008f));
+            Shape(set,"Eaves",new Vector3(0,6.41f,-1.18f),new Vector3(72,.23f,.62f),steel);
+            for (int bay=-4; bay<=4; bay++)
+            {
+                float x = bay*8;
+                float top = Mathf.Abs(bay)<=1 ? 12.7f : 10.5f;
+                Shape(set,"High bay",new Vector3(x,(6.4f+top)/2,2.1f),new Vector3(8,top-6.4f,5.4f),siding);
+                Shape(set,"Roof lip",new Vector3(x,top,-.65f),new Vector3(8,.24f,.75f),steel);
+                Shape(set,"Stanchion",new Vector3(x-3.89f,(6.4f+top)/2,-.72f),new Vector3(.22f,top-6.4f,.37f),steel);
+                Shape(set,"Sill",new Vector3(x,8.06f,-.82f),new Vector3(7.7f,.14f,.46f),steel);
+                for (int pane=0; pane<6; pane++)
+                {
+                    float dx=x-3.14f+pane*1.26f;
+                    Shape(set,"Clerestory",new Vector3(dx,8.85f,-.63f),new Vector3(1.17f,1.47f,.075f),
+                        (bay*bay+pane*3)%7<4 ? lit : dark);
+                    Shape(set,"Seam",new Vector3(dx-.63f,(top+6.4f)/2,-.65f),new Vector3(.052f,top-6.4f,.12f),steel);
+                }
+                Shape(set,"Transom",new Vector3(x,8.8f,-.7f),new Vector3(7.67f,.075f,.09f),steel);
+            }
+            foreach (int side in new[]{-1,1})
+            {
+                float x = 12*side;
+                for (int rib=-5; rib<=5; rib++)
+                    Shape(set,"Panel seam",new Vector3(x+rib+.5f,3.18f,-1.12f),new Vector3(.065f,6.34f,.075f),steel);
+                foreach (float y in new[]{.38f,1.13f,5.65f})
+                    Shape(set,"Wall channel",new Vector3(x,y,-1.18f),new Vector3(11.94f,.15f,.2f),steel);
+                Shape(set,"Downpipe",new Vector3(x+side*4,3.2f,-1.41f),new Vector3(.28f,3.2f,.28f),steel,"Cylinder.fbx");
+                foreach (float h in new[]{.65f,2.75f,5.71f})
+                    Shape(set,"Collar",new Vector3(x+side*4,h,-1.41f),new Vector3(.35f,.057f,.35f),rim,"Cylinder.fbx");
+                Shape(set,"Marker socket",new Vector3(x,12.94f,-.58f),new Vector3(.24f,.51f,.24f),steel);
+                Shape(set,"Marker",new Vector3(x,13.29f,-.58f),new Vector3(.19f,.23f,.19f),red);
+            }
         }
 
         void BuildInterior()
@@ -320,7 +363,7 @@ namespace AlphaStriker.Cinematics
             float t=T;
             float cold = SampleFirstWave(before);
             float approach = Ease(6,10.8f,t) * (1-Ease(11.8f,13,t));
-            float fire = .56f*Decay(t-11,2.3f)+.81f*Decay(t-11.72f,2.35f)+Decay(t-12.43f,2.05f);
+            float fire = .78f*Decay(t-FarHit,2.3f)+Decay(t-NearHit,2.05f);
             float after = Ease(11,12.5f,t) * (1-Ease(13,25,t));
             float head = Ease(28.45f,29.35f,t);
             bounce.intensity = 365*head;
@@ -333,16 +376,16 @@ namespace AlphaStriker.Cinematics
             interior.intensity = 95*cold+76*heat;
             flare.intensity = 1470*cold+1120*heat;
             edge.transform.localPosition = new Vector3(Mathf.Lerp(12,-11,Ease(7,11,t)),3.1f,-7);
-            edge.intensity = approach*183+after*52;
+            edge.intensity = approach*54+after*52;
             gold.color = Color.Lerp(Amber,Ice,head);
             gold.intensity = 1.2f*Ease(6,6.85f,t)*(1-Ease(7,9,t))+2*fire+.7f*head;
             gold.transform.localPosition = new Vector3(Mathf.Lerp(.56f,-.49f,Ease(6,7.5f,t)),-1.62f,.32f);
             Color reflection = Ice*(cold+.27f*head)+Amber*(heat+.31f*gold.intensity);
             rim.SetColor("_EmissionColor", reflection*.76f);
             glass.SetColor("_EmissionColor", reflection*1.6f+Ice*.09f);
-            float swing = 16*Swing(t-3,.74f)+23*Swing(t-12.43f,1.21f)-5*Swing(t-14.6f,.94f)+9*Swing(t-29,1);
+            float swing = 16*Swing(t-3,.74f)+23*Swing(t-NearHit,1.21f)-5*Swing(t-14.6f,.94f)+9*Swing(t-29,1);
             chain.localRotation = Quaternion.Euler(.33f*swing,0,swing);
-            float shake = .032f*Decay(t-3,9)*Mathf.Sin((t-3)*56)+.103f*Decay(t-12.43f,6)*Mathf.Sin((t-12.43f)*32);
+            float shake = .032f*Decay(t-3,9)*Mathf.Sin((t-3)*56)+.103f*Decay(t-NearHit,6)*Mathf.Sin((t-NearHit)*32);
             view.Shake = new Vector3(shake*.27f,shake,shake*-.51f);
             var p = new Vector3(-5.55f,.2f,-9.65f);
             float hop = .22f*Bounce(t-14,.22f)+.073f*Bounce(t-14.22f,.13f)+.092f*Bounce(t-15.08f,.31f);

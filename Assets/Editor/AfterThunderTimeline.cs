@@ -16,7 +16,7 @@ namespace AlphaStriker.Cinematics
             asset.name = "雷霆之后";
             asset.editorSettings.frameRate = 30;
             var track = asset.CreateTrack<AfterThunderTimeline>(null, "TF-04  /  摄影与调度");
-            track.Add("A", 0, 15);
+            track.Add("A", 0, 15, new Vector3(-14.6f,.95f,-29.5f), new Vector3(-2,6.9f,-1), 37);
             track.Add("B1", 15, 17, new Vector3(-5.55f,.2f,7.8f), new Vector3(-3.15f,.76f,4.6f), 46);
             track.Add("B2", 17, 19.5, new Vector3(-6.4f,.72f,-2.4f), new Vector3(-1.7f,2.23f,0), 56);
             track.Add("B3", 19.5, 21.5, new Vector3(-2.7f,5.48f,.55f), new Vector3(-.85f,4.08f,-1.55f), 42);

@@ -18,10 +18,17 @@ namespace AlphaStriker.Cinematics
         };
         readonly LineRenderer[] streaks = new LineRenderer[firstWave.Length];
         readonly Light[] flashes = new Light[firstWave.Length];
-        readonly Transform[] silhouettes = new Transform[3];
-        readonly Vector3[] starts = { new(64,29,-48), new(4,31,-58), new(-20,19,-43) };
-        readonly Vector3[] ends = { new(-12,2,-34), new(13,1,-43), new(5,1,-24) };
-        readonly float[] bursts = {11,11.72f,12.43f};
+        // Stage units are metres. Sample the props from the director clock, including on seeks.
+        const float FlybySpeed = .85f * 343f;
+        const float FarHit = 330f / 30, NearHit = 373f / 30;
+        static readonly (string id, float at, string panel, float height, Vector3 travel)[] secondWave =
+        {
+            ("facadeFar", FarHit, "front-wall-2", .72f, new Vector3(2.45f,-.34f,1).normalized),
+            ("facadeNear", NearHit, "front-wall-1", .58f, new Vector3(-.27f,-.12f,1).normalized)
+        };
+        readonly Transform[] silhouettes = new Transform[secondWave.Length];
+        readonly Vector3[] contacts = new Vector3[secondWave.Length];
+        readonly LineRenderer[] wakes = new LineRenderer[secondWave.Length];
         uint seed = 474;
 
         void BuildImpacts()
@@ -30,7 +37,27 @@ namespace AlphaStriker.Cinematics
             smoke = Load("Smoke");
             blast = Load("Explosion");
             trace = Load("SubsonicCruiseMissile");
+            var scenery = GameObject.Find("Foundry | static scenery").transform;
             var iceTrail = Own(new Material(Shader.Find("Sprites/Default")));
+            var vapour = Own(new Material(iceTrail));
+            var feather = Own(new Texture2D(1,32,TextureFormat.RGBA32,false) { wrapMode = TextureWrapMode.Clamp });
+            for (int y = 0; y < feather.height; y++)
+            {
+                float a = Mathf.Sin(Mathf.PI*y/(feather.height-1));
+                feather.SetPixel(0,y,new Color(1,1,1,a*a));
+            }
+            feather.Apply(false,true);
+            vapour.mainTexture = feather;
+            for (int i = 0; i < secondWave.Length; i++)
+            {
+                var hit = secondWave[i];
+                var wall = scenery.Find(hit.panel).GetComponent<MeshRenderer>().bounds;
+                contacts[i] = new Vector3(wall.center.x, Mathf.Lerp(wall.min.y, wall.max.y, hit.height), wall.min.z);
+                var wake = wakes[i] = Node(hit.id + " | wake", world).gameObject.AddComponent<LineRenderer>();
+                wake.sharedMaterial = vapour;
+                wake.positionCount = 2;
+                wake.enabled = false;
+            }
             for (int i = 0; i < firstWave.Length; i++)
             {
                 var hit = firstWave[i];
@@ -155,54 +182,106 @@ namespace AlphaStriker.Cinematics
         void SampleImpacts(float before)
         {
             float t = T;
-            for (int i=0; i<3; i++)
+            for (int i=0; i<secondWave.Length; i++)
             {
-                float entry = 7.05f+i*.19f;
-                float u = Mathf.InverseLerp(entry,bursts[i],t);
-                Vector3 pos = gate+Vector3.Lerp(starts[i],ends[i],u);
-                if (!silhouettes[i] && t >= entry && t < bursts[i])
+                var hit = secondWave[i];
+                float remaining = hit.at - t;
+                // Bridge gaps between 30 fps samples and let the last streak fade at the wall.
+                var wake = wakes[i];
+                wake.enabled = remaining <= .6f && remaining > -.24f;
+                if (remaining > .6f || (!wake.enabled && before >= hit.at)) continue;
+                Vector3 pos = contacts[i] - hit.travel * (FlybySpeed * Mathf.Max(0, remaining));
+                if (wake.enabled)
                 {
-                    var o = Spawn(trace,pos,1.59f,Quaternion.LookRotation(ends[i]-starts[i]));
+                    float fade = Ease(-.24f, 0, remaining);
+                    wake.SetPosition(0, pos - hit.travel * (remaining > 0 ? 2.6f : 0));
+                    wake.SetPosition(1, pos - hit.travel * 31);
+                    wake.startWidth = Mathf.Lerp(.52f,.16f,fade);
+                    wake.endWidth = .64f;
+                    wake.startColor = new Color(1,.78f,.49f,.5f*fade);
+                    wake.endColor = new Color(.8f,.84f,.88f,0);
+                }
+                if (before >= hit.at) continue;
+                if (!silhouettes[i] && remaining > 0)
+                {
+                    var o = Spawn(trace,pos,1.59f,Quaternion.LookRotation(hit.travel));
                     silhouettes[i] = o.transform;
                     Lamp(o.transform,"Ember",new Vector3(0,0,-2.5f),Amber,56,14);
                     var ember = Paint("Hot exhaust",Amber,.03f);
                     ember.SetColor("_EmissionColor",Amber*6);
                     Shape(o.transform,"Trailing light",new Vector3(0,0,-1.69f),
-                        new Vector3(.23f,.23f,.72f),ember,"Sphere.fbx");
+                        new Vector3(.16f,.16f,.5f),ember,"Sphere.fbx");
                     foreach (var ps in o.GetComponentsInChildren<ParticleSystem>())
                     {
-                        if (!ps.TryGetComponent<TF04EntranceWake>(out _)) continue;
                         var main = ps.main;
-                        main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f,2.08f);
+                        if (!ps.TryGetComponent<TF04EntranceWake>(out _))
+                        {
+                            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+                            continue;
+                        }
+                        main.startLifetime = new ParticleSystem.MinMaxCurve(.22f,.42f);
                         main.startSize = new ParticleSystem.MinMaxCurve(.25f,.61f);
                         main.startColor = new Color(.95f,.79f,.62f,.62f);
                     }
                 }
                 if (silhouettes[i]) silhouettes[i].position = pos;
-                if (before>=bursts[i] || t<bursts[i]) continue;
+                if (remaining > 0) continue;
                 if (silhouettes[i])
                 {
                     foreach (var plume in silhouettes[i].GetComponentsInChildren<ParticleSystem>())
                     {
+                        if (!plume.TryGetComponent<TF04EntranceWake>(out _)) continue;
                         plume.transform.SetParent(world,true);
                         plume.Stop(false,ParticleSystemStopBehavior.StopEmitting);
                     }
                     silhouettes[i].gameObject.SetActive(false);
                     silhouettes[i] = null;
                 }
-                var fire = Spawn(blast,pos,.92f+i*.42f,Quaternion.Euler(0,i*71,0));
-                foreach (var ps in fire.GetComponentsInChildren<ParticleSystem>())
-                {
-                    if (ps.name != "Rolling fire") continue;
-                    var main = ps.main;
-                    main.startSize = new ParticleSystem.MinMaxCurve(2.4f+i,5.5f+i*1.45f);
-                    main.startLifetime = new ParticleSystem.MinMaxCurve(.78f,1.26f);
-                }
-                Spawn(smoke,pos,1.2f+i*.27f,Quaternion.identity,true);
-                Cue("Blast",pos,.27f+.076f*i,.93f+.084f*i);
+                FacadeBlast(pos);
+                Cue("Blast",pos,.35f+.055f*i,.93f+.084f*i);
+                Mark(hit.id);
             }
             if (before<12.8f && t>=12.8f)
                 Spawn(smoke,halt+new Vector3(.34f,.05f,-1),1.05f,Quaternion.identity,true);
+        }
+
+        void FacadeBlast(Vector3 pos)
+        {
+            // Tip the prefab's upward burst out from the wall. Keep all overrides local to this take.
+            var fire = Spawn(blast,pos + Vector3.back*.33f,1,Quaternion.Euler(-68,0,0));
+            var light = fire.GetComponentInChildren<Light>();
+            light.transform.localPosition = Vector3.up * 1.65f;
+            light.intensity = 320;
+            var tint = new MaterialPropertyBlock();
+            foreach (var ps in fire.GetComponentsInChildren<ParticleSystem>())
+            {
+                ps.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = ps.main;
+                var renderer = ps.GetComponent<ParticleSystemRenderer>();
+                switch (ps.name)
+                {
+                    case "Turbulent ash":
+                        main.startDelay = .24f;
+                        main.startSize = new ParticleSystem.MinMaxCurve(3.1f,5.9f);
+                        break;
+                    case "Rolling fire":
+                        main.startSize = new ParticleSystem.MinMaxCurve(3.8f,6.1f);
+                        main.startLifetime = new ParticleSystem.MinMaxCurve(.92f,1.32f);
+                        main.startSpeed = new ParticleSystem.MinMaxCurve(3.2f,7.4f);
+                        tint.SetVector("_BaseColor",new Vector4(24,9,2,1));
+                        break;
+                    case "Falling embers":
+                        main.startSize = new ParticleSystem.MinMaxCurve(.09f,.2f);
+                        renderer.velocityScale = .049f;
+                        tint.SetVector("_BaseColor",new Vector4(12,7,2,1));
+                        break;
+                    default:
+                        tint.SetVector("_BaseColor",new Vector4(6,4,2,1));
+                        break;
+                }
+                if (ps.name != "Turbulent ash") renderer.SetPropertyBlock(tint);
+                ps.Play(false);
+            }
         }
     }
 }
