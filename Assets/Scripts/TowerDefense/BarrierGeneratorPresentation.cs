@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -14,6 +15,7 @@ public sealed class BarrierGeneratorPresentation : MonoBehaviour
     [SerializeField] private Light coreGlow;
     [SerializeField] private Mesh unitSphere;
     [SerializeField] private Material fieldMaterial;
+    [SerializeField] private Material repairBeamMaterial;
 
     private TrapInstance trap;
     private Renderer field;
@@ -23,6 +25,19 @@ public sealed class BarrierGeneratorPresentation : MonoBehaviour
     private static readonly int Emission = Shader.PropertyToID("_EmissionColor");
     private static readonly int Phase = Shader.PropertyToID("_Phase");
     private static readonly int Charge = Shader.PropertyToID("_Charge");
+    private static readonly int BeamLength = Shader.PropertyToID("_BeamLength");
+    private static readonly int BeamStrength = Shader.PropertyToID("_BeamStrength");
+    private const float RepairPulseDuration = .9f;
+    private readonly RepairBeam[] repairBeams = new RepairBeam[BarrierGeneratorTrap.MaxRepairTargets];
+    private MaterialPropertyBlock beamProperties;
+
+    private sealed class RepairBeam
+    {
+        public LineRenderer Line;
+        public TrapInstance Target;
+        public readonly List<Renderer> TargetRenderers = new();
+        public float StartedAt;
+    }
 
     public bool Powered => powered;
     public float FieldRadius => field != null && field.enabled ? field.transform.localScale.x : 0f;
@@ -41,11 +56,22 @@ public sealed class BarrierGeneratorPresentation : MonoBehaviour
         if (trap) trap.DeploymentStarted -= Restart;
         if (coreGlow) coreGlow.enabled = false;
         ReleaseField();
+        for (int i = 0; i < repairBeams.Length; i++)
+        {
+            if (repairBeams[i]?.Line)
+            {
+                repairBeams[i].Line.enabled = false;
+                if (Application.IsPlaying(repairBeams[i].Line.gameObject)) Destroy(repairBeams[i].Line.gameObject);
+                else DestroyImmediate(repairBeams[i].Line.gameObject);
+            }
+            repairBeams[i] = null;
+        }
     }
 
     private void Restart()
     {
         charge = opening = age = spin = lastDeployment = 0f;
+        StopRepairBeams();
         Pose(0f);
     }
 
@@ -60,6 +86,92 @@ public sealed class BarrierGeneratorPresentation : MonoBehaviour
         if (ghost) return;
         float progress = trap && trap.Definition ? trap.DeploymentProgress : Mathf.Clamp01(lastDeployment + Time.deltaTime);
         Advance(progress, Time.deltaTime, progress >= 1f && (!trap || trap.IsOperational));
+    }
+
+    internal void ShowRepairPulse(int slot, TrapInstance target)
+    {
+        if (!isActiveAndEnabled || !repairBeamMaterial || !target) return;
+
+        RepairBeam beam = repairBeams[slot] ??= new RepairBeam();
+        if (!beam.Line)
+        {
+            // Keep the world-space renderer out of trap bounds and placement queries.
+            var holder = new GameObject("BG-08 Repair Beam") { hideFlags = HideFlags.DontSave, layer = gameObject.layer };
+            SceneManager.MoveGameObjectToScene(holder, gameObject.scene);
+            beam.Line = holder.AddComponent<LineRenderer>();
+            beam.Line.enabled = false;
+            beam.Line.sharedMaterial = repairBeamMaterial;
+            beam.Line.useWorldSpace = true;
+            beam.Line.textureMode = LineTextureMode.Stretch;
+            beam.Line.positionCount = 2;
+            beam.Line.widthMultiplier = .21f;
+            beam.Line.shadowCastingMode = ShadowCastingMode.Off;
+            beam.Line.receiveShadows = false;
+            beam.Line.lightProbeUsage = LightProbeUsage.Off;
+            beam.Line.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+        beam.Target = target;
+        beam.StartedAt = Time.time;
+        target.GetComponentsInChildren(false, beam.TargetRenderers);
+    }
+
+    internal void StopRepairBeams()
+    {
+        foreach (RepairBeam beam in repairBeams)
+            if (beam != null) HideRepairBeam(beam);
+    }
+
+    private void LateUpdate()
+    {
+        foreach (RepairBeam beam in repairBeams)
+        {
+            if (beam == null) continue;
+
+            TrapInstance target = beam.Target;
+            float pulseAge = Time.time - beam.StartedAt;
+            if (!target || pulseAge >= RepairPulseDuration || !target.isActiveAndEnabled || !target.IsOperational
+                || target.IsDestroyed || (target.transform.position - transform.position).sqrMagnitude > Radius * Radius + .0001f)
+            {
+                HideRepairBeam(beam);
+                continue;
+            }
+
+            Vector3 origin = coreGlow ? coreGlow.transform.position : transform.position + transform.up * 2.7f;
+            Vector3 endpoint = RepairEndpoint(beam);
+            beam.Line.SetPosition(0, origin);
+            beam.Line.SetPosition(1, endpoint);
+            beamProperties ??= new MaterialPropertyBlock();
+            beamProperties.SetFloat(Phase, pulseAge);
+            beamProperties.SetFloat(BeamLength, Vector3.Distance(origin, endpoint));
+            beamProperties.SetFloat(BeamStrength, 1f - Mathf.SmoothStep(0f, 1f,
+                Mathf.InverseLerp(.68f, RepairPulseDuration, pulseAge)));
+            beam.Line.SetPropertyBlock(beamProperties);
+            beam.Line.enabled = true;
+        }
+    }
+
+    private static Vector3 RepairEndpoint(RepairBeam beam)
+    {
+        Bounds bounds = default;
+        bool hasBounds = false;
+        foreach (Renderer renderer in beam.TargetRenderers)
+        {
+            if (!renderer || !renderer.enabled || !renderer.gameObject.activeInHierarchy
+                || (renderer is not MeshRenderer && renderer is not SkinnedMeshRenderer)) continue;
+            if (hasBounds) bounds.Encapsulate(renderer.bounds);
+            else bounds = renderer.bounds;
+            hasBounds = true;
+        }
+        Transform target = beam.Target.transform;
+        return hasBounds ? bounds.center + Vector3.up * (bounds.extents.y * .2f)
+            : target.position + target.up * .35f;
+    }
+
+    private static void HideRepairBeam(RepairBeam beam)
+    {
+        if (beam.Line) beam.Line.enabled = false;
+        beam.Target = null;
+        beam.TargetRenderers.Clear();
     }
 
     private static float Ease(float from, float to, float value)
@@ -149,11 +261,12 @@ public sealed class BarrierGeneratorPresentation : MonoBehaviour
 
 #if UNITY_EDITOR
     public void Configure(Transform lower, Transform upper, Transform crown, Transform coil, Transform core,
-        Transform[] supports, Transform[] locks, Transform[] petals, Transform[] sleeves, Renderer[] materials, Mesh sphere, Material shell, Light lightSource)
+        Transform[] supports, Transform[] locks, Transform[] petals, Transform[] sleeves, Renderer[] materials,
+        Mesh sphere, Material shell, Light lightSource, Material beam)
     {
         stageA = lower; stageB = upper; head = crown; rotor = coil; upperCore = core;
         feet = supports; clamps = locks; blades = petals; tips = sleeves; surfaces = materials;
-        unitSphere = sphere; fieldMaterial = shell; coreGlow = lightSource;
+        unitSphere = sphere; fieldMaterial = shell; coreGlow = lightSource; repairBeamMaterial = beam;
     }
 
     public void RestartPreview() => Restart();

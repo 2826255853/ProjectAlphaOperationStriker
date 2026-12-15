@@ -29,6 +29,7 @@ public static class BarrierGeneratorAuthoring
         paint.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
         EditorUtility.SetDirty(paint);
         var field = Finish("Field","AlphaStriker/Barrier Field");
+        var repairBeam = Finish("RepairBeam", "AlphaStriker/Barrier Repair Beam");
         var sphere = BuildSphere();
         var root = new GameObject("BarrierGenerator");
         try
@@ -96,7 +97,7 @@ public static class BarrierGeneratorAuthoring
             root.AddComponent<TrapInstance>();
             root.AddComponent<BarrierGeneratorTrap>();
             root.AddComponent<BarrierGeneratorPresentation>().Configure(lower,upper,head,coil,core,feet,locks,
-                blades,tips,renderers,sphere,field,glow);
+                blades,tips,renderers,sphere,field,glow,repairBeam);
             if (!PrefabUtility.SaveAsPrefabAsset(root,Prefab)) throw new InvalidOperationException(Prefab);
             AssetDatabase.SaveAssets();
             Debug.Log($"BG08_BUILD_PASS {bounds} {renderers.Length} parts");

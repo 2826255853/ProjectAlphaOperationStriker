@@ -15,7 +15,7 @@ MonoBehaviour:
   trapId: barrier_generator
   displayName: "\u5C4F\u969C\u53D1\u751F\u5668"
   prefab: {fileID: 1525099365875140162, guid: a84aa53884cee5640bd00e6fe36cf88c, type: 3}
-  menuIcon: {fileID: 0}
+  menuIcon: {fileID: 21300000, guid: 92476652d50d76943a221cfeabb37312, type: 3}
   cost: 80
   footprintWidth: 2
   footprintHeight: 2
@@ -29,4 +29,3 @@ MonoBehaviour:
   skipMonsterClearanceCheck: 0
   splashAffectsGround: 1
   splashAffectsFlying: 1
-

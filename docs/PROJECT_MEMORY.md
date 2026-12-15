@@ -1,3 +1,9 @@
+## 2026-12-15 BG-08 维修能量束与选择菜单图标
+
+- `BarrierGeneratorTrap` 每次实际恢复生命值时通知 `BarrierGeneratorPresentation`。单次维修产生约 0.9 秒的绿色脉冲，最多两条，分别从塔冠连到受修陷阱模型；补满生命值的一跳也会显示。目标失效或离开范围即关束，发生器销毁或停用时清理特效。
+- 正式陷阱定义 `Assets/Resources/BarrierGenerator.asset` 引用从 BG-08 模型渲染的透明图标。选择菜单的卡片和详情共用该图标。发生器外观改动后，可用 Tools > 塔防 > 屏障发生器 > 重建菜单图标。
+- 隔离 Play Mode 验证正式定义放置、双目标维修、补满后的最后一跳、离开范围熄束和销毁清理。移出临时探针与 meta 后正式编译及菜单 Canvas 校验通过。两张实机预览在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\BarrierGenerator\versions\v000002\review`。未运行雷鸣工厂整关回归。
+
 ## 2026-12-15 BG-08 屏障发生器美术预制体
 
 - Unity 编辑模式下打开 Tools > 塔防 > 屏障发生器 > 独立演示。独立预览使用临时 TrapDefinition 和真实 1 米地面格，中心占地 2 × 2 米。未创建正式菜单条目或接入防护、耗能玩法。

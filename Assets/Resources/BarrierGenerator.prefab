@@ -632,6 +632,7 @@ MonoBehaviour:
   coreGlow: {fileID: 3697532520902784558}
   unitSphere: {fileID: 4300000, guid: 459d43555d9a902439f42bcff7a3ac62, type: 2}
   fieldMaterial: {fileID: 2100000, guid: c1d6b629bb66382429d20781753d6431, type: 2}
+  repairBeamMaterial: {fileID: 2100000, guid: f8ad347ec1579bf4c903e759a8714dac, type: 2}
 --- !u!1 &1695711878269480181
 GameObject:
   m_ObjectHideFlags: 0

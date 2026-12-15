@@ -68,6 +68,9 @@ public static class TrapSelectionMenuAuthoring
 
     public static void RegenerateMagneticSelfRepairIconBatch() => GenerateIcons(true, MagneticSelfRepairTrap.TrapId);
 
+    [MenuItem("Tools/塔防/屏障发生器/重建菜单图标")]
+    public static void RegenerateBarrierGeneratorIconBatch() => GenerateIcons(true, BarrierGeneratorTrap.TrapId);
+
     public static void RegenerateBetty7IconBatch() => GenerateIcons(true, "betty7");
 
     public static void RegenerateThroatLampIconBatch() => GenerateIcons(true, "throat-lamp");
@@ -637,7 +640,7 @@ public static class TrapSelectionMenuAuthoring
                 camera.orthographicSize = bounds.extents.magnitude * .92f;
                 camera.farClipPlane = radius * 12f + 20f;
                 CaptureIcon(camera, target, pixels);
-                if (branchTarget)
+                if (branchTarget || targetInfo.id == BarrierGeneratorTrap.TrapId)
                 {
                     FitIconToSprite(camera, pixels);
                     CaptureIcon(camera, target, pixels);
@@ -712,7 +715,7 @@ public static class TrapSelectionMenuAuthoring
             bottom = Mathf.Min(bottom, y);
             top = Mathf.Max(top, y);
         }
-        if (right < left) throw new InvalidOperationException("The branch icon render is empty.");
+        if (right < left) throw new InvalidOperationException("The trap icon render is empty.");
         float unitsPerPixel = 2f * camera.orthographicSize / pixels.height;
         camera.transform.position += unitsPerPixel * (
             camera.transform.right * ((left + right + 1 - pixels.width) * .5f) +

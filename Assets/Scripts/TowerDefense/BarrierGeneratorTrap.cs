@@ -115,7 +115,7 @@ public sealed class BarrierGeneratorTrap : MonoBehaviour
             trap.UpgradeStateChanged -= OnUpgradeStateChanged;
         }
         ReleaseAllTargets();
-        if (presentation != null) presentation.SetPowered(false);
+        StopPresentation();
     }
 
     private void OnDestroy() => ReleaseAllTargets();
@@ -129,7 +129,14 @@ public sealed class BarrierGeneratorTrap : MonoBehaviour
     private void OnTrapDestroyed(TrapInstance destroyed)
     {
         ReleaseAllTargets();
-        if (presentation != null) presentation.SetPowered(false);
+        StopPresentation();
+    }
+
+    private void StopPresentation()
+    {
+        if (presentation == null) return;
+        presentation.StopRepairBeams();
+        presentation.SetPowered(false);
     }
 
     private void OnUpgradeStateChanged(TrapInstance changed, TrapUpgradeState state)
@@ -225,6 +232,7 @@ public sealed class BarrierGeneratorTrap : MonoBehaviour
                 cost = Mathf.Clamp(RepairEnergyCost * (restored / heal), 0f, RepairEnergyCost);
             ConsumeEnergy(cost, now);
             repairCount += 1f;
+            if (presentation != null) presentation.ShowRepairPulse(i, target);
             if (target.CurrentHealth >= target.MaxHealth - 0.0001f) repairTargets[i] = null;
         }
     }
