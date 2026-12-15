@@ -318,7 +318,7 @@ namespace AlphaStriker.Cinematics
         void SampleSet(float before)
         {
             float t=T;
-            float cold = Decay(t-2.24f,4.8f);
+            float cold = SampleFirstWave(before);
             float approach = Ease(6,10.8f,t) * (1-Ease(11.8f,13,t));
             float fire = .56f*Decay(t-11,2.3f)+.81f*Decay(t-11.72f,2.35f)+Decay(t-12.43f,2.05f);
             float after = Ease(11,12.5f,t) * (1-Ease(13,25,t));

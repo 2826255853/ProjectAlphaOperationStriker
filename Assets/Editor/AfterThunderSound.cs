@@ -57,10 +57,13 @@ namespace AlphaStriker.Cinematics
             if (Hit(.32f)) Cue("Support",gate,.46f,1,true);
             if (Hit(3))
             {
-                thunder = Cue("Thunder",gate+new Vector3(-3,12,-21),.21f);
-                Cue("Tread",gate+Vector3.back*16,.24f,.83f);
+                thunder = Cue("Thunder",gate+firstWave[0].to,.21f);
                 Cue("Chain",chain.position,.18f);
             }
+            // Let the reports follow the light, keeping the single camera jolt at 3 s.
+            for (int i = 0; i < firstWave.Length; i++)
+                if (Hit(3 + (firstWave[i].at - firstWave[0].at)))
+                    Cue("Tread",gate+firstWave[i].to,.12f+.05f*i,.99f-.08f*i);
             if (thunder) thunder.volume = .21f*(1-Ease(4.2f,4.94f,T));
             if (Hit(3.84f)) Cue("Clinker",gate+Vector3.back*31,.13f,1.09f);
             if (Hit(4.51f)) Cue("Armour",gate,.14f,1.35f);

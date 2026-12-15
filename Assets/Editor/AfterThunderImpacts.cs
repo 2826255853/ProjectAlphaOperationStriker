@@ -9,7 +9,15 @@ namespace AlphaStriker.Cinematics
         const string ModelDir = "Assets/Models/ThunderFoundryBoss/";
         GameObject smoke, blast, trace;
         ParticleSystem groundDust;
-        LineRenderer streak;
+        // A2 stays in the player's view. Keep the three flashes on separate sight lines.
+        static readonly (string id, float at, Vector3 from, Vector3 to, float strength)[] firstWave =
+        {
+            ("coldFar", 67f/30, new(29,36,-64), new(1,0,-55), .44f),
+            ("coldMid", 75f/30, new(16,31,-46), new(-11,0,-35), .7f),
+            ("coldNear", 84f/30, new(1,20,-21), new(6,0,-12), 1f)
+        };
+        readonly LineRenderer[] streaks = new LineRenderer[firstWave.Length];
+        readonly Light[] flashes = new Light[firstWave.Length];
         readonly Transform[] silhouettes = new Transform[3];
         readonly Vector3[] starts = { new(64,29,-48), new(4,31,-58), new(-20,19,-43) };
         readonly Vector3[] ends = { new(-12,2,-34), new(13,1,-43), new(5,1,-24) };
@@ -22,13 +30,19 @@ namespace AlphaStriker.Cinematics
             smoke = Load("Smoke");
             blast = Load("Explosion");
             trace = Load("SubsonicCruiseMissile");
-            streak = Node("Cold afterimage",set).gameObject.AddComponent<LineRenderer>();
-            streak.useWorldSpace = false;
-            streak.positionCount = 2;
-            streak.startWidth = .071f;
-            streak.endWidth = .26f;
-            streak.sharedMaterial = Own(new Material(Shader.Find("Sprites/Default")));
-            streak.enabled = false;
+            var iceTrail = Own(new Material(Shader.Find("Sprites/Default")));
+            for (int i = 0; i < firstWave.Length; i++)
+            {
+                var hit = firstWave[i];
+                var streak = streaks[i] = Node(hit.id, set).gameObject.AddComponent<LineRenderer>();
+                streak.useWorldSpace = false;
+                streak.positionCount = 2;
+                streak.startWidth = .08f;
+                streak.endWidth = .28f;
+                streak.sharedMaterial = iceTrail;
+                streak.enabled = false;
+                flashes[i] = Lamp(streak.transform, "Cold flash", hit.to + Vector3.up * 1.5f, Ice, 0, 14);
+            }
 
             // Reuse the soft billow texture, with world-space sizes independent of the smoke prefab scale.
             groundDust = Node("Sole | displaced dust", world).gameObject.AddComponent<ParticleSystem>();
@@ -109,21 +123,38 @@ namespace AlphaStriker.Cinematics
             }
         }
 
+        float SampleFirstWave(float before)
+        {
+            float spill = 0;
+            for (int i = 0; i < firstWave.Length; i++)
+            {
+                var hit = firstWave[i];
+                float age = T - hit.at;
+                var streak = streaks[i];
+                streak.enabled = age >= -.16f && age < .25f;
+                if (streak.enabled)
+                {
+                    streak.SetPosition(0, Vector3.Lerp(hit.from, hit.to, Mathf.InverseLerp(-.08f, .25f, age)));
+                    streak.SetPosition(1, Vector3.Lerp(hit.from, hit.to, Mathf.InverseLerp(-.16f, 0, age)));
+                    float alpha = Decay(Mathf.Max(0, age), 13);
+                    streak.startColor = new Color(.36f, .74f, 1, .06f * alpha);
+                    streak.endColor = new Color(.8f, .95f, 1, alpha);
+                }
+                float flash = 860 * Decay(age, 13);
+                flashes[i].intensity = flash < .01f ? 0 : flash;
+                spill = Mathf.Max(spill, hit.strength * Decay(age, 9));
+                if (before < hit.at && T >= hit.at)
+                {
+                    Spawn(smoke, gate + hit.to, 1.35f - .25f * i, Quaternion.identity, true);
+                    Mark(hit.id);
+                }
+            }
+            return spill;
+        }
+
         void SampleImpacts(float before)
         {
             float t = T;
-            streak.enabled = t>=2.13f && t<2.72f;
-            if (streak.enabled)
-            {
-                var start = new Vector3(32,32,-56);
-                var end = new Vector3(-6,2,-40);
-                streak.SetPosition(0,Vector3.Lerp(start,end,Mathf.InverseLerp(2.19f,2.73f,t)));
-                streak.SetPosition(1,Vector3.Lerp(start,end,Mathf.InverseLerp(2.13f,2.25f,t)));
-                streak.startColor = new Color(.36f,.74f,1,.04f);
-                streak.endColor = new Color(.77f,.93f,1,Decay(Mathf.Max(0,t-2.28f),7));
-            }
-            if (before<2.25f && t>=2.25f)
-                Spawn(smoke,gate+new Vector3(-4,1,-39),1.85f,Quaternion.identity,true);
             for (int i=0; i<3; i++)
             {
                 float entry = 7.05f+i*.19f;

@@ -1,3 +1,8 @@
+## 2026-12-15 《雷霆之后》第一波分三处落地
+
+- 独立预览 A2 在第 67、75、84 帧依次照亮远处通道中央、中景右侧和左前方。调度见 `Assets/Editor/AfterThunderImpacts.cs` 中的 `firstWave`，反光和延迟轰响共用该表。机位、切点、第二波时序和正式关卡保持原样。
+- 实录 900 帧，14 项事件均无帧差。中断重播、背向交还及移出探针后的编译通过。预览在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000017.wip\review`，开场见 first-wave.mp4，全片见 review.mp4。听感待验，未重跑正式关卡。
+
 ## 2026-12-15 《雷霆之后》中路出场
 
 - 独立布景的 `Freight gate/enemy-spawn-middle` 保存关卡中路出怪口的地面位置。出怪口移动后用「更新独立布景」重采。第 15 秒首领在 (0, 0, -96) 现身，跟拍镜头和路边近景随首领平移，开场与交还视角留在中门。Timeline 和正式关卡未改。
