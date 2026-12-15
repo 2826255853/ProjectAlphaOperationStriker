@@ -9,12 +9,15 @@ public sealed class TF04SmokeGrenadeEffects : MonoBehaviour
     [SerializeField] private Transform rightLauncher;
     [SerializeField, Min(1f)] private float interval = 24f;
     [SerializeField, Min(.1f)] private float flightTime = 1.25f;
+    [SerializeField, Min(1f)] private float throwDistance = 8f;
+    [SerializeField, Min(.5f)] private float throwHeight = 3f;
     [SerializeField, Min(1f)] private float smokeDuration = 9f;
     [SerializeField] private bool automatic = true;
     [SerializeField] private AudioClip releaseSound;
     [SerializeField] private AudioClip launchSound;
     [SerializeField] private AudioClip impactSound;
-    [SerializeField] private Material smokeMaterial;
+    [SerializeField] private GameObject burstPrefab;
+    [SerializeField] private ParticleSystem screenPrefab;
     [SerializeField] private GameObject grenadeModel;
 
     private EnemyInstance enemy;
@@ -44,7 +47,8 @@ public sealed class TF04SmokeGrenadeEffects : MonoBehaviour
         if (!Application.isPlaying || !isActiveAndEnabled || launcher == null) return;
         Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
         if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
-        Vector3 target = transform.position + forward * 5.5f + launcher.right * (launcher == leftLauncher ? -2.4f : 2.4f);
+        float sideSign = launcher == leftLauncher ? -1f : 1f;
+        Vector3 target = transform.position + forward * throwDistance + launcher.right * (sideSign * 2f);
         RaycastHit[] hits = Physics.RaycastAll(target + Vector3.up * 20f, Vector3.down, 40f,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         float groundY = float.NegativeInfinity;
@@ -56,7 +60,7 @@ public sealed class TF04SmokeGrenadeEffects : MonoBehaviour
             groundY = hit.point.y;
             groundNormal = hit.normal;
         }
-        if (float.IsNegativeInfinity(groundY)) target.y = transform.position.y;
+        if (float.IsNegativeInfinity(groundY)) target.y = launcher.position.y;
         else
         {
             target.y = groundY + .04f;
@@ -80,8 +84,8 @@ public sealed class TF04SmokeGrenadeEffects : MonoBehaviour
         {
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / flightTime);
-            grenade.transform.position = Vector3.Lerp(start, target, t) + Vector3.up * (2.2f * 4f * t * (1f - t));
-            Vector3 tangent = (target - start) + Vector3.up * (8.8f * (1f - 2f * t));
+            grenade.transform.position = Vector3.Lerp(start, target, t) + Vector3.up * (throwHeight * 4f * t * (1f - t));
+            Vector3 tangent = (target - start) + Vector3.up * (throwHeight * 4f * (1f - 2f * t));
             if (tangent.sqrMagnitude > .001f)
                 grenade.transform.rotation = Quaternion.LookRotation(tangent.normalized, Vector3.up)
                     * Quaternion.AngleAxis(elapsed * 720f, Vector3.forward);
@@ -95,44 +99,20 @@ public sealed class TF04SmokeGrenadeEffects : MonoBehaviour
 
     private void SpawnSmoke(Vector3 position)
     {
-        var cloud = new GameObject("TF-04 Smoke Screen");
-        cloud.transform.position = position;
-        ParticleSystem particles = cloud.AddComponent<ParticleSystem>();
-        var main = particles.main;
-        main.loop = true;
-        main.duration = smokeDuration;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(4.5f, 7f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(.35f, 1.15f);
-        main.startSize = new ParticleSystem.MinMaxCurve(2.4f, 4.4f);
-        main.startColor = new Color(.30f, .33f, .34f, .48f);
-        main.maxParticles = 180;
-        main.simulationSpace = ParticleSystemSimulationSpace.World;
-        var emission = particles.emission;
-        emission.rateOverTime = 18f;
-        var shape = particles.shape;
-        shape.shapeType = ParticleSystemShapeType.Circle;
-        shape.radius = 1.1f;
-        shape.radiusThickness = .8f;
-        var velocity = particles.velocityOverLifetime;
-        velocity.enabled = true;
-        velocity.y = new ParticleSystem.MinMaxCurve(.28f, .72f);
-        var noise = particles.noise;
-        noise.enabled = true;
-        noise.strength = .55f;
-        noise.frequency = .22f;
-        var color = particles.colorOverLifetime;
-        var gradient = new Gradient();
-        gradient.SetKeys(
-            new[] { new GradientColorKey(new Color(.27f, .30f, .32f), 0f), new GradientColorKey(new Color(.44f, .46f, .46f), .5f), new GradientColorKey(new Color(.48f, .49f, .48f), 1f) },
-            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(.58f, .16f), new GradientAlphaKey(.48f, .72f), new GradientAlphaKey(0f, 1f) });
-        color.color = gradient;
-        var renderer = particles.GetComponent<ParticleSystemRenderer>();
-        renderer.renderMode = ParticleSystemRenderMode.Billboard;
-        renderer.sharedMaterial = smokeMaterial;
-        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        renderer.receiveShadows = false;
-        particles.Play();
-        Destroy(cloud, smokeDuration + 8f);
+        if (burstPrefab) Instantiate(burstPrefab, position, Quaternion.identity);
+        if (!screenPrefab) return;
+
+        // Only the sustained emitter changes duration. The initial billows stay a one-shot.
+        ParticleSystem screen = Instantiate(screenPrefab, position, Quaternion.identity);
+        var main = screen.main;
+        if (!Mathf.Approximately(main.duration, smokeDuration))
+        {
+            main.stopAction = ParticleSystemStopAction.None;
+            screen.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            main.duration = smokeDuration;
+            main.stopAction = ParticleSystemStopAction.Destroy;
+            screen.Play(true);
+        }
     }
 
     private static void PlayAt(Vector3 position, AudioClip clip, float volume)

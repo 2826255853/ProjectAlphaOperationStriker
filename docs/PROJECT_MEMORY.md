@@ -1,3 +1,9 @@
+## 2026-12-15 TF-04 战斗烟雾弹落地特效 v3
+
+- `TF04SmokeGrenadeEffects.SpawnSmoke` 同时播放 `Assets/Models/ThunderFoundryBoss/SmokeGrenade/` 下的 `TF04SmokeBurst.prefab` 和 `TF04SmokeScreen.prefab`。`TF04SmokeGrenadeEffectsAuthoring.BindScreen` 在重建 Boss 时绑定这两项。落地不再使用导弹烟灰材质，登场烟幕和足底扬尘仍由登场演出控制。
+- 爆闪用专用辉光贴图、扬尘和短时点光。烟幕使用四格体积烘焙图和 URP 着色器，根粒子系统按 `smokeDuration` 持续发烟（默认 9 秒），子系统只在落地时喷开一次，余烟散尽后自动销毁。
+- 独立 Play Mode 布景验证两侧触发、默认及 1.25 秒自定义时长、回收和明暗效果。移出探针后正式编译通过。预览视频、分帧图、烘焙源码和改前备份在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\TF04SmokeGrenade\versions\v000003`。未在雷鸣工厂整关验证。
+
 ## 2026-12-15 即时演算制作工具
 
 - 入口见 [制作手册](即时演算制作手册.md) 和 `.agents/skills/alpha-striker-cinematic/SKILL.md`。导演稿保持原样，`docs/雷霆之后_分镜.json` 管理帧率、区间、关键帧与事件。

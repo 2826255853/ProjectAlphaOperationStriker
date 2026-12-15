@@ -758,12 +758,15 @@ MonoBehaviour:
   rightLauncher: {fileID: 395648400896326859}
   interval: 24
   flightTime: 1.25
+  throwDistance: 8
+  throwHeight: 3
   smokeDuration: 9
   automatic: 1
   releaseSound: {fileID: 8300000, guid: 9de8efcc8ba4d704ab00d0e8cbee283c, type: 3}
   launchSound: {fileID: 8300000, guid: d78ae8e82ee9c7443a759b1d18f1949b, type: 3}
   impactSound: {fileID: 8300000, guid: 731749c6cac37f943abb5cafcd79ddbe, type: 3}
-  smokeMaterial: {fileID: 2100000, guid: ccb08ecbd0a724b47acf034e49b7ba20, type: 2}
+  burstPrefab: {fileID: 5086434520754449238, guid: 90fe11525142e244c8374785f5083e45, type: 3}
+  screenPrefab: {fileID: 3366429114497000590, guid: 7a3dde5b23c6aef44a92bb3b1367b660, type: 3}
   grenadeModel: {fileID: 919132149155446097, guid: 94ae714e49446df4aa092484837fc25b, type: 3}
 --- !u!1 &4283500164423893255
 GameObject:

@@ -18,10 +18,19 @@ internal static class TF04SmokeGrenadeEffectsAuthoring
         serialized.FindProperty("releaseSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(Art + "TF04GrenadeAction.wav");
         serialized.FindProperty("launchSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(Art + "TF04GrenadeReport.wav");
         serialized.FindProperty("impactSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(Art + "TF04GrenadeCaseClink.wav");
-        serialized.FindProperty("smokeMaterial").objectReferenceValue =
-            AssetDatabase.LoadAssetAtPath<Material>("Assets/Models/DualMissileExhaust/Materials/AirburstSoot.mat");
+        BindScreen(serialized);
         serialized.FindProperty("grenadeModel").objectReferenceValue =
             AssetDatabase.LoadAssetAtPath<GameObject>(GrenadeModel);
         serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    internal static void BindScreen(SerializedObject serialized)
+    {
+        const string folder = Art + "SmokeGrenade/";
+        var burst = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "TF04SmokeBurst.prefab");
+        var screen = AssetDatabase.LoadAssetAtPath<ParticleSystem>(folder + "TF04SmokeScreen.prefab");
+        if (!burst || !screen) throw new MissingReferenceException("Missing TF-04 smoke grenade effects in " + folder);
+        serialized.FindProperty("burstPrefab").objectReferenceValue = burst;
+        serialized.FindProperty("screenPrefab").objectReferenceValue = screen;
     }
 }
