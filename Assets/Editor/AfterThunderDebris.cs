@@ -44,14 +44,14 @@ namespace AlphaStriker.Cinematics
                 speeds[i] = new Vector3(R(.21f,1.27f),dust ? R(.87f,2.69f) : R(.32f,1.17f),R(.13f,.44f));
                 piece.gameObject.SetActive(false);
             }
-            Shape(set,"Grating",new Vector3(-5.66f,.018f,-16),new Vector3(.34f,.022f,15),dark);
+            Shape(lane,"Grating",new Vector3(-5.66f,.018f,-16),new Vector3(.34f,.022f,15),dark);
             for (int i=0; i<110; i++)
-                Shape(set,"Rib",new Vector3(-5.66f,.035f,-23.47f+i*.136f),new Vector3(.31f,.013f,.056f),steel);
+                Shape(lane,"Rib",new Vector3(-5.66f,.035f,-23.47f+i*.136f),new Vector3(.31f,.013f,.056f),steel);
             var film = WetAsphalt();
             for (int i=0; i<30; i++)
             {
                 float z = R(-19,1.4f);
-                var wet = Shape(set,"Damp patch",new Vector3(R(-5.34f,6),.007f+i*.00008f,z),
+                var wet = Shape(lane,"Damp patch",new Vector3(R(-5.34f,6),.007f+i*.00008f,z),
                     new Vector3(R(.38f,2.4f),R(1.59f,4.24f),1),film,"Quad.fbx");
                 wet.localRotation = Quaternion.Euler(90,R(-19,19),0);
             }

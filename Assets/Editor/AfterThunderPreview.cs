@@ -178,7 +178,7 @@ namespace AlphaStriker.Cinematics
             {
                 var timeline = (TimelineAsset)source.playableAsset;
                 var shots = timeline.GetOutputTracks().OfType<AfterThunderTimeline>().Single().GetClips().OrderBy(c => c.start).ToArray();
-                sequence = new AfterThunderSequence(view, gate.position, shots);
+                sequence = new AfterThunderSequence(view, gate.position, gate.Find(AfterThunderStage.MiddleSpawn).position, shots);
             }
             sequence.Sample(time);
         }

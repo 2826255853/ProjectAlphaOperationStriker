@@ -13,7 +13,8 @@ namespace AlphaStriker.Cinematics
     sealed partial class AfterThunderSequence : IDisposable
     {
         readonly AfterThunderView view;
-        readonly Vector3 gate, halt;
+        readonly Vector3 gate, spawn, halt;
+        const float FirstStride = 1.42f, Approach = 4.8f;
         readonly TimelineClip[] clips;
         readonly Transform world;
         readonly List<Object> owned = new();
@@ -34,12 +35,13 @@ namespace AlphaStriker.Cinematics
         public double Time { get; private set; } = -1;
         float T => (float)Time;
 
-        public AfterThunderSequence(AfterThunderView view, Vector3 gate, TimelineClip[] clips)
+        public AfterThunderSequence(AfterThunderView view, Vector3 gate, Vector3 spawn, TimelineClip[] clips)
         {
             this.view = view;
             this.gate = gate;
             this.clips = clips;
-            halt = gate + Vector3.back * 12.2f;
+            this.spawn = spawn;
+            halt = spawn + Vector3.forward * (FirstStride + Approach);
             world = new GameObject("After Thunder | take").transform;
             allowAsyncShaders = ShaderUtil.allowAsyncCompilation;
             try
@@ -70,7 +72,7 @@ namespace AlphaStriker.Cinematics
                 var cradle = Node("Display only", world);
                 cradle.gameObject.SetActive(false);
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TF04FoundryBossAuthoring.PrefabPath);
-                boss = Object.Instantiate(prefab, halt - Vector3.forward * 6.22f, Quaternion.identity, cradle);
+                boss = Object.Instantiate(prefab, spawn, Quaternion.identity, cradle);
                 var walk = boss.GetComponent<TF04FoundryBossMovement>();
                 lance = boss.GetComponent<TF04LanceEffects>();
                 foreach (var b in boss.GetComponentsInChildren<MonoBehaviour>(true))
@@ -115,10 +117,10 @@ namespace AlphaStriker.Cinematics
             if (T >= 15)
             {
                 if (!boss.activeSelf) boss.SetActive(true);
-                float travel = Mathf.Lerp(0, 1.42f, Mathf.InverseLerp(15,16.1f,T)) +
-                    Mathf.Lerp(0,4.8f,Mathf.InverseLerp(16.1f,18.9f,T)) +
+                float travel = Mathf.Lerp(0, FirstStride, Mathf.InverseLerp(15,16.1f,T)) +
+                    Mathf.Lerp(0,Approach,Mathf.InverseLerp(16.1f,18.9f,T)) +
                     Mathf.Lerp(0,2.4f,Mathf.InverseLerp(27.56f,29,T));
-                boss.transform.position = halt + Vector3.forward * (travel - 6.22f);
+                boss.transform.position = spawn + Vector3.forward * travel;
                 if (T >= contactTime)
                 {
                     float dip = .116f * Ease(.04f,.23f,T-contactTime);

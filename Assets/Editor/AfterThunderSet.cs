@@ -7,7 +7,7 @@ namespace AlphaStriker.Cinematics
     {
         static readonly Color Ice = new(.59f,.81f,1);
         static readonly Color Amber = new(1,.44f,.115f);
-        Transform set, chain, chip;
+        Transform set, lane, chain, chip;
         Light warning, interior, flare, gold, edge, bounce;
         Material rim, steel, enamel, glass;
         readonly Light[] keys = new Light[3];
@@ -89,15 +89,18 @@ namespace AlphaStriker.Cinematics
             BuildPendant();
             BuildBridge();
             BuildInterior();
+            // Preserve foreground offsets in the tracking shots as the walker moves away from the gate.
+            lane = Node("Middle lane", world);
+            lane.position = halt + Vector3.forward * 12.2f;
             for (int i=0; i<10; i++)
             {
                 var p = new Vector3(-5.76f,.54f,-22.5f+i*1.75f);
-                Shape(set,"Rail upright",p,new Vector3(.07f,1.08f,.075f),steel);
-                Shape(set,"Post foot",p-Vector3.up*.5f,new Vector3(.24f,.14f,.24f),steel);
-                Shape(set,"Reflector",p+Vector3.up*.33f,new Vector3(.074f,.108f,.079f),enamel);
+                Shape(lane,"Rail upright",p,new Vector3(.07f,1.08f,.075f),steel);
+                Shape(lane,"Post foot",p-Vector3.up*.5f,new Vector3(.24f,.14f,.24f),steel);
+                Shape(lane,"Reflector",p+Vector3.up*.33f,new Vector3(.074f,.108f,.079f),enamel);
             }
             foreach (float y in new[]{.41f,1.06f})
-                Shape(set,"Rail",new Vector3(-5.76f,y,-14.625f),new Vector3(.058f,.058f,15.85f),steel);
+                Shape(lane,"Rail",new Vector3(-5.76f,y,-14.625f),new Vector3(.058f,.058f,15.85f),steel);
 
             warning = Lamp(set,"Beacon sweep",new Vector3(4.7f,4.6f,-3.5f),new Color(1,.045f,.01f),45,17);
             warning.type = LightType.Spot;
@@ -112,7 +115,7 @@ namespace AlphaStriker.Cinematics
             keys[2] = Lamp(boss.transform,"Deck bounce",new Vector3(-5,3.9f,-2.3f),new Color(.57f,.71f,1),58,13);
             BuildRunningLights();
 
-            chip = Shape(set,"Loose clinker",new Vector3(-5,.05f,-10),new Vector3(.097f,.079f,.15f),steel);
+            chip = Shape(lane,"Loose clinker",new Vector3(-5,.05f,-10),new Vector3(.097f,.079f,.15f),steel);
             chip.localRotation = Quaternion.Euler(3,27,8);
         }
 

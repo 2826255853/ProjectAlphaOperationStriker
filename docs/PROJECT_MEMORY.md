@@ -1,3 +1,8 @@
+## 2026-12-15 《雷霆之后》中路出场
+
+- 独立布景的 `Freight gate/enemy-spawn-middle` 保存关卡中路出怪口的地面位置。出怪口移动后用「更新独立布景」重采。第 15 秒首领在 (0, 0, -96) 现身，跟拍镜头和路边近景随首领平移，开场与交还视角留在中门。Timeline 和正式关卡未改。
+- 全片 900 帧，11 项事件零帧差，29 秒交还正常。临时探针已移出，正式编译与分镜验证通过。预览及验收记录在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000016.wip\review`，未重新试听或做正式关卡回归。
+
 ## 2026-12-15 《雷霆之后》独立预览复录及回归
 
 - 续作交付为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000015.wip\master` 中的 review.mp4、mix.wav、storyboard.jpg、checks.jpg 和 验收记录.md。上级目录保留旧版 screening、source-master 源码快照及质检脚本。等待人工试听，保留 .wip。启动和调镜见 [制作手册](即时演算制作手册.md)。正式首领、场景和战斗逻辑未改。

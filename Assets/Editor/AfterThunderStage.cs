@@ -14,6 +14,7 @@ namespace AlphaStriker.Cinematics
     {
         internal const string ScenePath = "Assets/Editor/AfterThunderStage.unity";
         internal const string TimelinePath = "Assets/Editor/AfterThunder.playable";
+        internal const string MiddleSpawn = "enemy-spawn-middle";
 
         [MenuItem("Tools/Alpha Striker/雷霆之后/更新独立布景", false, 120)]
         public static void Build()
@@ -63,6 +64,11 @@ namespace AlphaStriker.Cinematics
                 SceneManager.SetActiveScene(stage);
                 var gate = new GameObject("Freight gate").transform;
                 gate.position = origin;
+                // Keep the lane position without importing the gameplay spawner into the preview.
+                var spawn = new GameObject(MiddleSpawn).transform;
+                spawn.SetParent(gate, false);
+                Vector3 entrance = markers.Single(m => m.objectId == MiddleSpawn).transform.position;
+                spawn.position = new Vector3(entrance.x, origin.y, entrance.z);
                 var scenery = new GameObject("Foundry | static scenery").transform;
                 foreach (var r in roots.SelectMany(o => o.GetComponentsInChildren<MeshRenderer>(true)))
                 {
@@ -92,7 +98,7 @@ namespace AlphaStriker.Cinematics
                 // The editor preview binds the timeline after the play scene has loaded.
                 if (!EditorSceneManager.SaveScene(stage, ScenePath))
                     throw new InvalidOperationException(ScenePath);
-                Debug.Log($"AFTER_THUNDER_STAGE_OK meshes={scenery.childCount} origin={origin} duration={timeline.duration:F3}");
+                Debug.Log($"AFTER_THUNDER_STAGE_OK meshes={scenery.childCount} origin={origin} spawn={spawn.position} duration={timeline.duration:F3}");
             }
             finally
             {
