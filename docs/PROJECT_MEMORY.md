@@ -1,3 +1,10 @@
+## 2026-12-15 BG-08 屏障发生器美术预制体
+
+- Unity 编辑模式下打开 Tools > 塔防 > 屏障发生器 > 独立演示。独立预览使用临时 TrapDefinition 和真实 1 米地面格，中心占地 2 × 2 米。未创建正式菜单条目或接入防护、耗能玩法。
+- `BarrierGeneratorAuthoring.Build` 将 `Assets/Models/BarrierGenerator/` 的 22 个分件、三张 2K 贴图及球壳着色器组装为 `Assets/Resources/BarrierGenerator.prefab`。塔体 41,428 个三角面，收起约 1.23 米，升起约 3.2 米。FBX 采用闭合姿态，Unity 负责部署动画。
+- `BarrierGeneratorPresentation.SetPowered(bool)` 切换供能。默认通电，放置后按 TrapInstance 的一秒进度展开。球壳在占地中心独立渲染，世界半径 8 米。断电合冠、收回球壳，塔柱保持升起。
+- 独立 Play Mode 已验证放置、球心与半径、部署断电、恢复与反向切换、预览和销毁清理。移出测试探针及 meta 后正式编译与重建通过。未在正式关卡回归。Blender 源、Unity 副本、14 秒录像和截图归档于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\BarrierGenerator\versions\v000001`。
+
 ## 2026-12-15 《雷霆之后》第二波外景
 
 - 独立预览的 A 片段在 7–13 秒从中门斜前方仰拍，机位参数见 `Assets/Editor/AfterThunder.playable`。第 13 秒恢复玩家视角。上层高窗和外墙细节由 `AfterThunderSet.BuildFacade` 在预览中生成。
