@@ -62,9 +62,12 @@ namespace AlphaStriker.Cinematics
         {
             if (CanLook) return;
             transform.SetPositionAndRotation(savedPosition, savedRotation);
-            eye.fieldOfView = savedFov;
-            eye.transform.SetParent(transform, false);
-            eye.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            if (eye)
+            {
+                eye.fieldOfView = savedFov;
+                eye.transform.SetParent(transform, false);
+                eye.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            }
             CanLook = true;
             Cursor.lockState = savedLock;
             Cursor.visible = savedVisible;
@@ -108,8 +111,8 @@ namespace AlphaStriker.Cinematics
             if (radio == null)
             {
                 radio = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 32, fontStyle = FontStyle.Bold };
-                nameplate = new GUIStyle(radio) { alignment = TextAnchor.MiddleLeft, fontSize = 48 };
-                identifier = new GUIStyle(nameplate) { fontSize = 22 };
+                nameplate = new GUIStyle(radio) { alignment = TextAnchor.MiddleLeft, fontSize = 38 };
+                identifier = new GUIStyle(nameplate) { fontSize = 19 };
             }
             var matrix = GUI.matrix;
             var color = GUI.color;
@@ -125,17 +128,18 @@ namespace AlphaStriker.Cinematics
                 GUI.color = new Color(.96f,.99f,1,a);
                 GUI.Label(new Rect(360,894,1200,60), text, radio);
             }
-            if (t > 26.86f)
+            if (t > 27.5f)
             {
-                float a = Mathf.SmoothStep(0,1,Mathf.InverseLerp(26.86f,27.22f,t)) *
+                float a = Mathf.SmoothStep(0,1,Mathf.InverseLerp(27.5f,27.8f,t)) *
                     Mathf.SmoothStep(1,0,Mathf.InverseLerp(29,29.83f,t));
+                float width = Mathf.Max(320, nameplate.CalcSize(new GUIContent(BossName)).x + 52);
                 GUI.color = new Color(.016f,.031f,.046f,.81f*a);
-                GUI.DrawTexture(new Rect(101,803,449,135), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(95,922,width,102), Texture2D.whiteTexture);
                 GUI.color = new Color(.98f,.63f,.22f,a);
-                GUI.DrawTexture(new Rect(101,803,4,135), Texture2D.whiteTexture);
-                GUI.Label(new Rect(130,815,399,34), "TF-04", identifier);
+                GUI.DrawTexture(new Rect(95,922,4,102), Texture2D.whiteTexture);
+                GUI.Label(new Rect(117,929,width-35,29), "TF-04", identifier);
                 GUI.color = new Color(.96f,.98f,1,a);
-                GUI.Label(new Rect(128,845,410,75), BossName, nameplate);
+                GUI.Label(new Rect(115,954,width-33,59), BossName, nameplate);
             }
             GUI.color = color;
             GUI.matrix = matrix;

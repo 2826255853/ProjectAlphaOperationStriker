@@ -1,3 +1,10 @@
+## 2026-12-15 《雷霆之后》独立预览复录及回归
+
+- 续作交付为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000015.wip\master` 中的 review.mp4、mix.wav、storyboard.jpg、checks.jpg 和 验收记录.md。上级目录保留旧版 screening、source-master 源码快照及质检脚本。等待人工试听，保留 .wip。启动和调镜见 [制作手册](即时演算制作手册.md)。正式首领、场景和战斗逻辑未改。
+- 编辑器冷启动时先让 URP 初始化，再进入预览。保留真实头灯阴影。镜头使用期间关闭异步着色器编译，停止时恢复。首帧占位色和本次全片的 _AdditionalShadowParams 告警已消失。重播及分段切换会解除旧采集，录制从零渲染音频，跳转预览不补放旧事件。
+- 门口重新取景，优化吊灯链节、护栏、足底扬尘和头灯色温。整机全景在 26.5 秒出现，27.5 秒起在画面底部报幕。第二句电台重做限幅和电平。全片 900 帧、11 个事件零帧差，16.10 秒和 29.00 秒真实右前足触地。音轨短 5.33 ms，无削波。首句“支援”在离线自由听写中出现误识别，两句限定词表均命中，实际听感待验。
+- live02、audit03 和 facility01 记录直接播放与重播、12/25 秒中断、背向交还、分段切换及退出预览进入正式关卡。正式十波配置直接跳至首领阶段，仅一个首领，原约 15 秒登场后继续移动。临时探针及 meta 移出后正式编译、ValidateSavedScene、货运通行及 48 套陷阱网格检查通过。
+
 ## 2026-12-15 《雷霆之后》独立预览临时交付
 
 - 用户确认只做独立预览，保留正式登场。Unity 入口为 Tools > Alpha Striker > 雷霆之后 > 直接播放 或 打开分段预览。见 [制作手册](即时演算制作手册.md)。独立场景和 Timeline 在 Assets/Editor/AfterThunderStage.unity 与 AfterThunder.playable。AfterThunderView 仅编辑器编译。

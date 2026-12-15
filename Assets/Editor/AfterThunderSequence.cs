@@ -20,6 +20,10 @@ namespace AlphaStriker.Cinematics
         readonly Transform dolly;
         readonly DepthOfField depth;
         readonly GameObject boss;
+        readonly UniversalAdditionalCameraData eyeData;
+        readonly bool originalPost;
+        readonly CameraOverrideOption originalDepth;
+        readonly bool allowAsyncShaders;
         readonly Transform station;
         readonly Quaternion rest;
         readonly TF04LanceEffects lance;
@@ -37,8 +41,11 @@ namespace AlphaStriker.Cinematics
             this.clips = clips;
             halt = gate + Vector3.back * 12.2f;
             world = new GameObject("After Thunder | take").transform;
+            allowAsyncShaders = ShaderUtil.allowAsyncCompilation;
             try
             {
+                // The first visible frame of the walker must never use Unity's cyan placeholder.
+                ShaderUtil.allowAsyncCompilation = false;
                 dolly = Node("Cinematic dolly", world);
                 var profile = Own(ScriptableObject.CreateInstance<VolumeProfile>());
                 var volume = Node("Lens", world).gameObject.AddComponent<Volume>();
@@ -54,8 +61,11 @@ namespace AlphaStriker.Cinematics
                 bloom.intensity.Override(.24f);
                 bloom.threshold.Override(1f);
                 bloom.scatter.Override(.54f);
-                view.eye.GetUniversalAdditionalCameraData().renderPostProcessing = true;
-                view.eye.GetUniversalAdditionalCameraData().requiresDepthTexture = true;
+                eyeData = view.eye.GetUniversalAdditionalCameraData();
+                originalPost = eyeData.renderPostProcessing;
+                originalDepth = eyeData.requiresDepthOption;
+                eyeData.renderPostProcessing = true;
+                eyeData.requiresDepthTexture = true;
 
                 var cradle = Node("Display only", world);
                 cradle.gameObject.SetActive(false);
@@ -91,7 +101,8 @@ namespace AlphaStriker.Cinematics
         public void Sample(double seconds)
         {
             if (Math.Abs(seconds - Time) < .000001) return;
-            float before = T;
+            // A composition-only seek must not emit every preceding blast and line of dialogue.
+            float before = Time < 0 && seconds > 0 ? (float)seconds - .0001f : T;
             Time = seconds;
             view.Seconds = T;
             SampleSet(before);
@@ -167,7 +178,7 @@ namespace AlphaStriker.Cinematics
             if (heavy && T<17) contactTime = T;
             FootDust(support.position, heavy);
             PlayFoot(support.position, heavy);
-            if (heavy && T >= 28.96f) HandBack();
+            if (heavy && T >= 29) HandBack();
         }
 
         void HandBack()
@@ -193,8 +204,14 @@ namespace AlphaStriker.Cinematics
 
         public void Dispose()
         {
+            ShaderUtil.allowAsyncCompilation = allowAsyncShaders;
             if (station) station.localRotation = rest;
             if (lance) lance.CancelCharge();
+            if (eyeData)
+            {
+                eyeData.renderPostProcessing = originalPost;
+                eyeData.requiresDepthOption = originalDepth;
+            }
             if (view)
             {
                 view.Contact -= Touchdown;

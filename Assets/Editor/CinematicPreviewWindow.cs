@@ -88,10 +88,16 @@ namespace AlphaStriker.Cinematics
         internal static CinematicPreviewWindow Bind(PlayableDirector source)
         {
             var window = GetWindow<CinematicPreviewWindow>("演出预览");
+            window.Cancel();
             window.director = source;
             window.Reload();
             window.Repaint();
             return window;
+        }
+
+        internal static void CancelIfOwned(PlayableDirector source)
+        {
+            if (owner && owner.director == source) owner.Cancel();
         }
 
         public static void ValidatePlan()
@@ -178,7 +184,9 @@ namespace AlphaStriker.Cinematics
             start = EditorGUILayout.Slider("开始 (s)", start, 0, plan.duration);
             end = EditorGUILayout.Slider("结束 (s)", end, 0, plan.duration);
             loop = EditorGUILayout.Toggle("循环预览", loop);
-            preroll = EditorGUILayout.Toggle("从零预演", preroll);
+            preroll = EditorGUILayout.Toggle("预览时从零预演", preroll);
+            if (!preroll && start > 0)
+                EditorGUILayout.HelpBox("跳转只检查机位。录制会从零预演以保留烟雾和声音。", MessageType.Info);
             export = EditorGUILayout.Toggle("录完自动导出", export);
             bool ready = EditorApplication.isPlaying && !EditorApplication.isPaused && director &&
                 director.isActiveAndEnabled && director.playableAsset && !director.playOnAwake &&
@@ -219,20 +227,21 @@ namespace AlphaStriker.Cinematics
                 director.timeUpdateMode = DirectorUpdateMode.Manual;
                 do
                 {
-                    frame = preroll ? 0 : first;
+                    frame = record || preroll ? 0 : first;
                     await Awaitable.NextFrameAsync();
                     if (token != generation) return;
+                    if (record && !(audio = AudioRenderer.Start())) throw new IOException("AudioRenderer.Start");
+                    director.time = frame / (double)plan.fps;
                     director.Play();
                     for (; frame < limit; frame++)
                     {
-                        if (record && frame == first && !(audio = AudioRenderer.Start())) throw new IOException("AudioRenderer.Start");
                         if (!director || !director.playableGraph.IsValid())
                             throw new OperationCanceledException("导演已停止，采集已取消。");
                         director.time = frame / (double)plan.fps;
                         director.Evaluate();
                         await Awaitable.EndOfFrameAsync();
                         if (token != generation) return;
-                        if (record && frame >= first) Capture();
+                        if (record) Capture(frame >= first);
                         Repaint();
                         await Awaitable.NextFrameAsync();
                         if (token != generation) return;
@@ -278,9 +287,9 @@ namespace AlphaStriker.Cinematics
                 throw new InvalidOperationException("需要且只允许一个启用的音频监听器");
         }
 
-        void Capture()
+        void Capture(bool save)
         {
-            CheckView();
+            if (save) CheckView();
             if (!audio || AudioSettings.outputSampleRate != rate || AudioSettings.speakerMode != AudioSpeakerMode.Stereo)
                 throw new InvalidOperationException("音频采集状态异常");
             int count = AudioRenderer.GetSampleCountForCaptureFrame() * 2;
@@ -288,6 +297,8 @@ namespace AlphaStriker.Cinematics
             using (var block = new NativeArray<float>(count, Allocator.Temp))
             {
                 if (count > 0 && !AudioRenderer.Render(block)) throw new IOException("AudioRenderer.Render");
+                // Advance the same sample clock throughout pre-roll. Only keep the selected range.
+                if (!save) return;
                 for (int i = 0; i < count; i++)
                 {
                     peak = Mathf.Max(peak, Mathf.Abs(block[i]));

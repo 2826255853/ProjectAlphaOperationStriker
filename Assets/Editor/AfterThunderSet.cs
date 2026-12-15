@@ -91,13 +91,13 @@ namespace AlphaStriker.Cinematics
             BuildInterior();
             for (int i=0; i<10; i++)
             {
-                var p = new Vector3(-5.94f,.57f,-22.5f+i*1.75f);
-                Shape(set,"Rail upright",p,new Vector3(.096f,1.14f,.096f),steel);
+                var p = new Vector3(-5.76f,.54f,-22.5f+i*1.75f);
+                Shape(set,"Rail upright",p,new Vector3(.07f,1.08f,.075f),steel);
                 Shape(set,"Post foot",p-Vector3.up*.5f,new Vector3(.24f,.14f,.24f),steel);
-                Shape(set,"Reflector",p+Vector3.up*.33f,new Vector3(.102f,.14f,.105f),enamel);
+                Shape(set,"Reflector",p+Vector3.up*.33f,new Vector3(.074f,.108f,.079f),enamel);
             }
-            foreach (float y in new[]{.45f,1.12f})
-                Shape(set,"Rail",new Vector3(-5.94f,y,-14.625f),new Vector3(.083f,.084f,15.85f),steel);
+            foreach (float y in new[]{.41f,1.06f})
+                Shape(set,"Rail",new Vector3(-5.76f,y,-14.625f),new Vector3(.058f,.058f,15.85f),steel);
 
             warning = Lamp(set,"Beacon sweep",new Vector3(4.7f,4.6f,-3.5f),new Color(1,.045f,.01f),45,17);
             warning.type = LightType.Spot;
@@ -151,19 +151,30 @@ namespace AlphaStriker.Cinematics
             chain = Node("Bay 04 | hanging light",set);
             chain.localPosition = new Vector3(1.76f,5.48f,-4.97f);
             Shape(set,"Header",new Vector3(0,chain.localPosition.y,chain.localPosition.z),new Vector3(16,.26f,.39f),steel);
+            Shape(set,"Lower flange",new Vector3(0,5.34f,-4.97f),new Vector3(16.16f,.047f,.51f),steel);
+            Shape(set,"Lamp clamp",chain.localPosition+Vector3.down*.16f,new Vector3(.39f,.115f,.46f),enamel);
             foreach (int side in new[]{-1,1})
             {
                 Shape(set,"Canopy post",new Vector3(side*7.92f,2.7f,-4.97f),new Vector3(.24f,5.5f,.29f),steel);
                 Shape(set,"Rafter",new Vector3(side*7.92f,5.46f,-2.48f),new Vector3(.24f,.28f,5),steel);
                 Shape(set,"Knee brace",new Vector3(side*7.26f,4.81f,-4.97f),new Vector3(1.89f,.16f,.21f),steel)
                     .localRotation = Quaternion.Euler(0,0,-45*side);
+                Shape(set,"Gusset",new Vector3(side*7.91f,5.31f,-4.746f),new Vector3(.49f,.61f,.042f),steel);
+                foreach (float y in new[]{5.12f,5.48f})
+                    foreach (float dx in new[]{-.155f,.155f})
+                        Shape(set,"Rivet",new Vector3(side*7.91f+dx,y,-4.714f),Vector3.one*.068f,rim,"Sphere.fbx");
+                Shape(set,"Column shoe",new Vector3(side*7.92f,.36f,-4.97f),new Vector3(.38f,.72f,.43f),steel);
+                for (int band=0; band<3; band++)
+                    Shape(set,"Safety band",new Vector3(side*7.92f,.23f+band*.16f,-4.97f),new Vector3(.386f,.071f,.44f),enamel);
             }
-            Shape(chain,"Cord",Vector3.down*.57f,new Vector3(.025f,.57f,.025f),steel,"Cylinder.fbx");
-            for (int i=0; i<12; i++)
+            var link = ChainLink();
+            for (int i=0; i<10; i++)
             {
-                var ring = Shape(chain,"Link",Vector3.down*(.08f+i*.083f),
-                    new Vector3(.069f,.056f,.033f),steel,"Cylinder.fbx");
-                ring.localRotation = Quaternion.Euler(0,i%2*90,0);
+                var ring = Node("Chain link",chain);
+                ring.localPosition = Vector3.down*(.228f+i*.085f);
+                ring.localRotation = Quaternion.Euler(0,i%2*90+28,0);
+                ring.gameObject.AddComponent<MeshFilter>().sharedMesh = link;
+                ring.gameObject.AddComponent<MeshRenderer>().sharedMaterial = steel;
             }
             Shape(chain,"Cap",Vector3.down*1.06f,new Vector3(.28f,.13f,.28f),steel,"Cylinder.fbx");
             var shell = Node("Pressed shade",chain);
@@ -187,11 +198,42 @@ namespace AlphaStriker.Cinematics
             mesh.RecalculateNormals();
             shell.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             shell.gameObject.AddComponent<MeshRenderer>().sharedMaterial = steel;
-            Shape(chain,"Lip",Vector3.down*1.425f,new Vector3(1.235f,.018f,1.235f),rim,"Cylinder.fbx");
+            Shape(chain,"Reflector",Vector3.down*1.425f,new Vector3(1.235f,.018f,1.235f),rim,"Cylinder.fbx");
             Shape(chain,"Diffuser",Vector3.down*1.415f,new Vector3(.61f,.26f,.61f),glass,"Sphere.fbx");
-            for (int i=0; i<5; i++)
-                Shape(chain,"Wire guard",Vector3.down*1.536f,new Vector3(.68f,.015f,.015f),steel).localRotation =
-                    Quaternion.Euler(0,36*i,0);
+            for (int i=0; i<8; i++)
+            {
+                var latch = Node("Guard",chain);
+                latch.localRotation = Quaternion.Euler(0,45*i,0);
+                Shape(latch,"Clip",new Vector3(.573f,-1.432f,0),new Vector3(.052f,.061f,.067f),steel);
+                Shape(latch,"Cage",new Vector3(.166f,-1.513f,0),new Vector3(.36f,.017f,.017f),steel)
+                    .localRotation = Quaternion.Euler(0,18,20);
+            }
+        }
+
+        Mesh ChainLink()
+        {
+            const int segments = 16, sides = 6;
+            var mesh = Own(new Mesh { name = "Oval link" });
+            var points = new List<Vector3>();
+            var faces = new List<int>();
+            for (int i=0; i<segments; i++)
+            {
+                float a = i*2*Mathf.PI/segments;
+                var centre = new Vector3(.034f*Mathf.Cos(a),.058f*Mathf.Sin(a),0);
+                var normal = new Vector3(.058f*Mathf.Cos(a),.034f*Mathf.Sin(a),0).normalized;
+                for (int j=0; j<sides; j++)
+                {
+                    float b = j*2*Mathf.PI/sides;
+                    points.Add(centre+.009f*(normal*Mathf.Cos(b)+Vector3.forward*Mathf.Sin(b)));
+                    int v=i*sides+j, w=i*sides+(j+1)%sides;
+                    int next=(v+sides)%(segments*sides), other=(w+sides)%(segments*sides);
+                    faces.AddRange(new[]{v,next,w, w,next,other});
+                }
+            }
+            mesh.SetVertices(points);
+            mesh.SetTriangles(faces,0);
+            mesh.RecalculateNormals();
+            return mesh;
         }
 
         void BuildBridge()
@@ -258,9 +300,13 @@ namespace AlphaStriker.Cinematics
             mesh.SetTriangles(faces,0);
             mesh.RecalculateNormals();
             var m = Own(new Material(Shader.Find("Alpha Striker/Facility/Light shaft")));
-            m.SetColor("_Tint", Ice*.18f);
             cone.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-            cone.gameObject.AddComponent<MeshRenderer>().sharedMaterial = m;
+            var renderer = cone.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = m;
+            // The same shaft shader is also used by warm overhead lights in the yard.
+            var block = new MaterialPropertyBlock();
+            block.SetVector("_Tint", Ice.linear * .26f);
+            renderer.SetPropertyBlock(block);
         }
 
         static float Decay(float age, float speed) => age < 0 ? 0 : Mathf.Exp(-age*speed);

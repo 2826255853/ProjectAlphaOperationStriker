@@ -8,6 +8,7 @@ namespace AlphaStriker.Cinematics
     {
         const string ModelDir = "Assets/Models/ThunderFoundryBoss/";
         GameObject smoke, blast, trace;
+        ParticleSystem groundDust;
         LineRenderer streak;
         readonly Transform[] silhouettes = new Transform[3];
         readonly Vector3[] starts = { new(64,29,-48), new(4,31,-58), new(-20,19,-43) };
@@ -28,6 +29,37 @@ namespace AlphaStriker.Cinematics
             streak.endWidth = .26f;
             streak.sharedMaterial = Own(new Material(Shader.Find("Sprites/Default")));
             streak.enabled = false;
+
+            // Reuse the soft billow texture, with world-space sizes independent of the smoke prefab scale.
+            groundDust = Node("Sole | displaced dust", world).gameObject.AddComponent<ParticleSystem>();
+            groundDust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            groundDust.useAutoRandomSeed = false;
+            groundDust.randomSeed = 1741;
+            var main = groundDust.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 320;
+            var emission = groundDust.emission;
+            emission.enabled = false;
+            var shape = groundDust.shape;
+            shape.enabled = false;
+            var renderer = groundDust.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = smoke.transform.Find("Lifting veil").GetComponent<ParticleSystemRenderer>().sharedMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var fade = groundDust.colorOverLifetime;
+            fade.enabled = true;
+            var tint = new Gradient();
+            tint.SetKeys(new[]{ new GradientColorKey(new Color(.79f,.69f,.55f),0), new GradientColorKey(Ice,1) },
+                new[]{ new GradientAlphaKey(.32f,0), new GradientAlphaKey(.65f,.085f),
+                    new GradientAlphaKey(.22f,.54f), new GradientAlphaKey(0,1) });
+            fade.color = tint;
+            var growth = groundDust.sizeOverLifetime;
+            growth.enabled = true;
+            growth.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0,.4f),new Keyframe(.32f,1),new Keyframe(1,1.75f)));
+            var drag = groundDust.limitVelocityOverLifetime;
+            drag.enabled = true;
+            drag.limit = .41f;
+            drag.dampen = .09f;
+            groundDust.Play();
         }
 
         GameObject Spawn(GameObject asset, Vector3 p, float size, Quaternion rotation, bool drift = false)
@@ -56,18 +88,24 @@ namespace AlphaStriker.Cinematics
 
         void FootDust(Vector3 p, bool heavy)
         {
-            var d = Spawn(smoke,p+Vector3.up*.04f,heavy?.26f:.135f,Quaternion.identity);
-            foreach (var ps in d.GetComponentsInChildren<ParticleSystem>())
+            // Emit at the sole perimeter so the first frames aren't buried inside the foot.
+            int count = heavy ? 54 : 24;
+            var roll = new System.Random((int)++seed);
+            float Range(float a, float b) => Mathf.Lerp(a,b,(float)roll.NextDouble());
+            for (int i = 0; i < count; i++)
             {
-                var main = ps.main;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(.48f,1.12f);
-                main.startSpeed = heavy ? 2.5f : 1.3f;
-                main.startSize = new ParticleSystem.MinMaxCurve(.17f,.56f);
-                var shape = ps.shape;
-                shape.radius = .34f;
-                shape.angle = 12;
-                var v = ps.transform.position - p;
-                ps.transform.rotation = Quaternion.LookRotation(new Vector3(v.x,.045f,v.z+.095f));
+                float angle = (i+Range(0,1))*2*Mathf.PI/count;
+                var radial = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+                Vector3 edge = Vector3.Scale(radial, new Vector3(.68f,0,.91f));
+                groundDust.Emit(new ParticleSystem.EmitParams
+                {
+                    position = p + edge + new Vector3(0,Range(.04f,.115f),.085f),
+                    velocity = radial * Range(1.4f,4.8f) + Vector3.up * Range(.17f,.64f),
+                    rotation = angle * Mathf.Rad2Deg,
+                    startLifetime = Range(.46f,1.04f),
+                    startSize = Range(.27f,.65f) * (heavy ? 1 : .68f),
+                    startColor = new Color(1,1,1,heavy ? .85f : .53f)
+                }, 1);
             }
         }
 
@@ -91,7 +129,7 @@ namespace AlphaStriker.Cinematics
                 float entry = 7.05f+i*.19f;
                 float u = Mathf.InverseLerp(entry,bursts[i],t);
                 Vector3 pos = gate+Vector3.Lerp(starts[i],ends[i],u);
-                if (before < entry && t>=entry && t<bursts[i])
+                if (!silhouettes[i] && t >= entry && t < bursts[i])
                 {
                     var o = Spawn(trace,pos,1.59f,Quaternion.LookRotation(ends[i]-starts[i]));
                     silhouettes[i] = o.transform;

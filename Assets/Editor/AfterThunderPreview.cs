@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Playables;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.Timeline;
 using Object = UnityEngine.Object;
@@ -23,6 +24,10 @@ namespace AlphaStriker.Cinematics
         static CursorLockMode cursor;
         static float volume;
         static bool paused;
+        static bool saved;
+        static Transform gate;
+        static int startupFrames;
+        static bool pendingPlay;
 
         static AfterThunderPreview()
         {
@@ -41,9 +46,32 @@ namespace AlphaStriker.Cinematics
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
                 if (!director) throw new InvalidOperationException("先退出当前关卡，再启动独立预览。");
+                CinematicPreviewWindow.CancelIfOwned(director);
                 if (director.playableGraph.IsValid()) director.Stop();
+                director.timeUpdateMode = DirectorUpdateMode.GameTime;
+                director.time = 0;
                 if (auto) director.Play();
                 else CinematicPreviewWindow.Bind(director);
+                return;
+            }
+            // A launch from a cold editor can precede the first Scene view render.
+            // Let URP create its resources before changing play scenes.
+            pendingPlay = auto;
+            startupFrames = 0;
+            EditorApplication.update -= StartWhenReady;
+            StartWhenReady();
+        }
+
+        static void StartWhenReady()
+        {
+            EditorApplication.update -= StartWhenReady;
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (GraphicsSettings.currentRenderPipeline && RenderPipelineManager.currentPipeline == null &&
+                startupFrames++ < 12)
+            {
+                SceneView.RepaintAll();
+                EditorApplication.QueuePlayerLoopUpdate();
+                EditorApplication.update += StartWhenReady;
                 return;
             }
             var stage = AssetDatabase.LoadAssetAtPath<SceneAsset>(AfterThunderStage.ScenePath);
@@ -54,7 +82,7 @@ namespace AlphaStriker.Cinematics
             }
             if (!stage) throw new InvalidOperationException(AfterThunderStage.ScenePath);
             SessionState.SetString(PreviousScene, AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene) ?? "");
-            SessionState.SetBool(AutoPlay, auto);
+            SessionState.SetBool(AutoPlay, pendingPlay);
             EditorSceneManager.playModeStartScene = stage;
             EditorApplication.EnterPlaymode();
         }
@@ -81,7 +109,20 @@ namespace AlphaStriker.Cinematics
         {
             var scene = SceneManager.GetActiveScene();
             if (!Application.isPlaying || scene.path != AfterThunderStage.ScenePath || director) return;
-            director = scene.GetRootGameObjects().Select(o => o.GetComponent<PlayableDirector>()).Single(d => d);
+            try { BindScene(scene); }
+            catch
+            {
+                Shutdown();
+                throw;
+            }
+        }
+
+        static void BindScene(Scene scene)
+        {
+            var roots = scene.GetRootGameObjects();
+            director = roots.Select(o => o.GetComponent<PlayableDirector>()).Single(d => d);
+            var night = roots.Select(o => o.GetComponent<FacilityNightLighting>()).Single(n => n);
+            gate = roots.Single(o => o.name == "Freight gate").transform;
             // Editor-only assets can be stripped from serialized scene references on reload.
             var timeline = AssetDatabase.LoadAssetAtPath<TimelineAsset>(AfterThunderStage.TimelinePath);
             if (!timeline || timeline.GetOutputTracks().OfType<AfterThunderTimeline>().Count() != 1 ||
@@ -94,9 +135,10 @@ namespace AlphaStriker.Cinematics
             visible = Cursor.visible;
             volume = AudioListener.volume;
             paused = AudioListener.pause;
+            saved = true;
 
             // Game bootstraps run in every play scene, including an empty one. Never touch another scene.
-            foreach (var root in scene.GetRootGameObjects())
+            foreach (var root in roots)
             {
                 if (root == director.gameObject || root.GetComponent<FacilityNightLighting>() ||
                     root.name == "Freight gate" || root.name == "Foot support" || root.name == "Foundry | static scenery") continue;
@@ -107,12 +149,10 @@ namespace AlphaStriker.Cinematics
             AudioListener.volume = 1;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            var night = Object.FindAnyObjectByType<FacilityNightLighting>();
             night.SetHour(22);
-            var gate = GameObject.Find("Freight gate").transform;
             view = new GameObject("First person | door").AddComponent<AfterThunderView>();
-            view.transform.SetPositionAndRotation(gate.position + new Vector3(-1.45f, 1.68f, 3.8f),
-                Quaternion.Euler(-7, 177, 0));
+            view.transform.SetPositionAndRotation(gate.position + new Vector3(-3.15f, 1.68f, 3.25f),
+                Quaternion.Euler(-3.5f, 174, 0));
             view.eye = new GameObject("Preview eye").AddComponent<Camera>();
             view.eye.transform.SetParent(view.transform, false);
             view.eye.fieldOfView = fov;
@@ -138,7 +178,7 @@ namespace AlphaStriker.Cinematics
             {
                 var timeline = (TimelineAsset)source.playableAsset;
                 var shots = timeline.GetOutputTracks().OfType<AfterThunderTimeline>().Single().GetClips().OrderBy(c => c.start).ToArray();
-                sequence = new AfterThunderSequence(view, GameObject.Find("Freight gate").transform.position, shots);
+                sequence = new AfterThunderSequence(view, gate.position, shots);
             }
             sequence.Sample(time);
         }
@@ -151,18 +191,22 @@ namespace AlphaStriker.Cinematics
 
         static void Shutdown()
         {
+            EditorApplication.update -= StartWhenReady;
             EditorApplication.delayCall -= SetUp;
+            if (director) CinematicPreviewWindow.CancelIfOwned(director);
             Stop(director);
             if (director) director.stopped -= Stop;
-            if (view)
+            if (saved)
             {
+                saved = false;
                 Time.timeScale = timeScale;
                 AudioListener.pause = paused;
                 AudioListener.volume = volume;
                 Cursor.lockState = cursor;
                 Cursor.visible = visible;
-                Object.DestroyImmediate(view.gameObject);
             }
+            if (view) Object.DestroyImmediate(view.gameObject);
+            gate = null;
             view = null;
             director = null;
         }

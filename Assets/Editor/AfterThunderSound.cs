@@ -52,7 +52,7 @@ namespace AlphaStriker.Cinematics
         void SampleSound(float before)
         {
             bool Hit(float s) => before < s && T >= s;
-            if (before<0) wind = Cue("Wind",gate,.1f,1,true,true);
+            if (!wind) wind = Cue("Wind",gate,.1f,1,true,true);
             wind.volume = .062f*(1-.91f*Ease(4.34f,5,T)+.75f*Ease(7,8,T))*(1-.71f*Ease(20.9f,21.6f,T));
             if (Hit(.32f)) Cue("Support",gate,.46f,1,true);
             if (Hit(3))
@@ -75,7 +75,7 @@ namespace AlphaStriker.Cinematics
             }
             if (Hit(9.27f)) Cue("Undertone",gate,.19f,1,true);
             if (Hit(12.43f)) Cue("Tread",gate,.63f,.63f);
-            if (Hit(15)) idle = Cue("Idle",halt,.08f,1,false,true);
+            if (!idle && T >= 15) idle = Cue("Idle",halt,.08f,1,false,true);
             if (idle)
             {
                 idle.transform.position = boss.transform.position;
