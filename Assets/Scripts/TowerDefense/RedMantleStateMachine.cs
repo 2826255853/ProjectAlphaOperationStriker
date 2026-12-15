@@ -252,7 +252,7 @@ public sealed class RedMantleStateMachine : MonoBehaviour
         if (playerTarget != null && IsPlayerMeleeReachable(playerTarget))
             playerTarget.TakeDamage(attackDamage, transform.position);
         else if (trapTarget != null && CanMeleeTrap(trapTarget))
-            trapTarget.TakeDamage(attackDamage);
+            trapTarget.TakeDamageFrom(attackDamage, transform.position);
     }
 
     private void BeginLockOn(PlayerHealth player)
@@ -599,3 +599,4 @@ public sealed class RedMantleStateMachine : MonoBehaviour
         return delta.magnitude;
     }
 }
+

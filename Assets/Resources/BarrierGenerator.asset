@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 584def4af644b0c4fbbf59b658cc2acd, type: 3}
+  m_Name: BarrierGenerator
+  m_EditorClassIdentifier: Assembly-CSharp::TrapDefinition
+  trapId: barrier_generator
+  displayName: "\u5C4F\u969C\u53D1\u751F\u5668"
+  prefab: {fileID: 1525099365875140162, guid: a84aa53884cee5640bd00e6fe36cf88c, type: 3}
+  menuIcon: {fileID: 0}
+  cost: 80
+  footprintWidth: 2
+  footprintHeight: 2
+  allowPlacementRotation: 0
+  localRotation: {x: 0, y: 0, z: 0}
+  walkableFloorTrap: 0
+  worldFootprint: {x: 0, y: 0}
+  mountType: 0
+  installBoundsCenter: {x: 0, y: 0.85, z: 0}
+  installBoundsSize: {x: 1.9, y: 1.7, z: 1.9}
+  skipMonsterClearanceCheck: 0
+  splashAffectsGround: 1
+  splashAffectsFlying: 1
+

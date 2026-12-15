@@ -156,7 +156,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
     {
         Transform attackedTarget = CurrentTarget;
         if (playerTarget != null) playerTarget.TakeDamage(damage, transform.position);
-        else trapTarget.TakeDamage(damage);
+        else trapTarget.TakeDamageFrom(damage, transform.position);
         Debug.DrawLine(transform.position + Vector3.up, targetPosition + Vector3.up, Color.yellow, 0.2f);
         Attacked?.Invoke(this, attackedTarget);
     }
@@ -333,3 +333,4 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         return delta.magnitude;
     }
 }
+

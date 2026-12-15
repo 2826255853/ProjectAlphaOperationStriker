@@ -18,6 +18,8 @@ public sealed class TrapUpgradeCatalog : ScriptableObject
         [Min(0.0001f)] public float repair = 1f;
         public bool overrideMaxHealth;
         [Min(0.0001f)] public float maxHealth = 1f;
+        public bool overrideEnergy;
+        [Min(0.0001f)] public float energy = 1f;
     }
 
     [Serializable]
@@ -50,6 +52,8 @@ public sealed class TrapUpgradeCatalog : ScriptableObject
         [Min(0.0001f)] public float repair = 2f;
         public bool overrideMaxHealth;
         [Min(0.0001f)] public float maxHealth = 2f;
+        public bool overrideEnergy;
+        [Min(0.0001f)] public float energy = 2f;
     }
 
     [Serializable]
@@ -71,13 +75,13 @@ public sealed class TrapUpgradeCatalog : ScriptableObject
     {
         if (level < 1 || level > 4) throw new ArgumentOutOfRangeException(nameof(level));
         float value = level == 1 ? 1f : level == 2 ? 1.25f : level == 3 ? 1.5f : 2f;
-        return new TrapUpgradeMultipliers(value, value, value);
+        return new TrapUpgradeMultipliers(value, value, value, value);
     }
 
     public static double DefaultCostMultiplier(int targetLevel)
     {
         if (targetLevel < 2 || targetLevel > 4) throw new ArgumentOutOfRangeException(nameof(targetLevel));
-        return (targetLevel - 1) * 0.5;
+        return (targetLevel - 1) * 0.5d;
     }
 
     /// <summary>Reject malformed authored data; never clamp or silently merge duplicate IDs.</summary>
@@ -101,6 +105,7 @@ public sealed class TrapUpgradeCatalog : ScriptableObject
                 ValidateGrowth(value.overrideDamage, value.damage);
                 ValidateGrowth(value.overrideRepair, value.repair);
                 ValidateGrowth(value.overrideMaxHealth, value.maxHealth);
+                ValidateGrowth(value.overrideEnergy, value.energy);
             }
             levels.Clear();
             foreach (CostOverride value in entry.costs)
@@ -119,6 +124,7 @@ public sealed class TrapUpgradeCatalog : ScriptableObject
                 ValidateGrowth(branch.overrideDamage, branch.damage);
                 ValidateGrowth(branch.overrideRepair, branch.repair);
                 ValidateGrowth(branch.overrideMaxHealth, branch.maxHealth);
+                ValidateGrowth(branch.overrideEnergy, branch.energy);
             }
         }
     }
@@ -162,22 +168,25 @@ public sealed class TrapUpgradeCatalog : ScriptableObject
 
     public TrapUpgradeMultipliers GetMultipliers(string trapId, TrapUpgradeState state)
     {
-        // Reconstructing also rejects default(TrapUpgradeState) and invalid levels.
         _ = new TrapUpgradeState(state.Level, state.Direction, state.BranchId);
         Entry entry = FindEntry(trapId);
         if (state.Direction == TrapUpgradeDirection.Branch)
         {
             Branch branch = FindBranch(entry, state.BranchId);
             if (branch == null) throw new InvalidOperationException("Unknown branch direction.");
-            return new TrapUpgradeMultipliers(branch.overrideDamage ? branch.damage : 2f,
-                branch.overrideRepair ? branch.repair : 2f, branch.overrideMaxHealth ? branch.maxHealth : 2f);
+            float fallback = 2f;
+            return new TrapUpgradeMultipliers(branch.overrideDamage ? branch.damage : fallback,
+                branch.overrideRepair ? branch.repair : fallback,
+                branch.overrideMaxHealth ? branch.maxHealth : fallback,
+                branch.overrideEnergy ? branch.energy : (branch.overrideRepair ? branch.repair : fallback));
         }
         TrapUpgradeMultipliers defaults = DefaultMultipliers(state.Level);
         GrowthOverride value = entry?.growth.Find(item => item.level == state.Level);
         return value == null ? defaults : new TrapUpgradeMultipliers(
             value.overrideDamage ? value.damage : defaults.Damage,
             value.overrideRepair ? value.repair : defaults.Repair,
-            value.overrideMaxHealth ? value.maxHealth : defaults.MaxHealth);
+            value.overrideMaxHealth ? value.maxHealth : defaults.MaxHealth,
+            value.overrideEnergy ? value.energy : (value.overrideRepair ? value.repair : defaults.Energy));
     }
 
     public Branch GetBranch(string trapId, string branchId) => FindBranch(FindEntry(trapId), branchId);
@@ -221,7 +230,6 @@ public sealed class TrapUpgradeCatalog : ScriptableObject
             throw new ArgumentOutOfRangeException(nameof(baseCost), "Invalid upgrade price configuration.");
         if (fixedCost.HasValue) return Math.Max(1, fixedCost.Value);
         if (baseCost == 0 || multiplier == 0d) return 1;
-        // Decimal avoids rounding 100 * 0.07 up to 8 due to binary floating-point noise.
         if (multiplier > (double)int.MaxValue / baseCost)
             throw new OverflowException("Upgrade price exceeds Int32.MaxValue.");
         decimal cost = Math.Max(1m, decimal.Ceiling(baseCost * (decimal)multiplier));

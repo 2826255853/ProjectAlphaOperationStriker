@@ -161,3 +161,4 @@ public sealed class BarrierGeneratorPresentation : MonoBehaviour
         => Advance(Mathf.Clamp01(elapsed), dt, elapsed >= 1f);
 #endif
 }
+

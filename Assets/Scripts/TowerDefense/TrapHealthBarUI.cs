@@ -24,7 +24,7 @@ public sealed class TrapHealthBarUI : MonoBehaviour
     [SerializeField, Min(0f)] private float lingerAfterAimLost = 0.6f;
 
     [Header("Layout")]
-    [SerializeField] private Vector2 panelSize = new Vector2(280f, 82f);
+    [SerializeField] private Vector2 panelSize = new Vector2(280f, 104f);
     [Tooltip("血条相对陷阱中心的抬升高度，用来把面板放到模型上方。")]
     [SerializeField, Min(0f)] private float anchorHeight = 1.7f;
     [SerializeField, Min(6f)] private float barHeight = 14f;
@@ -164,7 +164,7 @@ public sealed class TrapHealthBarUI : MonoBehaviour
         string level = GetLevelLabel(trap);
         float panelWidth = Mathf.Max(21f, Mathf.Min(panelSize.x, Screen.width - ScreenEdgePadding * 2f));
         float levelHeight = Mathf.Max(20f, levelStyle.CalcHeight(new GUIContent(level), panelWidth - 20f));
-        float panelHeight = Mathf.Max(panelSize.y, barHeight + levelHeight + 40f);
+        float panelHeight = Mathf.Max(panelSize.y, barHeight + levelHeight + (trap.TryGetComponent<BarrierGeneratorTrap>(out _) ? 62f : 40f));
         Rect panel = new Rect(
             Mathf.Clamp(anchorScreenPoint.x - panelWidth * 0.5f, ScreenEdgePadding, Mathf.Max(ScreenEdgePadding, Screen.width - panelWidth - ScreenEdgePadding)),
             Mathf.Clamp(anchorScreenPoint.y - panelHeight, ScreenEdgePadding, Mathf.Max(ScreenEdgePadding, Screen.height - panelHeight - ScreenEdgePadding)),
@@ -187,16 +187,31 @@ public sealed class TrapHealthBarUI : MonoBehaviour
         string health = $"{trap.CurrentHealth:0} / {trap.MaxHealth:0}";
         float contentWidth = panel.width - 20f;
         float healthWidth = Mathf.Min(contentWidth, valueStyle.CalcSize(new GUIContent(health)).x);
+        bool hasEnergy = trap.TryGetComponent(out BarrierGeneratorTrap barrier);
+        float energyHeight = hasEnergy ? barHeight + 26f : 0f;
         Rect titleRect = new Rect(panel.x + 10f, panel.y + 5f, Mathf.Max(0f, contentWidth - healthWidth - 8f), 20f);
         GUI.Label(titleRect, label, nameStyle);
         GUI.Label(new Rect(panel.xMax - 10f - healthWidth, titleRect.y, healthWidth, 20f), health, valueStyle);
         GUI.Label(new Rect(panel.x + 10f, titleRect.yMax + 2f, contentWidth, levelHeight), level, levelStyle);
 
-        Rect bar = new Rect(panel.x + 10f, panel.yMax - barHeight - 8f, panel.width - 20f, barHeight);
+        Rect bar = new Rect(panel.x + 10f, panel.yMax - barHeight - 8f - energyHeight, panel.width - 20f, barHeight);
         GUI.color = trackColor;
         GUI.DrawTexture(bar, Texture2D.whiteTexture);
         GUI.color = displayedHealth <= lowHealthRatio ? lowFillColor : fillColor;
         GUI.DrawTexture(new Rect(bar.x + 1f, bar.y + 1f, (bar.width - 2f) * displayedHealth, bar.height - 2f), Texture2D.whiteTexture);
+        if (hasEnergy)
+        {
+            string energyText = $"能量 {barrier.CurrentEnergy:0} / {barrier.MaxEnergy:0}";
+            Rect energyLabel = new Rect(panel.x + 10f, bar.yMax + 4f, contentWidth, 20f);
+            GUIStyle leftLabel = new GUIStyle(valueStyle) { alignment = TextAnchor.UpperLeft };
+            leftLabel.normal.textColor = new Color(0.45f, 0.78f, 1f, 1f);
+            GUI.Label(energyLabel, energyText, leftLabel);
+            Rect energyBar = new Rect(panel.x + 10f, energyLabel.yMax + 2f, panel.width - 20f, barHeight);
+            GUI.color = trackColor;
+            GUI.DrawTexture(energyBar, Texture2D.whiteTexture);
+            GUI.color = new Color(0.2f, 0.62f, 1f, 1f);
+            GUI.DrawTexture(new Rect(energyBar.x + 1f, energyBar.y + 1f, (energyBar.width - 2f) * barrier.EnergyRatio, energyBar.height - 2f), Texture2D.whiteTexture);
+        }
         GUI.color = Color.white;
     }
 
@@ -242,3 +257,9 @@ public sealed class TrapHealthBarUI : MonoBehaviour
         levelStyle.normal.textColor = new Color(0.65f, 0.85f, 1f, 1f);
     }
 }
+
+
+
+
+
+

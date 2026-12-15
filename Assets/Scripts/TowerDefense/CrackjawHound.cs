@@ -68,7 +68,7 @@ public sealed class CrackjawHound : MonoBehaviour
         if (contactApplied || motion["Bite"].time < BiteContact) return;
         contactApplied = true;
         if (blocker is PlayerHealth player) player.TakeDamage(biteDamage, transform.position);
-        else if (blocker is TrapInstance trap) trap.TakeDamage(biteDamage);
+        else if (blocker is TrapInstance trap) trap.TakeDamageFrom(biteDamage, transform.position);
     }
 
     private Component FindObstruction(Vector3 step)
@@ -118,3 +118,4 @@ public sealed class CrackjawHound : MonoBehaviour
         if (route) ResetMotion();
     }
 }
+

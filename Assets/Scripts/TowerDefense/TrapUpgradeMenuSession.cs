@@ -128,6 +128,11 @@ public sealed class TrapUpgradeMenuSession
         else if (prefab.TryGetComponent(out FlamethrowerTrap fire))
         { Damage("直击伤害", fire.BaseDirectDamage); Damage("燃烧每秒", fire.BaseBurnDps); }
         else if (prefab.TryGetComponent<ArcGeneratorTrap>(out _)) Damage("电弧伤害", ArcGeneratorTrap.BaseDamage);
+        else if (prefab.TryGetComponent<BarrierGeneratorTrap>(out _))
+        {
+            Row("最大能量", BarrierGeneratorTrap.BaseMaxEnergy, quote.CurrentMultipliers.Energy, quote.TargetMultipliers.Energy);
+            Row("每点能量修复百分比", BarrierGeneratorTrap.BaseRepairPercentPerEnergy * 100f, quote.CurrentMultipliers.Repair, quote.TargetMultipliers.Repair);
+        }
         else if (prefab.TryGetComponent<MagneticSelfRepairTrap>(out _))
         {
             Damage("每次电击伤害", MagneticSelfRepairTrap.BaseDamage);
@@ -139,3 +144,4 @@ public sealed class TrapUpgradeMenuSession
         return text.ToString().TrimEnd();
     }
 }
+

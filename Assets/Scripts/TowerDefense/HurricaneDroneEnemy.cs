@@ -340,7 +340,7 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
             {
                 return;
             }
-            trap.TakeDamage(damagePerShot);
+            trap.TakeDamageFrom(damagePerShot, transform.position);
         }
 
         TotalDamageDealt += damagePerShot;
@@ -553,3 +553,8 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
         Gizmos.DrawLine(transform.position, TargetAimPoint());
     }
 }
+
+
+
+
+

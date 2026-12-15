@@ -5,13 +5,9 @@ using UnityEngine;
 public sealed class TrapInstance : MonoBehaviour
 {
     public const float DeploymentCooldownSeconds = 1f;
-    // Serialized so editor-authored traps retain their identity after a domain
-    // reload or when the scene is reopened. The grid rebuilds its occupancy map
-    // from these values on enable.
     [SerializeField] private TrapDefinition definition;
     [SerializeField] private Vector2Int originCell;
     [SerializeField] private bool ignoreEnemyTargeting;
-    // Keep this serialized field as the authored level-one value; never write upgraded health into it.
     public const float DefaultBaseMaxHealth = 100f;
     [SerializeField, Min(1f)] private float maxHealth = DefaultBaseMaxHealth;
 
@@ -32,7 +28,7 @@ public sealed class TrapInstance : MonoBehaviour
         && definition.MountType == TrapMountType.Ground && !definition.WalkableFloorTrap;
     private static bool IsEnemyTargetType(TrapDefinition definition) => definition != null
         && (definition.TrapId is "repair-station" or "dual_missile_launcher_loaded" or "auto_sentry_turret" or "xm777"
-            or MagneticSelfRepairTrap.TrapId);
+            or MagneticSelfRepairTrap.TrapId or BarrierGeneratorTrap.TrapId);
     internal bool CanTakeSelfDestructBlastDamage => !ignoreEnemyTargeting;
     public bool IsOperational => !IsDestroyed && Time.time >= operationalAt;
     public float DeploymentProgress => Mathf.Clamp01(1f - (operationalAt - Time.time) / DeploymentCooldownSeconds);
@@ -42,11 +38,13 @@ public sealed class TrapInstance : MonoBehaviour
     public float DamageMultiplier => upgradeMultipliers.Damage;
     public float RepairMultiplier => upgradeMultipliers.Repair;
     public float MaxHealthMultiplier => upgradeMultipliers.MaxHealth;
+    public float EnergyMultiplier => upgradeMultipliers.Energy > 0f ? upgradeMultipliers.Energy : upgradeMultipliers.Repair;
     public TrapUpgradeMultipliers UpgradeMultipliers => upgradeMultipliers;
     public float GetEffectiveDamage(float baseDamage) => baseDamage * DamageMultiplier;
     public float GetEffectiveRepair(float baseRepair) => baseRepair * RepairMultiplier;
     public event Action<TrapInstance> Damaged;
     public event Action<TrapInstance> Destroyed;
+    public event Action<TrapInstance, Vector3> DamageAbsorbed;
     internal event Action DeploymentStarted;
     /// <summary>Refresh hook; durability/combat adapters read the service's committed state here.</summary>
     public event Action<TrapInstance, TrapUpgradeState> UpgradeStateChanged;
@@ -100,8 +98,40 @@ public sealed class TrapInstance : MonoBehaviour
 
     public void TakeDamage(float amount)
     {
+        TakeDamageInternal(amount, false, Vector3.zero);
+    }
+
+    /// <summary>Attacks with a known origin must strike a covering barrier's outer surface first.</summary>
+    public void TakeDamageFrom(float amount, Vector3 sourcePosition)
+    {
+        TakeDamageInternal(amount, true, sourcePosition);
+    }
+
+    private void TakeDamageInternal(float amount, bool hasSource, Vector3 sourcePosition)
+    {
+        if (IsDestroyed || amount <= 0f) return;
+        float remaining = amount;
+        if (BarrierGeneratorTrap.TryIntercept(this, hasSource, sourcePosition, out BarrierGeneratorTrap barrier,
+                out Vector3 surfacePoint))
+        {
+            float absorbed = barrier.AbsorbDamage(amount, Time.time);
+            if (absorbed > 0f)
+            {
+                remaining = Mathf.Max(0f, amount - absorbed);
+                DamageAbsorbed?.Invoke(this, surfacePoint);
+                if (remaining <= 0.00001f) return;
+            }
+        }
+        // Health loss (not a fully absorbed hit) interrupts the recharge countdown.
+        ApplyDirectDamage(remaining);
+    }
+
+    private void ApplyDirectDamage(float amount)
+    {
         if (IsDestroyed || amount <= 0f) return;
         CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
+        if (TryGetComponent(out BarrierGeneratorTrap selfGenerator))
+            selfGenerator.InterruptRecharge(Time.time);
         Damaged?.Invoke(this);
         if (!IsDestroyed) return;
         activeTraps.Remove(this);
@@ -141,7 +171,6 @@ public sealed class TrapInstance : MonoBehaviour
         TrapUpgradeService service = wallet != null ? wallet.UpgradeService : null;
         if (service == null || service.IsDisposed)
         {
-            // Painting a trap outside Play Mode must not start an economy run.
             if (!Application.isPlaying)
             {
                 ApplyUpgradeState(TrapUpgradeState.Initial, TrapUpgradeCatalog.DefaultMultipliers(1), fillHealth);
@@ -172,3 +201,11 @@ public sealed class TrapInstance : MonoBehaviour
         healthInitialized = true;
     }
 }
+
+
+
+
+
+
+
+

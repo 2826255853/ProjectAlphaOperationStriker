@@ -128,7 +128,7 @@ public sealed class ArtillerySpiderCombat : MonoBehaviour
             }
             TrapInstance trap = hit.GetComponentInParent<TrapInstance>();
             if (trap != null && !trap.IsDestroyed && trap.CanBeTargetedByEnemies)
-                trap.TakeDamage(damage);
+                trap.TakeDamageFrom(damage, transform.position);
         }
     }
 
@@ -139,3 +139,4 @@ public sealed class ArtillerySpiderCombat : MonoBehaviour
         return Vector3.Distance(a, b);
     }
 }
+

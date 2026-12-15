@@ -10,7 +10,7 @@ public static class TrapUpgradeCatalogAuthoring
     private static readonly string[] DefinitionFolders = { "Assets/Resources", "Assets/TrapDefinitions" };
     private static readonly string[] OfficialTrapIds = { "auto_sentry_turret", "ground-spike", "dual_missile_launcher_loaded",
         "flamethrower", "betty7", "throat-lamp", "repair-station", "xm777", ArcGeneratorAuthoring.Id,
-        MagneticSelfRepairTrap.TrapId };
+        MagneticSelfRepairTrap.TrapId, BarrierGeneratorTrap.TrapId };
 
     [MenuItem("Tools/塔防/陷阱升级/创建缺失的默认配置")]
     public static void CreateDefaultIfMissing()
@@ -58,3 +58,4 @@ public static class TrapUpgradeCatalogAuthoring
         Debug.Log($"TRAP_UPGRADE_CATALOG_PASS: {definitions.Length} definitions, {ids.Count} TrapIds, one catalog; both definition folders checked.");
     }
 }
+

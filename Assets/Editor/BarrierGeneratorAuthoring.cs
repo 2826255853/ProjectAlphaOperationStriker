@@ -94,6 +94,7 @@ public static class BarrierGeneratorAuthoring
             glow.shadows = LightShadows.None;
             glow.enabled = false;
             root.AddComponent<TrapInstance>();
+            root.AddComponent<BarrierGeneratorTrap>();
             root.AddComponent<BarrierGeneratorPresentation>().Configure(lower,upper,head,coil,core,feet,locks,
                 blades,tips,renderers,sphere,field,glow);
             if (!PrefabUtility.SaveAsPrefabAsset(root,Prefab)) throw new InvalidOperationException(Prefab);
@@ -152,3 +153,5 @@ public static class BarrierGeneratorAuthoring
         return mesh;
     }
 }
+
+

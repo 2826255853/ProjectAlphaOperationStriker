@@ -48,19 +48,24 @@ public readonly struct TrapUpgradeMultipliers : IEquatable<TrapUpgradeMultiplier
     public float Damage { get; }
     public float Repair { get; }
     public float MaxHealth { get; }
+    /// <summary>Optional fourth growth channel for energy-carrying traps; zero means use Repair.</summary>
+    public float Energy { get; }
 
-    public TrapUpgradeMultipliers(float damage, float repair, float maxHealth)
+    public TrapUpgradeMultipliers(float damage, float repair, float maxHealth, float energy = 0f)
     {
-        if (!IsPositiveFinite(damage) || !IsPositiveFinite(repair) || !IsPositiveFinite(maxHealth))
+        if (!IsPositiveFinite(damage) || !IsPositiveFinite(repair) || !IsPositiveFinite(maxHealth)
+            || (energy != 0f && !IsPositiveFinite(energy)))
             throw new ArgumentOutOfRangeException(nameof(damage), "Growth multipliers must be positive and finite.");
         Damage = damage;
         Repair = repair;
         MaxHealth = maxHealth;
+        Energy = energy;
     }
 
     internal static bool IsPositiveFinite(float value) => value > 0f && !float.IsInfinity(value);
     public bool Equals(TrapUpgradeMultipliers other) => Damage.Equals(other.Damage) &&
-        Repair.Equals(other.Repair) && MaxHealth.Equals(other.MaxHealth);
+        Repair.Equals(other.Repair) && MaxHealth.Equals(other.MaxHealth) && Energy.Equals(other.Energy);
     public override bool Equals(object obj) => obj is TrapUpgradeMultipliers other && Equals(other);
-    public override int GetHashCode() => (Damage.GetHashCode() * 397 ^ Repair.GetHashCode()) * 397 ^ MaxHealth.GetHashCode();
+    public override int GetHashCode() => ((Damage.GetHashCode() * 397 ^ Repair.GetHashCode()) * 397 ^
+        MaxHealth.GetHashCode()) * 397 ^ Energy.GetHashCode();
 }

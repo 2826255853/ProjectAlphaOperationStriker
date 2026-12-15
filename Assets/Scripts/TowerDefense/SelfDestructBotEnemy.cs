@@ -354,7 +354,7 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
             if (!CanDamageTrapInBlast(trap)) continue;
             float distance = PlanarDistance(center, TrapGroundCollision.Contact(trap, center));
             if (distance > radius) continue;
-            trap.TakeDamage(blastDamageToTraps * Falloff(distance, radius));
+            trap.TakeDamageFrom(blastDamageToTraps * Falloff(distance, radius), center);
         }
 
         Exploded?.Invoke(this, center);
@@ -589,3 +589,4 @@ public sealed class SelfDestructBotEnemy : MonoBehaviour
         Gizmos.DrawWireSphere(transform.position, trapDetectionRadius);
     }
 }
+

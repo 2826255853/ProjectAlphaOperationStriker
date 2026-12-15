@@ -508,6 +508,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6580485528408053164}
   - component: {fileID: 7412072044037388687}
+  - component: {fileID: 1268621995819295401}
   - component: {fileID: 2110789804780867348}
   m_Layer: 0
   m_Name: BarrierGenerator
@@ -555,6 +556,18 @@ MonoBehaviour:
   originCell: {x: 0, y: 0}
   ignoreEnemyTargeting: 0
   maxHealth: 100
+--- !u!114 &1268621995819295401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1525099365875140162}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19cd6db840e2f8d42b1c99d27271d384, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BarrierGeneratorTrap
 --- !u!114 &2110789804780867348
 MonoBehaviour:
   m_ObjectHideFlags: 0

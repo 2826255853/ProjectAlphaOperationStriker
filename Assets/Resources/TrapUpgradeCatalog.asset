@@ -85,3 +85,7 @@ MonoBehaviour:
     growth: []
     costs: []
     branches: []
+  - trapId: barrier_generator
+    growth: []
+    costs: []
+    branches: []
