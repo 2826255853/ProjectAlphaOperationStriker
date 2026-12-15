@@ -15,6 +15,7 @@ public sealed class TF04SmokeGrenadeEffects : MonoBehaviour
     [SerializeField] private AudioClip launchSound;
     [SerializeField] private AudioClip impactSound;
     [SerializeField] private Material smokeMaterial;
+    [SerializeField] private GameObject grenadeModel;
 
     private EnemyInstance enemy;
     private float nextLaunch;
@@ -67,25 +68,10 @@ public sealed class TF04SmokeGrenadeEffects : MonoBehaviour
 
     private IEnumerator ThrowGrenade(Transform launcher, Vector3 target)
     {
-        var grenade = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        if (grenadeModel == null) yield break;
+        var grenade = Instantiate(grenadeModel);
         grenade.name = "TF-04 Smoke Grenade";
         grenade.transform.position = launcher.position;
-        grenade.transform.localScale = Vector3.one * .28f;
-        grenade.GetComponent<Collider>().enabled = false;
-        var renderer = grenade.GetComponent<Renderer>();
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        var material = new Material(shader);
-        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", new Color(.12f, .15f, .16f));
-        else if (material.HasProperty("_Color")) material.color = new Color(.12f, .15f, .16f);
-        renderer.sharedMaterial = material;
-        AudioSource launch = grenade.AddComponent<AudioSource>();
-        launch.playOnAwake = false;
-        launch.spatialBlend = 1f;
-        launch.minDistance = 4f;
-        launch.maxDistance = 90f;
-        launch.pitch = Random.Range(.94f, 1.04f);
-        launch.PlayOneShot(null);
-
         Vector3 start = launcher.position;
         PlayAt(launcher.position, releaseSound, .8f);
         PlayAt(launcher.position, launchSound, .92f);
@@ -95,13 +81,15 @@ public sealed class TF04SmokeGrenadeEffects : MonoBehaviour
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / flightTime);
             grenade.transform.position = Vector3.Lerp(start, target, t) + Vector3.up * (2.2f * 4f * t * (1f - t));
-            grenade.transform.Rotate(Vector3.right, 900f * Time.deltaTime, Space.Self);
+            Vector3 tangent = (target - start) + Vector3.up * (8.8f * (1f - 2f * t));
+            if (tangent.sqrMagnitude > .001f)
+                grenade.transform.rotation = Quaternion.LookRotation(tangent.normalized, Vector3.up)
+                    * Quaternion.AngleAxis(elapsed * 720f, Vector3.forward);
             yield return null;
         }
         grenade.transform.position = target;
         PlayAt(target, impactSound, .82f);
         SpawnSmoke(target);
-        Destroy(material);
         Destroy(grenade);
     }
 

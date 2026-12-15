@@ -5,6 +5,7 @@ using UnityEngine;
 internal static class TF04SmokeGrenadeEffectsAuthoring
 {
     private const string Art = "Assets/Models/ThunderFoundryBoss/";
+    private const string GrenadeModel = "Assets/Models/ThunderFoundryBoss/TF04_TankSmokeGrenade.fbx";
 
     internal static void Attach(GameObject boss, Transform visual)
     {
@@ -19,6 +20,8 @@ internal static class TF04SmokeGrenadeEffectsAuthoring
         serialized.FindProperty("impactSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(Art + "TF04GrenadeCaseClink.wav");
         serialized.FindProperty("smokeMaterial").objectReferenceValue =
             AssetDatabase.LoadAssetAtPath<Material>("Assets/Models/DualMissileExhaust/Materials/AirburstSoot.mat");
+        serialized.FindProperty("grenadeModel").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<GameObject>(GrenadeModel);
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 }

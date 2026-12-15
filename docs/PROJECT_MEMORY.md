@@ -1,3 +1,13 @@
+## 2026-12-15 即时演算制作工具
+
+- 入口见 [制作手册](即时演算制作手册.md) 和 `.agents/skills/alpha-striker-cinematic/SKILL.md`。导演稿保持原样，`docs/雷霆之后_分镜.json` 管理帧率、区间、关键帧与事件。
+- `Assets/Editor/CinematicPreviewWindow.cs` 使用独立 PlayableDirector。Tools > Alpha Striker > Cinematic Preview 需要可见 Game 视图。正式 Boss 协程没有接入。空场景双颜色测试通过采集、编码和计划外事件告警，探针已移出，正式编译通过。未制作正片。
+- 输出与本机 Python 编码依赖位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinematicWorkflow`。启动菜单可能覆盖空场景，录制时检查大厅和唯一监听器。批处理只验证计划。
+
+## 2026-12-15 TF-04 坦克烟雾弹模型 v2
+
+- 烟雾弹飞行外观使用 `Assets/Models/ThunderFoundryBoss/TF04_TankSmokeGrenade.fbx`，按 76 mm 级车载发射烟幕弹制作约 0.21 m 短筒比例，带橄榄绿钢筒、黑色端帽、橙色识别环、压接底沿和筒身标记。`TF04SmokeGrenadeEffectsAuthoring.Attach` 绑定模型，运行时按弹道切向定向并自旋；烟幕材质、落地烟幕与既有音效配置不变。
+- Blender 源脚本、FBX、预览和 Unity 日志归档于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\TF04SmokeGrenade\versions\v000002`，`v000001` 保留作回退。Unity 6000.6.12f1 对最终 FBX 成功导入并执行 `TF04FoundryBossAuthoring.BuildPrefab`，日志含 `TF04_FOUNDRY_BOSS_PREFAB_PASS`，无编译错误或异常。首领预制体仅增加新模型 GUID 引用，其他对象序列化数据保留。未运行 Play Mode。
 ## 2026-12-15 TF-04 登场暂缓导弹袭击
 
 - `TF04BossEntranceCinematic.RevealRoutine` 当前跳过高超声速弹道袭击和亚声速巡航导弹袭击，按原显形时序继续演出。两段协程、Boss 预制体导弹引用及模型/特效资源保留作素材储备，之后可重新接回流程。

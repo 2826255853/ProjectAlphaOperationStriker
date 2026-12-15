@@ -1,0 +1,4 @@
+interface:
+  display_name: "Alpha Striker Cinematic"
+  short_description: "管理雷鸣工厂分镜、独立 Timeline 采集、音画检查和回归验收"
+  default_prompt: "使用 $alpha-striker-cinematic 检查分镜与预览工作流，按本轮范围处理并报告证据。"
