@@ -1,0 +1,85 @@
+{
+  "entries": [
+    {
+      "batch": "M1",
+      "key": "Gate/Pendant/01",
+      "anchor": "Gate",
+      "objectId": "door-head-0",
+      "action": "Add",
+      "localPosition": { "x": 0, "y": 0, "z": 0 },
+      "localEulerAngles": { "x": 0, "y": 0, "z": 0 },
+      "localScale": { "x": 1, "y": 1, "z": 1 },
+      "preservedGameplay": "门洞、门框及碰撞",
+      "shots": "0、3、6.5、14.6 秒",
+      "preview": true,
+      "status": "Planned"
+    },
+    {
+      "batch": "M2",
+      "key": "Facade/Far/01",
+      "anchor": "Gate",
+      "objectId": "front-wall-2",
+      "action": "Add",
+      "preservedGameplay": "原墙 ID、承力碰撞、背面可见性",
+      "shots": "7–13 秒",
+      "preview": true,
+      "status": "Planned"
+    },
+    {
+      "batch": "M3",
+      "key": "Lane/Rail/01",
+      "anchor": "Lane",
+      "objectId": "route-cargo-middle-start",
+      "action": "Add",
+      "preservedGameplay": "车道线、怪物通道、布防格、引导灯",
+      "shots": "15–29 秒",
+      "preview": true,
+      "status": "Planned"
+    },
+    {
+      "batch": "M3",
+      "key": "Stage/FootSupport",
+      "action": "PreviewOnly",
+      "conflictReason": "正式关卡使用真实道路与坡面",
+      "preservedGameplay": "足底射线与地面碰撞",
+      "status": "Planned"
+    },
+    {
+      "batch": "M1",
+      "key": "Gate/Roller/01",
+      "objectId": "door-roller-0",
+      "action": "Keep",
+      "preservedGameplay": "原卷帘位置与门洞",
+      "status": "Planned"
+    },
+    {
+      "batch": "M4",
+      "key": "Interior/Trim/01",
+      "anchor": "Gate",
+      "objectId": "door-head-0",
+      "action": "Add",
+      "preservedGameplay": "中路、横路、楼梯、天花陷阱安装面",
+      "shots": "0–7、13–15 秒",
+      "status": "Planned"
+    },
+    {
+      "batch": "M5",
+      "key": "Bridge/Structure/01",
+      "anchor": "Gate",
+      "objectId": "door-head-0",
+      "localPosition": { "x": 0, "y": 7.8, "z": -31 },
+      "action": "Add",
+      "preservedGameplay": "正面货运道、空中航线、对空射界",
+      "shots": "2.5、7–13 秒",
+      "status": "Planned"
+    },
+    {
+      "batch": "M6",
+      "key": "Effects/Charge/01",
+      "action": "PerformanceOnly",
+      "preservedGameplay": "复用 TF-04 炮效，瞬态补光与音源随演出清理",
+      "shots": "24–26.4 秒",
+      "status": "Planned"
+    }
+  ]
+}

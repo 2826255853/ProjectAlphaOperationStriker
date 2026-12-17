@@ -140,13 +140,18 @@ namespace AlphaStriker.Cinematics
         }
 
 #if UNITY_EDITOR
-        void BuildSet()
+        void BuildSet(Transform sharedPendant)
         {
             steel = Paint("Oxide", new Color(.24f,.275f,.31f));
             enamel = Paint("Safety yellow", new Color(.74f,.42f,.115f),.33f);
             rim = Paint("Polished lip",new Color(.65f,.63f,.54f));
             glass = Paint("Frosted glass",new Color(.69f,.74f,.77f),.16f);
-            BuildPendant();
+            if (sharedPendant)
+            {
+                chain = sharedPendant;
+                SavePose(chain);
+            }
+            else BuildPendant();
             BuildBridge();
             BuildInterior();
             BuildFacade();
@@ -170,6 +175,7 @@ namespace AlphaStriker.Cinematics
             interior = Lamp(set,"Reflected light",new Vector3(-1,3.5f,1),Ice,0,22);
             flare = Lamp(set,"Sky spill",new Vector3(2,6,-19),Ice,0,53);
             gold = Lamp(chain,"Pendant bounce",new Vector3(.45f,-1.6f,.44f),Amber,0,3);
+            if (sharedPendant) Own(gold.gameObject);
             edge = Lamp(set,"Moving edge",new Vector3(0,5,-10), Amber,0,19);
             keys[0] = Lamp(boss.transform,"Moon rim",new Vector3(-4.5f,7.8f,6),Ice,120,17);
             keys[1] = Lamp(boss.transform,"Afterglow",new Vector3(4,5.8f,-5),Amber,96,16);

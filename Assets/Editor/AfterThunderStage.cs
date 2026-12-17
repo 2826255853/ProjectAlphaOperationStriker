@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -27,37 +28,47 @@ namespace AlphaStriker.Cinematics
             if (shots.Length != 8 || shots.Any(s => !s.asset) ||
                 Math.Abs(shots.Max(s => s.end) - AfterThunderTimeline.Length) > .0001)
                 throw new InvalidOperationException("镜头轨道不完整。");
-            timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
-            timeline.fixedDuration = AfterThunderTimeline.Length;
-            EditorUtility.SetDirty(timeline);
-            AssetDatabase.SaveAssetIfDirty(timeline);
             if (Math.Abs(timeline.duration - AfterThunderTimeline.Length) > .0001)
                 throw new InvalidOperationException("导演时长与分镜不符。");
 
-            var source = Application.isBatchMode
-                ? EditorSceneManager.OpenScene(TF04FoundryBossAuthoring.ScenePath)
-                : EditorSceneManager.OpenPreviewScene(TF04FoundryBossAuthoring.ScenePath);
+            var source = EditorSceneManager.OpenPreviewScene(TF04FoundryBossAuthoring.ScenePath);
+            try { BuildFrom(source, ScenePath); }
+            finally { EditorSceneManager.ClosePreviewScene(source); }
+        }
+
+        internal static void BuildFrom(Scene source, string outputPath)
+        {
             Scene stage = default;
             var active = SceneManager.GetActiveScene();
             try
             {
                 var roots = source.GetRootGameObjects();
-                var markers = roots.SelectMany(o => o.GetComponentsInChildren<MapForgeObjectProperties>(true));
-                Vector3 origin = markers.Single(m => m.objectId == "door-head-0").transform.position;
-                origin.y = 0;
+                var bindings = roots.SelectMany(o => o.GetComponentsInChildren<AfterThunderBindings>(true)).Single();
+                var gateFrame = DoubleLayerFacilityAuthoring.ResolveAfterThunderSceneryFrame(source, bindings,
+                    bindings.gateSource, "Gate");
+                var middleFrame = DoubleLayerFacilityAuthoring.ResolveAfterThunderSceneryFrame(source, bindings,
+                    bindings.middleRouteStart, "Middle");
+                Vector3 origin = gateFrame.position;
                 stage = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
                 SceneManager.SetActiveScene(stage);
                 var gate = new GameObject("Freight gate").transform;
-                gate.position = origin;
+                gate.SetPositionAndRotation(origin, gateFrame.rotation);
                 // Keep the lane position without importing the gameplay spawner into the preview.
                 var spawn = new GameObject(MiddleSpawn).transform;
                 spawn.SetParent(gate, false);
-                Vector3 entrance = markers.Single(m => m.objectId == MiddleSpawn).transform.position;
-                spawn.position = new Vector3(entrance.x, origin.y, entrance.z);
+                spawn.SetPositionAndRotation(middleFrame.position, middleFrame.rotation);
                 var scenery = new GameObject("Foundry | static scenery").transform;
+                var provenance = scenery.gameObject.AddComponent<AfterThunderScenery>();
+                var samples = new List<AfterThunderScenery.Sample>();
+                var copies = new Dictionary<Renderer, Renderer>();
+                var migration = AfterThunderSetAuthoring.FindScenery(source);
+                var replacements = (migration ? migration.items : Array.Empty<AfterThunderScenery.Item>())
+                    .Where(item => item.action == "Replace").ToDictionary(item => item.original);
                 foreach (var r in roots.SelectMany(o => o.GetComponentsInChildren<MeshRenderer>(true)))
                 {
-                    if (!r.enabled || !r.gameObject.activeInHierarchy || !r.TryGetComponent(out MeshFilter mf) ||
+                    bool visible = replacements.TryGetValue(r, out var replacement)
+                        ? !replacement.preview && replacement.originalEnabled : r.enabled;
+                    if (!visible || !r.gameObject.activeInHierarchy || !r.TryGetComponent(out MeshFilter mf) ||
                         !mf.sharedMesh || !r.bounds.Intersects(new Bounds(origin + Vector3.back*33, new Vector3(86,55,110)))) continue;
                     var sourceMarker = r.GetComponentInParent<MapForgeObjectProperties>();
                     if (!sourceMarker || sourceMarker.GetComponent<EnemySpawnPoint>()) continue;
@@ -66,9 +77,20 @@ namespace AlphaStriker.Cinematics
                     part.SetPositionAndRotation(r.transform.position, r.transform.rotation);
                     part.localScale = r.transform.lossyScale;
                     part.gameObject.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
-                    part.gameObject.AddComponent<MeshRenderer>().sharedMaterials = r.sharedMaterials;
+                    var copy = part.gameObject.AddComponent<MeshRenderer>();
+                    copy.sharedMaterials = r.sharedMaterials;
+                    copies.Add(r, copy);
+                    samples.Add(new AfterThunderScenery.Sample
+                    {
+                        objectId = sourceMarker.objectId,
+                        rendererPath = AnimationUtility.CalculateTransformPath(r.transform, sourceMarker.transform),
+                        rendererIndex = Array.IndexOf(r.GetComponents<Renderer>(), r),
+                        renderer = copy
+                    });
                 }
                 if (scenery.childCount == 0) throw new InvalidOperationException("未找到货运通道网格。");
+                provenance.samples = samples.ToArray();
+                CopySharedGroups(migration, copies);
                 var floor = new GameObject("Foot support").AddComponent<BoxCollider>();
                 floor.transform.position = origin + new Vector3(0,-.1f,-30);
                 floor.size = new Vector3(18, .2f, 86);
@@ -81,16 +103,54 @@ namespace AlphaStriker.Cinematics
                 director.playOnAwake = false;
                 director.extrapolationMode = DirectorWrapMode.None;
                 // The editor preview binds the timeline after the play scene has loaded.
-                if (!EditorSceneManager.SaveScene(stage, ScenePath))
-                    throw new InvalidOperationException(ScenePath);
-                Debug.Log($"AFTER_THUNDER_STAGE_OK meshes={scenery.childCount} origin={origin} spawn={spawn.position} duration={timeline.duration:F3}");
+                if (!EditorSceneManager.SaveScene(stage, outputPath))
+                    throw new InvalidOperationException(outputPath);
+                Debug.Log($"AFTER_THUNDER_STAGE_OK meshes={scenery.childCount} origin={origin} spawn={spawn.position}");
             }
             finally
             {
                 if (active.IsValid()) SceneManager.SetActiveScene(active);
                 if (stage.IsValid()) EditorSceneManager.CloseScene(stage, true);
-                if (!Application.isBatchMode) EditorSceneManager.ClosePreviewScene(source);
             }
+        }
+
+        static void CopySharedGroups(AfterThunderScenery source, Dictionary<Renderer, Renderer> copies)
+        {
+            if (!source || !source.items.Any(item => item.preview)) return;
+            var root = new GameObject(AfterThunderScenery.RootName).AddComponent<AfterThunderScenery>();
+            var items = new List<AfterThunderScenery.Item>();
+            foreach (var item in source.items.Where(item => item.preview))
+            {
+                Transform instance = null;
+                Transform target;
+                if (item.instance)
+                {
+                    var batch = root.transform.Find(item.batch);
+                    if (!batch)
+                    {
+                        batch = new GameObject(item.batch).transform;
+                        batch.SetParent(root.transform, false);
+                    }
+                    var asset = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(item.prefabGuid));
+                    instance = ((GameObject)PrefabUtility.InstantiatePrefab(asset, batch)).transform;
+                    instance.SetPositionAndRotation(item.position, item.rotation);
+                    instance.localScale = item.scale;
+                    target = AfterThunderSetAuthoring.ResolvePath(instance,
+                        AnimationUtility.CalculateTransformPath(item.target, item.instance));
+                }
+                else
+                {
+                    if (!item.original || !copies.TryGetValue(item.original, out var copy) || item.target != item.original.transform)
+                        throw new InvalidOperationException("独立布景无法解析复用目标 " + item.key);
+                    target = copy.transform;
+                }
+                items.Add(new AfterThunderScenery.Item
+                {
+                    batch = item.batch, key = item.key, prefabGuid = item.prefabGuid, instance = instance,
+                    target = target, slot = item.slot, preview = true
+                });
+            }
+            root.items = items.ToArray();
         }
     }
 }

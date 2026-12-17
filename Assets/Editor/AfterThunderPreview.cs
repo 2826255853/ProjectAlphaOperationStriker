@@ -144,7 +144,8 @@ namespace AlphaStriker.Cinematics
             foreach (var root in roots)
             {
                 if (root == director.gameObject || root.GetComponent<FacilityNightLighting>() ||
-                    root.name == "Freight gate" || root.name == "Foot support" || root.name == "Foundry | static scenery") continue;
+                    root.name == "Freight gate" || root.name == "Foot support" || root.name == "Foundry | static scenery" ||
+                    (root.name == AfterThunderScenery.RootName && root.GetComponent<AfterThunderScenery>())) continue;
                 root.SetActive(false);
             }
             Time.timeScale = 1;
@@ -171,6 +172,7 @@ namespace AlphaStriker.Cinematics
             bindings.middleSpawnAnchor = gate.Find(AfterThunderStage.MiddleSpawn);
             bindings.wallFarAnchor = scenery.Find("front-wall-2");
             bindings.wallNearAnchor = scenery.Find("front-wall-1");
+            BindSharedScenery(scene, bindings);
             bindings.playerEye = view.eye.transform;
             player.ConfigurePreview(bindings, view, CreateStandIn, CinematicPreviewWindow.ReportEvent, RestoreShaders);
             director.timeUpdateMode = DirectorUpdateMode.GameTime;
@@ -180,6 +182,14 @@ namespace AlphaStriker.Cinematics
             else CinematicPreviewWindow.Bind(director);
             EditorApplication.ExecuteMenuItem("Window/General/Game");
             Debug.Log($"AFTER_THUNDER_READY fov={fov} duration={director.duration:F3}");
+        }
+
+        internal static void BindSharedScenery(Scene scene, AfterThunderBindings bindings)
+        {
+            var shared = AfterThunderSetAuthoring.FindScenery(scene);
+            if (!shared) return;
+            foreach (var item in shared.items)
+                AfterThunderScenery.SetBinding(bindings, item.slot, item.target);
         }
 
         static GameObject CreateStandIn(Transform world, Vector3 spawn, Vector3 halt)

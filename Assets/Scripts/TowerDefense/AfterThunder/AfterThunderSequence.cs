@@ -92,7 +92,7 @@ namespace AlphaStriker.Cinematics
 #if UNITY_EDITOR
                 if (preview)
                 {
-                    BuildSet();
+                    BuildSet(scene.pendantPivot);
                     BuildDebris();
                     BuildCharge();
                 }

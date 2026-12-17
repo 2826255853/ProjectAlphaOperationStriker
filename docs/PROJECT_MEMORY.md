@@ -1,3 +1,9 @@
+## 2026-12-17 《雷霆之后》接入方案第 06 步（样件通过，下一步 07）
+
+- 编辑器入口为 `Tools > Alpha Striker > 雷霆之后 > 场景物体同步`（`Assets/Editor/AfterThunderSetAuthoring*.cs`）。清单为 `Assets/Editor/MapSources/after-thunder-bindings.json`，当前登记项均为 `Planned`。比较读取地图源和已保存场景的 ID、Renderer 及材质，支持生成组与稳定子路径。会写入的 `Approved` 行先在临时预览场景试装，正式或测试关的 `After Thunder Scenery/M1–M6` 与 `MapForgeWorld` 同级。场景组件 `AfterThunderScenery` 保存实装对象和原 Renderer、材质、导演引用；应用、重绑、撤回在内存与重开场景后复核玩法签名并保留改前备份。
+- `AfterThunderStage.Build` 从正式场景采样，保存地图 ID、相对路径及 Renderer 序号，合入已应用且勾选给预览的共享件，排除相应旧外观。`AfterThunderPreview` 保留共享根并绑定导演字段。共享吊灯枢轴接入时才跳过旧吊灯生成。锚点取实际门槛和中路，近景用停步里程加 12.20 米，各中路分支须在该处一致。两墙点沿用现有墙面挂点定位。
+- 雷鸣工厂副本 `front-wall-2` 同形着色样件实测应用 1、重复 0、重绑 1、撤回 1，另验同一旧件复用不生成实例。缺锚点、重复键、重复认领旧 Renderer、手工移动实例均拦截且零写入。独立布景副本重采、同 GUID 和共享材质、撤回回采原件均通过；正式关前后机位 PNG 哈希相同（撤回对照），48 套陷阱格和玩法签名一致。证据在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000006.wip\` 与 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000021.wip\`。临时探针和对应 `.meta` 已归到前者。正式地图、测试关、独立布景及 Timeline 文件哈希一致，默认 `Legacy`。第 07 步再提取正式共享吊灯。
+
 ## 2026-12-17 《雷霆之后》接入方案第 05 步（通过，未进入 06）
 
 - 第 05 步（P2 镜头/输入/声音/环境/中断清理与正式地图显式试播）已通过。新增 `Assets/Scripts/TowerDefense/AfterThunder/AfterThunderControl.cs`（+`.meta`，GUID `b6e9da9825b79e5469a2665993651e66`）：正式演出期间接管实际视角来源（有效无人机优先，其次 KINEMATION 玩家、旧版玩家、通用活动相机；无人机相机失效先 `DroneControlSession.Exit()` 回玩家视角）、监听器（只保留活动视角一个）、`PlayerInput`、光标、音频暂停、游戏 HUD Canvas（排除 `GameStartMenuView`/暂停 Canvas）、随机闪电与转头。转头只由 `AfterThunderControl.Tick` 在 `BossEntranceCinematicState.AllowsLook` 且光标锁定时读鼠标增量：KINEMATION 反射更新 `FPSPlayer._lookInput.y` 并直接转玩家根/臂根，复用 `playerSettings.sensitivity`（正式关 0.5）；旧版用私有 `pitch/mouseSensitivity/maximumLookAngle/cameraPivot`；无人机调用 `DroneCameraController.ApplyCinematicLook`（0.12，非 kinematic Rigidbody 用 `MoveRotation`，并同步内部 pitch）。`Restore` 幂等逐项 try/catch 恢复全部状态。

@@ -313,6 +313,74 @@ public static partial class DoubleLayerFacilityAuthoring
     static string AfterThunderObjectId(Transform item) =>
         item ? item.GetComponentInParent<MapForgeObjectProperties>()?.objectId ?? string.Empty : string.Empty;
 
+    internal static Pose ResolveAfterThunderSceneryFrame(Scene scene, AfterThunderBindings bindings,
+        Transform source, string kind)
+    {
+        void Check(bool valid, string id)
+        {
+            if (!valid) throw new InvalidOperationException("布景锚点缺失或无效 " + id);
+        }
+
+        bool IsSource(Transform item, string id) => item && item.gameObject.scene == scene && AfterThunderObjectId(item) == id;
+        switch (kind)
+        {
+            case "Gate":
+                var head = bindings.gateSource;
+                Check(bindings.gateAnchor && IsSource(head, AfterThunderGateId), AfterThunderGateId);
+                Physics.SyncTransforms();
+                var mesh = head.GetComponentInChildren<MeshRenderer>(true);
+                var start = head.position;
+                start.y = (mesh ? mesh.bounds.min.y : start.y) - .2f;
+                var hits = new RaycastHit[128];
+                int count = scene.GetPhysicsScene().Raycast(start, Vector3.down, hits, 60f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                var ground = hits.Take(count).Where(hit => hit.collider.gameObject.scene == scene)
+                    .OrderBy(hit => hit.distance).FirstOrDefault();
+                Check(ground.collider && count < hits.Length, "中门门槛地面");
+                return new Pose(new Vector3(start.x, ground.point.y, start.z), AfterThunderGateRotation(head));
+            case "Middle":
+            case "Lane":
+                Check(bindings.middleSpawnAnchor && IsSource(bindings.middleRouteStart, AfterThunderMiddleRouteStartId) &&
+                    IsSource(bindings.middleRouteNext, AfterThunderMiddleRouteNextId) &&
+                    IsSource(bindings.middleEntrance, AfterThunderMiddleEntranceId), AfterThunderMiddleRouteStartId);
+                var route = bindings.middleEntrance.GetComponent<AuthoredMonsterRoute>();
+                Check(route && route.Routes.Count > 0 && route.Routes.All(branch => branch.points.Length >= 2 &&
+                    branch.points[0] == bindings.middleRouteStart && branch.points[1] == bindings.middleRouteNext), "实际中路");
+                Pose AtMileage(Transform[] points)
+                {
+                    float distance = kind == "Lane" ? AfterThunderPlayback.StopMileage + 12.20f : 0;
+                    for (int i = 1; i < points.Length; i++)
+                    {
+                        Check(points[i - 1] && points[i], "中路缺少路线点");
+                        var startPoint = points[i - 1].position;
+                        var delta = points[i].position - startPoint;
+                        float length = delta.magnitude;
+                        if (length < .0001f) continue;
+                        if (distance < length || (distance <= length && i == points.Length - 1))
+                            return new Pose(startPoint + delta * (distance / length), Quaternion.LookRotation(delta, Vector3.up));
+                        distance -= length;
+                    }
+                    throw new InvalidOperationException("实际中路长度不足以定位近景。");
+                }
+                var frames = route.Routes.Select(branch => AtMileage(branch.points)).ToArray();
+                Check(frames.All(frame => Vector3.Distance(frame.position, frames[0].position) <= .01f &&
+                    Quaternion.Angle(frame.rotation, frames[0].rotation) <= .1f), "中路分支在布景基准前已分离");
+                return frames[0];
+            case "WallFar":
+            case "WallNear":
+                bool far = kind == "WallFar";
+                string id = far ? AfterThunderWallFarId : AfterThunderWallNearId;
+                var wall = far ? bindings.wallFarSource : bindings.wallNearSource;
+                Check(IsSource(wall, id) && (far ? bindings.wallFarHit : bindings.wallNearHit), id);
+                var (point, outward) = AfterThunderWallHit(AfterThunderWallMesh(wall, id),
+                    far ? AfterThunderWallFarHitRatio : AfterThunderWallNearHitRatio);
+                return new Pose(point, Quaternion.LookRotation(outward, Vector3.up));
+            case "Object":
+                return new Pose(source.position, source.rotation);
+            default: throw new InvalidOperationException("未知布景基准 " + kind);
+        }
+    }
+
     static MeshRenderer AfterThunderWallMesh(Transform marker, string id)
     {
         var renderer = marker.GetComponentInChildren<MeshRenderer>(true);
