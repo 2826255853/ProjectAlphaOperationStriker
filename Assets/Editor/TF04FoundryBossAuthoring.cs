@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using AlphaStriker.Cinematics;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -10,6 +11,7 @@ public static class TF04FoundryBossAuthoring
 {
     public const string ModelPath = "Assets/Models/ThunderFoundryBoss/TF04_Refined.fbx";
     public const string PrefabPath = "Assets/Resources/TF04FoundryBoss.prefab";
+    internal const string AfterThunderAttachmentsPath = "Assets/Models/ThunderFoundryBoss/AfterThunder/Boss-Attachments.prefab";
     public const string ScenePath = DoubleLayerFacilityAuthoring.ScenePath;
     private const string BossEntranceId = "enemy-spawn-middle";
     private static readonly string[] MiddleDoorIds =
@@ -52,6 +54,7 @@ public static class TF04FoundryBossAuthoring
             entrance.FindProperty("droneVisualPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(HurricaneDroneAuthoring.ModelPath);
             entrance.FindProperty("openingDelay").floatValue = 0f;
             TF04EntranceAuthoring.Bind(entrance);
+            AttachAfterThunderFixtures(modelRoot, visual.transform, entrance);
             entrance.ApplyModifiedPropertiesWithoutUndo();
             TF04LanceEffectsAuthoring.Attach(root, visual.transform);
             TF04CannonEffectsAuthoring.Attach(root, visual.transform);
@@ -68,6 +71,44 @@ public static class TF04FoundryBossAuthoring
         }
         AssetDatabase.SaveAssets();
         Debug.Log("TF04_FOUNDRY_BOSS_PREFAB_PASS " + PrefabPath);
+    }
+
+    private static void AttachAfterThunderFixtures(Transform walkingRig, Transform visual, SerializedObject entrance)
+    {
+        var station = visual.GetComponentsInChildren<Transform>(true).Single(part => part.name == "RemoteStation_Yaw");
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AfterThunderAttachmentsPath);
+        if (!prefab)
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var sandbox = new GameObject("Attachment extraction");
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(sandbox, scene);
+                var definition = AssetDatabase.LoadAssetAtPath<AfterThunderDefinition>(AfterThunderAuthoring.DefinitionPath);
+                if (!definition) throw new InvalidOperationException("After Thunder definition is missing.");
+                AfterThunderPlayer.WithSharedGeometry(definition, sandbox.transform, "Boss/Attachments/01",
+                    source => AfterThunderSetAuthoring.Publish(source, AfterThunderAttachmentsPath));
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AfterThunderAttachmentsPath);
+        }
+
+        var attachment = (GameObject)PrefabUtility.InstantiatePrefab(prefab, walkingRig);
+        var heads = attachment.transform.Find("Running lights");
+        foreach (Transform head in heads)
+        {
+            var light = head.Find("Road light").gameObject.AddComponent<Light>();
+            light.type = LightType.Spot;
+            light.color = new Color(.59f,.81f,1f);
+            light.intensity = 360f;
+            light.range = 32f;
+            light.innerSpotAngle = 14f;
+            light.spotAngle = 32f;
+            light.shadows = LightShadows.Soft;
+        }
+        heads.gameObject.SetActive(false);
+        entrance.FindProperty("afterThunderAttachments").objectReferenceValue = attachment.transform;
+        entrance.FindProperty("afterThunderStation").objectReferenceValue = station;
     }
 
     private static void ConfigureModelImport()

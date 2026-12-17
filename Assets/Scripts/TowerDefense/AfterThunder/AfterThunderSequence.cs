@@ -34,7 +34,7 @@ namespace AlphaStriker.Cinematics
         readonly MonsterPathFollower follower;
         readonly TF04BossEntranceCinematic cinematic;
         TimelineClip active;
-        bool charge, settled, handedBack, shown;
+        bool charge, chargeStarted, settled, handedBack, shown;
         float compression, firstLoad;
         float contactTime = float.PositiveInfinity;
         public double Time { get; private set; } = -1;
@@ -84,19 +84,21 @@ namespace AlphaStriker.Cinematics
                 lance = boss.GetComponent<TF04LanceEffects>();
                 follower = preview ? null : boss.GetComponent<MonsterPathFollower>();
                 cinematic = boss.GetComponent<TF04BossEntranceCinematic>();
-                station = preview ? scene.station : FindDeep(boss.transform, "RemoteStation_Yaw");
+                station = cinematic ? cinematic.AfterThunderStation : null;
+                if (!station) station = preview ? scene.station : FindDeep(boss.transform, "RemoteStation_Yaw");
                 if (!station) station = scene.station;
                 rest = station ? station.localRotation : Quaternion.identity;
                 if (walk) view.Bind(walk);
                 view.Contact += Touchdown;
                 set = Node("Freight entrance", world);
                 set.position = gate;
+                BindBossFixtures();
 #if UNITY_EDITOR
                 if (preview)
                 {
                     BuildSet(scene);
                     BuildDebris(scene);
-                    BuildCharge();
+                    if (!bossFixtures) BuildCharge();
                 }
                 else
 #endif
@@ -148,13 +150,16 @@ namespace AlphaStriker.Cinematics
                 if (load > compression) view.Compress(load - compression);
                 compression = load;
                 float yaw = Mathf.Lerp(21, -32, Ease(21.57f,23.26f,T));
-                if (station) station.localRotation = Quaternion.AngleAxis(yaw, station.parent.InverseTransformDirection(Vector3.up)) * rest;
+                if (station && !handedBack)
+                    station.localRotation = Quaternion.AngleAxis(yaw, station.parent.InverseTransformDirection(Vector3.up)) * rest;
+                if (headlampGroup && !handedBack && !headlampGroup.gameObject.activeSelf)
+                    headlampGroup.gameObject.SetActive(true);
             }
 
-            if (T >= 24 && T < 26.4f && !charge)
+            if (T >= 24 && T < 26.4f && !chargeStarted)
             {
                 if (lance) lance.BeginCharge();
-                charge = true;
+                charge = chargeStarted = true;
                 Mark("lightOn");
             }
             if (T >= 26.4f && charge)
@@ -235,6 +240,8 @@ namespace AlphaStriker.Cinematics
         {
             if (handedBack) return;
             handedBack = true;
+            ReleaseBossFixtures();
+            if (station) station.localRotation = rest;
             depth.active = false;
             view.Release();
             if (!preview) BossEntranceCinematicState.BeginLookOnly();

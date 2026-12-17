@@ -13,6 +13,8 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
     private const float DroneSpacing = 8.5f;
 
     [SerializeField] private Transform visualRoot;
+    [SerializeField] private Transform afterThunderAttachments;
+    [SerializeField] private Transform afterThunderStation;
     [SerializeField] private GameObject droneVisualPrefab;
     [SerializeField] private GameObject missilePrefab;
     [SerializeField] private GameObject hypersonicMissilePrefab;
@@ -652,6 +654,8 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
 
     /// <summary>Appearance root used by the After Thunder takeover to keep the real body hidden until 15 s.</summary>
     internal Transform VisualRoot => visualRoot;
+    internal Transform AfterThunderAttachments => afterThunderAttachments;
+    internal Transform AfterThunderStation => afterThunderStation;
 
     internal void SetVisualVisible(bool visible)
     {

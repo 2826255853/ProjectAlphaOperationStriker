@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using AlphaStriker.Cinematics;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -9,6 +10,9 @@ public sealed partial class FacilityNightLighting
     private readonly Dictionary<Material, List<CombineInstance>> batches = new();
     private Mesh cube, cylinder, cone;
     private Material steel, casing, warm, guide, cyan, orange, window;
+    private Light afterThunderWarning;
+    private bool afterThunderWarningOverride;
+    private readonly List<(Renderer renderer, Material original)> sharedLensMaterials = new();
 
     private Material Surface(string label, Color color, float metal = 0f, float smoothness = .32f)
     {
@@ -95,6 +99,7 @@ public sealed partial class FacilityNightLighting
             Lamp("Emergency lighting", position, Warning, 15f, 10f, 0f, circuit: Circuit.Standby);
         }
         ConnectExistingFixtures();
+        ConnectAfterThunderFixtures();
         BuildYard();
         BuildSkyline();
         foreach (var (material, parts) in batches)
@@ -104,6 +109,88 @@ public sealed partial class FacilityNightLighting
             Draw(mesh.name, mesh, material);
         }
         batches.Clear();
+    }
+
+    private void ConnectAfterThunderFixtures()
+    {
+        foreach (var root in gameObject.scene.GetRootGameObjects())
+        {
+            if (!root.TryGetComponent<AfterThunderScenery>(out var scenery)) continue;
+            foreach (var item in scenery.items)
+            {
+                if (!item.target) continue;
+                switch (item.slot)
+                {
+                    case AfterThunderScenery.Slot.PendantPivot:
+                        var pendant = Lamp("Pendant work light", item.target.TransformPoint(new Vector3(0,-1.54f,0)),
+                            Factory, 18f, 7f, 17.55f, 108f);
+                        pendant.transform.forward = Vector3.down;
+                        pendant.transform.SetParent(item.target, true);
+                        Own(pendant.gameObject);
+                        ConnectSharedLens(item.target.Find("Diffuser")?.GetComponent<MeshRenderer>(), Factory, .85f,
+                            17.55f, Circuit.Mains);
+                        break;
+                    case AfterThunderScenery.Slot.LoadingBay:
+                        foreach (var renderer in item.target.GetComponentsInChildren<MeshRenderer>())
+                            if (renderer.name == "Safety lens")
+                                ConnectSharedLens(renderer, Amber, 1.45f, GuideHour, Circuit.BatteryBacked);
+                        break;
+                    case AfterThunderScenery.Slot.Facade:
+                        foreach (var renderer in item.target.GetComponentsInChildren<MeshRenderer>())
+                            if (renderer.name == "Marker")
+                                ConnectSharedLens(renderer, Color.red, 2.4f, 17f, Circuit.BatteryBacked);
+                        break;
+                    case AfterThunderScenery.Slot.WarningBeacon:
+                        var pivot = item.target.Find("Sweep pivot");
+                        if (!pivot || afterThunderWarning) break;
+                        afterThunderWarning = Lamp("Loading warning sweep", pivot.position, Warning, 49f, 17f,
+                            17f, 54f, Circuit.BatteryBacked);
+                        afterThunderWarning.transform.SetParent(pivot, true);
+                        Own(afterThunderWarning.gameObject);
+                        ConnectSharedLens(item.target.Find("Beacon lens")?.GetComponent<MeshRenderer>(), Warning,
+                            3.1f, 17f, Circuit.BatteryBacked);
+                        break;
+                }
+            }
+        }
+    }
+
+    private void ConnectSharedLens(Renderer renderer, Color color, float strength, float hour, Circuit circuit)
+    {
+        if (!renderer || !renderer.sharedMaterial || !renderer.sharedMaterial.HasProperty("_EmissionColor")) return;
+        var original = renderer.sharedMaterial;
+        var powered = Own(new Material(original));
+        renderer.sharedMaterial = powered;
+        sharedLensMaterials.Add((renderer, original));
+        emitters.Add((powered, color.linear * strength, hour, circuit));
+    }
+
+    internal void SampleAfterThunderWarning(float yaw, float intensity)
+    {
+        if (rig == null) SetHour(12f);
+        if (!afterThunderWarning) return;
+        afterThunderWarningOverride = true;
+        afterThunderWarning.transform.localRotation = Quaternion.Euler(8f, yaw, 0f);
+        SetAfterThunderWarningPower(intensity);
+    }
+
+    internal void ReleaseAfterThunderWarning()
+    {
+        afterThunderWarningOverride = false;
+        UpdateAfterThunderWarning();
+    }
+
+    private void UpdateAfterThunderWarning()
+    {
+        if (!afterThunderWarning || afterThunderWarningOverride) return;
+        afterThunderWarning.transform.localRotation = Quaternion.Euler(22f, 150f * Time.time, 0f);
+        SetAfterThunderWarningPower(49f * FixturePower(lastHour, 17f, Circuit.BatteryBacked));
+    }
+
+    private void SetAfterThunderWarningPower(float intensity)
+    {
+        afterThunderWarning.intensity = intensity;
+        afterThunderWarning.enabled = intensity > 0f;
     }
 
     private void ConnectExistingFixtures()

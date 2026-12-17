@@ -14,7 +14,8 @@ namespace AlphaStriker.Cinematics
         internal static GameObject Publish(GameObject source, string prefabPath)
         {
             Require(prefabPath.StartsWith(SharedPath + "/", StringComparison.Ordinal) &&
-                prefabPath.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase), "共享件请存入 " + SharedPath);
+                prefabPath.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase) ||
+                prefabPath == TF04FoundryBossAuthoring.AfterThunderAttachmentsPath, "共享件请存入 " + SharedPath);
             RequireRenderOnly(source, persistent: false);
             string dependencies = prefabPath.Substring(0, prefabPath.Length - ".prefab".Length) + ".asset";
             Require(!File.Exists(prefabPath) && !File.Exists(dependencies), "共享资产路径已存在，请在 Project 中编辑已有资产。");

@@ -14,7 +14,40 @@ namespace AlphaStriker.Cinematics
         Material rim, steel, enamel, glass;
         readonly Light[] keys = new Light[3];
         readonly Material[] strips = new Material[12];
+        MeshRenderer[][] chargeSections;
+        readonly MaterialPropertyBlock chargeEmission = new();
+        bool chargeStripsLit;
+        Transform bossFixtures, headlampGroup;
         Light travelingGlow;
+        FacilityNightLighting facilityLighting;
+
+        void BindBossFixtures()
+        {
+            bossFixtures = cinematic ? cinematic.AfterThunderAttachments : null;
+            if (!bossFixtures) return;
+            headlampGroup = bossFixtures.Find("Running lights");
+            restore.Add(ReleaseBossFixtures);
+            var rail = bossFixtures.Find("Induction strips");
+            if (!rail) return;
+            chargeSections = new MeshRenderer[rail.childCount][];
+            for (int i = 0; i < chargeSections.Length; i++)
+                chargeSections[i] = rail.GetChild(i).GetComponentsInChildren<MeshRenderer>(true);
+        }
+
+        void ReleaseBossFixtures()
+        {
+            if (headlampGroup) headlampGroup.gameObject.SetActive(false);
+            ClearChargeStrips();
+        }
+
+        void ClearChargeStrips()
+        {
+            if (!chargeStripsLit) return;
+            foreach (var section in chargeSections)
+                foreach (var renderer in section)
+                    if (renderer) renderer.SetPropertyBlock(null);
+            chargeStripsLit = false;
+        }
 
         readonly List<System.Action> restore = new();
         MeshRenderer pendantRim, pendantGlass;
@@ -30,7 +63,7 @@ namespace AlphaStriker.Cinematics
             pendantGlass = chain.Find("Diffuser")?.GetComponent<MeshRenderer>();
             rimLight = SaveEmission(pendantRim);
             glassLight = SaveEmission(pendantGlass);
-            if (gold) return;
+            if (gold || facilityLighting) return;
             gold = Lamp(chain, "Pendant bounce", new Vector3(.45f,-1.6f,.44f), Amber, 0, 3);
             var light = Own(gold.gameObject);
             restore.Add(() => { if (light) light.SetActive(false); });
@@ -47,16 +80,18 @@ namespace AlphaStriker.Cinematics
             return block;
         }
 
-        static void Reflect(MeshRenderer renderer, MaterialPropertyBlock block, Color color)
+        static void Reflect(MeshRenderer renderer, MaterialPropertyBlock block, Color color, bool preservePoweredLight = false)
         {
             if (!renderer) return;
+            if (preservePoweredLight)
+                color += renderer.sharedMaterial.GetColor("_EmissionColor");
             block.SetColor("_EmissionColor", color);
             renderer.SetPropertyBlock(block);
         }
 
         void BindSet(AfterThunderBindings scene)
         {
-
+            BindFacilityLighting(scene);
             BindLooseDebris(scene);
             warning = scene.warning;
             interior = scene.interior;
@@ -81,7 +116,18 @@ namespace AlphaStriker.Cinematics
                 restore.Add(() => { if (material) material.SetColor("_EmissionColor", color); });
             }
             BindPendant(scene.pendantPivot);
+            if (facilityLighting) BuildPerformanceLighting();
+        }
 
+        void BindFacilityLighting(AfterThunderBindings scene)
+        {
+            if (!scene.warningBeacon) return;
+            foreach (var root in scene.gameObject.scene.GetRootGameObjects())
+            {
+                if (!root.TryGetComponent(out facilityLighting)) continue;
+                restore.Add(() => { if (facilityLighting) facilityLighting.ReleaseAfterThunderWarning(); });
+                return;
+            }
         }
 
         void SavePose(Transform item)
@@ -129,6 +175,19 @@ namespace AlphaStriker.Cinematics
 #endif
         void SampleCharge()
         {
+            if (!charge) ClearChargeStrips();
+            if (charge && chargeSections != null)
+            {
+                chargeStripsLit = true;
+                float progress = Mathf.Pow(Mathf.InverseLerp(24f, 26.4f, T), .74f);
+                for (int i = 0; i < chargeSections.Length; i++)
+                {
+                    Color emission = ChargeEmission(progress * chargeSections.Length - i);
+                    chargeEmission.SetColor("_EmissionColor", emission);
+                    foreach (var renderer in chargeSections[i])
+                        if (renderer) renderer.SetPropertyBlock(chargeEmission);
+                }
+            }
             if (!travelingGlow) return;
             float t = Mathf.InverseLerp(24,26.4f,T);
             travelingGlow.enabled = charge;
@@ -139,9 +198,14 @@ namespace AlphaStriker.Cinematics
             for (int i=0; i<strips.Length; i++)
             {
                 float phase = front * strips.Length-i;
-                float power = charge ? Ease(-.26f,.52f,phase)*(2.1f+4.6f*Decay(Mathf.Max(0,phase-.55f),1.6f)) : 0;
-                strips[i].SetColor("_EmissionColor",new Color(.09f,.55f,1)*power);
+                strips[i].SetColor("_EmissionColor",ChargeEmission(phase));
             }
+        }
+
+        Color ChargeEmission(float phase)
+        {
+            float power = charge ? Ease(-.26f,.52f,phase)*(2.1f+4.6f*Decay(Mathf.Max(0,phase-.55f),1.6f)) : 0;
+            return new Color(.09f,.55f,1)*power;
         }
 
         Material Paint(string name, Color color, float metal = .6f)
@@ -201,6 +265,10 @@ namespace AlphaStriker.Cinematics
                     "Lane/Rail/01" => geometry.BuildSharedLane(sandbox, surfaceHeight),
                     "Lane/Clinker/01" => geometry.BuildDebrisProp(sandbox, true, geometry.SlagMesh()),
                     "Lane/Slag/01" => geometry.BuildDebrisProp(sandbox, false, geometry.SlagMesh()),
+                    "Interior/Trim/01" => geometry.BuildLoadingBay(sandbox),
+                    "Bridge/Structure/01" => geometry.BuildBridge(sandbox, true),
+                    "Lights/Beacon/01" => geometry.BuildWarningBeacon(sandbox),
+                    "Boss/Attachments/01" => geometry.BuildBossAttachments(sandbox),
                     _ => throw new System.ArgumentException(key)
                 };
                 publish(root.gameObject);
@@ -223,6 +291,7 @@ namespace AlphaStriker.Cinematics
         void BuildSet(AfterThunderBindings scene)
         {
             PaintSet();
+            BindFacilityLighting(scene);
             if (!scene.canopy) BuildCanopy(set, 5.48f);
             if (scene.pendantPivot) BindPendant(scene.pendantPivot);
             else
@@ -230,8 +299,12 @@ namespace AlphaStriker.Cinematics
                 chain = BuildPendantGeometry(set);
                 chain.localPosition = new Vector3(1.76f,5.48f,-4.97f);
             }
-            BuildBridge();
-            BuildInterior();
+            if (!scene.gantry)
+            {
+                var bridge = BuildBridge(set, false);
+                bridge.localPosition = new Vector3(0, 7.8f, -31);
+            }
+            if (!scene.loadingBay) BuildInterior(Node("Loading bay", set));
             if (!scene.facade) BuildFacade(set, false);
             if (!scene.laneScenery)
             {
@@ -239,19 +312,11 @@ namespace AlphaStriker.Cinematics
                 lane.position = halt + Vector3.forward * 12.2f;
             }
 
-            warning = Lamp(set,"Beacon sweep",new Vector3(4.7f,4.6f,-3.5f),new Color(1,.045f,.01f),45,17);
-            warning.type = LightType.Spot;
-            warning.spotAngle = 54;
-            warning.innerSpotAngle = 19;
-            interior = Lamp(set,"Reflected light",new Vector3(-1,3.5f,1),Ice,0,22);
-            flare = Lamp(set,"Sky spill",new Vector3(2,6,-19),Ice,0,53);
-            if (!gold) gold = Lamp(chain,"Pendant bounce",new Vector3(.45f,-1.6f,.44f),Amber,0,3);
-            edge = Lamp(set,"Moving edge",new Vector3(0,5,-10), Amber,0,19);
+            BuildPerformanceLighting();
             keys[0] = Lamp(boss.transform,"Moon rim",new Vector3(-4.5f,7.8f,6),Ice,120,17);
             keys[1] = Lamp(boss.transform,"Afterglow",new Vector3(4,5.8f,-5),Amber,96,16);
             keys[2] = Lamp(boss.transform,"Deck bounce",new Vector3(-5,3.9f,-2.3f),new Color(.57f,.71f,1),58,13);
-            BuildRunningLights();
-
+            if (!bossFixtures) BuildRunningLights();
         }
 
         Transform BuildRails(Transform parent, float x, System.Func<Vector3, float> height = null)
@@ -384,7 +449,7 @@ namespace AlphaStriker.Cinematics
             return facing;
         }
 
-        void BuildInterior()
+        void BuildInterior(Transform parent)
         {
             var concrete = Paint("Ribbed panels",new Color(.39f,.445f,.48f),.17f);
             var marker = Paint("Standby strip",Amber);
@@ -392,26 +457,87 @@ namespace AlphaStriker.Cinematics
             foreach (int side in new[]{-1,1})
             {
                 float x = 5.25f*side;
-                Shape(set,"Inner wall",new Vector3(6.96f*side,2.6f,12),new Vector3(.4f,5.2f,16),concrete);
-                Shape(set,"Loading bay end",new Vector3(5.67f*side,2.6f,16),new Vector3(2.6f,5.2f,.3f),concrete);
-                Shape(set,"Kick plate",new Vector3(x,.11f,11.5f),new Vector3(.28f,.21f,14),steel);
+                Shape(parent,"Inner wall",new Vector3(6.96f*side,2.6f,12),new Vector3(.4f,5.2f,16),concrete);
+                Shape(parent,"Loading bay end",new Vector3(5.67f*side,2.6f,16),new Vector3(2.6f,5.2f,.3f),concrete);
+                Shape(parent,"Kick plate",new Vector3(x,.11f,11.5f),new Vector3(.28f,.21f,14),steel);
                 for (int k=0;k<8;k++)
                 {
                     float z = 4.85f + 1.86f*k;
-                    Shape(set,"Rib",new Vector3(side*6.69f,2.65f,z),new Vector3(.22f,5.3f,.19f),steel);
-                    Shape(set,"Stripe",new Vector3(side*6.52f,1.63f,z),new Vector3(.12f,.13f,1.83f),enamel);
-                    Shape(set,"Safety post",new Vector3(x,.79f,z),new Vector3(.119f,1.5f,.13f),steel);
-                    Shape(set,"Safety light",new Vector3(x,1.31f,z),new Vector3(.136f,.06f,.15f),marker);
+                    Shape(parent,"Rib",new Vector3(side*6.69f,2.65f,z),new Vector3(.22f,5.3f,.19f),steel);
+                    Shape(parent,"Stripe",new Vector3(side*6.52f,1.63f,z),new Vector3(.12f,.13f,1.83f),enamel);
+                    Shape(parent,"Safety post",new Vector3(x,.79f,z),new Vector3(.119f,1.5f,.13f),steel);
+                    Shape(parent,"Safety light",new Vector3(x,1.31f,z),new Vector3(.136f,.06f,.15f),marker);
                 }
                 foreach (float h in new[]{.71f,1.47f})
-                    Shape(set,"Loading bay rail",new Vector3(x,h,11.38f),new Vector3(.094f,.083f,13.2f),steel);
+                    Shape(parent,"Loading bay rail",new Vector3(x,h,11.38f),new Vector3(.094f,.083f,13.2f),steel);
             }
-            bounce = Lamp(set,"Headlamp bounce",new Vector3(0,1.23f,3.2f),Ice,0,22);
-            bounce.type = LightType.Spot;
-            bounce.innerSpotAngle = 40;
-            bounce.spotAngle = 96;
-            bounce.shadows = LightShadows.Soft;
-            bounce.transform.rotation = Quaternion.Euler(-3,-19,0);
+        }
+
+        Transform BuildWarningBeacon(Transform parent)
+        {
+            var beacon = Node("Loading warning", parent);
+            var lens = Paint("Warning lens", new Color(.62f,.045f,.012f),.18f);
+            Shape(beacon, "Wall backplate", new Vector3(0,0,.13f), new Vector3(.54f,.37f,.14f), steel);
+            Shape(beacon, "Stand-off", new Vector3(0,0,-.09f), new Vector3(.23f,.13f,.39f), steel);
+            Shape(beacon, "Beacon base", new Vector3(0,.04f,-.26f), new Vector3(.41f,.10f,.41f), steel);
+            Shape(beacon, "Beacon lens", new Vector3(0,.22f,-.26f), new Vector3(.29f,.14f,.29f), lens, "Cylinder.fbx");
+            Shape(beacon, "Beacon cap", new Vector3(0,.40f,-.26f), new Vector3(.35f,.08f,.35f), steel);
+            Node("Sweep pivot", beacon).localPosition = new Vector3(0,.21f,-.44f);
+            return beacon;
+        }
+#endif
+
+        void BuildPerformanceLighting()
+        {
+            if (!warning && !facilityLighting)
+            {
+                warning = Lamp(set,"Beacon sweep",new Vector3(4.7f,4.6f,-3.5f),new Color(1,.045f,.01f),45,17);
+                warning.type = LightType.Spot;
+                warning.spotAngle = 54;
+                warning.innerSpotAngle = 19;
+            }
+            if (!interior) interior = Lamp(set,"Reflected light",new Vector3(-1,3.5f,1),Ice,0,22);
+            if (!flare) flare = Lamp(set,"Sky spill",new Vector3(2,6,-19),Ice,0,53);
+            if (!edge) edge = Lamp(set,"Moving edge",new Vector3(0,5,-10),Amber,0,19);
+            if (!bounce)
+            {
+                bounce = Lamp(set,"Headlamp bounce",new Vector3(0,1.23f,3.2f),Ice,0,22);
+                bounce.type = LightType.Spot;
+                bounce.innerSpotAngle = 40;
+                bounce.spotAngle = 96;
+                bounce.shadows = LightShadows.Soft;
+                bounce.transform.rotation = Quaternion.Euler(-3,-19,0);
+            }
+            if (!gold && !facilityLighting && chain)
+                gold = Lamp(chain,"Pendant bounce",new Vector3(.45f,-1.6f,.44f),Amber,0,3);
+        }
+
+#if UNITY_EDITOR
+        Transform BuildLoadingBay(Transform parent)
+        {
+            var bay = Node("Loading bay", parent);
+            var panel = Paint("Loading bay cladding", new Color(.39f,.445f,.48f),.17f);
+            var lens = Paint("Standby strip", Amber);
+            foreach (int side in new[] { -1, 1 })
+            {
+                // Front-wall returns supply the backing and collision for each short section.
+                // Leave both doorways and the interior cross route open.
+                var section = Node(side < 0 ? "West return" : "East return", bay);
+                section.localPosition = new Vector3(side * 13f, 0f, -.101f);
+                Shape(section, "Ribbed wall skin", new Vector3(0, 2.78f, .014f), new Vector3(6.2f, 5.54f, .028f), panel);
+                Shape(section, "Kick plate", new Vector3(0, .22f, .053f), new Vector3(6.2f, .34f, .055f), steel);
+                Shape(section, "Safety marking", new Vector3(0, 1.8f, .043f), new Vector3(6.2f, .105f, .022f), enamel);
+                for (int i = -4; i <= 4; i++)
+                    Shape(section, "Stiffening rib", new Vector3(i * .68f, 2.78f, .043f), new Vector3(.083f, 5.54f, .046f), steel);
+                foreach (float end in new[] { -2.8f, 0f, 2.8f })
+                {
+                    Shape(section, "Safety post", new Vector3(end, .76f, .095f), new Vector3(.13f, 1.48f, .13f), steel);
+                    Shape(section, "Safety lens", new Vector3(end, 1.31f, .168f), new Vector3(.13f, .084f, .038f), lens);
+                }
+                foreach (float height in new[] { .71f, 1.47f })
+                    Shape(section, "End guard", new Vector3(0f, height, .122f), new Vector3(5.7f, .075f, .074f), steel);
+            }
+            return bay;
         }
 
         Transform BuildCanopy(Transform parent, float height)
@@ -511,10 +637,9 @@ namespace AlphaStriker.Cinematics
             return mesh;
         }
 
-        void BuildBridge()
+        Transform BuildBridge(Transform parent, bool shared)
         {
-            var beam = Node("Gantry",set);
-            beam.localPosition = new Vector3(0,7.8f,-31);
+            var beam = Node("Gantry", parent);
             Shape(beam,"Footway",Vector3.zero,new Vector3(47,.36f,2),steel);
             foreach (int side in new[]{-1,1})
             {
@@ -527,9 +652,25 @@ namespace AlphaStriker.Cinematics
                     Shape(beam,"Lattice",new Vector3(i*1.6f,-.38f,.76f*side),new Vector3(1.71f,.096f,.13f),steel)
                         .localRotation = Quaternion.Euler(0,0,i%2==0?18:-18);
                 }
-                for (int i=0; i<3; i++)
-                    Shape(beam,"Pier",new Vector3(side*(9.3f+i*6f),-3.9f,0),new Vector3(.56f,7.8f,.84f),steel);
+                if (shared)
+                {
+                    const float pier = 17.7f;
+                    Shape(beam, "Pier", new Vector3(side * pier, -3.9f, 0), new Vector3(.56f, 7.8f, .84f), steel);
+                    Shape(beam, "Pier foundation", new Vector3(side * pier, -7.61f, 0), new Vector3(1.08f, .38f, 1.18f), steel);
+                    foreach (float direction in new[] { -1f, 1f })
+                    {
+                        var lower = new Vector3(side * pier, -2.6f, 0);
+                        var upper = new Vector3(side * (pier + direction * 3.4f), -.5f, 0);
+                        var span = upper - lower;
+                        Shape(beam, "Cantilever knee", (lower + upper) * .5f, new Vector3(span.magnitude, .24f, .48f), steel)
+                            .localRotation = Quaternion.FromToRotation(Vector3.right, span);
+                    }
+                }
+                else
+                    for (int i=0; i<3; i++)
+                        Shape(beam,"Pier",new Vector3(side*(9.3f+i*6f),-3.9f,0),new Vector3(.56f,7.8f,.84f),steel);
             }
+            return beam;
         }
 
         void BuildRunningLights()
@@ -550,6 +691,37 @@ namespace AlphaStriker.Cinematics
                 light.transform.localRotation = Quaternion.Euler(6,side*4,0);
                 Shaft(light.transform);
             }
+        }
+
+        Transform BuildBossAttachments(Transform parent)
+        {
+            var fixtures = Node("After Thunder attachments", parent);
+            var heads = Node("Running lights", fixtures);
+            var lens = Paint("Headlight lens", Ice, .1f);
+            lens.SetColor("_EmissionColor", Ice * 4f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                var head = Node(side < 0 ? "Left" : "Right", heads);
+                head.localPosition = new Vector3(side * 1.46f, 1.87f, 4.05f);
+                Shape(head, "Housing", Vector3.zero, new Vector3(.52f,.31f,.47f), steel);
+                Shape(head, "Cold lens", Vector3.forward * .245f, new Vector3(.44f,.2f,.05f), lens);
+                var beam = Node("Road light", head);
+                beam.SetLocalPositionAndRotation(Vector3.forward * .3f, Quaternion.Euler(6f, side * 4f, 0f));
+                Shaft(beam);
+            }
+            var rail = Node("Induction strips", fixtures);
+            var stripMaterial = Paint("Induction strip", new Color(.07f,.13f,.18f));
+            for (int i = 0; i < strips.Length; i++)
+            {
+                var section = Node($"Strip {i + 1:00}", rail);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var p = new Vector3(side * (i < 2 ? .56f : .503f), 3.63f, 1.68f + i * .566f);
+                    Shape(section, "Charge strip", p, new Vector3(.069f,.039f,.493f), stripMaterial);
+                    Shape(section, "Charge notch", p + new Vector3(0,.059f,-.21f), new Vector3(.07f,.1f,.023f), stripMaterial);
+                }
+            }
+            return fixtures;
         }
 
         void Shaft(Transform parent)
@@ -575,13 +747,10 @@ namespace AlphaStriker.Cinematics
             mesh.SetTriangles(faces,0);
             mesh.RecalculateNormals();
             var m = Own(new Material(definition.lightShaftShader));
+            m.SetVector("_Tint", Ice.linear * .26f);
             cone.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = cone.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = m;
-            // The same shaft shader is also used by warm overhead lights in the yard.
-            var block = new MaterialPropertyBlock();
-            block.SetVector("_Tint", Ice.linear * .26f);
-            renderer.SetPropertyBlock(block);
         }
 
 #endif
@@ -600,8 +769,14 @@ namespace AlphaStriker.Cinematics
             if (bounce) bounce.transform.localPosition = new Vector3(-1.27f,.93f,Mathf.Lerp(1.15f,3.4f,head));
             float heat = .55f*approach + 1.45f*fire + .08f*after;
             float signal = Mathf.Repeat(t+.35f,13.25f);
-            if (warning) warning.transform.localRotation = Quaternion.Euler(8, 84 + 28*signal, 0);
-            if (warning) warning.intensity = 145*(1-Ease(1.4f,3.2f,signal));
+            float warningYaw = 84 + 28*signal;
+            float warningPower = 145*(1-Ease(1.4f,3.2f,signal));
+            if (facilityLighting) facilityLighting.SampleAfterThunderWarning(warningYaw, warningPower);
+            else if (warning)
+            {
+                warning.transform.localRotation = Quaternion.Euler(8, warningYaw, 0);
+                warning.intensity = warningPower;
+            }
             if (interior) interior.color = Color.Lerp(Ice,Amber,Ease(5,6,t));
             if (flare) flare.color = Color.Lerp(Ice,Amber,Ease(5,6,t));
             if (interior) interior.intensity = 95*cold+76*heat;
@@ -609,14 +784,15 @@ namespace AlphaStriker.Cinematics
             if (edge) edge.transform.localPosition = new Vector3(Mathf.Lerp(12,-11,Ease(7,11,t)),3.1f,-7);
             if (edge) edge.intensity = approach*54+after*52;
             if (gold) gold.color = Color.Lerp(Amber,Ice,head);
-            if (gold) gold.intensity = 1.2f*Ease(6,6.85f,t)*(1-Ease(7,9,t))+2*fire+.7f*head;
+            float pendantSpill = 1.2f*Ease(6,6.85f,t)*(1-Ease(7,9,t))+2*fire+.7f*head;
+            if (gold) gold.intensity = pendantSpill;
             if (gold) gold.transform.localPosition = new Vector3(Mathf.Lerp(.56f,-.49f,Ease(6,7.5f,t)),-1.62f,.32f);
-            Color reflection = Ice*(cold+.27f*head)+Amber*(heat+.31f*(gold ? gold.intensity : 0));
+            Color reflection = Ice*(cold+.27f*head)+Amber*(heat+.31f*pendantSpill);
             if (rim) rim.SetColor("_EmissionColor", reflection*.76f);
             if (glass) glass.SetColor("_EmissionColor", reflection*1.6f+Ice*.09f);
             float swing = 16*Swing(t-3,.74f)+23*Swing(t-NearHit,1.21f)-5*Swing(t-14.6f,.94f)+9*Swing(t-29,1);
             Reflect(pendantRim, rimLight, reflection * .76f);
-            Reflect(pendantGlass, glassLight, reflection * 1.6f + Ice * .09f);
+            Reflect(pendantGlass, glassLight, reflection * 1.6f + Ice * .09f, facilityLighting);
             if (chain) chain.localRotation = chainRest * Quaternion.Euler(.33f*swing,0,swing);
             float shake = .032f*Decay(t-3,9)*Mathf.Sin((t-3)*56)+.103f*Decay(t-NearHit,6)*Mathf.Sin((t-NearHit)*32);
             view.Shake = new Vector3(shake*.27f,shake,shake*-.51f);

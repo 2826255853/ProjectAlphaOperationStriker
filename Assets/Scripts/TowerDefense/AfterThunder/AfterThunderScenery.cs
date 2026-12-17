@@ -10,7 +10,7 @@ namespace AlphaStriker.Cinematics
         public enum Slot
         {
             None, PendantPivot, WallFarSurface, WallNearSurface, WallFarHit, WallNearHit,
-            Canopy, Facade, Lane, LooseChip, LooseSlag
+            Canopy, Facade, Lane, LooseChip, LooseSlag, LoadingBay, Gantry, WarningBeacon
         }
 
         [Serializable]
@@ -52,6 +52,9 @@ namespace AlphaStriker.Cinematics
             Slot.Lane => bindings.laneScenery,
             Slot.LooseChip => bindings.looseChip,
             Slot.LooseSlag => bindings.looseSlag,
+            Slot.LoadingBay => bindings.loadingBay,
+            Slot.Gantry => bindings.gantry,
+            Slot.WarningBeacon => bindings.warningBeacon,
             _ => null
         };
 
@@ -69,6 +72,9 @@ namespace AlphaStriker.Cinematics
                 case Slot.Lane: bindings.laneScenery = value; break;
                 case Slot.LooseChip: bindings.looseChip = value; break;
                 case Slot.LooseSlag: bindings.looseSlag = value; break;
+                case Slot.LoadingBay: bindings.loadingBay = value; break;
+                case Slot.Gantry: bindings.gantry = value; break;
+                case Slot.WarningBeacon: bindings.warningBeacon = value; break;
             }
         }
 

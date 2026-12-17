@@ -52,7 +52,7 @@ namespace AlphaStriker.Cinematics
         [Header("Optional persistent scenery (M1-M6)")]
         public Transform station;
         public Transform pendantPivot, looseChip, looseSlag;
-        public Transform canopy, facade, laneScenery;
+        public Transform canopy, facade, laneScenery, loadingBay, gantry, warningBeacon;
         public Light warning, interior, flare, gold, edge, bounce;
         public Material rim, glass;
         public Transform[] chainLinks;

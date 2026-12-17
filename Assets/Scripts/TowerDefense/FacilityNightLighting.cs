@@ -126,6 +126,7 @@ public sealed partial class FacilityNightLighting : MonoBehaviour
         }
         foreach (var (lamp, strength, start, circuit) in lamps)
         {
+            if (!lamp || lamp == afterThunderWarning) continue;
             lamp.intensity = strength * FixturePower(hour, start, circuit);
             lamp.enabled = lamp.intensity > 0f;
         }
@@ -189,10 +190,13 @@ public sealed partial class FacilityNightLighting : MonoBehaviour
         glow.SetFloat("_Pulse", .22f + .78f * pulse);
         for (int i = 0; i < beacons.Count; i++)
             beacons[i].transform.rotation = Quaternion.Euler(22f, 150f * Time.time + 53f * i, 0);
+        UpdateAfterThunderWarning();
     }
 
     private void OnDestroy()
     {
+        foreach (var (renderer, original) in sharedLensMaterials)
+            if (renderer) renderer.sharedMaterial = original;
         if (rig != null) Release(rig.gameObject);
         foreach (var asset in owned) Release(asset);
     }
