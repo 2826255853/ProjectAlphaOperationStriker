@@ -212,7 +212,7 @@ public sealed class FlamethrowerTrap : MonoBehaviour
         return touches;
     }
 
-    private static bool IsLivingTarget(EnemyHealth enemy) => enemy != null && enemy.isActiveAndEnabled && !enemy.IsDead;
+    private static bool IsLivingTarget(EnemyHealth enemy) => enemy != null && enemy.isActiveAndEnabled && !enemy.IsDead && enemy.IsTargetable;
 
     private void CollectBodyOverlaps()
     {

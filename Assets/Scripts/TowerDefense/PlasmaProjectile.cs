@@ -83,7 +83,7 @@ public sealed class PlasmaProjectile : MonoBehaviour
 
     public static bool IsEligible(EnemyInstance enemy)
     {
-        return IsLivingEnemy(enemy) && enemy.MonsterType == MonsterType.Ground
+        return IsLivingEnemy(enemy) && enemy.GetComponent<EnemyHealth>().IsTargetable && enemy.MonsterType == MonsterType.Ground
             && !TrapSplashTargetFilter.IsFlying(enemy.GetComponent<EnemyHealth>());
     }
 
@@ -92,7 +92,7 @@ public sealed class PlasmaProjectile : MonoBehaviour
         if (enemy == null || !enemy.isActiveAndEnabled || enemy.Resolution != EnemyInstance.ResolutionState.Alive)
             return false;
         EnemyHealth health = enemy.GetComponent<EnemyHealth>();
-        return health != null && !health.IsDead;
+        return health != null && !health.IsDead && health.IsTargetable;
     }
 
     public static Vector3 AimPosition(EnemyInstance enemy) => BodyBounds(enemy).center;

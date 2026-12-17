@@ -79,7 +79,7 @@ public sealed class MagneticSelfRepairTrap : MonoBehaviour
         impact = default;
         foreach (EnemyHealth enemy in EnemyHealth.ActiveEnemies)
         {
-            if (enemy.IsDead || TrapSplashTargetFilter.IsFlying(enemy)
+            if (enemy.IsDead || !enemy.IsTargetable || TrapSplashTargetFilter.IsFlying(enemy)
                 || enemy.GetDamageMultiplier(DamageType.Electric) <= 0f) continue;
 
             Vector3 point = enemy.TryGetComponent(out Collider collider) && collider.enabled

@@ -321,7 +321,7 @@ public sealed class XM777Trap : MonoBehaviour
             || MissileLauncherTurret.IsAirTarget(candidate))
             return false;
         EnemyHealth health = candidate.GetComponent<EnemyHealth>();
-        return health != null && health.isActiveAndEnabled && !health.IsDead;
+        return health != null && health.isActiveAndEnabled && !health.IsDead && health.IsTargetable;
     }
 
     private bool IsTooCloseForArtillery(EnemyInstance candidate)

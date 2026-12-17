@@ -31,8 +31,10 @@ namespace AlphaStriker.Cinematics
         readonly Transform station;
         readonly Quaternion rest;
         readonly TF04LanceEffects lance;
+        readonly MonsterPathFollower follower;
+        readonly TF04BossEntranceCinematic cinematic;
         TimelineClip active;
-        bool charge, settled, handedBack;
+        bool charge, settled, handedBack, shown;
         float compression, firstLoad;
         float contactTime = float.PositiveInfinity;
         public double Time { get; private set; } = -1;
@@ -78,9 +80,12 @@ namespace AlphaStriker.Cinematics
 
                 var walk = boss.GetComponent<TF04FoundryBossMovement>();
                 lance = boss.GetComponent<TF04LanceEffects>();
-                station = scene.station;
-                rest = station.localRotation;
-                view.Bind(walk);
+                follower = preview ? null : boss.GetComponent<MonsterPathFollower>();
+                cinematic = boss.GetComponent<TF04BossEntranceCinematic>();
+                station = preview ? scene.station : FindDeep(boss.transform, "RemoteStation_Yaw");
+                if (!station) station = scene.station;
+                rest = station ? station.localRotation : Quaternion.identity;
+                if (walk) view.Bind(walk);
                 view.Contact += Touchdown;
                 set = Node("Freight entrance", world);
                 set.position = gate;
@@ -119,11 +124,17 @@ namespace AlphaStriker.Cinematics
             var shot = (AfterThunderShot)clip.asset;
             if (T >= 15)
             {
-                if (preview && !boss.activeSelf) boss.SetActive(true);
+                if (preview) { if (!boss.activeSelf) boss.SetActive(true); }
+                else if (!shown)
+                {
+                    shown = true;
+                    if (cinematic) cinematic.SetVisualVisible(true);
+                }
                 float travel = Mathf.Lerp(0, FirstStride, Mathf.InverseLerp(15,16.1f,T)) +
                     Mathf.Lerp(0,Approach,Mathf.InverseLerp(16.1f,18.9f,T)) +
                     Mathf.Lerp(0,2.4f,Mathf.InverseLerp(27.56f,29,T));
-                boss.transform.position = spawn + Vector3.forward * travel;
+                if (preview) boss.transform.position = spawn + Vector3.forward * travel;
+                else if (follower) follower.AdvanceCinematicDistance(travel);
                 if (T >= contactTime)
                 {
                     float dip = .116f * Ease(.04f,.23f,T-contactTime);
@@ -135,18 +146,18 @@ namespace AlphaStriker.Cinematics
                 if (load > compression) view.Compress(load - compression);
                 compression = load;
                 float yaw = Mathf.Lerp(21, -32, Ease(21.57f,23.26f,T));
-                station.localRotation = Quaternion.AngleAxis(yaw, station.parent.InverseTransformDirection(Vector3.up)) * rest;
+                if (station) station.localRotation = Quaternion.AngleAxis(yaw, station.parent.InverseTransformDirection(Vector3.up)) * rest;
             }
 
             if (T >= 24 && T < 26.4f && !charge)
             {
-                lance.BeginCharge();
+                if (lance) lance.BeginCharge();
                 charge = true;
                 Mark("lightOn");
             }
             if (T >= 26.4f && charge)
             {
-                lance.CancelCharge();
+                if (lance) lance.CancelCharge();
                 charge = false;
                 Mark("lightOff");
             }
@@ -213,6 +224,14 @@ namespace AlphaStriker.Cinematics
             var obj = new GameObject(label).transform;
             obj.SetParent(parent, false);
             return obj;
+        }
+
+        static Transform FindDeep(Transform root, string label)
+        {
+            if (!root) return null;
+            foreach (var item in root.GetComponentsInChildren<Transform>(true))
+                if (item.name == label) return item;
+            return null;
         }
 
         U Own<U>(U item) where U : Object { owned.Add(item); return item; }

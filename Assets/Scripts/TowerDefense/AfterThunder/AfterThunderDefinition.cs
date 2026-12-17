@@ -56,16 +56,27 @@ namespace AlphaStriker.Cinematics
         }
 
 
-        public bool Validate(out string reason)
+        /// <summary>
+        /// Runtime playback requirements. A missing voice line only removes that cue and keeps the
+        /// on-screen subtitle, so audio is deliberately not part of this check.
+        /// </summary>
+        public bool ValidatePlayback(out string reason)
         {
             if (timeline == null) { reason = "definition.timeline missing"; return false; }
             if (!timeline.GetOutputTracks().Any()) { reason = "timeline has no tracks"; return false; }
-            foreach (string id in new[]{"Tread","Armour","Chain","Clinker","Wind","Incoming","Idle","Slew","Support","SecondWave","Ring","Undertone","Thunder","Blast"})
-                if (FindAudio(id) == null) { reason = "definition audio missing: " + id; return false; }
             if (smokePrefab == null || blastPrefab == null || cruiseMissilePrefab == null)
             { reason = "definition effect prefab missing"; return false; }
             if (!litShader || !lightShaftShader || !vapourMaterial || !iceTrailMaterial || !emberMaterial || !dustMaterial)
             { reason = "definition material or shader missing"; return false; }
+            reason = string.Empty;
+            return true;
+        }
+
+        public bool Validate(out string reason)
+        {
+            if (!ValidatePlayback(out reason)) return false;
+            foreach (string id in new[]{"Tread","Armour","Chain","Clinker","Wind","Incoming","Idle","Slew","Support","SecondWave","Ring","Undertone","Thunder","Blast"})
+                if (FindAudio(id) == null) { reason = "definition audio missing: " + id; return false; }
             reason = string.Empty;
             return true;
         }

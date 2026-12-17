@@ -28,7 +28,7 @@ internal sealed class ForwardTrapVolume
         Quaternion inverse = Quaternion.Inverse(outlet.rotation);
         foreach (EnemyHealth enemy in EnemyHealth.ActiveEnemies)
         {
-            if (!enemy || enemy.IsDead || enemy.gameObject.scene != outlet.gameObject.scene) continue;
+            if (!enemy || enemy.IsDead || !enemy.IsTargetable || enemy.gameObject.scene != outlet.gameObject.scene) continue;
             var identity = enemy.GetComponentInParent<EnemyInstance>();
             Transform body = identity ? identity.transform : enemy.transform;
             if (Touches(body, center, inverse, half)) results.Add(enemy);

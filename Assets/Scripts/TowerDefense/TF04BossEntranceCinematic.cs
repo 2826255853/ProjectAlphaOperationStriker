@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using AlphaStriker.Cinematics;
 using UnityEngine;
 
 /// <summary>Plays the one-time arrival reveal before handing the boss to normal combat.</summary>
@@ -101,6 +102,10 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
 
     private IEnumerator Start()
     {
+        // Single version branch for the middle entrance: a preflighted After Thunder takeover skips
+        // the whole old reveal, including its camera, lights and display-only stand-in.
+        if (TryGetComponent(out AfterThunderPlayback afterThunder) && afterThunder.TryBegin(this))
+            yield break;
         if (!TryGetComponent(out EnemyInstance identity) || identity.Resolution != EnemyInstance.ResolutionState.Alive)
             yield break;
 
@@ -643,6 +648,14 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
         foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
             if (child.name == childName) return child;
         return null;
+    }
+
+    /// <summary>Appearance root used by the After Thunder takeover to keep the real body hidden until 15 s.</summary>
+    internal Transform VisualRoot => visualRoot;
+
+    internal void SetVisualVisible(bool visible)
+    {
+        if (visualRoot != null) visualRoot.gameObject.SetActive(visible);
     }
 
     private void OnDestroy()

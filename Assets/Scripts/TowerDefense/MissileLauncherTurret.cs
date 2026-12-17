@@ -414,7 +414,7 @@ public sealed class MissileLauncherTurret : MonoBehaviour
         if (candidate == null) return false;
         if (!MatchesTargetFilter(candidate)) return false;
         EnemyHealth health = candidate.GetComponent<EnemyHealth>();
-        if (health == null || health.IsDead) return false;
+        if (health == null || health.IsDead || !health.IsTargetable) return false;
         if (detectionRange <= 0f) return true;
         return (candidate.transform.position - transform.position).sqrMagnitude <= detectionRange * detectionRange;
     }

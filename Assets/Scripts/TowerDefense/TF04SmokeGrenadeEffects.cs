@@ -42,6 +42,12 @@ public sealed class TF04SmokeGrenadeEffects : MonoBehaviour
     public void FireLeft() => Fire(leftLauncher);
     public void FireRight() => Fire(rightLauncher);
 
+    /// <summary>Holds automatic launches while a cinematic owns the boss.</summary>
+    public void SuspendAutomaticLaunch() => nextLaunch = float.PositiveInfinity;
+
+    /// <summary>Restarts the configured interval from the moment combat is handed back.</summary>
+    public void ResumeAutomaticLaunch() => nextLaunch = Time.time + interval;
+
     private void Fire(Transform launcher)
     {
         if (!Application.isPlaying || !isActiveAndEnabled || launcher == null) return;

@@ -74,8 +74,8 @@ namespace AlphaStriker.Cinematics
                 idle.volume = .118f - .083f*Ease(18.8f,21.4f,T) + .105f*Ease(26.4f,29,T);
             }
             if (Hit(19.21f)) Cue("Armour",halt,.32f,.72f);
-            if (Hit(21.41f)) Cue("Slew",station.position,.131f);
-            if (Hit(23.4f)) Cue("Armour",station.position,.23f,1.42f);
+            if (Hit(21.41f)) Cue("Slew",station ? station.position : boss.transform.position,.131f);
+            if (Hit(23.4f)) Cue("Armour",station ? station.position : boss.transform.position,.23f,1.42f);
         }
     }
 }

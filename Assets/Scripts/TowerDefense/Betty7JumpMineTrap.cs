@@ -452,7 +452,7 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
         EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
         foreach (EnemyHealth enemy in enemies)
         {
-            if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead) continue;
+            if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead || !enemy.IsTargetable) continue;
             if (!TrapSplashTargetFilter.Allows(trap, enemy)) continue;
             if (!IsInsideBlast(center, enemy)) continue;
             enemy.TakeDamage(launchDamage, TrapDamageType.Explosive);
@@ -478,7 +478,7 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
         EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
         foreach (EnemyHealth enemy in enemies)
         {
-            if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead) continue;
+            if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead || !enemy.IsTargetable) continue;
             if (IsFlying(enemy)) continue;
             Vector3 feet = FeetPosition(enemy);
             Vector2 flat = new Vector2(feet.x - origin.x, feet.z - origin.z);

@@ -182,7 +182,7 @@ public sealed class GroundSpikeTrap : MonoBehaviour
 
     private static bool IsGroundTarget(EnemyHealth enemy)
     {
-        if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead) return false;
+        if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead || !enemy.IsTargetable) return false;
         EnemyInstance identity = enemy.GetComponentInParent<EnemyInstance>();
         MonsterPathFollower follower = enemy.GetComponentInParent<MonsterPathFollower>();
         return (identity != null || follower != null)

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Playables;
@@ -55,10 +56,36 @@ namespace AlphaStriker.Cinematics
         public Material rim, glass;
         public Transform[] chainLinks;
 
+        EnemyInstance activeBoss;
+        Guid activeRunId;
+
+        /// <summary>
+        /// Claims this scene configuration for one boss instance of one run so a second spawn
+        /// cannot start a duplicate performance. A destroyed instance releases the claim naturally.
+        /// </summary>
+        internal bool TryClaim(EnemyInstance boss)
+        {
+            if (boss == null || activeBoss != null) return false;
+            activeBoss = boss;
+            activeRunId = boss.RunId;
+            return true;
+        }
+
+        internal bool IsClaimedBy(EnemyInstance boss) =>
+            boss != null && activeBoss == boss && activeRunId == boss.RunId;
+
+        internal void ReleaseClaim(EnemyInstance boss)
+        {
+            if (activeBoss != boss) return;
+            activeBoss = null;
+            activeRunId = Guid.Empty;
+        }
+
         /// <summary>Returns the reason this binding cannot play; empty means valid.</summary>
         public string Validate()
         {
             if (definition == null) return "definition missing";
+            if (!definition.ValidatePlayback(out string definitionReason)) return definitionReason;
             if (director == null) return "director missing";
             if (definition.timeline == null) return "definition timeline missing";
             if (director.playableAsset != definition.timeline) return "director timeline mismatch";

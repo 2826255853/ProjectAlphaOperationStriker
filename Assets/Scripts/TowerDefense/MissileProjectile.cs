@@ -296,6 +296,8 @@ public sealed class MissileProjectile : MonoBehaviour
         EnemyInstance[] enemies = FindObjectsByType<EnemyInstance>();
         for (int i = 0; i < enemies.Length; i++)
         {
+            EnemyHealth candidateHealth = enemies[i].GetComponent<EnemyHealth>();
+            if (candidateHealth == null || !candidateHealth.IsTargetable) continue;
             float sqr = (enemies[i].transform.position - transform.position).sqrMagnitude;
             if (sqr > bestSqr) continue;
             bestSqr = sqr;
@@ -323,6 +325,8 @@ public sealed class MissileProjectile : MonoBehaviour
 
             EnemyInstance found = hits[i].collider.GetComponentInParent<EnemyInstance>();
             if (found == null) continue;
+            EnemyHealth foundHealth = found.GetComponent<EnemyHealth>();
+            if (foundHealth == null || !foundHealth.IsTargetable) continue;
             if (hits[i].distance >= nearest) continue;
             nearest = hits[i].distance;
             contact = found;
@@ -346,7 +350,7 @@ public sealed class MissileProjectile : MonoBehaviour
         if (directHit != null)
         {
             EnemyHealth health = directHit.GetComponent<EnemyHealth>();
-            if (health != null && !health.IsDead && damaged.Add(health)) health.TakeDamage(damage, TrapDamageType.Explosive);
+            if (health != null && !health.IsDead && health.IsTargetable && damaged.Add(health)) health.TakeDamage(damage, TrapDamageType.Explosive);
         }
 
         if (splashRadius > 0f && splashDamageRatio > 0f)
@@ -357,7 +361,7 @@ public sealed class MissileProjectile : MonoBehaviour
             for (int i = 0; i < hits.Length; i++)
             {
                 EnemyHealth health = hits[i].GetComponentInParent<EnemyHealth>();
-                if (health == null || health.IsDead || !TrapSplashTargetFilter.IsFlying(health)) continue;
+                if (health == null || health.IsDead || !health.IsTargetable || !TrapSplashTargetFilter.IsFlying(health)) continue;
                 if (!damaged.Add(health)) continue;
                 health.TakeDamage(splashDamage, TrapDamageType.Explosive);
             }
@@ -370,7 +374,7 @@ public sealed class MissileProjectile : MonoBehaviour
                 Vector3 delta = enemies[i].transform.position - epicentre;
                 if (delta.sqrMagnitude > splashRadius * splashRadius) continue;
                 EnemyHealth health = enemies[i].GetComponent<EnemyHealth>();
-                if (health == null || health.IsDead || !TrapSplashTargetFilter.IsFlying(health)) continue;
+                if (health == null || health.IsDead || !health.IsTargetable || !TrapSplashTargetFilter.IsFlying(health)) continue;
                 if (!damaged.Add(health)) continue;
                 health.TakeDamage(splashDamage, TrapDamageType.Explosive);
             }

@@ -55,9 +55,19 @@ public sealed class EnemyHealth : MonoBehaviour
     public float MovementSpeedMultiplier { get; private set; } = 1f;
     public float AttackSpeedMultiplier { get; private set; } = 1f;
 
+    /// <summary>
+    /// Set while a cinematic performance owns this enemy. The enemy stays registered in
+    /// <see cref="ActiveEnemies"/> and alive for wave/victory bookkeeping, but target acquisition and
+    /// every damage entry point must skip it until combat is handed back.
+    /// </summary>
+    public bool IsProtected { get; private set; }
+    public bool IsTargetable => !IsProtected;
+
+    public void SetProtected(bool value) => IsProtected = value;
+
     public void SetSlow(UnityEngine.Object source, float movementSlow, float attackSlow)
     {
-        if (source == null || !isActiveAndEnabled || IsDead) return;
+        if (source == null || !isActiveAndEnabled || IsDead || IsProtected) return;
         Vector2 reduction = new Vector2(Mathf.Clamp01(movementSlow), Mathf.Clamp01(attackSlow));
         slows ??= new Dictionary<UnityEngine.Object, Vector2>();
         if (slows.TryGetValue(source, out Vector2 previous) && previous.Equals(reduction)) return;
@@ -226,7 +236,7 @@ public sealed class EnemyHealth : MonoBehaviour
         float requestedAmount, bool categorized, DamageType damageType, bool legacyTyped, TrapDamageType legacyType,
         Vector3? hitPoint = null, Vector3 hitNormal = default)
     {
-        if (deathRaised || IsDead || requestedAmount <= 0f || float.IsNaN(requestedAmount))
+        if (IsProtected || deathRaised || IsDead || requestedAmount <= 0f || float.IsNaN(requestedAmount))
         {
             return default;
         }

@@ -282,7 +282,7 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
         if (trackedTarget != null)
         {
             EnemyHealth health = trackedTarget.GetComponent<EnemyHealth>();
-            if (health != null && !health.IsDead) return trackedTarget;
+            if (health != null && !health.IsDead && health.IsTargetable) return trackedTarget;
         }
 
         trackedTarget = null;

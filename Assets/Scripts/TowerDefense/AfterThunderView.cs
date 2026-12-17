@@ -15,6 +15,8 @@ namespace AlphaStriker.Cinematics
         TF04FoundryBossMovement walker;
         Vector3 savedPosition;
         Quaternion savedRotation;
+        Vector3 eyeLocalPosition;
+        Quaternion eyeLocalRotation = Quaternion.identity;
         float savedFov;
         CursorLockMode savedLock;
         bool savedVisible;
@@ -22,6 +24,13 @@ namespace AlphaStriker.Cinematics
 
         public void Bind(TF04FoundryBossMovement actor)
         {
+            // Keep the active camera's authored offset inside the view root. The standalone preview
+            // camera sits at local zero; the real player camera does not.
+            if (eye && eye.transform.parent == transform)
+            {
+                eyeLocalPosition = eye.transform.localPosition;
+                eyeLocalRotation = eye.transform.localRotation;
+            }
             Unbind();
             walker = actor;
             walker.FootTouchedDown += Land;
@@ -39,8 +48,9 @@ namespace AlphaStriker.Cinematics
             walker = null;
             Seconds = -1;
             Shake = Vector3.zero;
-            if (eye) eye.transform.localPosition = Vector3.zero;
             Release();
+            if (eye && eye.transform.parent == transform)
+                eye.transform.SetLocalPositionAndRotation(eyeLocalPosition, eyeLocalRotation);
         }
 
         public void Take(Transform dolly)
@@ -64,7 +74,7 @@ namespace AlphaStriker.Cinematics
             {
                 eye.fieldOfView = savedFov;
                 eye.transform.SetParent(transform, false);
-                eye.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                eye.transform.SetLocalPositionAndRotation(eyeLocalPosition, eyeLocalRotation);
             }
             CanLook = true;
             Cursor.lockState = savedLock;
@@ -81,7 +91,7 @@ namespace AlphaStriker.Cinematics
 
         protected void LateUpdate()
         {
-            if (CanLook && eye) eye.transform.localPosition = Shake;
+            if (CanLook && eye) eye.transform.localPosition = eyeLocalPosition + Shake;
         }
 
         protected void OnGUI()

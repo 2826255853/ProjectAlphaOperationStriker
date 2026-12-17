@@ -31,6 +31,8 @@ public sealed class MonsterPathFollower : MonoBehaviour
     private bool hasAuthoredMissionRoute;
     private bool arriveAtAuthoredRouteEnd;
     private int authoredNextWaypoint;
+    private bool cinematicActive;
+    private float cinematicMileage;
 
     public bool IsInitialized => initialized;
     public bool HasArrived { get; private set; }
@@ -45,6 +47,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
     public bool CombatMovementPaused { get; set; }
     internal float CombatSpeedMultiplier { get; set; } = 1f;
     public bool MissionMovementBlocked { get; set; }
+    public bool IsCinematicActive => cinematicActive;
     internal Vector3 MissionStep
     {
         get
@@ -95,6 +98,55 @@ public sealed class MonsterPathFollower : MonoBehaviour
         followingCombatPath = false;
         CombatMovementPaused = false;
         RebuildPath();
+    }
+
+    /// <summary>
+    /// Hands the follower to a cinematic performance. Normal <see cref="Tick"/> advancement is
+    /// skipped until <see cref="EndCinematic"/> so only the performance moves the root.
+    /// </summary>
+    public void BeginCinematic()
+    {
+        if (!initialized || HasArrived) return;
+        cinematicActive = true;
+        cinematicMileage = 0f;
+    }
+
+    public void EndCinematic() => cinematicActive = false;
+
+    /// <summary>
+    /// Advances along the currently selected route until the root has covered
+    /// <paramref name="targetMileage"/> metres of cinematic travel. Only the not-yet-consumed
+    /// increment is applied, so a held segment (unchanged target) does not move the root. The
+    /// existing waypoint cursor, turn rate, route, arrival mode and core binding are reused.
+    /// </summary>
+    public void AdvanceCinematicDistance(float targetMileage)
+    {
+        if (!cinematicActive || !initialized || HasArrived) return;
+        if (float.IsNaN(targetMileage) || targetMileage <= cinematicMileage) return;
+        float remaining = targetMileage - cinematicMileage;
+        float speed = Mathf.Max(.01f, moveSpeed * (health != null ? health.MovementSpeedMultiplier : 1f));
+        while (remaining > 0f && waypointIndex < waypoints.Count)
+        {
+            Vector3 position = transform.position;
+            Vector3 target = waypoints[waypointIndex];
+            Vector3 toTarget = target - position;
+            float distance = toTarget.magnitude;
+            if (distance <= .0001f)
+            {
+                waypointIndex++;
+                if (hasAuthoredMissionRoute && !followingCombatPath) authoredNextWaypoint = waypointIndex;
+                continue;
+            }
+
+            float step = Mathf.Min(distance, remaining);
+            transform.position = position + toTarget * (step / distance);
+            TurnTowards(toTarget, step / speed);
+            remaining -= step;
+            cinematicMileage += step;
+            if (step < distance - .0001f) break;
+            waypointIndex++;
+            if (hasAuthoredMissionRoute && !followingCombatPath) authoredNextWaypoint = waypointIndex;
+        }
     }
 
     public void SetDestination(Vector3 worldPosition)
@@ -214,6 +266,8 @@ public sealed class MonsterPathFollower : MonoBehaviour
         MonsterPathGrid combatGrid = null, bool arriveAtRouteEnd = false)
     {
         if (route == null || route.Count == 0) throw new ArgumentException("The authored route is empty.", nameof(route));
+        cinematicActive = false;
+        cinematicMileage = 0f;
         authoredMissionRoute.Clear();
         for (int i = 0; i < route.Count; i++) authoredMissionRoute.Add(route[i]);
         authoredNextWaypoint = 0;
@@ -234,6 +288,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
 
     public void RebuildPath()
     {
+        if (cinematicActive) return;
         followingCombatPath = false;
         CombatMovementPaused = false;
         waypointIndex = 0;
@@ -274,6 +329,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
     private void Tick(float deltaTime)
     {
         if (!initialized || HasArrived) return;
+        if (cinematicActive) return;
         if (followingCombatPath && CombatMovementPaused) return;
         bool checkCoreArrival = !followingCombatPath && !hasAuthoredMissionRoute && targetCore != null;
         if (checkCoreArrival && targetCore.IsWithinArrivalRange(transform.position))

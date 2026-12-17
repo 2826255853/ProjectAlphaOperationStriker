@@ -141,7 +141,7 @@ public sealed class PhalanxAutoCannon : MonoBehaviour
     {
         if (candidate == null) return false;
         EnemyHealth health = candidate.GetComponent<EnemyHealth>();
-        if (health == null || health.IsDead) return false;
+        if (health == null || health.IsDead || !health.IsTargetable) return false;
         Vector3 delta = candidate.transform.position - transform.position;
         return delta.sqrMagnitude <= detectionRange * detectionRange;
     }

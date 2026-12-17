@@ -167,7 +167,7 @@ public sealed class DischargeSlowTrapFeedback : MonoBehaviour
     private bool TryGetZone(EnemyHealth enemy, out int zone)
     {
         zone = 0;
-        if (enemy.IsDead || TrapSplashTargetFilter.IsFlying(enemy)) return false;
+        if (enemy.IsDead || !enemy.IsTargetable || TrapSplashTargetFilter.IsFlying(enemy)) return false;
         // Ground routes place the enemy root at the feet. Use its current pose rather
         // than collider bounds, which can lag behind transform-driven movement.
         Vector3 local = transform.InverseTransformPoint(enemy.transform.position);

@@ -28,6 +28,8 @@ public sealed class FireStatusEffect : MonoBehaviour
             Clear();
             return;
         }
+        // A protected boss keeps its burn timer frozen until combat is handed back.
+        if (health.IsProtected) return;
         float step = Mathf.Min(Mathf.Max(0f, deltaTime), RemainingSeconds);
         RemainingSeconds = Mathf.Max(0f, RemainingSeconds - step);
         visual?.SetBurning(IsBurning);
@@ -47,7 +49,7 @@ public sealed class FireStatusEffect : MonoBehaviour
 
     public static void Ignite(EnemyHealth target, float duration = 1f, float damagePerSecond = 5f)
     {
-        if (target == null || !target.isActiveAndEnabled || target.IsDead
+        if (target == null || !target.isActiveAndEnabled || target.IsDead || target.IsProtected
             || duration <= 0f || damagePerSecond <= 0f) return;
         FireStatusEffect burn = target.GetComponent<FireStatusEffect>()
             ?? target.gameObject.AddComponent<FireStatusEffect>();

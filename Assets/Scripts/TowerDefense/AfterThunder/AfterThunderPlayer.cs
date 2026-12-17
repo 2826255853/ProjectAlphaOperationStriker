@@ -19,7 +19,7 @@ namespace AlphaStriker.Cinematics
         {
             if (!scene || scene.director != GetComponent<PlayableDirector>() || !cameraView || !cameraView.eye)
                 throw new ArgumentException("Director or camera binding mismatch.");
-            if (!scene.definition || !scene.definition.Validate(out _) || scene.definition.timeline != scene.director.playableAsset)
+            if (!scene.definition || !scene.definition.ValidatePlayback(out _) || scene.definition.timeline != scene.director.playableAsset)
                 throw new ArgumentException("Invalid playback definition.");
             ResetTake();
             bindings = scene;

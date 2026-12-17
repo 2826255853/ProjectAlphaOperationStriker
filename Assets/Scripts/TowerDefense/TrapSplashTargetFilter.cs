@@ -5,7 +5,7 @@ public static class TrapSplashTargetFilter
 {
     public static bool Allows(TrapInstance trap, EnemyHealth enemy)
     {
-        if (enemy == null) return false;
+        if (enemy == null || !enemy.IsTargetable) return false;
         TrapDefinition definition = trap != null ? trap.Definition : null;
         return IsFlying(enemy) ? definition != null && definition.SplashAffectsFlying
             : definition == null || definition.SplashAffectsGround;
