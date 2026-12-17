@@ -14,6 +14,8 @@ namespace AlphaStriker.Cinematics
     {
         readonly AfterThunderView view;
         readonly Vector3 gate, spawn, halt;
+        readonly Quaternion gateRotation, laneRotation;
+        readonly Pose followStart, followApproach;
         const float FirstStride = 1.42f, Approach = 4.8f;
         readonly TimelineClip[] clips;
         readonly Transform world;
@@ -47,11 +49,19 @@ namespace AlphaStriker.Cinematics
             this.report = report;
             definition = scene.definition;
             gate = scene.gateAnchor.position;
+            gateRotation = scene.gateAnchor.rotation;
             spawn = scene.middleSpawnAnchor.position;
             clips = definition.timeline.GetOutputTracks().OfType<AfterThunderTimeline>().Single()
                 .GetClips().OrderBy(c => c.start).ToArray();
-            halt = spawn + Vector3.forward * (FirstStride + Approach);
             preview = player.StandIn != null;
+            var route = preview || !actor ? null : actor.GetComponent<MonsterPathFollower>()?.Waypoints;
+            float stopMileage = AfterThunderPlayback.StopMileage;
+            var fallback = new Pose(spawn, scene.middleSpawnAnchor.rotation);
+            var stop = RouteFrame(route, fallback, stopMileage);
+            halt = stop.position;
+            laneRotation = stop.rotation;
+            followStart = RouteFrame(route, fallback, stopMileage - 5.25f);
+            followApproach = RouteFrame(route, fallback, stopMileage - 2.86f);
             sharedFacade = scene.facade != null;
             sharedLane = scene.laneScenery != null;
             world = new GameObject("After Thunder | take").transform;
@@ -137,7 +147,7 @@ namespace AlphaStriker.Cinematics
                 float travel = Mathf.Lerp(0, FirstStride, Mathf.InverseLerp(15,16.1f,T)) +
                     Mathf.Lerp(0,Approach,Mathf.InverseLerp(16.1f,18.9f,T)) +
                     Mathf.Lerp(0,2.4f,Mathf.InverseLerp(27.56f,29,T));
-                if (preview) boss.transform.position = spawn + Vector3.forward * travel;
+                if (preview) boss.transform.position = spawn + laneRotation * Vector3.forward * travel;
                 else if (follower) follower.AdvanceCinematicDistance(travel);
                 if (T >= contactTime)
                 {
@@ -182,20 +192,20 @@ namespace AlphaStriker.Cinematics
                 float u = exterior ? Mathf.InverseLerp(7, 13, T)
                     : Mathf.Clamp01((float)((seconds - clip.start) / clip.duration));
                 float progress = shot.move.Evaluate(u);
-                Vector3 anchor = shot.shot switch
+                Pose frame = shot.shot switch
                 {
-                    "A" => gate,
-                    "B1" => halt - Vector3.forward * 5.25f,
-                    "B2" => halt - Vector3.forward * 2.86f,
-                    _ => halt
+                    "A" => new Pose(gate, gateRotation),
+                    "B1" => followStart,
+                    "B2" => followApproach,
+                    _ => new Pose(halt, laneRotation)
                 };
-                Vector3 eye = anchor + shot.eye + shot.dolly * progress;
-                Vector3 aim = anchor + shot.aim + shot.pan * progress;
+                Vector3 eyeOffset = shot.eye + shot.dolly * progress;
+                Vector3 aimOffset = shot.aim + shot.pan * progress;
                 float lens = shot.fieldOfView + shot.lens.Evaluate(u);
                 if (sharedLane && shot.shot == "B2")
                 {
-                    eye.x -= 3.4f;
-                    eye.y = Mathf.Max(eye.y + .11f, anchor.y + 1.17f);
+                    eyeOffset.x -= 3.4f;
+                    eyeOffset.y = Mathf.Max(eyeOffset.y + .11f, 1.17f);
                 }
                 if (exterior)
                 {
@@ -203,13 +213,15 @@ namespace AlphaStriker.Cinematics
                     // both sight lines outside the eight-metre shield volumes on the left pad.
                     if (sharedFacade)
                     {
-                        eye += new Vector3(14.2f - .2f * progress, .5f, 10);
-                        aim.x += 2;
+                        eyeOffset += new Vector3(14.2f - .2f * progress, .5f, 10);
+                        aimOffset.x += 2;
                         lens += 13;
                     }
                     float Kick(float age) => Decay(age, 8) * Mathf.Sin(age * 42);
-                    aim.y += .22f * Kick(T - FarHit) + .41f * Kick(T - NearHit);
+                    aimOffset.y += .22f * Kick(T - FarHit) + .41f * Kick(T - NearHit);
                 }
+                Vector3 eye = frame.position + frame.rotation * eyeOffset;
+                Vector3 aim = frame.position + frame.rotation * aimOffset;
                 dolly.SetPositionAndRotation(eye, Quaternion.LookRotation(aim - eye));
                 view.eye.fieldOfView = lens;
                 depth.active = shot.shot is "B1" or "B4" or "B5";
@@ -249,6 +261,21 @@ namespace AlphaStriker.Cinematics
         }
 
         static float Ease(float a, float b, float t) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(a,b,t));
+
+        static Pose RouteFrame(IReadOnlyList<Vector3> route, Pose fallback, float mileage)
+        {
+            for (int i = 1; route != null && i < route.Count; i++)
+            {
+                Vector3 segment = route[i] - route[i - 1];
+                float length = segment.magnitude;
+                if (length <= .0001f) continue;
+                if (mileage <= length)
+                    return new Pose(route[i - 1] + segment * (mileage / length), Quaternion.LookRotation(segment, Vector3.up));
+                mileage -= length;
+                fallback = new Pose(route[i], Quaternion.LookRotation(segment, Vector3.up));
+            }
+            return new Pose(fallback.position + fallback.rotation * Vector3.forward * mileage, fallback.rotation);
+        }
         void Mark(string id) => report?.Invoke(id);
 
         static Transform Node(string label, Transform parent)

@@ -7,7 +7,7 @@ using UnityEngine;
 public static partial class DoubleLayerFacilityAuthoring
 {
     // Production geometry checks are kept with authoring, not in imported test sources.
-    private static void ValidateCargoRoutes()
+    private static void ValidateCargoRoutes(bool writeReport = true)
     {
         Physics.SyncTransforms();
         ValidateCargoDimensions();
@@ -42,11 +42,14 @@ public static partial class DoubleLayerFacilityAuthoring
         float longest = reports.Max(route => route.lengthMeters);
         if ((longest - shortest) / shortest > .15f)
             throw new InvalidOperationException($"Cargo entrance routes differ by more than 15%: {shortest:F2}..{longest:F2} m.");
-        Directory.CreateDirectory(OutputDirectory);
-        File.WriteAllText(Path.Combine(OutputDirectory, "cargo-geometry-validation.json"),
-            JsonUtility.ToJson(new CargoValidationReport { routes = reports.ToArray(), rearRoutes = rearReports.ToArray(),
-                pumpRoutes = pumpReports.ToArray(), workshopRoutes = workshopReports.ToArray(),
-                shortestMeters = shortest, longestMeters = longest }, true));
+        if (writeReport)
+        {
+            Directory.CreateDirectory(OutputDirectory);
+            File.WriteAllText(Path.Combine(OutputDirectory, "cargo-geometry-validation.json"),
+                JsonUtility.ToJson(new CargoValidationReport { routes = reports.ToArray(), rearRoutes = rearReports.ToArray(),
+                    pumpRoutes = pumpReports.ToArray(), workshopRoutes = workshopReports.ToArray(),
+                    shortestMeters = shortest, longestMeters = longest }, true));
+        }
         Debug.Log($"FACILITY_CARGO_ROUTES_PASS: {reports.Count} authored geometry routes, {shortest:F2}..{longest:F2} m; " +
             "8 x 12 x 4.2 m proxy with 0.6 m headroom, full footprint support and swept turns. No runtime AI pathfinding claim.");
     }

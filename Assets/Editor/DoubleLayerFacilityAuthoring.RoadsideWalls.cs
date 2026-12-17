@@ -54,6 +54,7 @@ public static partial class DoubleLayerFacilityAuthoring
         ValidateFacilityGameplay(world);
         ValidateCargoRoutes();
         ValidateExterior();
+        RebindApprovedAfterThunder(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new IOException("Could not save facility roadside wall panels.");
         AssetDatabase.SaveAssets();

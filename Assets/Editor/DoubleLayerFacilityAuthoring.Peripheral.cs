@@ -32,6 +32,7 @@ public static partial class DoubleLayerFacilityAuthoring
             if (File.Exists(path)) File.Copy(path, Path.Combine(backup, Path.GetFileName(path)));
 
         CreatePeripheralScenery(world.transform);
+        RebindApprovedAfterThunder(scene);
         ValidatePeripheralScenery(world.transform);
         Validate(scene, MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath)).objects.Length);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))

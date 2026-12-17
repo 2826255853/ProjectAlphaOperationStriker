@@ -29,70 +29,7 @@ namespace AlphaStriker.Cinematics
 
             Commit(scene, batch, evidenceDir, () =>
             {
-                var root = comparison.root;
-                if (!root) root = CreateRoot(scene);
-                Undo.RegisterCompleteObjectUndo(root, "更新布景记录");
-                Undo.RegisterCompleteObjectUndo(comparison.bindings, "重绑导演");
-                foreach (var anchor in anchorUpdates)
-                {
-                    Undo.RecordObject(anchor.target, "重定位演出锚点");
-                    SetPose(anchor.target, anchor.pose, Vector3.one);
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(anchor.target);
-                }
-                var items = root.items.ToList();
-                Transform group = null;
-                foreach (var row in changed)
-                {
-                    var entry = row.entry;
-                    var item = row.applied;
-                    if (item == null)
-                    {
-                        item = new Scenery.Item
-                        {
-                            batch = batch, key = entry.key, prefabGuid = entry.prefabGuid,
-                            action = entry.action, original = row.original, slot = row.slot,
-                            objectId = entry.objectId, rendererPath = entry.rendererPath, rendererIndex = entry.rendererIndex,
-                            originalEnabled = row.original && row.original.enabled,
-                            originalMaterials = row.original ? row.original.sharedMaterials : Array.Empty<Material>(),
-                            previousBinding = Scenery.GetBinding(comparison.bindings, row.slot)
-                        };
-                        items.Add(item);
-                        if (row.action != Action.Reuse)
-                        {
-                            group ??= FindOrCreateBatch(root, batch);
-                            var instance = (GameObject)PrefabUtility.InstantiatePrefab(row.prefab, group);
-                            Undo.RegisterCreatedObjectUndo(instance, "安装共享布景");
-                            item.instance = instance.transform;
-                        }
-                        if (row.action == Action.Replace)
-                        {
-                            Undo.RecordObject(row.original, "停用已覆盖的 Renderer");
-                            row.original.enabled = false;
-                            PrefabUtility.RecordPrefabInstancePropertyModifications(row.original);
-                        }
-                    }
-                    if (item.instance)
-                    {
-                        Undo.RecordObject(item.instance, "布景定位");
-                        SetPose(item.instance, row.pose, entry.localScale);
-                        PrefabUtility.RecordPrefabInstancePropertyModifications(item.instance);
-                        item.appliedAppearance = Appearance(item.instance);
-                    }
-                    item.preview = entry.preview;
-                    item.position = row.pose.position;
-                    item.rotation = row.pose.rotation;
-                    item.scale = entry.localScale;
-                    var target = item.instance ? item.instance : item.original.transform;
-                    item.target = row.slot == Scenery.Slot.None ? target : ResolvePath(target, entry.bindingPath);
-                    Scenery.SetBinding(comparison.bindings, row.slot, item.target);
-                    if (row.ImpactSlot != Scenery.Slot.None)
-                    {
-                        if (!item.hit) item.previousHit = Scenery.GetBinding(comparison.bindings, row.ImpactSlot);
-                        item.hit = ResolvePath(target, entry.hitPath);
-                        Scenery.SetBinding(comparison.bindings, row.ImpactSlot, item.hit);
-                    }
-                }
-                root.items = items.ToArray();
+                UpdateRows(scene, comparison, changed, anchorUpdates);
             }, candidate =>
             {
                 var result = Inspect(candidate, manifest);
@@ -103,6 +40,116 @@ namespace AlphaStriker.Cinematics
                     result.rows.Where(row => rows.Any(expected => expected.entry.key == row.entry.key)));
             }, comparison.Description, candidate => Inspect(candidate, manifest).Description);
             return changed.Length == 0 ? anchorUpdates.Length : changed.Length;
+        }
+
+        internal static int SyncApproved(Scene scene, bool install)
+        {
+            var manifest = LoadManifest();
+            var comparison = Inspect(scene, manifest);
+            var approved = ApprovedRows(comparison);
+            if (!install) Require(approved.All(row => row.applied != null), "有已验收批次未安装，请先应用对应批次。");
+            var changed = approved.Where(row => NeedsUpdate(row, comparison.bindings)).ToArray();
+            var anchors = DirectorAnchors(scene, comparison.bindings, approved)
+                .Where(anchor => !SamePose(anchor.target, anchor.pose.position, anchor.pose.rotation, Vector3.one)).ToArray();
+            foreach (var row in changed) Trial(row);
+            if (changed.Length != 0 || anchors.Length != 0)
+                UpdateRows(scene, comparison, changed, anchors);
+            return changed.Length;
+        }
+
+        internal static void ValidateApproved(Scene scene)
+        {
+            var comparison = Inspect(scene, LoadManifest());
+            var approved = ApprovedRows(comparison);
+            foreach (var row in approved)
+                Require(row.applied != null && !NeedsUpdate(row, comparison.bindings), "待应用或重绑 " + row.entry.key);
+            ValidateDirectorAnchors(scene, comparison.bindings, approved);
+            var root = comparison.root;
+            Require(root && root.items.Length == approved.Length, "已验收布景清单与场景记录不一致。");
+            var groups = approved.Where(row => row.applied.instance).GroupBy(row => row.entry.batch).ToArray();
+            Require(root.transform.childCount == groups.Length, "布景批次根缺失或重复。");
+            foreach (var group in groups)
+            {
+                var parent = root.transform.Find(group.Key);
+                Require(parent && parent.childCount == group.Count() &&
+                    group.Select(row => row.applied.instance).Distinct().Count() == group.Count(),
+                    "布景实例缺失或重复 " + group.Key);
+            }
+        }
+
+        static Row[] ApprovedRows(Comparison comparison)
+        {
+            var reviewed = comparison.rows.Where(row => row.entry.status == "Approved").ToArray();
+            FailOnConflicts(reviewed, comparison);
+            return reviewed.Where(row => row.Writes).ToArray();
+        }
+
+        static void UpdateRows(Scene scene, Comparison comparison, Row[] changed,
+            (Transform target, Pose pose)[] anchorUpdates)
+        {
+            var root = comparison.root;
+            if (!root) root = CreateRoot(scene);
+            Undo.RegisterCompleteObjectUndo(root, "更新布景记录");
+            Undo.RegisterCompleteObjectUndo(comparison.bindings, "重绑导演");
+            foreach (var anchor in anchorUpdates)
+            {
+                Undo.RecordObject(anchor.target, "重定位演出锚点");
+                SetPose(anchor.target, anchor.pose, Vector3.one);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(anchor.target);
+            }
+            var items = root.items.ToList();
+            foreach (var row in changed)
+            {
+                var entry = row.entry;
+                var item = row.applied;
+                if (item == null)
+                {
+                    item = new Scenery.Item
+                    {
+                        batch = entry.batch, key = entry.key, prefabGuid = entry.prefabGuid,
+                        action = entry.action, original = row.original, slot = row.slot,
+                        objectId = entry.objectId, rendererPath = entry.rendererPath, rendererIndex = entry.rendererIndex,
+                        originalEnabled = row.original && row.original.enabled,
+                        originalMaterials = row.original ? row.original.sharedMaterials : Array.Empty<Material>(),
+                        previousBinding = Scenery.GetBinding(comparison.bindings, row.slot)
+                    };
+                    items.Add(item);
+                    if (row.action != Action.Reuse)
+                    {
+                        var group = FindOrCreateBatch(root, entry.batch);
+                        var instance = (GameObject)PrefabUtility.InstantiatePrefab(row.prefab, group);
+                        Undo.RegisterCreatedObjectUndo(instance, "安装共享布景");
+                        item.instance = instance.transform;
+                    }
+                    if (row.action == Action.Replace)
+                    {
+                        Undo.RecordObject(row.original, "停用已覆盖的 Renderer");
+                        row.original.enabled = false;
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(row.original);
+                    }
+                }
+                if (item.instance)
+                {
+                    Undo.RecordObject(item.instance, "布景定位");
+                    SetPose(item.instance, row.pose, entry.localScale);
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(item.instance);
+                    item.appliedAppearance = Appearance(item.instance);
+                }
+                item.preview = entry.preview;
+                item.position = row.pose.position;
+                item.rotation = row.pose.rotation;
+                item.scale = entry.localScale;
+                var target = item.instance ? item.instance : item.original.transform;
+                item.target = row.slot == Scenery.Slot.None ? target : ResolvePath(target, entry.bindingPath);
+                Scenery.SetBinding(comparison.bindings, row.slot, item.target);
+                if (row.ImpactSlot != Scenery.Slot.None)
+                {
+                    if (!item.hit) item.previousHit = Scenery.GetBinding(comparison.bindings, row.ImpactSlot);
+                    item.hit = ResolvePath(target, entry.hitPath);
+                    Scenery.SetBinding(comparison.bindings, row.ImpactSlot, item.hit);
+                }
+            }
+            root.items = items.ToArray();
         }
 
         internal static void Validate(Scene scene, Manifest manifest, string batch)
@@ -129,6 +176,9 @@ namespace AlphaStriker.Cinematics
             if (anchors.Contains("Middle") || anchors.Contains("Lane"))
                 yield return (bindings.middleSpawnAnchor, DoubleLayerFacilityAuthoring.ResolveAfterThunderSceneryFrame(
                     scene, bindings, bindings.middleRouteStart, "Middle"));
+            foreach (var row in rows.Where(row => row.applied?.previousHit && row.ImpactSlot != Scenery.Slot.None))
+                yield return (row.applied.previousHit, DoubleLayerFacilityAuthoring.ResolveAfterThunderSceneryFrame(
+                    scene, bindings, null, row.entry.anchor));
         }
 
         static void ValidateDirectorAnchors(Scene scene, AfterThunderBindings bindings, IEnumerable<Row> rows)

@@ -55,8 +55,12 @@ public static partial class DoubleLayerFacilityAuthoring
 
         CreateFacilitySideLaneBarriers(world.transform);
         MonsterPathGrid lanes = CreateFacilityLaneGrid(gameplay.transform, instances);
+        Bounds centralGridBounds = FacilityCentralGridBounds(instances);
+        // Existing front and rear reservation grids use the 152 m lattice from before the wing extension.
+        centralGridBounds.Encapsulate(Vector3.left * 76f);
+        centralGridBounds.Encapsulate(Vector3.right * 76f);
         foreach (var pad in instances.Values.Where(item => item.tags != null && item.tags.Contains("defense-reservation")))
-            CreateFacilityDefenseGrid(gameplay.transform, lanes, pad);
+            CreateFacilityDefenseGrid(gameplay.transform, lanes, pad, centralGridBounds: centralGridBounds);
         CreateFacilityCeilingTrapPanels(world.transform);
         CreateFacilityRoadsideWallPanels(world.transform);
 
@@ -781,15 +785,19 @@ public static partial class DoubleLayerFacilityAuthoring
         throw new InvalidOperationException("No exposed missile launcher placement covers the flying approach: " + grid.name);
     }
 
+    private static Bounds FacilityCentralGridBounds(Dictionary<string, MapForgeObjectProperties> instances)
+    {
+        var bounds = instances["exterior-yard-slab"].GetComponentInChildren<Renderer>().bounds;
+        bounds.Encapsulate(instances["ground-slab"].GetComponentInChildren<Renderer>().bounds);
+        bounds.Encapsulate(instances["rear-service-foundation"].GetComponentInChildren<Renderer>().bounds);
+        return bounds;
+    }
+
     private static MonsterPathGrid CreateFacilityLaneGrid(Transform parent,
         Dictionary<string, MapForgeObjectProperties> instances)
     {
         var slab = instances["ground-slab"].GetComponentInChildren<Renderer>().bounds;
-        var exterior = instances.Values.First(item => item.objectId == "exterior-yard-slab")
-            .GetComponentInChildren<Renderer>().bounds;
-        Bounds worldBounds = exterior;
-        worldBounds.Encapsulate(slab);
-        worldBounds.Encapsulate(instances["rear-service-foundation"].GetComponentInChildren<Renderer>().bounds);
+        Bounds worldBounds = FacilityCentralGridBounds(instances);
         foreach (string side in new[] { "left", "right" })
             worldBounds.Encapsulate(instances["wing-" + side + "-slab"].GetComponentInChildren<Renderer>().bounds);
         foreach (string id in new[] { PumpSpawnId, WorkshopSpawnId })
@@ -837,7 +845,7 @@ public static partial class DoubleLayerFacilityAuthoring
     }
 
     private static void CreateFacilityDefenseGrid(Transform parent, MonsterPathGrid lanes, MapForgeObjectProperties pad,
-        TrapPlacementGrid grid = null)
+        TrapPlacementGrid grid = null, Bounds? centralGridBounds = null)
     {
         Bounds bounds = pad.GetComponentInChildren<Renderer>().bounds;
         float floor = bounds.min.y;
@@ -848,13 +856,30 @@ public static partial class DoubleLayerFacilityAuthoring
         bool coreAdjacentUpperPad = pad.objectId == "upper-defense--1--2" || pad.objectId == "upper-defense-1--2";
         Bounds? support = floor < .1f || coreAdjacentUpperPad ? (Bounds?)null : hits[0].collider.bounds;
         bool[] mask = TrapGridAuthoring.BuildDefensePadMask(lanes, anchor, bounds, support);
+        int columns = lanes.Columns, rows = lanes.Rows;
+        // The side approach update refitted only wing pads and the two relocated front pads.
+        // Keep the central lattice on the earlier pads when rebuilding from the same map geometry.
+        if (centralGridBounds is Bounds central && !pad.objectId.StartsWith(WingDefensePrefix, StringComparison.Ordinal) &&
+            !FrontInteriorDefensePadIds.Contains(pad.objectId) && bounds.min.x >= central.min.x &&
+            bounds.max.x <= central.max.x && bounds.min.z >= central.min.z && bounds.max.z <= central.max.z)
+        {
+            int left = Mathf.RoundToInt((central.min.x - lanes.transform.position.x) / lanes.CellSize);
+            int bottom = Mathf.RoundToInt((central.min.z - lanes.transform.position.z) / lanes.CellSize);
+            columns = Mathf.RoundToInt(central.size.x / lanes.CellSize);
+            rows = Mathf.RoundToInt(central.size.z / lanes.CellSize);
+            var cropped = new bool[columns * rows];
+            for (int y = 0; y < rows; y++)
+                Array.Copy(mask, (bottom + y) * lanes.Columns + left, cropped, y * columns, columns);
+            mask = cropped;
+            anchor += new Vector3(left, 0f, bottom) * lanes.CellSize;
+        }
         if (grid == null)
         {
             grid = new GameObject("TrapPlacementGrid_" + pad.objectId).AddComponent<TrapPlacementGrid>();
             grid.transform.SetParent(parent, false);
         }
         grid.transform.position = anchor;
-        grid.ConfigureLayout(lanes.Columns, lanes.Rows, lanes.CellSize, floor + TrapGridAuthoring.SurfaceOffset, mask,
+        grid.ConfigureLayout(columns, rows, lanes.CellSize, floor + TrapGridAuthoring.SurfaceOffset, mask,
             floor < .1f ? TrapPlacementGrid.SurfaceKind.Ground : TrapPlacementGrid.SurfaceKind.Platform);
         grid.PathGridOverride = lanes;
         // Reloaded grids discover the scene's single lane grid via ResolvePathGrid.

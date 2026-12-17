@@ -13,6 +13,7 @@ public static partial class DoubleLayerFacilityAuthoring
     private const float InteriorMainRoadHalfWidth = 8f;
     private const float InteriorParallelRoadHalfWidth = 4f;
     private const float InteriorParallelRoadCenterX = 24f;
+    private static readonly string[] FrontInteriorDefensePadIds = { "ground-defense--1--25", "ground-defense-1--25" };
     private static string RoadOutput => Path.Combine(OutputDirectory, "ground-road-traps");
 
     private static IEnumerable<string> InteriorGroundRoadObjects()
@@ -89,6 +90,7 @@ public static partial class DoubleLayerFacilityAuthoring
         var lanes = world.GetComponentInChildren<MonsterPathGrid>();
         ConfigureUpperGroundRoad(world, lanes, world.transform.Find(RoadGroup));
         ValidateFacilityGameplay(world);
+        RebindApprovedAfterThunder(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save facility upper roads.");
         ValidateSavedScene();
     }
@@ -129,7 +131,7 @@ public static partial class DoubleLayerFacilityAuthoring
         UnityEngine.Object.DestroyImmediate(expanded.gameObject);
         var grids = world.GetComponentsInChildren<TrapPlacementGrid>().ToDictionary(grid => grid.name);
         // Rebuild the relocated front pads before subtracting dedicated pad cells from the road.
-        foreach (string id in new[] { "ground-defense--1--25", "ground-defense-1--25" })
+        foreach (string id in FrontInteriorDefensePadIds)
             CreateFacilityDefenseGrid(lanes.transform.parent, lanes, objects[id], grids["TrapPlacementGrid_" + id]);
         if (rebuildSideApproaches)
         {
@@ -141,6 +143,7 @@ public static partial class DoubleLayerFacilityAuthoring
         ValidateFacilityGameplay(world);
         ValidateCargoRoutes();
         ValidateExterior();
+        RebindApprovedAfterThunder(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save facility roads.");
         AssetDatabase.SaveAssets();
         ValidateSavedScene();

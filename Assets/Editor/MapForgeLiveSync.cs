@@ -28,7 +28,7 @@ using Debug = UnityEngine.Debug;
 /// rebuilt in place, so it keeps its path, its GUID and the objects around the map.
 /// </summary>
 [InitializeOnLoad]
-public static class MapForgeLiveSync
+public static partial class MapForgeLiveSync
 {
     /// <summary>Revision file format version, mirrored by MapForgeSync.Protocol.</summary>
     public const int Protocol = 1;
@@ -229,8 +229,13 @@ public static class MapForgeLiveSync
             }
             else if (IsFullRevision(revision))
             {
-                outcome.Message = FullRebuild(revision, outcome);
-                outcome.Ok = true;
+                if (TargetsFacility(sceneName, revision.world))
+                    outcome.Message = FullRebuildFacility(revision, sceneName, outcome);
+                else
+                {
+                    outcome.Message = FullRebuild(revision, outcome);
+                    outcome.Ok = true;
+                }
             }
             else
             {
@@ -368,6 +373,8 @@ public static class MapForgeLiveSync
             outcome.Ok = false;
             return $"场景 '{scene.name}' 中没有 {GeneratedRoot} 对象。请在 MapForge 里用“完整重建”发送一次。";
         }
+
+        if (TargetsFacility(sceneName)) return IncrementFacility(revision, scene, root, outcome);
 
         var lookups = new Lookups(root.transform);
         // A scene imported before the live sync existed has no MapForgeObjectProperties, so

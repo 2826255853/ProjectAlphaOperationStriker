@@ -26,6 +26,12 @@ public static partial class DoubleLayerFacilityAuthoring
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             throw new InvalidOperationException("Stop Play Mode before rebuilding the facility.");
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        BuildFacilityFromSource();
+    }
+
+    internal static void BuildFacilityFromSource()
+    {
+        var afterThunderVersion = ReadAfterThunderVersion(ScenePath);
 
         var document = MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath));
         // Build visual geometry first. The map-specific pass below owns gameplay,
@@ -59,12 +65,14 @@ public static partial class DoubleLayerFacilityAuthoring
         ConfigureFacilityGameplay(root);
         ConfigureGrappleZones(root);
         CreatePeripheralScenery(root.transform);
+        ApplyApprovedAfterThunder(scene, afterThunderVersion);
         ValidatePeripheralScenery(root.transform);
         Validate(scene, document.objects.Length);
         ValidateStairMovement();
         ValidateCargoRoutes();
         ValidateExterior();
         ValidateFacilityGameplay(root);
+        ValidateApprovedAfterThunder(scene);
 
         Directory.CreateDirectory("Assets/Scenes");
         if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Could not save " + ScenePath);
@@ -195,6 +203,7 @@ public static partial class DoubleLayerFacilityAuthoring
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         ConfigureNightLighting(RenderSettings.sun.GetComponent<SunPositionController>());
+        RebindApprovedAfterThunder(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Could not save " + ScenePath);
         Debug.Log("FACILITY_NIGHT_SAVED");
     }
@@ -204,9 +213,18 @@ public static partial class DoubleLayerFacilityAuthoring
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        ValidateApprovedAfterThunder(scene);
+        ValidateFacilityGeometry(scene);
+        if (!EditorBuildSettings.scenes.Any(entry => entry.path == ScenePath && entry.enabled))
+            throw new InvalidOperationException("Facility is missing from map selection.");
+        Debug.Log("DOUBLE_LAYER_FACILITY_VALIDATION_PASS");
+    }
+
+    internal static void ValidateFacilityGeometry(Scene scene, bool writeCargoReport = true)
+    {
         Validate(scene, MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath)).objects.Length);
         ValidateStairMovement();
-        ValidateCargoRoutes();
+        ValidateCargoRoutes(writeReport: writeCargoReport);
         ValidateExterior();
         var world = GameObject.Find(MapForgeWorldImporter.RootName);
         ConfigureGrappleZones(world, validateOnly: true);
@@ -214,9 +232,6 @@ public static partial class DoubleLayerFacilityAuthoring
         ValidatePeripheralScenery(world.transform);
         if (!EditorApplication.ExecuteMenuItem("Tools/Tower Defense/Validate Trap Grids"))
             throw new InvalidOperationException("Could not execute the shared trap grid validation.");
-        if (!EditorBuildSettings.scenes.Any(entry => entry.path == ScenePath && entry.enabled))
-            throw new InvalidOperationException("Facility is missing from map selection.");
-        Debug.Log("DOUBLE_LAYER_FACILITY_VALIDATION_PASS");
     }
 
     private static void ValidateStairMovement()

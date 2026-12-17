@@ -149,6 +149,7 @@ public static class TF04FoundryBossAuthoring
             target.localScale = new Vector3(door.scale[0], door.scale[1], door.scale[2]);
         }
         ConfigureBossGroup(manager, entrance, prefab);
+        DoubleLayerFacilityAuthoring.RebindApprovedAfterThunder(manager.gameObject.scene);
         EditorSceneManager.MarkSceneDirty(manager.gameObject.scene);
         if (!EditorSceneManager.SaveScene(manager.gameObject.scene)) throw new IOException("Could not save " + ScenePath);
         Debug.Log("TF04_FOUNDRY_BOSS_SCENE_PASS entrance=" + entrance.name + " route=authored-middle-cargo");

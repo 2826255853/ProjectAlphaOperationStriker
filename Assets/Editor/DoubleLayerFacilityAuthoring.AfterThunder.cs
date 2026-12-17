@@ -41,6 +41,38 @@ public static partial class DoubleLayerFacilityAuthoring
     const float AfterThunderPositionTolerance = .01f;
     const float AfterThunderAngleTolerance = .1f;
 
+    private static AfterThunderBindings.VersionChoice ReadAfterThunderVersion(string scenePath)
+    {
+        if (!File.Exists(scenePath)) return AfterThunderBindings.VersionChoice.Legacy;
+        var scene = SceneManager.GetSceneByPath(scenePath);
+        if (!scene.isLoaded) scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+        var bindings = scene.GetRootGameObjects().SelectMany(root =>
+            root.GetComponentsInChildren<AfterThunderBindings>(true)).SingleOrDefault();
+        return bindings ? bindings.selectedVersion : AfterThunderBindings.VersionChoice.Legacy;
+    }
+
+    private static void ApplyApprovedAfterThunder(Scene scene, AfterThunderBindings.VersionChoice version)
+    {
+        BindAfterThunder(scene, version);
+        int installed = AfterThunderSetAuthoring.SyncApproved(scene, install: true);
+        Debug.Log($"AFTER_THUNDER_REBUILD_INSTALLED count={installed} version={version}");
+    }
+
+    internal static int RebindApprovedAfterThunder(Scene scene)
+    {
+        int updated = AfterThunderSetAuthoring.SyncApproved(scene, install: false);
+        ValidateApprovedAfterThunder(scene);
+        return updated;
+    }
+
+    private static void ValidateApprovedAfterThunder(Scene scene)
+    {
+        AfterThunderSetAuthoring.ValidateApproved(scene);
+        string reason = ValidateAfterThunderScene(scene, out string report);
+        if (reason.Length != 0) throw new InvalidOperationException("Facility binding invalid: " + reason);
+        Debug.Log("AFTER_THUNDER_SCENERY_CONSISTENCY_PASS " + report);
+    }
+
     [MenuItem("Tools/Alpha Striker/雷霆之后/刷新测试关绑定（AfterThunder）", false, 130)]
     public static void RefreshAfterThunderTestScene()
     {
@@ -64,6 +96,7 @@ public static partial class DoubleLayerFacilityAuthoring
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var bindings = BindAfterThunder(scene, AfterThunderBindings.VersionChoice.Legacy);
+        RebindApprovedAfterThunder(scene);
         if (bindings.selectedVersion != AfterThunderBindings.VersionChoice.Legacy || bindings.EffectiveVersion != AfterThunderBindings.VersionChoice.Legacy)
             throw new InvalidOperationException("Formal scene must stay on Legacy.");
         EditorSceneManager.MarkSceneDirty(scene);
