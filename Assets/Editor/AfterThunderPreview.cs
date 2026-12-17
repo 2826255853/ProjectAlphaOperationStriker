@@ -189,7 +189,11 @@ namespace AlphaStriker.Cinematics
             var shared = AfterThunderSetAuthoring.FindScenery(scene);
             if (!shared) return;
             foreach (var item in shared.items)
+            {
                 AfterThunderScenery.SetBinding(bindings, item.slot, item.target);
+                if (item.hit)
+                    AfterThunderScenery.SetBinding(bindings, AfterThunderScenery.ImpactSlot(item.slot), item.hit);
+            }
         }
 
         static GameObject CreateStandIn(Transform world, Vector3 spawn, Vector3 halt)

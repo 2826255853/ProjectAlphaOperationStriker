@@ -8,6 +8,8 @@ namespace AlphaStriker.Cinematics
         static readonly Color Ice = new(.59f,.81f,1);
         static readonly Color Amber = new(1,.44f,.115f);
         Transform set, lane, chain, chip;
+        Vector3 chipRest, clinkerRest;
+        Quaternion chainRest = Quaternion.identity;
         Light warning, interior, flare, gold, edge, bounce;
         Material rim, steel, enamel, glass;
         readonly Light[] keys = new Light[3];
@@ -15,12 +17,47 @@ namespace AlphaStriker.Cinematics
         Light travelingGlow;
 
         readonly List<System.Action> restore = new();
+        MeshRenderer pendantRim, pendantGlass;
+        MaterialPropertyBlock rimLight, glassLight;
+
+        void BindPendant(Transform pivot)
+        {
+            chain = pivot;
+            if (!chain) return;
+            chainRest = chain.localRotation;
+            SavePose(chain);
+            pendantRim = chain.Find("Reflector")?.GetComponent<MeshRenderer>();
+            pendantGlass = chain.Find("Diffuser")?.GetComponent<MeshRenderer>();
+            rimLight = SaveEmission(pendantRim);
+            glassLight = SaveEmission(pendantGlass);
+            if (gold) return;
+            gold = Lamp(chain, "Pendant bounce", new Vector3(.45f,-1.6f,.44f), Amber, 0, 3);
+            var light = Own(gold.gameObject);
+            restore.Add(() => { if (light) light.SetActive(false); });
+        }
+
+        MaterialPropertyBlock SaveEmission(MeshRenderer renderer)
+        {
+            if (!renderer) return null;
+            var original = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(original);
+            restore.Add(() => { if (renderer) renderer.SetPropertyBlock(original); });
+            var block = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(block);
+            return block;
+        }
+
+        static void Reflect(MeshRenderer renderer, MaterialPropertyBlock block, Color color)
+        {
+            if (!renderer) return;
+            block.SetColor("_EmissionColor", color);
+            renderer.SetPropertyBlock(block);
+        }
 
         void BindSet(AfterThunderBindings scene)
         {
-            chain = scene.pendantPivot;
-            chip = scene.looseChip;
-            clinker = scene.looseSlag;
+
+            BindLooseDebris(scene);
             warning = scene.warning;
             interior = scene.interior;
             flare = scene.flare;
@@ -43,9 +80,8 @@ namespace AlphaStriker.Cinematics
                 var color = material.GetColor("_EmissionColor");
                 restore.Add(() => { if (material) material.SetColor("_EmissionColor", color); });
             }
-            SavePose(chain);
-            SavePose(chip);
-            SavePose(clinker);
+            BindPendant(scene.pendantPivot);
+
         }
 
         void SavePose(Transform item)
@@ -140,33 +176,68 @@ namespace AlphaStriker.Cinematics
         }
 
 #if UNITY_EDITOR
-        void BuildSet(Transform sharedPendant)
+        internal const float SharedPendantHeight = 6.95f;
+
+        AfterThunderSequence(AfterThunderDefinition definition)
+        {
+            this.definition = definition;
+        }
+
+        internal static void WithSharedGeometry(AfterThunderDefinition definition, Transform sandbox,
+            string key, System.Action<GameObject> publish, System.Func<Vector3, float> surfaceHeight)
+        {
+            var geometry = new AfterThunderSequence(definition);
+            try
+            {
+                geometry.PaintSet();
+                var root = key switch
+                {
+                    "Gate/Pendant/01" => geometry.BuildPendantGeometry(sandbox),
+                    "Gate/Canopy/01" => geometry.BuildCanopy(sandbox, SharedPendantHeight),
+                    "Facade/Clerestory/01" => geometry.BuildFacade(sandbox, true),
+                    "Facade/Far/01" => geometry.BuildImpactFacing(sandbox, .72f),
+                    "Facade/Near/01" => geometry.BuildImpactFacing(sandbox, .58f),
+                    "Facade/Outer/01" => geometry.BuildOuterFacing(sandbox),
+                    "Lane/Rail/01" => geometry.BuildSharedLane(sandbox, surfaceHeight),
+                    "Lane/Clinker/01" => geometry.BuildDebrisProp(sandbox, true, geometry.SlagMesh()),
+                    "Lane/Slag/01" => geometry.BuildDebrisProp(sandbox, false, geometry.SlagMesh()),
+                    _ => throw new System.ArgumentException(key)
+                };
+                publish(root.gameObject);
+            }
+            finally
+            {
+                for (int i = geometry.owned.Count - 1; i >= 0; i--)
+                    if (geometry.owned[i]) UnityEngine.Object.DestroyImmediate(geometry.owned[i]);
+            }
+        }
+
+        void PaintSet()
         {
             steel = Paint("Oxide", new Color(.24f,.275f,.31f));
             enamel = Paint("Safety yellow", new Color(.74f,.42f,.115f),.33f);
             rim = Paint("Polished lip",new Color(.65f,.63f,.54f));
             glass = Paint("Frosted glass",new Color(.69f,.74f,.77f),.16f);
-            if (sharedPendant)
+        }
+
+        void BuildSet(AfterThunderBindings scene)
+        {
+            PaintSet();
+            if (!scene.canopy) BuildCanopy(set, 5.48f);
+            if (scene.pendantPivot) BindPendant(scene.pendantPivot);
+            else
             {
-                chain = sharedPendant;
-                SavePose(chain);
+                chain = BuildPendantGeometry(set);
+                chain.localPosition = new Vector3(1.76f,5.48f,-4.97f);
             }
-            else BuildPendant();
             BuildBridge();
             BuildInterior();
-            BuildFacade();
-            // Preserve foreground offsets in the tracking shots as the walker moves away from the gate.
-            lane = Node("Middle lane", world);
-            lane.position = halt + Vector3.forward * 12.2f;
-            for (int i=0; i<10; i++)
+            if (!scene.facade) BuildFacade(set, false);
+            if (!scene.laneScenery)
             {
-                var p = new Vector3(-5.76f,.54f,-22.5f+i*1.75f);
-                Shape(lane,"Rail upright",p,new Vector3(.07f,1.08f,.075f),steel);
-                Shape(lane,"Post foot",p-Vector3.up*.5f,new Vector3(.24f,.14f,.24f),steel);
-                Shape(lane,"Reflector",p+Vector3.up*.33f,new Vector3(.074f,.108f,.079f),enamel);
+                lane = BuildRails(world, -5.76f);
+                lane.position = halt + Vector3.forward * 12.2f;
             }
-            foreach (float y in new[]{.41f,1.06f})
-                Shape(lane,"Rail",new Vector3(-5.76f,y,-14.625f),new Vector3(.058f,.058f,15.85f),steel);
 
             warning = Lamp(set,"Beacon sweep",new Vector3(4.7f,4.6f,-3.5f),new Color(1,.045f,.01f),45,17);
             warning.type = LightType.Spot;
@@ -174,58 +245,143 @@ namespace AlphaStriker.Cinematics
             warning.innerSpotAngle = 19;
             interior = Lamp(set,"Reflected light",new Vector3(-1,3.5f,1),Ice,0,22);
             flare = Lamp(set,"Sky spill",new Vector3(2,6,-19),Ice,0,53);
-            gold = Lamp(chain,"Pendant bounce",new Vector3(.45f,-1.6f,.44f),Amber,0,3);
-            if (sharedPendant) Own(gold.gameObject);
+            if (!gold) gold = Lamp(chain,"Pendant bounce",new Vector3(.45f,-1.6f,.44f),Amber,0,3);
             edge = Lamp(set,"Moving edge",new Vector3(0,5,-10), Amber,0,19);
             keys[0] = Lamp(boss.transform,"Moon rim",new Vector3(-4.5f,7.8f,6),Ice,120,17);
             keys[1] = Lamp(boss.transform,"Afterglow",new Vector3(4,5.8f,-5),Amber,96,16);
             keys[2] = Lamp(boss.transform,"Deck bounce",new Vector3(-5,3.9f,-2.3f),new Color(.57f,.71f,1),58,13);
             BuildRunningLights();
 
-            chip = Shape(lane,"Loose clinker",new Vector3(-5,.05f,-10),new Vector3(.097f,.079f,.15f),steel);
-            chip.localRotation = Quaternion.Euler(3,27,8);
+        }
+
+        Transform BuildRails(Transform parent, float x, System.Func<Vector3, float> height = null)
+        {
+            var rails = Node("Middle lane", parent);
+            for (int i=0; i<10; i++)
+            {
+                var p = new Vector3(x,.54f,-22.5f+i*1.75f);
+                if (height != null) p.y += height(p);
+                Shape(rails,"Rail upright",p,new Vector3(.07f,1.08f,.075f),steel);
+                Shape(rails,"Post foot",p-Vector3.up*.5f,new Vector3(.24f,.14f,.24f),steel);
+                Shape(rails,"Reflector",p+Vector3.up*.33f,new Vector3(.074f,.108f,.079f),enamel);
+            }
+            foreach (float y in new[]{.41f,1.06f})
+                Shape(rails,"Rail",new Vector3(x,y,-14.625f),new Vector3(.058f,.058f,15.85f),steel);
+            return rails;
         }
 
         // The isolated stage only contains the lower storey. Extend the roofline for the low angle.
-        void BuildFacade()
+        Transform BuildFacade(Transform parent, bool thin)
         {
+            var facade = Node("Clerestory", parent);
             var siding = Paint("Blue steel cladding",new Color(.22f,.29f,.36f),.32f);
             var lit = Paint("Clerestory glass",new Color(.18f,.24f,.28f),.1f);
             lit.SetColor("_EmissionColor",Ice*.68f);
             var dark = Paint("Unlit glass",new Color(.08f,.12f,.17f));
             var red = Paint("Roof marker",Color.red);
             red.SetColor("_EmissionColor",new Color(3,.044f,.008f));
-            Shape(set,"Eaves",new Vector3(0,6.41f,-1.18f),new Vector3(72,.23f,.62f),steel);
+            if (thin)
+            {
+                WindowGlass(lit, .28f);
+                WindowGlass(dark, .15f);
+            }
+            Shape(facade,"Eaves",new Vector3(0,6.41f,-1.18f),new Vector3(72,.23f,.62f),steel);
             for (int bay=-4; bay<=4; bay++)
             {
                 float x = bay*8;
                 float top = Mathf.Abs(bay)<=1 ? 12.7f : 10.5f;
-                Shape(set,"High bay",new Vector3(x,(6.4f+top)/2,2.1f),new Vector3(8,top-6.4f,5.4f),siding);
-                Shape(set,"Roof lip",new Vector3(x,top,-.65f),new Vector3(8,.24f,.75f),steel);
-                Shape(set,"Stanchion",new Vector3(x-3.89f,(6.4f+top)/2,-.72f),new Vector3(.22f,top-6.4f,.37f),steel);
-                Shape(set,"Sill",new Vector3(x,8.06f,-.82f),new Vector3(7.7f,.14f,.46f),steel);
+                if (thin)
+                {
+                    // Match the opaque band to the existing second-floor guardrail.
+                    const float sill = 7.60f, header = 9.62f, front = -.45f;
+                    Shape(facade,"Lower cladding",new Vector3(x,(6.4f+sill)/2,front),new Vector3(8,sill-6.4f,.29f),siding);
+                    Shape(facade,"Upper cladding",new Vector3(x,(header+top)/2,front),new Vector3(8,top-header,.29f),siding);
+                    Shape(facade,"Interior sill",new Vector3(x,sill,-.22f),new Vector3(7.94f,.14f,.49f),steel);
+                    Shape(facade,"Interior lintel",new Vector3(x,header,-.22f),new Vector3(7.94f,.13f,.49f),steel);
+                    Shape(facade,"End return",new Vector3(x-3.94f,8.61f,-.4f),new Vector3(.12f,2.02f,.35f),siding);
+                    if (bay == 4)
+                        Shape(facade,"End return",new Vector3(x+3.94f,8.61f,-.4f),new Vector3(.12f,2.02f,.35f),siding);
+                }
+                else
+                    Shape(facade,"High bay",new Vector3(x,(6.4f+top)/2,2.1f),new Vector3(8,top-6.4f,5.4f),siding);
+                Shape(facade,"Roof lip",new Vector3(x,top,-.65f),new Vector3(8,.24f,.75f),steel);
+                Shape(facade,"Stanchion",new Vector3(x-3.89f,(6.4f+top)/2,-.72f),new Vector3(.22f,top-6.4f,.37f),steel);
+                Shape(facade,"Sill",new Vector3(x,thin ? 7.60f : 8.06f,-.82f),new Vector3(7.7f,.14f,.46f),steel);
                 for (int pane=0; pane<6; pane++)
                 {
                     float dx=x-3.14f+pane*1.26f;
-                    Shape(set,"Clerestory",new Vector3(dx,8.85f,-.63f),new Vector3(1.17f,1.47f,.075f),
+                    Shape(facade,"Clerestory",new Vector3(dx,thin ? 8.61f : 8.85f,-.63f),new Vector3(1.17f,thin ? 1.96f : 1.47f,.075f),
                         (bay*bay+pane*3)%7<4 ? lit : dark);
-                    Shape(set,"Seam",new Vector3(dx-.63f,(top+6.4f)/2,-.65f),new Vector3(.052f,top-6.4f,.12f),steel);
+                    if (thin)
+                        Shape(facade,"Rear mullion",new Vector3(dx-.63f,8.61f,-.44f),new Vector3(.11f,2.02f,.39f),steel);
+                    Shape(facade,"Seam",new Vector3(dx-.63f,(top+6.4f)/2,-.65f),new Vector3(.052f,top-6.4f,.12f),steel);
                 }
-                Shape(set,"Transom",new Vector3(x,8.8f,-.7f),new Vector3(7.67f,.075f,.09f),steel);
+                Shape(facade,"Transom",new Vector3(x,8.8f,-.7f),new Vector3(7.67f,.075f,.09f),steel);
             }
             foreach (int side in new[]{-1,1})
             {
                 float x = 12*side;
-                for (int rib=-5; rib<=5; rib++)
-                    Shape(set,"Panel seam",new Vector3(x+rib+.5f,3.18f,-1.12f),new Vector3(.065f,6.34f,.075f),steel);
-                foreach (float y in new[]{.38f,1.13f,5.65f})
-                    Shape(set,"Wall channel",new Vector3(x,y,-1.18f),new Vector3(11.94f,.15f,.2f),steel);
-                Shape(set,"Downpipe",new Vector3(x+side*4,3.2f,-1.41f),new Vector3(.28f,3.2f,.28f),steel,"Cylinder.fbx");
-                foreach (float h in new[]{.65f,2.75f,5.71f})
-                    Shape(set,"Collar",new Vector3(x+side*4,h,-1.41f),new Vector3(.35f,.057f,.35f),rim,"Cylinder.fbx");
-                Shape(set,"Marker socket",new Vector3(x,12.94f,-.58f),new Vector3(.24f,.51f,.24f),steel);
-                Shape(set,"Marker",new Vector3(x,13.29f,-.58f),new Vector3(.19f,.23f,.19f),red);
+                if (!thin)
+                {
+                    for (int rib=-5; rib<=5; rib++)
+                        Shape(facade,"Panel seam",new Vector3(x+rib+.5f,3.18f,-1.12f),new Vector3(.065f,6.34f,.075f),steel);
+                    foreach (float y in new[]{.38f,1.13f,5.65f})
+                        Shape(facade,"Wall channel",new Vector3(x,y,-1.18f),new Vector3(11.94f,.15f,.2f),steel);
+                    Shape(facade,"Downpipe",new Vector3(x+side*4,3.2f,-1.41f),new Vector3(.28f,3.2f,.28f),steel,"Cylinder.fbx");
+                    foreach (float h in new[]{.65f,2.75f,5.71f})
+                        Shape(facade,"Collar",new Vector3(x+side*4,h,-1.41f),new Vector3(.35f,.057f,.35f),rim,"Cylinder.fbx");
+                }
+                const float top = 12.7f;
+                Shape(facade,"Marker socket",new Vector3(x,top+.24f,-.58f),new Vector3(.24f,.51f,.24f),steel);
+                Shape(facade,"Marker",new Vector3(x,top+.59f,-.58f),new Vector3(.19f,.23f,.19f),red);
             }
+            return facade;
+        }
+
+        static void WindowGlass(Material material, float opacity)
+        {
+            var color = material.color;
+            color.a = opacity;
+            material.color = color;
+            material.SetFloat("_Surface",1);
+            material.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetInt("_ZWrite",0);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetShaderPassEnabled("ShadowCaster",false);
+            material.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent;
+        }
+
+        Transform BuildImpactFacing(Transform parent, float height)
+        {
+            var facing = Node("Impact wall facing", parent);
+            var siding = Paint("Blue steel cladding",new Color(.22f,.29f,.36f),.32f);
+            float bottom = -6.4f * height;
+            const float contact = .034f;
+            var surface = Shape(facing,"Impact surface",new Vector3(0,bottom+3.2f,.018f),new Vector3(11.98f,6.38f,.032f),siding);
+            surface.localRotation = Quaternion.Euler(0,180,0);
+            Node("Impact point", facing).localPosition = Vector3.forward * contact;
+            for (int rib=-5; rib<=5; rib++)
+                Shape(facing,"Panel seam",new Vector3(rib+.5f,bottom+3.18f,.054f),new Vector3(.065f,6.34f,.047f),steel);
+            foreach (float y in new[]{.38f,1.13f,5.65f})
+                Shape(facing,"Wall channel",new Vector3(0,bottom+y,.10f),new Vector3(11.94f,.15f,.14f),steel);
+            float pipe = height > .65f ? -4 : 4;
+            Shape(facing,"Downpipe",new Vector3(pipe,bottom+3.2f,.27f),new Vector3(.28f,3.2f,.28f),steel,"Cylinder.fbx");
+            foreach (float y in new[]{.65f,2.75f,5.71f})
+                Shape(facing,"Collar",new Vector3(pipe,bottom+y,.27f),new Vector3(.35f,.057f,.35f),rim,"Cylinder.fbx");
+            return facing;
+        }
+
+        Transform BuildOuterFacing(Transform parent)
+        {
+            var facing = Node("Outer wall facing", parent);
+            var siding = Paint("Blue steel cladding",new Color(.22f,.29f,.36f),.32f);
+            Shape(facing,"Outer cladding",Vector3.zero,new Vector3(5.98f,6.38f,.032f),siding);
+            for (int rib=-2; rib<=2; rib++)
+                Shape(facing,"Panel seam",new Vector3(rib+.5f,0,-.034f),new Vector3(.065f,6.34f,.047f),steel);
+            foreach (float y in new[]{-2.82f,-2.07f,2.45f})
+                Shape(facing,"Wall channel",new Vector3(0,y,-.082f),new Vector3(5.94f,.15f,.14f),steel);
+            return facing;
         }
 
         void BuildInterior()
@@ -258,38 +414,44 @@ namespace AlphaStriker.Cinematics
             bounce.transform.rotation = Quaternion.Euler(-3,-19,0);
         }
 
-        void BuildPendant()
+        Transform BuildCanopy(Transform parent, float height)
         {
-            chain = Node("Bay 04 | hanging light",set);
-            chain.localPosition = new Vector3(1.76f,5.48f,-4.97f);
-            Shape(set,"Header",new Vector3(0,chain.localPosition.y,chain.localPosition.z),new Vector3(16,.26f,.39f),steel);
-            Shape(set,"Lower flange",new Vector3(0,5.34f,-4.97f),new Vector3(16.16f,.047f,.51f),steel);
-            Shape(set,"Lamp clamp",chain.localPosition+Vector3.down*.16f,new Vector3(.39f,.115f,.46f),enamel);
+            var canopy = Node("Gate canopy",parent);
+            float lift = height - 5.48f;
+            Shape(canopy,"Header",new Vector3(0,height,-4.97f),new Vector3(16,.26f,.39f),steel);
+            Shape(canopy,"Lower flange",new Vector3(0,5.34f+lift,-4.97f),new Vector3(16.16f,.047f,.51f),steel);
+            Shape(canopy,"Lamp clamp",new Vector3(1.76f,height-.16f,-4.97f),new Vector3(.39f,.115f,.46f),enamel);
             foreach (int side in new[]{-1,1})
             {
-                Shape(set,"Canopy post",new Vector3(side*7.92f,2.7f,-4.97f),new Vector3(.24f,5.5f,.29f),steel);
-                Shape(set,"Rafter",new Vector3(side*7.92f,5.46f,-2.48f),new Vector3(.24f,.28f,5),steel);
-                Shape(set,"Knee brace",new Vector3(side*7.26f,4.81f,-4.97f),new Vector3(1.89f,.16f,.21f),steel)
+                Shape(canopy,"Canopy post",new Vector3(side*7.92f,2.7f+lift/2,-4.97f),new Vector3(.24f,5.5f+lift,.29f),steel);
+                Shape(canopy,"Rafter",new Vector3(side*7.92f,5.46f+lift,-2.48f),new Vector3(.24f,.28f,5),steel);
+                Shape(canopy,"Knee brace",new Vector3(side*7.26f,4.81f+lift,-4.97f),new Vector3(1.89f,.16f,.21f),steel)
                     .localRotation = Quaternion.Euler(0,0,-45*side);
-                Shape(set,"Gusset",new Vector3(side*7.91f,5.31f,-4.746f),new Vector3(.49f,.61f,.042f),steel);
+                Shape(canopy,"Gusset",new Vector3(side*7.91f,5.31f+lift,-4.746f),new Vector3(.49f,.61f,.042f),steel);
                 foreach (float y in new[]{5.12f,5.48f})
                     foreach (float dx in new[]{-.155f,.155f})
-                        Shape(set,"Rivet",new Vector3(side*7.91f+dx,y,-4.714f),Vector3.one*.068f,rim,"Sphere.fbx");
-                Shape(set,"Column shoe",new Vector3(side*7.92f,.36f,-4.97f),new Vector3(.38f,.72f,.43f),steel);
+                        Shape(canopy,"Rivet",new Vector3(side*7.91f+dx,y+lift,-4.714f),Vector3.one*.068f,rim,"Sphere.fbx");
+                Shape(canopy,"Column shoe",new Vector3(side*7.92f,.36f,-4.97f),new Vector3(.38f,.72f,.43f),steel);
                 for (int band=0; band<3; band++)
-                    Shape(set,"Safety band",new Vector3(side*7.92f,.23f+band*.16f,-4.97f),new Vector3(.386f,.071f,.44f),enamel);
+                    Shape(canopy,"Safety band",new Vector3(side*7.92f,.23f+band*.16f,-4.97f),new Vector3(.386f,.071f,.44f),enamel);
             }
+            return canopy;
+        }
+
+        Transform BuildPendantGeometry(Transform parent)
+        {
+            var pendant = Node("Bay 04 | hanging light", parent);
             var link = ChainLink();
             for (int i=0; i<10; i++)
             {
-                var ring = Node("Chain link",chain);
+                var ring = Node("Chain link",pendant);
                 ring.localPosition = Vector3.down*(.228f+i*.085f);
                 ring.localRotation = Quaternion.Euler(0,i%2*90+28,0);
                 ring.gameObject.AddComponent<MeshFilter>().sharedMesh = link;
                 ring.gameObject.AddComponent<MeshRenderer>().sharedMaterial = steel;
             }
-            Shape(chain,"Cap",Vector3.down*1.06f,new Vector3(.28f,.13f,.28f),steel,"Cylinder.fbx");
-            var shell = Node("Pressed shade",chain);
+            Shape(pendant,"Cap",Vector3.down*1.06f,new Vector3(.28f,.13f,.28f),steel,"Cylinder.fbx");
+            var shell = Node("Pressed shade",pendant);
             var mesh = Own(new Mesh { name = "Flared enamel dome" });
             var vertices = new List<Vector3>();
             var idx = new List<int>();
@@ -310,16 +472,17 @@ namespace AlphaStriker.Cinematics
             mesh.RecalculateNormals();
             shell.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             shell.gameObject.AddComponent<MeshRenderer>().sharedMaterial = steel;
-            Shape(chain,"Reflector",Vector3.down*1.425f,new Vector3(1.235f,.018f,1.235f),rim,"Cylinder.fbx");
-            Shape(chain,"Diffuser",Vector3.down*1.415f,new Vector3(.61f,.26f,.61f),glass,"Sphere.fbx");
+            Shape(pendant,"Reflector",Vector3.down*1.425f,new Vector3(1.235f,.018f,1.235f),rim,"Cylinder.fbx");
+            Shape(pendant,"Diffuser",Vector3.down*1.415f,new Vector3(.61f,.26f,.61f),glass,"Sphere.fbx");
             for (int i=0; i<8; i++)
             {
-                var latch = Node("Guard",chain);
+                var latch = Node("Guard",pendant);
                 latch.localRotation = Quaternion.Euler(0,45*i,0);
                 Shape(latch,"Clip",new Vector3(.573f,-1.432f,0),new Vector3(.052f,.061f,.067f),steel);
                 Shape(latch,"Cage",new Vector3(.166f,-1.513f,0),new Vector3(.36f,.017f,.017f),steel)
                     .localRotation = Quaternion.Euler(0,18,20);
             }
+            return pendant;
         }
 
         Mesh ChainLink()
@@ -452,12 +615,13 @@ namespace AlphaStriker.Cinematics
             if (rim) rim.SetColor("_EmissionColor", reflection*.76f);
             if (glass) glass.SetColor("_EmissionColor", reflection*1.6f+Ice*.09f);
             float swing = 16*Swing(t-3,.74f)+23*Swing(t-NearHit,1.21f)-5*Swing(t-14.6f,.94f)+9*Swing(t-29,1);
-            if (chain) chain.localRotation = Quaternion.Euler(.33f*swing,0,swing);
+            Reflect(pendantRim, rimLight, reflection * .76f);
+            Reflect(pendantGlass, glassLight, reflection * 1.6f + Ice * .09f);
+            if (chain) chain.localRotation = chainRest * Quaternion.Euler(.33f*swing,0,swing);
             float shake = .032f*Decay(t-3,9)*Mathf.Sin((t-3)*56)+.103f*Decay(t-NearHit,6)*Mathf.Sin((t-NearHit)*32);
             view.Shake = new Vector3(shake*.27f,shake,shake*-.51f);
-            var p = new Vector3(-5.55f,.2f,-9.65f);
             float hop = .22f*Bounce(t-14,.22f)+.073f*Bounce(t-14.22f,.13f)+.092f*Bounce(t-15.08f,.31f);
-            if (chip) chip.localPosition = p+new Vector3(.51f,-.161f+hop,-.67f);
+            if (chip) chip.localPosition = chipRest + Vector3.up * hop;
             if (chip) chip.localRotation = Quaternion.Euler(12,32+Ease(15.08f,15.39f,t)*94,hop*560);
             if (before < 14 && t>=14) { DebrisSound(gate + new Vector3(.2f,.05f,-.78f)); Mark("debris"); }
             if (before < 14.6f && t>=14.6f) { ApproachSound(halt); Mark("low"); }

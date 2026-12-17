@@ -10,13 +10,19 @@ namespace AlphaStriker.Cinematics
         readonly float[] startsAt = new float[96];
         Transform clinker;
 
-#if UNITY_EDITOR
-        void BuildDebris()
+        void BindLooseDebris(AfterThunderBindings scene)
         {
-            var dark = Paint("Drain",new Color(.1f,.117f,.14f));
-            var ash = Paint("Cinder",new Color(.34f,.32f,.29f),.12f);
-            var hot = Own(new Material(definition.emberMaterial));
-            hot.SetColor("_EmissionColor",new Color(2.3f,.464f,.061f));
+            chip = scene.looseChip;
+            clinker = scene.looseSlag;
+            if (chip) chipRest = chip.localPosition;
+            if (clinker) clinkerRest = clinker.localPosition;
+            SavePose(chip);
+            SavePose(clinker);
+        }
+
+#if UNITY_EDITOR
+        Mesh SlagMesh()
+        {
             var stone = Own(new Mesh {name="Slag"});
             stone.vertices = new[]
             {
@@ -26,10 +32,36 @@ namespace AlphaStriker.Cinematics
             };
             stone.triangles = new[]{0,1,2,0,2,3,0,4,1,1,4,5,1,5,2,2,5,3,3,5,4,3,4,0};
             stone.RecalculateNormals();
-            chip.GetComponent<MeshFilter>().sharedMesh = stone;
-            chip.GetComponent<MeshRenderer>().sharedMaterial = ash;
-            clinker = Shape(set,"Loose slag",Vector3.zero,new Vector3(.135f,.15f,.18f),ash);
-            clinker.GetComponent<MeshFilter>().sharedMesh = stone;
+            return stone;
+        }
+
+        Transform BuildDebrisProp(Transform parent, bool laneChip, Mesh stone)
+        {
+            var root = Node(laneChip ? "Road clinker" : "Gate slag", parent);
+            var ash = Paint("Cinder",new Color(.34f,.32f,.29f),.12f);
+            var piece = Shape(root,laneChip ? "Loose clinker" : "Loose slag",Vector3.zero,
+                laneChip ? new Vector3(.097f,.079f,.15f) : new Vector3(.135f,.15f,.18f),ash);
+            piece.GetComponent<MeshFilter>().sharedMesh = stone;
+            return root;
+        }
+
+        void BuildDebris(AfterThunderBindings scene)
+        {
+            BindLooseDebris(scene);
+            var stone = SlagMesh();
+            var ash = Paint("Cinder",new Color(.34f,.32f,.29f),.12f);
+            var hot = Own(new Material(definition.emberMaterial));
+            hot.SetColor("_EmissionColor",new Color(2.3f,.464f,.061f));
+            if (!chip && lane)
+            {
+                chip = BuildDebrisProp(lane, true, stone).GetChild(0);
+                chipRest = chip.localPosition = new Vector3(-5.04f,.039f,-10.32f);
+            }
+            if (!clinker)
+            {
+                clinker = BuildDebrisProp(set, false, stone).GetChild(0);
+                clinkerRest = clinker.localPosition = new Vector3(-.21f,.064f,-.78f);
+            }
             var random = new System.Random(714);
             float R(float min,float max) => Mathf.Lerp(min,max,(float)random.NextDouble());
             for (int i=0; i<grit.Length; i++)
@@ -45,16 +77,63 @@ namespace AlphaStriker.Cinematics
                 speeds[i] = new Vector3(R(.21f,1.27f),dust ? R(.87f,2.69f) : R(.32f,1.17f),R(.13f,.44f));
                 piece.gameObject.SetActive(false);
             }
-            Shape(lane,"Grating",new Vector3(-5.66f,.018f,-16),new Vector3(.34f,.022f,15),dark);
+            if (lane) BuildRoadDetails(lane, -5.66f, random);
+        }
+
+        Transform BuildSharedLane(Transform parent, System.Func<Vector3,float> surfaceHeight)
+        {
+            const float edge = -8.22f;
+            var rails = BuildRails(parent, edge, surfaceHeight);
+            var floor = Node("Road details", rails);
+            var random = new System.Random(714);
+            // The original shot generates the fixed airborne-debris pattern before the damp patches.
+            for (int i = 0; i < grit.Length * 8; i++) random.NextDouble();
+            BuildRoadDetails(floor, edge, random);
+            BakeRoadDetails(floor, surfaceHeight);
+            return rails;
+        }
+
+        void BuildRoadDetails(Transform parent, float x, System.Random random)
+        {
+            float R(float min,float max) => Mathf.Lerp(min,max,(float)random.NextDouble());
+            var dark = Paint("Drain",new Color(.1f,.117f,.14f));
+            Shape(parent,"Grating",new Vector3(x,.018f,-16),new Vector3(.34f,.022f,15),dark);
             for (int i=0; i<110; i++)
-                Shape(lane,"Rib",new Vector3(-5.66f,.035f,-23.47f+i*.136f),new Vector3(.31f,.013f,.056f),steel);
+                Shape(parent,"Rib",new Vector3(x,.035f,-23.47f+i*.136f),new Vector3(.31f,.013f,.056f),steel);
             var film = WetAsphalt();
             for (int i=0; i<30; i++)
             {
                 float z = R(-19,1.4f);
-                var wet = Shape(lane,"Damp patch",new Vector3(R(-5.34f,6),.007f+i*.00008f,z),
+                var wet = Shape(parent,"Damp patch",new Vector3(R(-5.34f,6),.007f+i*.00008f,z),
                     new Vector3(R(.38f,2.4f),R(1.59f,4.24f),1),film,"Quad.fbx");
                 wet.localRotation = Quaternion.Euler(90,R(-19,19),0);
+            }
+        }
+
+        void BakeRoadDetails(Transform floor, System.Func<Vector3,float> surfaceHeight)
+        {
+            var parts = floor.GetComponentsInChildren<MeshFilter>();
+            foreach (var group in System.Linq.Enumerable.GroupBy(parts, part => part.GetComponent<MeshRenderer>().sharedMaterial))
+            {
+                var combine = new System.Collections.Generic.List<CombineInstance>();
+                foreach (var part in group)
+                    combine.Add(new CombineInstance { mesh = part.sharedMesh,
+                        transform = floor.worldToLocalMatrix * part.transform.localToWorldMatrix });
+                var baked = Own(new Mesh { name = group.Key.name + " road detail" });
+                baked.CombineMeshes(combine.ToArray());
+                if (surfaceHeight != null)
+                {
+                    var vertices = baked.vertices;
+                    for (int i = 0; i < vertices.Length; i++)
+                        vertices[i].y += surfaceHeight(vertices[i]);
+                    baked.vertices = vertices;
+                    baked.RecalculateNormals();
+                    baked.RecalculateBounds();
+                }
+                var node = Node(group.Key.name + " road detail", floor);
+                node.gameObject.AddComponent<MeshFilter>().sharedMesh = baked;
+                node.gameObject.AddComponent<MeshRenderer>().sharedMaterial = group.Key;
+                foreach (var part in group) Object.DestroyImmediate(part.gameObject);
             }
         }
 
@@ -62,7 +141,7 @@ namespace AlphaStriker.Cinematics
         {
             const int size = 192;
             var film = Paint("Wet joint",new Color(.19f,.21f,.23f),.23f);
-            var map = Own(new Texture2D(size,size,TextureFormat.RGBA32,true));
+            var map = Own(new Texture2D(size,size,TextureFormat.RGBA32,true) { name = "Damp asphalt mask" });
             var pixels = new Color32[size*size];
             for (int i=0; i<pixels.Length; i++)
             {
@@ -94,7 +173,7 @@ namespace AlphaStriker.Cinematics
             clinker.gameObject.SetActive(t>=13.34f);
             float y = t<14 ? 4.62f*(1-Mathf.Pow((t-13.34f)/.66f,2)) :
                 .34f*Bounce(t-14,.206f)+.091f*Bounce(t-14.206f,.135f);
-            clinker.localPosition = new Vector3(-.21f+Ease(13.34f,14.36f,t)*.41f,.064f+y,-.78f);
+            clinker.localPosition = clinkerRest + new Vector3(Ease(13.34f,14.36f,t)*.41f,y,0);
             clinker.localRotation = Quaternion.Euler(21,42,7+Ease(13.34f,14.34f,t)*538);
             for (int i=0; i<grit.Length; i++)
             {

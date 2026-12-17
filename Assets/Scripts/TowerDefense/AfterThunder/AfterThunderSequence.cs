@@ -27,7 +27,7 @@ namespace AlphaStriker.Cinematics
         readonly AfterThunderDefinition definition;
         readonly Action<string> report;
         readonly Action restorePreview;
-        readonly bool preview;
+        readonly bool preview, sharedFacade, sharedLane;
         readonly Transform station;
         readonly Quaternion rest;
         readonly TF04LanceEffects lance;
@@ -52,6 +52,8 @@ namespace AlphaStriker.Cinematics
                 .GetClips().OrderBy(c => c.start).ToArray();
             halt = spawn + Vector3.forward * (FirstStride + Approach);
             preview = player.StandIn != null;
+            sharedFacade = scene.facade != null;
+            sharedLane = scene.laneScenery != null;
             world = new GameObject("After Thunder | take").transform;
             try
             {
@@ -92,8 +94,8 @@ namespace AlphaStriker.Cinematics
 #if UNITY_EDITOR
                 if (preview)
                 {
-                    BuildSet(scene.pendantPivot);
-                    BuildDebris();
+                    BuildSet(scene);
+                    BuildDebris(scene);
                     BuildCharge();
                 }
                 else
@@ -184,13 +186,27 @@ namespace AlphaStriker.Cinematics
                 };
                 Vector3 eye = anchor + shot.eye + shot.dolly * progress;
                 Vector3 aim = anchor + shot.aim + shot.pan * progress;
+                float lens = shot.fieldOfView + shot.lens.Evaluate(u);
+                if (sharedLane && shot.shot == "B2")
+                {
+                    eye.x -= 3.4f;
+                    eye.y = Mathf.Max(eye.y + .11f, anchor.y + 1.17f);
+                }
                 if (exterior)
                 {
+                    // Shoot from the central approach ahead of the side pads. This also keeps
+                    // both sight lines outside the eight-metre shield volumes on the left pad.
+                    if (sharedFacade)
+                    {
+                        eye += new Vector3(14.2f - .2f * progress, .5f, 10);
+                        aim.x += 2;
+                        lens += 13;
+                    }
                     float Kick(float age) => Decay(age, 8) * Mathf.Sin(age * 42);
                     aim.y += .22f * Kick(T - FarHit) + .41f * Kick(T - NearHit);
                 }
                 dolly.SetPositionAndRotation(eye, Quaternion.LookRotation(aim - eye));
-                view.eye.fieldOfView = shot.fieldOfView + shot.lens.Evaluate(u);
+                view.eye.fieldOfView = lens;
                 depth.active = shot.shot is "B1" or "B4" or "B5";
                 depth.focusDistance.Override(shot.focus.Evaluate(u));
                 if (!exterior && taking) Mark("take");

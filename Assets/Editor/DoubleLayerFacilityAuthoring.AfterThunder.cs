@@ -242,8 +242,14 @@ public static partial class DoubleLayerFacilityAuthoring
             return "middleRouteNext is not " + AfterThunderMiddleRouteNextId;
         if (AfterThunderObjectId(bindings.wallFarSource) != AfterThunderWallFarId) return "wallFarSource is not " + AfterThunderWallFarId;
         if (AfterThunderObjectId(bindings.wallNearSource) != AfterThunderWallNearId) return "wallNearSource is not " + AfterThunderWallNearId;
-        if (AfterThunderObjectId(bindings.wallFarAnchor) != AfterThunderWallFarId) return "wallFarAnchor is not under " + AfterThunderWallFarId;
-        if (AfterThunderObjectId(bindings.wallNearAnchor) != AfterThunderWallNearId) return "wallNearAnchor is not under " + AfterThunderWallNearId;
+        var scenery = AfterThunderSetAuthoring.FindScenery(scene);
+        bool BoundWall(Transform surface, Transform hit, string id, AfterThunderScenery.Slot slot) =>
+            AfterThunderObjectId(surface) == id || (scenery && scenery.items.Any(item =>
+                item.slot == slot && item.objectId == id && item.target == surface && item.hit == hit));
+        if (!BoundWall(bindings.wallFarAnchor, bindings.wallFarHit, AfterThunderWallFarId, AfterThunderScenery.Slot.WallFarSurface))
+            return "wallFarAnchor is not bound to " + AfterThunderWallFarId;
+        if (!BoundWall(bindings.wallNearAnchor, bindings.wallNearHit, AfterThunderWallNearId, AfterThunderScenery.Slot.WallNearSurface))
+            return "wallNearAnchor is not bound to " + AfterThunderWallNearId;
         var wallFarMesh = bindings.wallFarAnchor.GetComponent<MeshRenderer>();
         var wallNearMesh = bindings.wallNearAnchor.GetComponent<MeshRenderer>();
         if (!wallFarMesh || !wallNearMesh) return "wall anchors must carry the visible MeshRenderer";
@@ -266,13 +272,13 @@ public static partial class DoubleLayerFacilityAuthoring
 
         var (farPoint, farOutward) = AfterThunderWallHit(wallFarMesh, AfterThunderWallFarHitRatio);
         float farDelta = Vector3.Distance(bindings.wallFarHit.position, farPoint);
-        if (farDelta > AfterThunderPositionTolerance)
+        if (farDelta > AfterThunderPositionTolerance || !AfterThunderBindings.HitTouchesSurface(bindings.wallFarAnchor, bindings.wallFarHit))
             return FormattableString.Invariant($"wallFarHit is not on the front face of {AfterThunderWallFarId} (delta={farDelta:F4})");
         if (Vector3.Angle(bindings.wallFarHit.forward, farOutward) > AfterThunderAngleTolerance)
             return "wallFarHit forward is not the outward normal";
         var (nearPoint, nearOutward) = AfterThunderWallHit(wallNearMesh, AfterThunderWallNearHitRatio);
         float nearDelta = Vector3.Distance(bindings.wallNearHit.position, nearPoint);
-        if (nearDelta > AfterThunderPositionTolerance)
+        if (nearDelta > AfterThunderPositionTolerance || !AfterThunderBindings.HitTouchesSurface(bindings.wallNearAnchor, bindings.wallNearHit))
             return FormattableString.Invariant($"wallNearHit is not on the front face of {AfterThunderWallNearId} (delta={nearDelta:F4})");
         if (Vector3.Angle(bindings.wallNearHit.forward, nearOutward) > AfterThunderAngleTolerance)
             return "wallNearHit forward is not the outward normal";

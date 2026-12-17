@@ -23,7 +23,9 @@ namespace AlphaStriker.Cinematics
             var rows = selected.Where(row => row.Writes && (!rebindOnly || row.applied != null)).ToArray();
             foreach (var row in rows) Trial(row);
             var changed = rows.Where(row => NeedsUpdate(row, comparison.bindings)).ToArray();
-            if (changed.Length == 0) return 0;
+            var anchorUpdates = DirectorAnchors(scene, comparison.bindings, rows)
+                .Where(anchor => !SamePose(anchor.target, anchor.pose.position, anchor.pose.rotation, Vector3.one)).ToArray();
+            if (changed.Length == 0 && anchorUpdates.Length == 0) return 0;
 
             Commit(scene, batch, evidenceDir, () =>
             {
@@ -31,6 +33,12 @@ namespace AlphaStriker.Cinematics
                 if (!root) root = CreateRoot(scene);
                 Undo.RegisterCompleteObjectUndo(root, "更新布景记录");
                 Undo.RegisterCompleteObjectUndo(comparison.bindings, "重绑导演");
+                foreach (var anchor in anchorUpdates)
+                {
+                    Undo.RecordObject(anchor.target, "重定位演出锚点");
+                    SetPose(anchor.target, anchor.pose, Vector3.one);
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(anchor.target);
+                }
                 var items = root.items.ToList();
                 Transform group = null;
                 foreach (var row in changed)
@@ -77,6 +85,12 @@ namespace AlphaStriker.Cinematics
                     var target = item.instance ? item.instance : item.original.transform;
                     item.target = row.slot == Scenery.Slot.None ? target : ResolvePath(target, entry.bindingPath);
                     Scenery.SetBinding(comparison.bindings, row.slot, item.target);
+                    if (row.ImpactSlot != Scenery.Slot.None)
+                    {
+                        if (!item.hit) item.previousHit = Scenery.GetBinding(comparison.bindings, row.ImpactSlot);
+                        item.hit = ResolvePath(target, entry.hitPath);
+                        Scenery.SetBinding(comparison.bindings, row.ImpactSlot, item.hit);
+                    }
                 }
                 root.items = items.ToArray();
             }, candidate =>
@@ -85,8 +99,10 @@ namespace AlphaStriker.Cinematics
                 FailOnConflicts(result.rows.Where(row => row.entry.batch == batch), result);
                 foreach (var row in result.rows.Where(row => rows.Any(expected => expected.entry.key == row.entry.key)))
                     Require(row.applied != null && !NeedsUpdate(row, result.bindings), "保存后布景或重绑不一致 " + row.entry.key);
+                ValidateDirectorAnchors(candidate, result.bindings,
+                    result.rows.Where(row => rows.Any(expected => expected.entry.key == row.entry.key)));
             }, comparison.Description, candidate => Inspect(candidate, manifest).Description);
-            return changed.Length;
+            return changed.Length == 0 ? anchorUpdates.Length : changed.Length;
         }
 
         internal static void Validate(Scene scene, Manifest manifest, string batch)
@@ -94,11 +110,32 @@ namespace AlphaStriker.Cinematics
             var comparison = Inspect(scene, manifest);
             var rows = comparison.rows.Where(row => row.entry.batch == batch).ToArray();
             FailOnConflicts(rows, comparison);
-            foreach (var row in rows.Where(row => row.Writes))
+            var approved = rows.Where(row => row.Writes).ToArray();
+            foreach (var row in approved)
             {
                 Trial(row);
                 Require(row.applied != null && !NeedsUpdate(row, comparison.bindings), "待应用或重绑 " + row.entry.key);
             }
+            ValidateDirectorAnchors(scene, comparison.bindings, approved);
+        }
+
+        static IEnumerable<(Transform target, Pose pose)> DirectorAnchors(Scene scene, AfterThunderBindings bindings,
+            IEnumerable<Row> rows)
+        {
+            var anchors = rows.Select(row => row.entry.anchor).ToHashSet();
+            if (anchors.Contains("Gate"))
+                yield return (bindings.gateAnchor, DoubleLayerFacilityAuthoring.ResolveAfterThunderSceneryFrame(
+                    scene, bindings, bindings.gateSource, "Gate"));
+            if (anchors.Contains("Middle") || anchors.Contains("Lane"))
+                yield return (bindings.middleSpawnAnchor, DoubleLayerFacilityAuthoring.ResolveAfterThunderSceneryFrame(
+                    scene, bindings, bindings.middleRouteStart, "Middle"));
+        }
+
+        static void ValidateDirectorAnchors(Scene scene, AfterThunderBindings bindings, IEnumerable<Row> rows)
+        {
+            foreach (var anchor in DirectorAnchors(scene, bindings, rows))
+                Require(SamePose(anchor.target, anchor.pose.position, anchor.pose.rotation, Vector3.one),
+                    "演出锚点待重绑 " + anchor.target.name);
         }
 
         internal static int Revert(Scene scene, string batch, string evidenceDir)
@@ -115,6 +152,8 @@ namespace AlphaStriker.Cinematics
                 VerifyOwnedState(item, root);
                 Require(item.slot == Scenery.Slot.None || (bindings &&
                     Scenery.GetBinding(bindings, item.slot) == item.target), "导演字段已被手工重绑 " + item.key);
+                Require(!item.hit || Scenery.GetBinding(bindings, Scenery.ImpactSlot(item.slot)) == item.hit,
+                    "墙面爆点已被手工重绑 " + item.key);
                 Require(item.action == "Add" || (item.original &&
                     item.original.enabled == (item.action == "Reuse" && item.originalEnabled) &&
                     item.original.sharedMaterials.SequenceEqual(item.originalMaterials)), "旧 Renderer 目前有差异 " + item.key);
@@ -129,6 +168,7 @@ namespace AlphaStriker.Cinematics
                 foreach (var item in items)
                 {
                     if (item.slot != Scenery.Slot.None) Scenery.SetBinding(bindings, item.slot, item.previousBinding);
+                    if (item.hit) Scenery.SetBinding(bindings, Scenery.ImpactSlot(item.slot), item.previousHit);
                     if (item.action == "Replace")
                     {
                         Undo.RecordObject(item.original, "恢复旧外观");
@@ -162,6 +202,9 @@ namespace AlphaStriker.Cinematics
                         Require(Scenery.GetBinding(savedBindings, item.slot) ==
                             (item.previousBinding ? AtScenePath(candidate, item.previousBinding) : null),
                             "撤回后导演字段不一致 " + item.key);
+                    if (item.previousHit)
+                        Require(Scenery.GetBinding(savedBindings, Scenery.ImpactSlot(item.slot)) ==
+                            AtScenePath(candidate, item.previousHit), "撤回后爆点不一致 " + item.key);
                 }
             }, DescribeItems(items), candidate =>
             {
@@ -202,6 +245,8 @@ namespace AlphaStriker.Cinematics
             Require(item.batch == row.entry.batch && item.action == row.entry.action && item.slot == row.slot &&
                 (item.prefabGuid ?? "") == (row.entry.prefabGuid ?? "") && item.original == row.original,
                 "已应用条目的归属发生变化，请先撤回原条目。");
+            Require(!item.hit || row.ImpactSlot != Scenery.Slot.None,
+                "已应用的爆点路径被移除，请先撤回原条目 " + item.key);
             if (item.instance) VerifyOwnedState(item, item.instance.GetComponentInParent<Scenery>());
             else Require(item.action == "Reuse", "已应用的共享实例缺失 " + item.key);
         }
@@ -228,7 +273,9 @@ namespace AlphaStriker.Cinematics
             var origin = item.instance ? item.instance : item.original.transform;
             if (item.instance && !SamePose(origin, row.pose.position, row.pose.rotation, row.entry.localScale)) return true;
             var target = row.slot == Scenery.Slot.None ? origin : ResolvePath(origin, row.entry.bindingPath);
-            return item.target != target ||
+            bool updateHit = row.ImpactSlot != Scenery.Slot.None &&
+                (item.hit != ResolvePath(origin, row.entry.hitPath) || Scenery.GetBinding(bindings, row.ImpactSlot) != item.hit);
+            return updateHit || item.target != target ||
                 (row.slot != Scenery.Slot.None && Scenery.GetBinding(bindings, row.slot) != target);
         }
 
@@ -272,6 +319,9 @@ namespace AlphaStriker.Cinematics
                 SetPose(instance.transform, row.pose, row.entry.localScale);
                 var visible = instance.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).ToArray();
                 Require(visible.Length != 0, "试装未找到可见网格 " + row.entry.key);
+                if (row.ImpactSlot != Scenery.Slot.None)
+                    Require(AfterThunderBindings.HitTouchesSurface(ResolvePath(instance.transform, row.entry.bindingPath),
+                        ResolvePath(instance.transform, row.entry.hitPath)), "爆点未贴合指定饰面 " + row.entry.key);
                 if (row.action == Action.Replace)
                 {
                     var cover = visible[0].bounds;

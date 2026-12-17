@@ -52,12 +52,27 @@ namespace AlphaStriker.Cinematics
         [Header("Optional persistent scenery (M1-M6)")]
         public Transform station;
         public Transform pendantPivot, looseChip, looseSlag;
+        public Transform canopy, facade, laneScenery;
         public Light warning, interior, flare, gold, edge, bounce;
         public Material rim, glass;
         public Transform[] chainLinks;
 
         EnemyInstance activeBoss;
         Guid activeRunId;
+
+        public static bool HitTouchesSurface(Transform surface, Transform hit, float tolerance = .01f)
+        {
+            if (!surface || !hit || !surface.TryGetComponent(out MeshRenderer renderer) ||
+                !renderer.enabled || !surface.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh)
+                return false;
+            var point = surface.InverseTransformPoint(hit.position);
+            var bounds = filter.sharedMesh.bounds;
+            if (point.x < bounds.min.x || point.x > bounds.max.x ||
+                point.y < bounds.min.y || point.y > bounds.max.y) return false;
+            point.z = bounds.min.z;
+            return Vector3.Distance(surface.TransformPoint(point), hit.position) <= tolerance &&
+                Vector3.Angle(hit.forward, -surface.forward) <= 1f;
+        }
 
         /// <summary>
         /// Claims this scene configuration for one boss instance of one run so a second spawn

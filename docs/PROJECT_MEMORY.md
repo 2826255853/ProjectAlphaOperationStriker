@@ -1,3 +1,9 @@
+## 2026-12-17 《雷霆之后》接入方案第 07–09 步（M1–M3 通过，下一步 10）
+
+- 正式关 `DOUBLE_LAYER_FACILITY` 与独立布景 `AfterThunderStage` 共用 `Assets/Models/FacilityPeriphery/AfterThunder` 内 9 套预制体，清单 M1/M2/M3 分别安装 2/5/3 个实例。仍由同步工具按批应用、验证、重绑和撤回。M1–M3 重复应用零写入，副本撤回恢复同机位截图。门组移动时吊灯、门组饰面和 A 机位随门，墙面爆点随各自墙体。中路组随真实路线。移除必需墙体时报具体 ID。玩法签名、48 套布防格、Timeline、地图源和测试关保持一致，正式默认 `Legacy`，本次停在 09。
+- 吊灯枢轴设在 6.95 米，±26° 扫掠最低点 4.948 米。演出通过 Renderer PropertyBlock 驱动灯罩反光并在交还复位。M2 饰面用 `bindingPath` 绑定指定可见面、`hitPath` 绑定接触点，配对试装、保存和撤回。两爆点坐标分别为 (12,4.608,-30.034)、(-12,3.712,-30.034)，第 330、373 帧触发。A 段由共用采样逻辑将机位移到平台前方的中路，满铺 16 台已展开屏障发生器时门口与两爆点仍可见。高窗采用薄外壳和背框，实色部分对齐二层原护栏高度。
+- M3 护栏沿路外移到 X=-8.22 米，烘焙三组路面网格并独立绑定两个炉渣节点。近景来自按真实路线里程定位的 S/H。B2 调整低机位横移以保留护栏前景。8,820 个开放地面格均不与护栏重叠，正式试播四足落地、地面放置预览、三台展开的西侧墙面喷火器下的 B6 和交还恢复均通过。验收、精确帧截图、备份与已移出探针在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000007\`。未执行 Player 构建、自然十波通关和人工试听。
+
 ## 2026-12-17 《雷霆之后》接入方案第 06 步（样件通过，下一步 07）
 
 - 编辑器入口为 `Tools > Alpha Striker > 雷霆之后 > 场景物体同步`（`Assets/Editor/AfterThunderSetAuthoring*.cs`）。清单为 `Assets/Editor/MapSources/after-thunder-bindings.json`，当前登记项均为 `Planned`。比较读取地图源和已保存场景的 ID、Renderer 及材质，支持生成组与稳定子路径。会写入的 `Approved` 行先在临时预览场景试装，正式或测试关的 `After Thunder Scenery/M1–M6` 与 `MapForgeWorld` 同级。场景组件 `AfterThunderScenery` 保存实装对象和原 Renderer、材质、导演引用；应用、重绑、撤回在内存与重开场景后复核玩法签名并保留改前备份。

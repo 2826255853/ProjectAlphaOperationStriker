@@ -20,7 +20,7 @@ namespace AlphaStriker.Cinematics
         [Serializable] internal sealed class Entry
         {
             public string batch, key, anchor, objectId, generatedGroup, generatedKey;
-            public string rendererPath, prefabGuid, action, binding, bindingPath;
+            public string rendererPath, prefabGuid, action, binding, bindingPath, hitPath;
             public int rendererIndex;
             public bool originalEnabled = true, fullyCovered, preview;
             public Vector3 localPosition, localEulerAngles, localScale = Vector3.one;
@@ -38,6 +38,7 @@ namespace AlphaStriker.Cinematics
             public GameObject prefab;
             public Renderer original;
             public Scenery.Slot slot;
+            public Scenery.Slot ImpactSlot => string.IsNullOrEmpty(entry.hitPath) ? Scenery.Slot.None : Scenery.ImpactSlot(slot);
             public Pose pose;
             public string error;
             public readonly List<string> notes = new();
@@ -163,6 +164,11 @@ namespace AlphaStriker.Cinematics
                     }
                     if (row.slot != Scenery.Slot.None)
                         ResolvePath(row.action == Action.Reuse ? row.original.transform : row.prefab.transform, entry.bindingPath);
+                    if (!string.IsNullOrEmpty(entry.hitPath))
+                    {
+                        Require(row.prefab && row.ImpactSlot != Scenery.Slot.None, "爆点必须关联共享墙面。");
+                        ResolvePath(row.prefab.transform, entry.hitPath);
+                    }
                 }
                 catch (InvalidOperationException ex) { row.error = ex.Message; }
                 return row;
@@ -172,10 +178,16 @@ namespace AlphaStriker.Cinematics
                 "同一旧 Renderer 被多次认领。");
             FlagDuplicateClaims(rows.Where(row => row.Writes && row.slot != Scenery.Slot.None), row => row.slot,
                 "同一导演字段被多次认领。");
+            foreach (var row in rows.Where(row => row.Writes && row.ImpactSlot != Scenery.Slot.None))
+                if (rows.Any(other => other.Writes && other.slot == row.ImpactSlot))
+                    row.error = "同一爆点被多次认领。";
             foreach (var row in rows.Where(row => row.Writes))
             {
                 if (items.SelectMany(group => group).Any(item => item.key != row.entry.key &&
-                    ((row.original && row.original == item.original) || (row.slot != Scenery.Slot.None && row.slot == item.slot))))
+                    ((row.original && row.original == item.original) ||
+                     (row.slot != Scenery.Slot.None && (row.slot == item.slot ||
+                        (item.hit && row.slot == Scenery.ImpactSlot(item.slot)))) ||
+                     (row.ImpactSlot != Scenery.Slot.None && row.ImpactSlot == item.slot))))
                     row.error = "旧件或导演字段已被其他已应用条目认领。";
             }
 

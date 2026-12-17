@@ -121,7 +121,7 @@ namespace AlphaStriker.Cinematics
             var items = new List<AfterThunderScenery.Item>();
             foreach (var item in source.items.Where(item => item.preview))
             {
-                Transform instance = null;
+                Transform instance = null, hit = null;
                 Transform target;
                 if (item.instance)
                 {
@@ -137,6 +137,9 @@ namespace AlphaStriker.Cinematics
                     instance.localScale = item.scale;
                     target = AfterThunderSetAuthoring.ResolvePath(instance,
                         AnimationUtility.CalculateTransformPath(item.target, item.instance));
+                    if (item.hit)
+                        hit = AfterThunderSetAuthoring.ResolvePath(instance,
+                            AnimationUtility.CalculateTransformPath(item.hit, item.instance));
                 }
                 else
                 {
@@ -147,7 +150,7 @@ namespace AlphaStriker.Cinematics
                 items.Add(new AfterThunderScenery.Item
                 {
                     batch = item.batch, key = item.key, prefabGuid = item.prefabGuid, instance = instance,
-                    target = target, slot = item.slot, preview = true
+                    target = target, hit = hit, slot = item.slot, preview = true
                 });
             }
             root.items = items.ToArray();

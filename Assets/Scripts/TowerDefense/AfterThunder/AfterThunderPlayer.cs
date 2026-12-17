@@ -7,6 +7,12 @@ namespace AlphaStriker.Cinematics
     [DisallowMultipleComponent, RequireComponent(typeof(PlayableDirector))]
     public sealed class AfterThunderPlayer : MonoBehaviour
     {
+#if UNITY_EDITOR
+        public static void WithSharedGeometry(AfterThunderDefinition definition, Transform sandbox,
+            string key, System.Action<GameObject> publish, System.Func<Vector3, float> surfaceHeight = null) =>
+            AfterThunderSequence.WithSharedGeometry(definition, sandbox, key, publish, surfaceHeight);
+#endif
+
         AfterThunderBindings bindings;
         AfterThunderView view;
         GameObject actor;

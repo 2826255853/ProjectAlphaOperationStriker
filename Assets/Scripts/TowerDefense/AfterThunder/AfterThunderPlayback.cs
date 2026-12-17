@@ -444,18 +444,8 @@ namespace AlphaStriker.Cinematics
             return true;
         }
 
-        static bool HasHitFace(Transform wall, Transform hit)
-        {
-            if (!wall || !hit) return false;
-            if (!wall.TryGetComponent(out MeshRenderer renderer) ||
-                !renderer.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh) return false;
-            Bounds bounds = renderer.bounds;
-            Vector3 point = hit.position;
-            if (point.x < bounds.min.x - .05f || point.x > bounds.max.x + .05f ||
-                point.y < bounds.min.y - .05f || point.y > bounds.max.y + .05f ||
-                point.z < bounds.min.z - .05f || point.z > bounds.max.z + .05f) return false;
-            return Vector3.Angle(hit.forward, -wall.forward) <= 1f;
-        }
+        static bool HasHitFace(Transform wall, Transform hit) =>
+            AfterThunderBindings.HitTouchesSurface(wall, hit, .05f);
 
         static Transform FindDeep(Transform root, string label)
         {

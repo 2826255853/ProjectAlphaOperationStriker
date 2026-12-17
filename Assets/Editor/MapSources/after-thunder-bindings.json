@@ -5,44 +5,62 @@
       "key": "Gate/Pendant/01",
       "anchor": "Gate",
       "objectId": "door-head-0",
+      "prefabGuid": "711b7f0f1f8f3a44987048c58e04c24b",
       "action": "Add",
-      "localPosition": { "x": 0, "y": 0, "z": 0 },
-      "localEulerAngles": { "x": 0, "y": 0, "z": 0 },
-      "localScale": { "x": 1, "y": 1, "z": 1 },
-      "preservedGameplay": "门洞、门框及碰撞",
+      "binding": "PendantPivot",
+      "preview": true,
+      "localPosition": {
+        "x": 1.7599999904632568,
+        "y": 6.949999809265137,
+        "z": -4.96999979019165
+      },
+      "localEulerAngles": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localScale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "preservedGameplay": "中门门头、立柱、卷帘、门洞、碰撞和布防格",
+      "beforeScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step07\\before.png",
+      "afterScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step07\\after.png",
+      "status": "Approved",
       "shots": "0、3、6.5、14.6 秒",
-      "preview": true,
-      "status": "Planned"
+      "conflictReason": "吊链枢轴抬到 6.95 米，沿门外 ±7.92 米落柱"
     },
     {
-      "batch": "M2",
-      "key": "Facade/Far/01",
+      "batch": "M1",
+      "key": "Gate/Canopy/01",
       "anchor": "Gate",
-      "objectId": "front-wall-2",
+      "objectId": "door-head-0",
+      "prefabGuid": "b72eafbb59e440f43b13ce6c66a2145b",
       "action": "Add",
-      "preservedGameplay": "原墙 ID、承力碰撞、背面可见性",
-      "shots": "7–13 秒",
+      "binding": "Canopy",
       "preview": true,
-      "status": "Planned"
-    },
-    {
-      "batch": "M3",
-      "key": "Lane/Rail/01",
-      "anchor": "Lane",
-      "objectId": "route-cargo-middle-start",
-      "action": "Add",
-      "preservedGameplay": "车道线、怪物通道、布防格、引导灯",
-      "shots": "15–29 秒",
-      "preview": true,
-      "status": "Planned"
-    },
-    {
-      "batch": "M3",
-      "key": "Stage/FootSupport",
-      "action": "PreviewOnly",
-      "conflictReason": "正式关卡使用真实道路与坡面",
-      "preservedGameplay": "足底射线与地面碰撞",
-      "status": "Planned"
+      "localPosition": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localEulerAngles": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localScale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "preservedGameplay": "中门门头、立柱、卷帘、门洞、碰撞和布防格",
+      "beforeScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step07\\before.png",
+      "afterScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step07\\after.png",
+      "status": "Approved",
+      "shots": "0、3、6.5、14.6 秒",
+      "conflictReason": "吊链枢轴抬到 6.95 米，沿门外 ±7.92 米落柱"
     },
     {
       "batch": "M1",
@@ -50,7 +68,313 @@
       "objectId": "door-roller-0",
       "action": "Keep",
       "preservedGameplay": "原卷帘位置与门洞",
-      "status": "Planned"
+      "status": "Approved"
+    },
+    {
+      "batch": "M1",
+      "key": "Gate/Lintel/01",
+      "objectId": "entrance-lintel-0",
+      "action": "Keep",
+      "status": "Approved",
+      "preservedGameplay": "保留原网格、引用及碰撞"
+    },
+    {
+      "batch": "M1",
+      "key": "Gate/Jamb/01",
+      "objectId": "door-jamb-0--1",
+      "action": "Keep",
+      "status": "Approved",
+      "preservedGameplay": "保留原网格、引用及碰撞"
+    },
+    {
+      "batch": "M1",
+      "key": "Gate/Jamb/02",
+      "objectId": "door-jamb-0-1",
+      "action": "Keep",
+      "status": "Approved",
+      "preservedGameplay": "保留原网格、引用及碰撞"
+    },
+    {
+      "batch": "M2",
+      "key": "Facade/Far/01",
+      "anchor": "WallFar",
+      "objectId": "front-wall-2",
+      "prefabGuid": "df6ae58cfdee27f4b921f2d0a93f0701",
+      "action": "Add",
+      "binding": "WallFarSurface",
+      "bindingPath": "Impact surface",
+      "hitPath": "Impact point",
+      "preview": true,
+      "localPosition": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localEulerAngles": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localScale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "preservedGameplay": "原墙 ID、背面、承力碰撞、二层原防坠栏和通行",
+      "shots": "A / 330",
+      "beforeScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step08\\before.png",
+      "afterScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step08\\after.png",
+      "status": "Approved",
+      "conflictReason": "采用薄外饰面与内框，保留原墙和二层通行"
+    },
+    {
+      "batch": "M2",
+      "key": "Facade/Near/01",
+      "anchor": "WallNear",
+      "objectId": "front-wall-1",
+      "prefabGuid": "83bc225af1777474789aa10a0421ddf8",
+      "action": "Add",
+      "binding": "WallNearSurface",
+      "bindingPath": "Impact surface",
+      "hitPath": "Impact point",
+      "preview": true,
+      "localPosition": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localEulerAngles": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localScale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "preservedGameplay": "原墙 ID、背面、承力碰撞、二层原防坠栏和通行",
+      "shots": "A / 373",
+      "beforeScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step08\\before.png",
+      "afterScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step08\\after.png",
+      "status": "Approved",
+      "conflictReason": "采用薄外饰面与内框，保留原墙和二层通行"
+    },
+    {
+      "batch": "M2",
+      "key": "Facade/Clerestory/01",
+      "anchor": "Gate",
+      "objectId": "door-head-0",
+      "prefabGuid": "8aef612f6f395b742a00f0409841db96",
+      "action": "Add",
+      "binding": "Facade",
+      "preview": true,
+      "localPosition": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localEulerAngles": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localScale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "preservedGameplay": "原墙 ID、背面、承力碰撞、二层原防坠栏和通行",
+      "beforeScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step08\\before.png",
+      "afterScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step08\\after.png",
+      "status": "Approved",
+      "shots": "A，7–13 秒",
+      "conflictReason": "采用薄外饰面与内框，保留原墙和二层通行"
+    },
+    {
+      "batch": "M2",
+      "key": "Facade/Outer/01",
+      "anchor": "Object",
+      "objectId": "front-wall-0",
+      "prefabGuid": "97fce3fd541aebf409b96001dcb7db92",
+      "action": "Add",
+      "preview": true,
+      "localPosition": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -0.5180000066757202
+      },
+      "localEulerAngles": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localScale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "preservedGameplay": "原墙 ID、背面、承力碰撞、二层原防坠栏和通行",
+      "beforeScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step08\\before.png",
+      "afterScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step08\\after.png",
+      "status": "Approved",
+      "shots": "A，7–13 秒",
+      "conflictReason": "采用薄外饰面与内框，保留原墙和二层通行"
+    },
+    {
+      "batch": "M2",
+      "key": "Facade/Outer/02",
+      "anchor": "Object",
+      "objectId": "front-wall-3",
+      "prefabGuid": "97fce3fd541aebf409b96001dcb7db92",
+      "action": "Add",
+      "preview": true,
+      "localPosition": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -0.5180000066757202
+      },
+      "localEulerAngles": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localScale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "preservedGameplay": "原墙 ID、背面、承力碰撞、二层原防坠栏和通行",
+      "beforeScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step08\\before.png",
+      "afterScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step08\\after.png",
+      "status": "Approved",
+      "shots": "A，7–13 秒",
+      "conflictReason": "采用薄外饰面与内框，保留原墙和二层通行"
+    },
+    {
+      "batch": "M2",
+      "key": "Facade/Guardrail/01",
+      "objectId": "2f-front-edge-rail",
+      "action": "Keep",
+      "status": "Approved",
+      "preservedGameplay": "保留原网格、引用及碰撞"
+    },
+    {
+      "batch": "M3",
+      "key": "Stage/FootSupport",
+      "action": "PreviewOnly",
+      "conflictReason": "正式关卡使用真实道路与坡面",
+      "preservedGameplay": "足底射线与地面碰撞",
+      "status": "Approved"
+    },
+    {
+      "batch": "M3",
+      "key": "Lane/Rail/01",
+      "anchor": "Lane",
+      "objectId": "route-cargo-middle-start",
+      "prefabGuid": "d47b4bab6af4eec48b83142be654ae5c",
+      "action": "Add",
+      "binding": "Lane",
+      "preview": true,
+      "localPosition": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localEulerAngles": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localScale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "preservedGameplay": "原车道标线、路面、碰撞、怪物通道、布防格和引导灯",
+      "shots": "B1, B2, B6",
+      "beforeScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step09\\before.png",
+      "afterScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step09\\after.png",
+      "status": "Approved",
+      "conflictReason": "护栏从 X=-5.76 外移到原车道标线外侧 X=-8.22，格栅和湿斑按实际路高烘焙"
+    },
+    {
+      "batch": "M3",
+      "key": "Lane/Clinker/01",
+      "anchor": "Lane",
+      "objectId": "route-cargo-middle-start",
+      "prefabGuid": "efa510be5f4f19b42a2f5ff4f167cf88",
+      "action": "Add",
+      "binding": "LooseChip",
+      "bindingPath": "Loose clinker",
+      "preview": true,
+      "localPosition": {
+        "x": -5.039999961853027,
+        "y": 0.039000000804662704,
+        "z": -10.319999694824219
+      },
+      "localEulerAngles": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localScale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "preservedGameplay": "原车道标线、路面、碰撞、怪物通道、布防格和引导灯",
+      "shots": "14.0, 14.22, 15.08",
+      "beforeScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step09\\before.png",
+      "afterScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step09\\after.png",
+      "status": "Approved"
+    },
+    {
+      "batch": "M3",
+      "key": "Lane/Slag/01",
+      "anchor": "Gate",
+      "objectId": "door-head-0",
+      "prefabGuid": "10453258fe9e33c45bf20484863ec91d",
+      "action": "Add",
+      "binding": "LooseSlag",
+      "bindingPath": "Loose slag",
+      "preview": true,
+      "localPosition": {
+        "x": -0.20999999344348907,
+        "y": 0.06400000303983688,
+        "z": -0.7799999713897705
+      },
+      "localEulerAngles": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "localScale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "preservedGameplay": "原车道标线、路面、碰撞、怪物通道、布防格和引导灯",
+      "shots": "13.34–14.36",
+      "beforeScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step09\\before.png",
+      "afterScreenshot": "C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000007.wip\\step09\\after.png",
+      "status": "Approved"
+    },
+    {
+      "batch": "M3",
+      "key": "Lane/Marking/01",
+      "objectId": "exterior-lane-middle--1",
+      "action": "Keep",
+      "status": "Approved",
+      "preservedGameplay": "保留原网格、引用及碰撞"
+    },
+    {
+      "batch": "M3",
+      "key": "Lane/Marking/02",
+      "objectId": "exterior-lane-middle-1",
+      "action": "Keep",
+      "status": "Approved",
+      "preservedGameplay": "保留原网格、引用及碰撞"
     },
     {
       "batch": "M4",
@@ -67,7 +391,11 @@
       "key": "Bridge/Structure/01",
       "anchor": "Gate",
       "objectId": "door-head-0",
-      "localPosition": { "x": 0, "y": 7.8, "z": -31 },
+      "localPosition": {
+        "x": 0,
+        "y": 7.8,
+        "z": -31
+      },
       "action": "Add",
       "preservedGameplay": "正面货运道、空中航线、对空射界",
       "shots": "2.5、7–13 秒",

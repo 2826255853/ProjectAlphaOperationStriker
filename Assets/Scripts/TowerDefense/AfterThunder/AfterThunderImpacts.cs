@@ -25,6 +25,7 @@ namespace AlphaStriker.Cinematics
             ("facadeNear", NearHit, "front-wall-1", .58f, new Vector3(-.27f,-.12f,1).normalized)
         };
         readonly Transform[] silhouettes = new Transform[secondWave.Length];
+        readonly Vector3[] surfaceNormals = new Vector3[secondWave.Length];
         readonly Vector3[] contacts = new Vector3[secondWave.Length];
         readonly LineRenderer[] wakes = new LineRenderer[secondWave.Length];
         uint seed = 474;
@@ -48,7 +49,10 @@ namespace AlphaStriker.Cinematics
             {
                 var hit = secondWave[i];
                 var wall = (i == 0 ? scene.wallFarAnchor : scene.wallNearAnchor).GetComponent<MeshRenderer>().bounds;
-                contacts[i] = new Vector3(wall.center.x, Mathf.Lerp(wall.min.y, wall.max.y, hit.height), wall.min.z);
+                var point = i == 0 ? scene.wallFarHit : scene.wallNearHit;
+                contacts[i] = point ? point.position :
+                    new Vector3(wall.center.x, Mathf.Lerp(wall.min.y, wall.max.y, hit.height), wall.min.z);
+                surfaceNormals[i] = point ? point.forward : Vector3.back;
                 var wake = wakes[i] = Node(hit.id + " | wake", world).gameObject.AddComponent<LineRenderer>();
                 wake.sharedMaterial = vapour;
                 wake.positionCount = 2;
@@ -233,7 +237,7 @@ namespace AlphaStriker.Cinematics
                     silhouettes[i].gameObject.SetActive(false);
                     silhouettes[i] = null;
                 }
-                FacadeBlast(pos);
+                FacadeBlast(pos, surfaceNormals[i]);
                 Cue("Blast",pos,.35f+.055f*i,.93f+.084f*i);
                 Mark(hit.id);
             }
@@ -241,10 +245,10 @@ namespace AlphaStriker.Cinematics
                 Spawn(smoke,halt+new Vector3(.34f,.05f,-1),1.05f,Quaternion.identity,true);
         }
 
-        void FacadeBlast(Vector3 pos)
+        void FacadeBlast(Vector3 pos, Vector3 outward)
         {
             // Tip the prefab's upward burst out from the wall. Keep all overrides local to this take.
-            var fire = Spawn(blast,pos + Vector3.back*.33f,1,Quaternion.Euler(-68,0,0));
+            var fire = Spawn(blast,pos + outward*.33f,1,Quaternion.FromToRotation(Vector3.back,outward)*Quaternion.Euler(-68,0,0));
             var light = fire.GetComponentInChildren<Light>();
             light.transform.localPosition = Vector3.up * 1.65f;
             light.intensity = 320;
