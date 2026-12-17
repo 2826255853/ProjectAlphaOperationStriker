@@ -71,8 +71,7 @@ public sealed class DroneHUD : MonoBehaviour
     {
         if (!isInitialized || session == null) return;
 
-        // Show HUD only when in Drone state
-        bool shouldShow = (session.State == DroneControlState.Drone);
+        bool shouldShow = !BossEntranceCinematicState.IsPlaying && session.State == DroneControlState.Drone;
 
         if (canvas.enabled != shouldShow)
         {

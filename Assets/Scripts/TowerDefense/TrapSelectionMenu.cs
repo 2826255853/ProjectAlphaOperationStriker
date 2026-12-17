@@ -147,6 +147,11 @@ public sealed class TrapSelectionMenu : MonoBehaviour
         currentPage = Mathf.Clamp(currentPage, 0, Mathf.Max(0, Mathf.CeilToInt(filtered.Count / 54f) - 1));
     }
 
+    internal static void CloseForCinematic()
+    {
+        if (IsOpen) FindAnyObjectByType<TrapSelectionMenu>()?.SetOpen(false);
+    }
+
     private void SetOpen(bool value)
     {
         if (open == value) return;

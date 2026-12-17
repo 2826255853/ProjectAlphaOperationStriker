@@ -220707,7 +220707,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 2147483643
   m_IsActive: 1
 --- !u!4 &916277980
 Transform:
@@ -359923,7 +359923,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 2147483643
   m_IsActive: 1
 --- !u!4 &1503378540
 Transform:
@@ -477483,6 +477483,12 @@ MonoBehaviour:
   pendantPivot: {fileID: 0}
   looseChip: {fileID: 0}
   looseSlag: {fileID: 0}
+  canopy: {fileID: 0}
+  facade: {fileID: 0}
+  laneScenery: {fileID: 0}
+  loadingBay: {fileID: 0}
+  gantry: {fileID: 0}
+  warningBeacon: {fileID: 0}
   warning: {fileID: 0}
   interior: {fileID: 0}
   flare: {fileID: 0}

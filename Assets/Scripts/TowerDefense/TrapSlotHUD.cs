@@ -25,7 +25,8 @@ public sealed class TrapSlotHUD : MonoBehaviour
 
     private void LateUpdate()
     {
-        canvas.enabled = placement != null && placement.isActiveAndEnabled && placement.PlacementCamera != null
+        canvas.enabled = !BossEntranceCinematicState.IsPlaying
+            && placement != null && placement.isActiveAndEnabled && placement.PlacementCamera != null
             && !GameStartMenu.CursorOwned && !TrapSelectionMenu.IsOpen;
         if (!canvas.enabled) return;
 

@@ -156,6 +156,8 @@ namespace AlphaStriker.Cinematics
             eye = activeEye;
             source = viewSource;
 
+            // Snapshot the gameplay cursor after the build menu has returned ownership.
+            TrapSelectionMenu.CloseForCinematic();
             savedAudioPause = AudioListener.pause;
             savedVolume = AudioListener.volume;
             savedCursorLock = Cursor.lockState;

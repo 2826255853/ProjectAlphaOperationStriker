@@ -81,6 +81,13 @@ public static partial class DoubleLayerFacilityAuthoring
         var bindings = BindAfterThunder(scene, AfterThunderBindings.VersionChoice.AfterThunder);
         if (bindings.selectedVersion != AfterThunderBindings.VersionChoice.AfterThunder)
             throw new InvalidOperationException("Test scene must select AfterThunder.");
+        // The wall preflight projects onto each original mesh's local face.
+        // Static batching replaces MeshFilter.sharedMesh with a scene-wide mesh in Play Mode.
+        foreach (var wall in new[] { bindings.wallFarAnchor.gameObject, bindings.wallNearAnchor.gameObject })
+        {
+            var flags = GameObjectUtility.GetStaticEditorFlags(wall);
+            GameObjectUtility.SetStaticEditorFlags(wall, flags & ~StaticEditorFlags.BatchingStatic);
+        }
         ValidateAfterThunderTestSceneConfig(bindings);
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene, AfterThunderTestScenePath))

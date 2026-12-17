@@ -11,6 +11,38 @@ namespace AlphaStriker.Cinematics
 {
     public static partial class AfterThunderSetAuthoring
     {
+        const string ClerestoryPrefabPath = SharedPath + "/Facade-Clerestory-01.prefab";
+
+        [MenuItem("Tools/Alpha Striker/雷霆之后/合批高窗固定窗框", false, 122)]
+        public static void BatchClerestoryFrames()
+        {
+            var prefab = PrefabUtility.LoadPrefabContents(ClerestoryPrefabPath);
+            try
+            {
+                int changed = MarkClerestoryFrames(prefab);
+                if (changed > 0 && !PrefabUtility.SaveAsPrefabAsset(prefab, ClerestoryPrefabPath))
+                    throw new IOException("高窗合批设置保存失败。");
+                Debug.Log($"AFTER_THUNDER_CLERESTORY_BATCH_PASS changed={changed}");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(prefab); }
+        }
+
+        static int MarkClerestoryFrames(GameObject prefab)
+        {
+            int changed = 0;
+            foreach (var renderer in prefab.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (renderer.name is not ("Seam" or "Rear mullion" or "Transom" or "Stanchion"
+                    or "Sill" or "Interior sill" or "Interior lintel")) continue;
+                var part = renderer.gameObject;
+                var flags = GameObjectUtility.GetStaticEditorFlags(part);
+                if ((flags & StaticEditorFlags.BatchingStatic) != 0) continue;
+                GameObjectUtility.SetStaticEditorFlags(part, flags | StaticEditorFlags.BatchingStatic);
+                changed++;
+            }
+            return changed;
+        }
+
         internal static GameObject Publish(GameObject source, string prefabPath)
         {
             Require(prefabPath.StartsWith(SharedPath + "/", StringComparison.Ordinal) &&
@@ -27,6 +59,7 @@ namespace AlphaStriker.Cinematics
                 clone.name = Path.GetFileNameWithoutExtension(prefabPath);
                 clone.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                 clone.transform.localScale = Vector3.one;
+                if (prefabPath == ClerestoryPrefabPath) MarkClerestoryFrames(clone);
                 var embedded = new Dictionary<Object, Object>();
                 T Copy<T>(T asset, bool copyPersistent = false) where T : Object
                 {
