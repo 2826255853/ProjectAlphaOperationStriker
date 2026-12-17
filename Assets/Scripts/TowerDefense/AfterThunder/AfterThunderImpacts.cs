@@ -1,4 +1,3 @@
-using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -6,7 +5,6 @@ namespace AlphaStriker.Cinematics
 {
     sealed partial class AfterThunderSequence
     {
-        const string ModelDir = "Assets/Models/ThunderFoundryBoss/";
         GameObject smoke, blast, trace;
         ParticleSystem groundDust;
         // A2 stays in the player's view. Keep the three flashes on separate sight lines.
@@ -31,15 +29,13 @@ namespace AlphaStriker.Cinematics
         readonly LineRenderer[] wakes = new LineRenderer[secondWave.Length];
         uint seed = 474;
 
-        void BuildImpacts()
+        void BuildImpacts(AfterThunderBindings scene)
         {
-            GameObject Load(string label) => AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir+"Entrance/TF04Entrance"+label+".prefab");
-            smoke = Load("Smoke");
-            blast = Load("Explosion");
-            trace = Load("SubsonicCruiseMissile");
-            var scenery = GameObject.Find("Foundry | static scenery").transform;
-            var iceTrail = Own(new Material(Shader.Find("Sprites/Default")));
-            var vapour = Own(new Material(iceTrail));
+            smoke = definition.smokePrefab;
+            blast = definition.blastPrefab;
+            trace = definition.cruiseMissilePrefab;
+            var iceTrail = definition.iceTrailMaterial;
+            var vapour = Own(new Material(definition.vapourMaterial));
             var feather = Own(new Texture2D(1,32,TextureFormat.RGBA32,false) { wrapMode = TextureWrapMode.Clamp });
             for (int y = 0; y < feather.height; y++)
             {
@@ -51,7 +47,7 @@ namespace AlphaStriker.Cinematics
             for (int i = 0; i < secondWave.Length; i++)
             {
                 var hit = secondWave[i];
-                var wall = scenery.Find(hit.panel).GetComponent<MeshRenderer>().bounds;
+                var wall = (i == 0 ? scene.wallFarAnchor : scene.wallNearAnchor).GetComponent<MeshRenderer>().bounds;
                 contacts[i] = new Vector3(wall.center.x, Mathf.Lerp(wall.min.y, wall.max.y, hit.height), wall.min.z);
                 var wake = wakes[i] = Node(hit.id + " | wake", world).gameObject.AddComponent<LineRenderer>();
                 wake.sharedMaterial = vapour;
@@ -84,7 +80,7 @@ namespace AlphaStriker.Cinematics
             var shape = groundDust.shape;
             shape.enabled = false;
             var renderer = groundDust.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = smoke.transform.Find("Lifting veil").GetComponent<ParticleSystemRenderer>().sharedMaterial;
+            renderer.sharedMaterial = definition.dustMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var fade = groundDust.colorOverLifetime;
             fade.enabled = true;

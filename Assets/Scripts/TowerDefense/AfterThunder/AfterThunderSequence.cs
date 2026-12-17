@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEditor;
+
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -24,7 +24,10 @@ namespace AlphaStriker.Cinematics
         readonly UniversalAdditionalCameraData eyeData;
         readonly bool originalPost;
         readonly CameraOverrideOption originalDepth;
-        readonly bool allowAsyncShaders;
+        readonly AfterThunderDefinition definition;
+        readonly Action<string> report;
+        readonly Action restorePreview;
+        readonly bool preview;
         readonly Transform station;
         readonly Quaternion rest;
         readonly TF04LanceEffects lance;
@@ -35,19 +38,23 @@ namespace AlphaStriker.Cinematics
         public double Time { get; private set; } = -1;
         float T => (float)Time;
 
-        public AfterThunderSequence(AfterThunderView view, Vector3 gate, Vector3 spawn, TimelineClip[] clips)
+        public AfterThunderSequence(AfterThunderPlayer player, AfterThunderBindings scene, AfterThunderView view,
+            GameObject actor, Action<string> report)
         {
             this.view = view;
-            this.gate = gate;
-            this.clips = clips;
-            this.spawn = spawn;
+            this.report = report;
+            definition = scene.definition;
+            gate = scene.gateAnchor.position;
+            spawn = scene.middleSpawnAnchor.position;
+            clips = definition.timeline.GetOutputTracks().OfType<AfterThunderTimeline>().Single()
+                .GetClips().OrderBy(c => c.start).ToArray();
             halt = spawn + Vector3.forward * (FirstStride + Approach);
+            preview = player.StandIn != null;
             world = new GameObject("After Thunder | take").transform;
-            allowAsyncShaders = ShaderUtil.allowAsyncCompilation;
             try
             {
-                // The first visible frame of the walker must never use Unity's cyan placeholder.
-                ShaderUtil.allowAsyncCompilation = false;
+                restorePreview = player.RestorePreview;
+                boss = preview ? player.StandIn(world, spawn, halt) : actor;
                 dolly = Node("Cinematic dolly", world);
                 var profile = Own(ScriptableObject.CreateInstance<VolumeProfile>());
                 var volume = Node("Lens", world).gameObject.AddComponent<Volume>();
@@ -69,29 +76,25 @@ namespace AlphaStriker.Cinematics
                 eyeData.renderPostProcessing = true;
                 eyeData.requiresDepthTexture = true;
 
-                var cradle = Node("Display only", world);
-                cradle.gameObject.SetActive(false);
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TF04FoundryBossAuthoring.PrefabPath);
-                boss = Object.Instantiate(prefab, spawn, Quaternion.identity, cradle);
                 var walk = boss.GetComponent<TF04FoundryBossMovement>();
                 lance = boss.GetComponent<TF04LanceEffects>();
-                foreach (var b in boss.GetComponentsInChildren<MonoBehaviour>(true))
-                    if (b && b != walk && b != lance) b.enabled = false;
-                foreach (var c in boss.GetComponentsInChildren<Collider>(true)) c.enabled = false;
-                foreach (var a in boss.GetComponentsInChildren<AudioSource>(true)) a.playOnAwake = false;
-                var follower = boss.GetComponent<MonsterPathFollower>();
-                follower.InitializeAuthoredRoute(new[] { halt + Vector3.forward*12 }, 0, null);
-                station = boss.GetComponentsInChildren<Transform>(true).First(n => n.name == "RemoteStation_Yaw");
+                station = scene.station;
                 rest = station.localRotation;
                 view.Bind(walk);
                 view.Contact += Touchdown;
-                boss.SetActive(false);
-                cradle.gameObject.SetActive(true);
-                BuildSet();
-                BuildDebris();
-                BuildCharge();
-                BuildImpacts();
-                BuildSound();
+                set = Node("Freight entrance", world);
+                set.position = gate;
+#if UNITY_EDITOR
+                if (preview)
+                {
+                    BuildSet();
+                    BuildDebris();
+                    BuildCharge();
+                }
+                else
+#endif
+                    BindSet(scene);
+                BuildImpacts(scene);
             }
             catch
             {
@@ -116,7 +119,7 @@ namespace AlphaStriker.Cinematics
             var shot = (AfterThunderShot)clip.asset;
             if (T >= 15)
             {
-                if (!boss.activeSelf) boss.SetActive(true);
+                if (preview && !boss.activeSelf) boss.SetActive(true);
                 float travel = Mathf.Lerp(0, FirstStride, Mathf.InverseLerp(15,16.1f,T)) +
                     Mathf.Lerp(0,Approach,Mathf.InverseLerp(16.1f,18.9f,T)) +
                     Mathf.Lerp(0,2.4f,Mathf.InverseLerp(27.56f,29,T));
@@ -203,7 +206,7 @@ namespace AlphaStriker.Cinematics
         }
 
         static float Ease(float a, float b, float t) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(a,b,t));
-        static void Mark(string id) => CinematicPreviewWindow.ReportEvent(id);
+        void Mark(string id) => report?.Invoke(id);
 
         static Transform Node(string label, Transform parent)
         {
@@ -216,7 +219,8 @@ namespace AlphaStriker.Cinematics
 
         public void Dispose()
         {
-            ShaderUtil.allowAsyncCompilation = allowAsyncShaders;
+            restorePreview?.Invoke();
+            ResetSet();
             if (station) station.localRotation = rest;
             if (lance) lance.CancelCharge();
             if (eyeData)
@@ -230,9 +234,9 @@ namespace AlphaStriker.Cinematics
                 view.Unbind();
             }
             if (world) world.gameObject.SetActive(false);
-            if (world) Object.DestroyImmediate(world.gameObject);
+            if (world) Object.Destroy(world.gameObject);
             for (int i = owned.Count - 1; i >= 0; i--)
-                if (owned[i]) Object.DestroyImmediate(owned[i]);
+                if (owned[i]) Object.Destroy(owned[i]);
             owned.Clear();
         }
     }

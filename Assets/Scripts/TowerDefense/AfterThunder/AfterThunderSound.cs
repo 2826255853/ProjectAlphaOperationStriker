@@ -1,28 +1,17 @@
-using System.Collections.Generic;
-using UnityEditor;
 using UnityEngine;
 
 namespace AlphaStriker.Cinematics
 {
     sealed partial class AfterThunderSequence
     {
-        readonly Dictionary<string, AudioClip> library = new();
         AudioSource wind, idle, incoming, thunder;
-        void BuildSound()
-        {
-            foreach (var name in new[]{"Tread","Armour","Chain","Clinker","Wind","Incoming","Idle","Slew",
-                "Support","SecondWave","Ring","Undertone"})
-                library.Add(name, AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Editor/AfterThunderAudio/"+name+".wav"));
-            library.Add("Thunder",AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Models/FacilityPeriphery/Thunder.wav"));
-            library.Add("Blast",AssetDatabase.LoadAssetAtPath<AudioClip>(ModelDir+"TF04MortarBlast.wav"));
-        }
 
         AudioSource Cue(string id, Vector3 p, float gain, float pitch = 1, bool local = false, bool repeat = false)
         {
             var s = Node("Audio | "+id,world).gameObject.AddComponent<AudioSource>();
             s.transform.position = p;
             s.playOnAwake = false;
-            s.clip = library[id];
+            s.clip = definition.FindAudio(id);
             s.volume = gain;
             s.pitch = pitch;
             s.loop = repeat;
@@ -39,14 +28,14 @@ namespace AlphaStriker.Cinematics
         void ApproachSound(Vector3 p)
         {
             Cue("Tread",p,.64f,.71f);
-            Cue("Chain",chain.position,.092f,.76f);
+            Cue("Chain",chain ? chain.position : gate,.092f,.76f);
         }
 
         void PlayFoot(Vector3 p, bool heavy)
         {
             Cue("Tread",p, heavy ? .61f : .23f, heavy ? .86f : 1.12f);
             if (heavy) Cue("Armour",p,.14f,.72f);
-            if (T >= 28.96f) Cue("Chain",chain.position,.144f,.8f);
+            if (T >= 28.96f) Cue("Chain",chain ? chain.position : gate,.144f,.8f);
         }
 
         void SampleSound(float before)
@@ -58,7 +47,7 @@ namespace AlphaStriker.Cinematics
             if (Hit(3))
             {
                 thunder = Cue("Thunder",gate+firstWave[0].to,.21f);
-                Cue("Chain",chain.position,.18f);
+                Cue("Chain",chain ? chain.position : gate,.18f);
             }
             // Let the reports follow the light, keeping the single camera jolt at 3 s.
             for (int i = 0; i < firstWave.Length; i++)
@@ -68,7 +57,7 @@ namespace AlphaStriker.Cinematics
             if (Hit(3.84f)) Cue("Clinker",gate+Vector3.back*31,.13f,1.09f);
             if (Hit(4.51f)) Cue("Armour",gate,.14f,1.35f);
             if (Hit(5)) Cue("Ring",gate,.024f,1,true);
-            if (Hit(5.2f)) Cue("Chain",chain.position,.043f,.73f);
+            if (Hit(5.2f)) Cue("Chain",chain ? chain.position : gate,.043f,.73f);
             if (Hit(6.23f)) Cue("SecondWave",gate,.47f,1,true);
             if (Hit(7)) incoming = Cue("Incoming",gate+new Vector3(31,13,-51),.04f);
             if (incoming)

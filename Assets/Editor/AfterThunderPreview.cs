@@ -18,7 +18,8 @@ namespace AlphaStriker.Cinematics
         const string AutoPlay = "AlphaStriker.AfterThunder.AutoPlay";
         static PlayableDirector director;
         static AfterThunderView view;
-        static AfterThunderSequence sequence;
+        static AfterThunderPlayer player;
+        static bool allowAsyncShaders;
         static float timeScale;
         static bool visible;
         static CursorLockMode cursor;
@@ -129,6 +130,8 @@ namespace AlphaStriker.Cinematics
                 Math.Abs(timeline.duration - AfterThunderTimeline.Length) > .0001)
                 throw new InvalidOperationException("《雷霆之后》Timeline 缺失或时长不完整。");
             director.playableAsset = timeline;
+            director.playOnAwake = false;
+            player = director.gameObject.AddComponent<AfterThunderPlayer>();
             float fov = Camera.main ? Camera.main.fieldOfView : 80f;
             timeScale = Time.timeScale;
             cursor = Cursor.lockState;
@@ -159,7 +162,17 @@ namespace AlphaStriker.Cinematics
             view.eye.nearClipPlane = .04f;
             view.eye.farClipPlane = 550;
             view.eye.gameObject.AddComponent<AudioListener>();
-            director.stopped += Stop;
+            view.gameObject.AddComponent<AfterThunderPreviewInput>().view = view;
+            var scenery = roots.Single(o => o.name == "Foundry | static scenery").transform;
+            var bindings = director.gameObject.AddComponent<AfterThunderBindings>();
+            bindings.definition = AssetDatabase.LoadAssetAtPath<AfterThunderDefinition>(AfterThunderAuthoring.DefinitionPath);
+            bindings.director = director;
+            bindings.gateAnchor = gate;
+            bindings.middleSpawnAnchor = gate.Find(AfterThunderStage.MiddleSpawn);
+            bindings.wallFarAnchor = scenery.Find("front-wall-2");
+            bindings.wallNearAnchor = scenery.Find("front-wall-1");
+            bindings.playerEye = view.eye.transform;
+            player.ConfigurePreview(bindings, view, CreateStandIn, CinematicPreviewWindow.ReportEvent, RestoreShaders);
             director.timeUpdateMode = DirectorUpdateMode.GameTime;
             bool auto = SessionState.GetBool(AutoPlay, false);
             SessionState.EraseBool(AutoPlay);
@@ -169,33 +182,34 @@ namespace AlphaStriker.Cinematics
             Debug.Log($"AFTER_THUNDER_READY fov={fov} duration={director.duration:F3}");
         }
 
-        internal static void Evaluate(PlayableDirector source)
+        static GameObject CreateStandIn(Transform world, Vector3 spawn, Vector3 halt)
         {
-            if (director != source || !view || !Application.isPlaying) return;
-            double time = source.time;
-            if (sequence != null && time + .00001 < sequence.Time) Stop(source);
-            if (sequence == null)
-            {
-                var timeline = (TimelineAsset)source.playableAsset;
-                var shots = timeline.GetOutputTracks().OfType<AfterThunderTimeline>().Single().GetClips().OrderBy(c => c.start).ToArray();
-                sequence = new AfterThunderSequence(view, gate.position, gate.Find(AfterThunderStage.MiddleSpawn).position, shots);
-            }
-            sequence.Sample(time);
+            allowAsyncShaders = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false;
+            var cradle = new GameObject("Display only").transform;
+            cradle.SetParent(world, false);
+            cradle.gameObject.SetActive(false);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TF04FoundryBossAuthoring.PrefabPath);
+            var boss = Object.Instantiate(prefab, spawn, Quaternion.identity, cradle);
+            foreach (var b in boss.GetComponentsInChildren<MonoBehaviour>(true))
+                if (b && !(b is TF04FoundryBossMovement) && !(b is TF04LanceEffects)) b.enabled = false;
+            foreach (var c in boss.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            foreach (var a in boss.GetComponentsInChildren<AudioSource>(true)) a.playOnAwake = false;
+            boss.GetComponent<MonsterPathFollower>().InitializeAuthoredRoute(new[] { halt + Vector3.forward*12 }, 0, null);
+            director.GetComponent<AfterThunderBindings>().station = boss.GetComponentsInChildren<Transform>(true).First(n => n.name == "RemoteStation_Yaw");
+            boss.SetActive(false);
+            cradle.gameObject.SetActive(true);
+            return boss;
         }
 
-        static void Stop(PlayableDirector source)
-        {
-            sequence?.Dispose();
-            sequence = null;
-        }
+        static void RestoreShaders() => ShaderUtil.allowAsyncCompilation = allowAsyncShaders;
 
         static void Shutdown()
         {
             EditorApplication.update -= StartWhenReady;
             EditorApplication.delayCall -= SetUp;
             if (director) CinematicPreviewWindow.CancelIfOwned(director);
-            Stop(director);
-            if (director) director.stopped -= Stop;
+            if (player) player.ResetTake();
             if (saved)
             {
                 saved = false;
@@ -205,6 +219,7 @@ namespace AlphaStriker.Cinematics
                 Cursor.lockState = cursor;
                 Cursor.visible = visible;
             }
+            player = null;
             if (view) Object.DestroyImmediate(view.gameObject);
             gate = null;
             view = null;

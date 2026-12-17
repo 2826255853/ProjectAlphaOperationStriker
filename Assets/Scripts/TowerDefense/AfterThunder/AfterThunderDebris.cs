@@ -10,11 +10,12 @@ namespace AlphaStriker.Cinematics
         readonly float[] startsAt = new float[96];
         Transform clinker;
 
+#if UNITY_EDITOR
         void BuildDebris()
         {
             var dark = Paint("Drain",new Color(.1f,.117f,.14f));
             var ash = Paint("Cinder",new Color(.34f,.32f,.29f),.12f);
-            var hot = Paint("Ember",new Color(.92f,.245f,.05f));
+            var hot = Own(new Material(definition.emberMaterial));
             hot.SetColor("_EmissionColor",new Color(2.3f,.464f,.061f));
             var stone = Own(new Mesh {name="Slag"});
             stone.vertices = new[]
@@ -85,9 +86,11 @@ namespace AlphaStriker.Cinematics
             return film;
         }
 
+#endif
         void SampleDebris()
         {
             float t = T;
+            if (!clinker) return;
             clinker.gameObject.SetActive(t>=13.34f);
             float y = t<14 ? 4.62f*(1-Mathf.Pow((t-13.34f)/.66f,2)) :
                 .34f*Bounce(t-14,.206f)+.091f*Bounce(t-14.206f,.135f);
@@ -95,6 +98,7 @@ namespace AlphaStriker.Cinematics
             clinker.localRotation = Quaternion.Euler(21,42,7+Ease(13.34f,14.34f,t)*538);
             for (int i=0; i<grit.Length; i++)
             {
+                if (!grit[i]) continue;
                 float age = t-startsAt[i];
                 Vector3 p = origins[i] + new Vector3(speeds[i].x,-speeds[i].y,speeds[i].z)*age;
                 p.y -= age*age*.19f;

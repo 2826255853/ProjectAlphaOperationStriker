@@ -14,6 +14,61 @@ namespace AlphaStriker.Cinematics
         readonly Material[] strips = new Material[12];
         Light travelingGlow;
 
+        readonly List<System.Action> restore = new();
+
+        void BindSet(AfterThunderBindings scene)
+        {
+            chain = scene.pendantPivot;
+            chip = scene.looseChip;
+            clinker = scene.looseSlag;
+            warning = scene.warning;
+            interior = scene.interior;
+            flare = scene.flare;
+            gold = scene.gold;
+            edge = scene.edge;
+            bounce = scene.bounce;
+            rim = scene.rim;
+            glass = scene.glass;
+            foreach (var light in new[] { warning, interior, flare, gold, edge, bounce })
+            {
+                if (!light) continue;
+                var color = light.color;
+                float intensity = light.intensity;
+                SavePose(light.transform);
+                restore.Add(() => { if (light) { light.color = color; light.intensity = intensity; } });
+            }
+            foreach (var material in new[] { rim, glass })
+            {
+                if (!material) continue;
+                var color = material.GetColor("_EmissionColor");
+                restore.Add(() => { if (material) material.SetColor("_EmissionColor", color); });
+            }
+            SavePose(chain);
+            SavePose(chip);
+            SavePose(clinker);
+        }
+
+        void SavePose(Transform item)
+        {
+            if (!item) return;
+            var pos = item.localPosition;
+            var rot = item.localRotation;
+            bool active = item.gameObject.activeSelf;
+            restore.Add(() =>
+            {
+                if (!item) return;
+                item.SetLocalPositionAndRotation(pos, rot);
+                item.gameObject.SetActive(active);
+            });
+        }
+
+        void ResetSet()
+        {
+            foreach (var reset in restore) reset();
+            restore.Clear();
+        }
+
+#if UNITY_EDITOR
         void BuildCharge()
         {
             var rig = boss.transform.Find("Walking Rig");
@@ -31,8 +86,10 @@ namespace AlphaStriker.Cinematics
             travelingGlow = Lamp(rig,"Charge spill",Vector3.zero,new Color(.11f,.56f,1),0,3.75f);
         }
 
+#endif
         void SampleCharge()
         {
+            if (!travelingGlow) return;
             float t = Mathf.InverseLerp(24,26.4f,T);
             travelingGlow.enabled = charge;
             if (!charge && t==0) return;
@@ -49,7 +106,7 @@ namespace AlphaStriker.Cinematics
 
         Material Paint(string name, Color color, float metal = .6f)
         {
-            var m = Own(new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name, color = color });
+            var m = Own(new Material(definition.litShader) { name = name, color = color });
             m.SetFloat("_Metallic",metal);
             m.SetFloat("_Smoothness",.59f);
             m.EnableKeyword("_EMISSION");
@@ -78,10 +135,9 @@ namespace AlphaStriker.Cinematics
             return l;
         }
 
+#if UNITY_EDITOR
         void BuildSet()
         {
-            set = Node("Freight entrance", world);
-            set.position = gate;
             steel = Paint("Oxide", new Color(.24f,.275f,.31f));
             enamel = Paint("Safety yellow", new Color(.74f,.42f,.115f),.33f);
             rim = Paint("Polished lip",new Color(.65f,.63f,.54f));
@@ -345,7 +401,7 @@ namespace AlphaStriker.Cinematics
             mesh.SetVertices(points);
             mesh.SetTriangles(faces,0);
             mesh.RecalculateNormals();
-            var m = Own(new Material(Shader.Find("Alpha Striker/Facility/Light shaft")));
+            var m = Own(new Material(definition.lightShaftShader));
             cone.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = cone.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = m;
@@ -355,6 +411,7 @@ namespace AlphaStriker.Cinematics
             renderer.SetPropertyBlock(block);
         }
 
+#endif
         static float Decay(float age, float speed) => age < 0 ? 0 : Mathf.Exp(-age*speed);
         static float Swing(float age, float drag) => Mathf.Sin(age*3.74f)*Decay(age,drag);
 
@@ -366,31 +423,32 @@ namespace AlphaStriker.Cinematics
             float fire = .78f*Decay(t-FarHit,2.3f)+Decay(t-NearHit,2.05f);
             float after = Ease(11,12.5f,t) * (1-Ease(13,25,t));
             float head = Ease(28.45f,29.35f,t);
-            bounce.intensity = 365*head;
-            bounce.transform.localPosition = new Vector3(-1.27f,.93f,Mathf.Lerp(1.15f,3.4f,head));
+            if (bounce) bounce.intensity = 365*head;
+            if (bounce) bounce.transform.localPosition = new Vector3(-1.27f,.93f,Mathf.Lerp(1.15f,3.4f,head));
             float heat = .55f*approach + 1.45f*fire + .08f*after;
             float signal = Mathf.Repeat(t+.35f,13.25f);
-            warning.transform.localRotation = Quaternion.Euler(8, 84 + 28*signal, 0);
-            warning.intensity = 145*(1-Ease(1.4f,3.2f,signal));
-            interior.color = flare.color = Color.Lerp(Ice,Amber,Ease(5,6,t));
-            interior.intensity = 95*cold+76*heat;
-            flare.intensity = 1470*cold+1120*heat;
-            edge.transform.localPosition = new Vector3(Mathf.Lerp(12,-11,Ease(7,11,t)),3.1f,-7);
-            edge.intensity = approach*54+after*52;
-            gold.color = Color.Lerp(Amber,Ice,head);
-            gold.intensity = 1.2f*Ease(6,6.85f,t)*(1-Ease(7,9,t))+2*fire+.7f*head;
-            gold.transform.localPosition = new Vector3(Mathf.Lerp(.56f,-.49f,Ease(6,7.5f,t)),-1.62f,.32f);
-            Color reflection = Ice*(cold+.27f*head)+Amber*(heat+.31f*gold.intensity);
-            rim.SetColor("_EmissionColor", reflection*.76f);
-            glass.SetColor("_EmissionColor", reflection*1.6f+Ice*.09f);
+            if (warning) warning.transform.localRotation = Quaternion.Euler(8, 84 + 28*signal, 0);
+            if (warning) warning.intensity = 145*(1-Ease(1.4f,3.2f,signal));
+            if (interior) interior.color = Color.Lerp(Ice,Amber,Ease(5,6,t));
+            if (flare) flare.color = Color.Lerp(Ice,Amber,Ease(5,6,t));
+            if (interior) interior.intensity = 95*cold+76*heat;
+            if (flare) flare.intensity = 1470*cold+1120*heat;
+            if (edge) edge.transform.localPosition = new Vector3(Mathf.Lerp(12,-11,Ease(7,11,t)),3.1f,-7);
+            if (edge) edge.intensity = approach*54+after*52;
+            if (gold) gold.color = Color.Lerp(Amber,Ice,head);
+            if (gold) gold.intensity = 1.2f*Ease(6,6.85f,t)*(1-Ease(7,9,t))+2*fire+.7f*head;
+            if (gold) gold.transform.localPosition = new Vector3(Mathf.Lerp(.56f,-.49f,Ease(6,7.5f,t)),-1.62f,.32f);
+            Color reflection = Ice*(cold+.27f*head)+Amber*(heat+.31f*(gold ? gold.intensity : 0));
+            if (rim) rim.SetColor("_EmissionColor", reflection*.76f);
+            if (glass) glass.SetColor("_EmissionColor", reflection*1.6f+Ice*.09f);
             float swing = 16*Swing(t-3,.74f)+23*Swing(t-NearHit,1.21f)-5*Swing(t-14.6f,.94f)+9*Swing(t-29,1);
-            chain.localRotation = Quaternion.Euler(.33f*swing,0,swing);
+            if (chain) chain.localRotation = Quaternion.Euler(.33f*swing,0,swing);
             float shake = .032f*Decay(t-3,9)*Mathf.Sin((t-3)*56)+.103f*Decay(t-NearHit,6)*Mathf.Sin((t-NearHit)*32);
             view.Shake = new Vector3(shake*.27f,shake,shake*-.51f);
             var p = new Vector3(-5.55f,.2f,-9.65f);
             float hop = .22f*Bounce(t-14,.22f)+.073f*Bounce(t-14.22f,.13f)+.092f*Bounce(t-15.08f,.31f);
-            chip.localPosition = p+new Vector3(.51f,-.161f+hop,-.67f);
-            chip.localRotation = Quaternion.Euler(12,32+Ease(15.08f,15.39f,t)*94,hop*560);
+            if (chip) chip.localPosition = p+new Vector3(.51f,-.161f+hop,-.67f);
+            if (chip) chip.localRotation = Quaternion.Euler(12,32+Ease(15.08f,15.39f,t)*94,hop*560);
             if (before < 14 && t>=14) { DebrisSound(gate + new Vector3(.2f,.05f,-.78f)); Mark("debris"); }
             if (before < 14.6f && t>=14.6f) { ApproachSound(halt); Mark("low"); }
         }

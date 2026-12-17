@@ -13,7 +13,7 @@ namespace AlphaStriker.Cinematics
     public static class AfterThunderStage
     {
         internal const string ScenePath = "Assets/Editor/AfterThunderStage.unity";
-        internal const string TimelinePath = "Assets/Editor/AfterThunder.playable";
+        internal const string TimelinePath = AfterThunderAuthoring.TimelinePath;
         internal const string MiddleSpawn = "enemy-spawn-middle";
 
         [MenuItem("Tools/Alpha Striker/雷霆之后/更新独立布景", false, 120)]
@@ -22,22 +22,7 @@ namespace AlphaStriker.Cinematics
             if (EditorApplication.isPlayingOrWillChangePlaymode || SceneManager.GetSceneByPath(ScenePath).isLoaded)
                 throw new InvalidOperationException("请先退出播放并关闭独立布景。");
             var timeline = AssetDatabase.LoadAssetAtPath<TimelineAsset>(TimelinePath);
-            if (!timeline)
-            {
-                timeline = AfterThunderTimeline.Create();
-                AssetDatabase.CreateAsset(timeline, TimelinePath);
-                foreach (var track in timeline.GetOutputTracks())
-                {
-                    AssetDatabase.AddObjectToAsset(track, timeline);
-                    foreach (var clip in track.GetClips())
-                    {
-                        clip.asset.name = clip.displayName;
-                        AssetDatabase.AddObjectToAsset(clip.asset, timeline);
-                    }
-                }
-                EditorUtility.SetDirty(timeline);
-                AssetDatabase.SaveAssetIfDirty(timeline);
-            }
+            if (!timeline) throw new InvalidOperationException("Missing authored Timeline: " + TimelinePath);
             var shots = timeline.GetOutputTracks().OfType<AfterThunderTimeline>().Single().GetClips().ToArray();
             if (shots.Length != 8 || shots.Any(s => !s.asset) ||
                 Math.Abs(shots.Max(s => s.end) - AfterThunderTimeline.Length) > .0001)

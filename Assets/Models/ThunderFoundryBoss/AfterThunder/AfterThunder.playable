@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 00d1a1dad6a45e94282a5a8b8bb2cb20, type: 3}
   m_Name: "TF-04  /  \u6444\u5F71\u4E0E\u8C03\u5EA6"
-  m_EditorClassIdentifier: Assembly-CSharp-Editor::AlphaStriker.Cinematics.AfterThunderTimeline
+  m_EditorClassIdentifier: Assembly-CSharp::AlphaStriker.Cinematics.AfterThunderTimeline
   m_Version: 3
   m_AnimClip: {fileID: 0}
   m_Locked: 0
@@ -586,7 +586,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3aff3587259c0a945a6f512f94160982, type: 3}
   m_Name: B4
-  m_EditorClassIdentifier: Assembly-CSharp-Editor::AlphaStriker.Cinematics.AfterThunderShot
+  m_EditorClassIdentifier: 
   shot: B4
   eye: {x: -2.15, y: 4.24, z: -0.15}
   aim: {x: 0, y: 4.66, z: -2.05}
@@ -676,7 +676,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3aff3587259c0a945a6f512f94160982, type: 3}
   m_Name: C
-  m_EditorClassIdentifier: Assembly-CSharp-Editor::AlphaStriker.Cinematics.AfterThunderShot
+  m_EditorClassIdentifier: 
   shot: C
   eye: {x: 0, y: 0, z: 0}
   aim: {x: 0, y: 0, z: 0}
@@ -766,7 +766,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3aff3587259c0a945a6f512f94160982, type: 3}
   m_Name: B1
-  m_EditorClassIdentifier: Assembly-CSharp-Editor::AlphaStriker.Cinematics.AfterThunderShot
+  m_EditorClassIdentifier: 
   shot: B1
   eye: {x: -5.55, y: 0.2, z: 7.8}
   aim: {x: -3.15, y: 0.76, z: 4.6}
@@ -877,7 +877,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3aff3587259c0a945a6f512f94160982, type: 3}
   m_Name: A
-  m_EditorClassIdentifier: Assembly-CSharp-Editor::AlphaStriker.Cinematics.AfterThunderShot
+  m_EditorClassIdentifier: 
   shot: A
   eye: {x: -14.6, y: 0.95, z: -29.5}
   aim: {x: -2, y: 6.9, z: -1}
@@ -967,7 +967,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3aff3587259c0a945a6f512f94160982, type: 3}
   m_Name: B5
-  m_EditorClassIdentifier: Assembly-CSharp-Editor::AlphaStriker.Cinematics.AfterThunderShot
+  m_EditorClassIdentifier: 
   shot: B5
   eye: {x: -1.6, y: 3.23, z: 2.45}
   aim: {x: 0, y: 3.65, z: 0.86}
@@ -1066,7 +1066,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3aff3587259c0a945a6f512f94160982, type: 3}
   m_Name: B3
-  m_EditorClassIdentifier: Assembly-CSharp-Editor::AlphaStriker.Cinematics.AfterThunderShot
+  m_EditorClassIdentifier: 
   shot: B3
   eye: {x: -2.7, y: 5.48, z: 0.55}
   aim: {x: -0.85, y: 4.08, z: -1.55}
@@ -1156,7 +1156,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3aff3587259c0a945a6f512f94160982, type: 3}
   m_Name: B2
-  m_EditorClassIdentifier: Assembly-CSharp-Editor::AlphaStriker.Cinematics.AfterThunderShot
+  m_EditorClassIdentifier: 
   shot: B2
   eye: {x: -6.4, y: 0.72, z: -2.4}
   aim: {x: -1.7, y: 2.23, z: 0}
@@ -1255,7 +1255,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3aff3587259c0a945a6f512f94160982, type: 3}
   m_Name: B6
-  m_EditorClassIdentifier: Assembly-CSharp-Editor::AlphaStriker.Cinematics.AfterThunderShot
+  m_EditorClassIdentifier: 
   shot: B6
   eye: {x: -4.75, y: 0.5, z: 15}
   aim: {x: 0, y: 2.64, z: 1.2}

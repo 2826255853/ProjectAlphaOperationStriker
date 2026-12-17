@@ -1,12 +1,10 @@
-#if UNITY_EDITOR
 using System;
 using UnityEngine;
-using UnityEngine.InputSystem;
+
 
 namespace AlphaStriker.Cinematics
 {
-    // Only attached in the dedicated preview scene. Keeps internal game types out of the Editor assembly.
-    public sealed class AfterThunderView : MonoBehaviour
+    public class AfterThunderView : MonoBehaviour
     {
         public Camera eye;
         public bool CanLook { get; private set; } = true;
@@ -81,30 +79,12 @@ namespace AlphaStriker.Cinematics
             transform.rotation = Quaternion.Euler(Mathf.Clamp(pitch - delta.y, -84, 84), angles.y + delta.x, 0);
         }
 
-        void Update()
-        {
-            if (!Application.isFocused || Mouse.current == null) return;
-            var mouse = Mouse.current;
-            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
-            else if (CanLook && mouse.leftButton.wasPressedThisFrame)
-            {
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-            }
-            if (Cursor.lockState == CursorLockMode.Locked)
-                Look(mouse.delta.ReadValue() * .105f);
-        }
-
-        void LateUpdate()
+        protected void LateUpdate()
         {
             if (CanLook && eye) eye.transform.localPosition = Shake;
         }
 
-        void OnGUI()
+        protected void OnGUI()
         {
             float t = Seconds;
             if (t < 0 || Event.current.type != EventType.Repaint) return;
@@ -149,4 +129,3 @@ namespace AlphaStriker.Cinematics
             Mathf.InverseLerp(a, a+.12f, t) * Mathf.InverseLerp(b, b-.16f, t);
     }
 }
-#endif
