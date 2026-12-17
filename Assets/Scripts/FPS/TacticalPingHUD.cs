@@ -42,6 +42,7 @@ public sealed class TacticalPingHUD : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         viewCamera = playerCamera;
         droneRoot = null;
         isDroneView = false;
@@ -99,6 +100,7 @@ public sealed class TacticalPingHUD : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (Event.current.type != EventType.Repaint || !CanUseHUD()) return;
 
         float scale = Mathf.Max(0.5f, Screen.height / 1080f);

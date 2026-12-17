@@ -168,6 +168,7 @@ public sealed class HipFireCrosshairUI : MonoBehaviour
 
         // Both movement implementations (and ladders) have finished moving by now.
         if (characterController == null || !characterController.enabled
+            || BossEntranceCinematicState.IsPlaying
             || GameStartMenu.CursorOwned || TrapSelectionMenu.CursorOwned
             || (ladderClimbing != null && ladderClimbing.IsClimbing))
         {
@@ -216,6 +217,7 @@ public sealed class HipFireCrosshairUI : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (Event.current.type != EventType.Repaint) return;
 
         float scale = Mathf.Max(0.5f, Screen.height / 1080f);

@@ -22,6 +22,7 @@ public sealed class FacilityLightning : MonoBehaviour
     private Vector4 flash;
     private bool flashing;
     private bool paused;
+    private bool hold;
 
     private void Awake()
     {
@@ -54,6 +55,7 @@ public sealed class FacilityLightning : MonoBehaviour
             else thunder.UnPause();
         }
         if (paused) return;
+        if (hold) return;
 
         double now = Time.timeAsDouble;
         float age = (float)(now - lastStrike);
@@ -80,7 +82,7 @@ public sealed class FacilityLightning : MonoBehaviour
     [ContextMenu("预览闪电与雷声（运行时）")]
     private void Strike()
     {
-        if (!Application.isPlaying || !isActiveAndEnabled || Time.timeScale == 0f) return;
+        if (!Application.isPlaying || !isActiveAndEnabled || Time.timeScale == 0f || hold) return;
         ScheduleNext();
         var camera = Camera.main;
         float yaw = camera != null ? camera.transform.eulerAngles.y : 0f;
@@ -94,6 +96,26 @@ public sealed class FacilityLightning : MonoBehaviour
     }
 
     public void PlayCinematicStrike() => Strike();
+
+    /// <summary>Yields the storm to a cinematic: random flashes and thunder wait until resumed.</summary>
+    public void SuspendForCinematic()
+    {
+        hold = true;
+        pendingThunder.Clear();
+        if (thunder != null) thunder.Stop();
+        flash = Vector4.zero;
+        flashing = false;
+        if (lightingRig != null) lightingRig.SetLightning(flash);
+    }
+
+    /// <summary>Restarts the random interval from the current game time. Repeated calls are ignored.</summary>
+    public void ResumeAfterCinematic()
+    {
+        if (!hold) return;
+        hold = false;
+        pendingThunder.Clear();
+        ScheduleNext();
+    }
 
     private void ResetStorm(Guid runId)
     {

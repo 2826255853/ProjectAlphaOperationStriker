@@ -50,6 +50,8 @@ public sealed class TrapPlacementProjectionGunController : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Boss entrance owns the view: do not animate the projection gun.
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (projectionGunInstance == null || !projectionGunInstance.activeSelf) return;
         if (Time.timeScale <= 0f || TrapSelectionMenu.CursorOwned || GameStartMenu.CursorOwned) return;
 
@@ -90,6 +92,9 @@ public sealed class TrapPlacementProjectionGunController : MonoBehaviour
 
     private void Update()
     {
+        // Boss entrance owns input: ignore slot digits, weapon-switch keys,
+        // Escape and mouse buttons, and do not enter or exit placement.
+        if (BossEntranceCinematicState.IsPlaying) return;
         TryBindPlacement();
         if (placement == null) return;
         bool slotPressed = TryGetTrapSlotPressed(out int slot);

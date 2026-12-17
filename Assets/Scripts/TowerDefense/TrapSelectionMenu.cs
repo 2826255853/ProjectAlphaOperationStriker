@@ -102,6 +102,15 @@ public sealed class TrapSelectionMenu : MonoBehaviour
 
     private void Update()
     {
+        if (BossEntranceCinematicState.IsPlaying)
+        {
+            // Boss entrance owns input: close the menu if it was open and never
+            // let N open it. The pending weapon-action restore still settles so
+            // no action stays disabled after the cinematic releases.
+            if (open) SetOpen(false);
+            UpdatePendingWeaponInputRestore();
+            return;
+        }
         economy.Refresh();
         UpdatePendingWeaponInputRestore();
         if (GameStartMenu.CursorOwned || Keyboard.current == null) return;

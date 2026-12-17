@@ -32,6 +32,7 @@ public sealed class DroneCameraController : MonoBehaviour
     // 当前 pitch 积累值（度），向上为负（绕 +X 轴）
     private float pitch;
     private TowerDefense.QuadcopterFlightController flightController;
+    private Rigidbody droneBody;
 
     // ──────────────────────────────────────────────
     //  生命周期
@@ -40,6 +41,7 @@ public sealed class DroneCameraController : MonoBehaviour
     private void Awake()
     {
         flightController = GetComponent<TowerDefense.QuadcopterFlightController>();
+        droneBody = GetComponent<Rigidbody>();
 
         // 若 Inspector 未赋值，尝试按约定名称在子树中自动找
         if (cameraPivot == null)
@@ -95,6 +97,34 @@ public sealed class DroneCameraController : MonoBehaviour
     // ──────────────────────────────────────────────
     //  公开接口（供将来游戏接入层调用）
     // ──────────────────────────────────────────────
+
+    /// <summary>
+    /// Step 05: cinematic look while drone flight is frozen. Reuses the configured sensitivity and
+    /// pitch limits, rotates the drone body yaw directly and never queues flight input.
+    /// </summary>
+    public void ApplyCinematicLook(Vector2 delta)
+    {
+        if (delta == Vector2.zero) return;
+        float yawDelta = delta.x * mouseSensitivity;
+        if (droneBody != null && !droneBody.isKinematic)
+        {
+            // The drone root is owned by a non-kinematic Rigidbody while in drone mode.
+            // Rotate through the body so interpolation cannot snap the view back.
+            Quaternion rotated = Quaternion.AngleAxis(yawDelta, Vector3.up) * droneBody.rotation;
+            droneBody.MoveRotation(rotated);
+            transform.rotation = rotated;
+        }
+        else
+        {
+            transform.Rotate(Vector3.up, yawDelta, Space.World);
+        }
+        if (cameraPivot != null)
+        {
+            pitch -= delta.y * mouseSensitivity;
+            pitch = Mathf.Clamp(pitch, -maxPitchUp, maxPitchDown);
+            cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+    }
 
     /// <summary>由无人机控制协调器调用，启用或停用本摄像头控制器。</summary>
     public void SetActive(bool active)

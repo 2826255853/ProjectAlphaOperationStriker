@@ -8,10 +8,13 @@ namespace AlphaStriker.Cinematics
 
         AudioSource Cue(string id, Vector3 p, float gain, float pitch = 1, bool local = false, bool repeat = false)
         {
+            // A missing voice line only drops that cue; its subtitle stays on screen.
+            AudioClip clip = definition.FindAudio(id);
+            if (!clip) return null;
             var s = Node("Audio | "+id,world).gameObject.AddComponent<AudioSource>();
             s.transform.position = p;
             s.playOnAwake = false;
-            s.clip = definition.FindAudio(id);
+            s.clip = clip;
             s.volume = gain;
             s.pitch = pitch;
             s.loop = repeat;
@@ -42,7 +45,7 @@ namespace AlphaStriker.Cinematics
         {
             bool Hit(float s) => before < s && T >= s;
             if (!wind) wind = Cue("Wind",gate,.1f,1,true,true);
-            wind.volume = .062f*(1-.91f*Ease(4.34f,5,T)+.75f*Ease(7,8,T))*(1-.71f*Ease(20.9f,21.6f,T));
+            if (wind) wind.volume = .062f*(1-.91f*Ease(4.34f,5,T)+.75f*Ease(7,8,T))*(1-.71f*Ease(20.9f,21.6f,T));
             if (Hit(.32f)) Cue("Support",gate,.46f,1,true);
             if (Hit(3))
             {

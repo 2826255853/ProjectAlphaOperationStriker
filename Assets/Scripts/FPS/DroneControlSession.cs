@@ -552,7 +552,23 @@ public sealed class DroneControlSession : MonoBehaviour, IObserverModeDriver
 
     private void Update()
     {
-        if (BossEntranceCinematicState.IsPlaying) return;
+        if (BossEntranceCinematicState.IsPlaying)
+        {
+            // Boss entrance owns input: freeze the drone without leaving drone mode.
+            // Keep State, the drone camera object and the audio listener intact so
+            // the existing menu/resume path below re-enables control after release.
+            if (State == DroneControlState.Drone)
+            {
+                if (droneController != null)
+                {
+                    droneController.ResetVelocity();
+                    droneController.enabled = false;
+                }
+
+                if (droneCamera != null) droneCamera.enabled = false;
+            }
+            return;
+        }
         // Monitor drone destruction
         if (droneRoot == null && State == DroneControlState.Drone)
         {

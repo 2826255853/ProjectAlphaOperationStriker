@@ -72,6 +72,15 @@ public sealed class WeaponScopeSight : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (BossEntranceCinematicState.IsPlaying)
+        {
+            // Drop the scope overlay and stop driving the camera FOV while the
+            // cinematic owns the view; AfterThunderView restores the real camera.
+            zoomProgress = 0f;
+            wasAiming = false;
+            return;
+        }
+
         if (!EnsureRefs())
         {
             return;
@@ -236,6 +245,11 @@ public sealed class WeaponScopeSight : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BossEntranceCinematicState.IsPlaying)
+        {
+            return;
+        }
+
         if (zoomProgress <= 0.001f || !IsScoping)
         {
             return;

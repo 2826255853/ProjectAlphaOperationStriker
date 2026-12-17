@@ -104,7 +104,7 @@ public sealed class WaveStatusUI : MonoBehaviour
             RefreshForecast(nextForecastWave);
         forecastWave = nextForecastWave;
 
-        if (GameStartMenu.CursorOwned || TrapSelectionMenu.IsOpen || currentWave == 0
+        if (BossEntranceCinematicState.IsPlaying || GameStartMenu.CursorOwned || TrapSelectionMenu.IsOpen || currentWave == 0
             || allCompleted || (GameFlowManager.Instance != null && GameFlowManager.Instance.CurrentResult != GameFlowManager.Result.Playing))
             return;
 
@@ -237,6 +237,7 @@ public sealed class WaveStatusUI : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         // The start menu is a full-screen overlay; keep the gameplay HUD out of it.
         if (GameStartMenu.CursorOwned || TrapSelectionMenu.IsOpen) return;
         GameFlowManager flow = GameFlowManager.Instance;

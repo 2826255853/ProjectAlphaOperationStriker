@@ -55,6 +55,21 @@ public sealed class PlayerSprintAimBridge : MonoBehaviour
 
     private void Update()
     {
+        if (BossEntranceCinematicState.IsPlaying)
+        {
+            // Boss entrance owns movement/aim: release any temporary sprint
+            // override so the Sprint action is restored, report no sprint
+            // request, and make sure the package is not left in ADS.
+            IsSprintRequested = false;
+            if (sprintOverrideActive)
+            {
+                EndAimOverride();
+            }
+
+            CancelAim();
+            return;
+        }
+
         if (!EnsurePlayerResolved())
         {
             return;

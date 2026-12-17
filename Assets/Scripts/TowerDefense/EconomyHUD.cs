@@ -23,6 +23,7 @@ public sealed class EconomyHUD : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (GameStartMenu.CursorOwned || TrapSelectionMenu.IsOpen) return;
         economy.Refresh();
         if (balanceStyle == null)

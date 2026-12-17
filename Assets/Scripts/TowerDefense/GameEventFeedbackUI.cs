@@ -193,6 +193,7 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         Color previousColor = GUI.color;
         if (Time.unscaledTime < flashUntil)
         {

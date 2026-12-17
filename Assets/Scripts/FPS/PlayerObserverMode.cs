@@ -75,6 +75,8 @@ public sealed class PlayerObserverMode : MonoBehaviour
 
     private void Update()
     {
+        // Boss entrance owns the view: stop feeding movement/look/cursor input to the observer driver.
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (!IsActive || GameStartMenu.CursorOwned) return;
         UpdateCursor();
 

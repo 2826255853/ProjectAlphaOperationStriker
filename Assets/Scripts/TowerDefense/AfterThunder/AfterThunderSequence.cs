@@ -167,7 +167,11 @@ namespace AlphaStriker.Cinematics
             if (exterior || shot.shot.StartsWith("B", StringComparison.Ordinal))
             {
                 bool taking = view.CanLook;
-                if (taking) view.Take(dolly);
+                if (taking)
+                {
+                    view.Take(dolly);
+                    if (!preview) BossEntranceCinematicState.BeginExclusive();
+                }
                 float u = exterior ? Mathf.InverseLerp(7, 13, T)
                     : Mathf.Clamp01((float)((seconds - clip.start) / clip.duration));
                 float progress = shot.move.Evaluate(u);
@@ -192,7 +196,11 @@ namespace AlphaStriker.Cinematics
                 if (!exterior && taking) Mark("take");
                 if (!exterior && active != clip && shot.shot != "B1") Mark(shot.shot);
             }
-            else if (shot.shot == "A" && !view.CanLook) view.Release();
+            else if (shot.shot == "A" && !view.CanLook)
+            {
+                view.Release();
+                if (!preview) BossEntranceCinematicState.BeginLookOnly();
+            }
             // The final contact normally returns the eye in LateUpdate. Also recover on direct seeks.
             if (T > 29.02f && !view.CanLook) HandBack();
             active = clip;
@@ -213,6 +221,7 @@ namespace AlphaStriker.Cinematics
             handedBack = true;
             depth.active = false;
             view.Release();
+            if (!preview) BossEntranceCinematicState.BeginLookOnly();
             Mark("return");
         }
 
@@ -238,25 +247,45 @@ namespace AlphaStriker.Cinematics
 
         public void Dispose()
         {
-            restorePreview?.Invoke();
-            ResetSet();
-            if (station) station.localRotation = rest;
-            if (lance) lance.CancelCharge();
-            if (eyeData)
+            Exception first = null;
+            void Step(Action action)
             {
+                try { action(); }
+                catch (Exception exception)
+                {
+                    if (first == null) first = exception;
+                    Debug.LogException(exception);
+                }
+            }
+            Step(() => restorePreview?.Invoke());
+            Step(ResetSet);
+            Step(() => { if (station) station.localRotation = rest; });
+            Step(() => { if (lance) lance.CancelCharge(); });
+            Step(() =>
+            {
+                if (!eyeData) return;
                 eyeData.renderPostProcessing = originalPost;
                 eyeData.requiresDepthOption = originalDepth;
-            }
-            if (view)
+            });
+            Step(() =>
             {
+                if (!view) return;
                 view.Contact -= Touchdown;
                 view.Unbind();
-            }
-            if (world) world.gameObject.SetActive(false);
-            if (world) Object.Destroy(world.gameObject);
-            for (int i = owned.Count - 1; i >= 0; i--)
-                if (owned[i]) Object.Destroy(owned[i]);
-            owned.Clear();
+            });
+            Step(() =>
+            {
+                if (!world) return;
+                world.gameObject.SetActive(false);
+                Object.Destroy(world.gameObject);
+            });
+            Step(() =>
+            {
+                for (int i = owned.Count - 1; i >= 0; i--)
+                    if (owned[i]) Object.Destroy(owned[i]);
+                owned.Clear();
+            });
+            if (first != null) Debug.LogWarning("AFTER_THUNDER_DISPOSE_PARTIAL " + first.Message);
         }
     }
 }

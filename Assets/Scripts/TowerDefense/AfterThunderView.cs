@@ -20,13 +20,29 @@ namespace AlphaStriker.Cinematics
         float savedFov;
         CursorLockMode savedLock;
         bool savedVisible;
+        bool runtimeEye;
         GUIStyle radio, nameplate, identifier;
+
+        /// <summary>
+        /// Step 05: records the real camera's authored local pose before any take, so an
+        /// interruption before the first Sequence sample still restores the exact view.
+        /// </summary>
+        internal void PrepareRuntime(Camera activeEye)
+        {
+            eye = activeEye;
+            if (eye && eye.transform.parent == transform)
+            {
+                eyeLocalPosition = eye.transform.localPosition;
+                eyeLocalRotation = eye.transform.localRotation;
+                runtimeEye = true;
+            }
+        }
 
         public void Bind(TF04FoundryBossMovement actor)
         {
             // Keep the active camera's authored offset inside the view root. The standalone preview
             // camera sits at local zero; the real player camera does not.
-            if (eye && eye.transform.parent == transform)
+            if (eye && eye.transform.parent == transform && !runtimeEye)
             {
                 eyeLocalPosition = eye.transform.localPosition;
                 eyeLocalRotation = eye.transform.localRotation;
@@ -48,9 +64,16 @@ namespace AlphaStriker.Cinematics
             walker = null;
             Seconds = -1;
             Shake = Vector3.zero;
-            Release();
-            if (eye && eye.transform.parent == transform)
-                eye.transform.SetLocalPositionAndRotation(eyeLocalPosition, eyeLocalRotation);
+            try
+            {
+                Release();
+                if (eye && eye.transform.parent == transform)
+                    eye.transform.SetLocalPositionAndRotation(eyeLocalPosition, eyeLocalRotation);
+            }
+            finally
+            {
+                runtimeEye = false;
+            }
         }
 
         public void Take(Transform dolly)
@@ -98,6 +121,8 @@ namespace AlphaStriker.Cinematics
         {
             float t = Seconds;
             if (t < 0 || Event.current.type != EventType.Repaint) return;
+            // The pause menu always wins over the cinematic subtitles and title plate.
+            if (BossEntranceCinematicState.IsPlaying && GameStartMenu.CursorOwned) return;
             if (radio == null)
             {
                 radio = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 32, fontStyle = FontStyle.Bold };

@@ -122,6 +122,8 @@ public sealed class PlayerWeaponCategorySwitcher : MonoBehaviour
 
     public bool TrySelectSlot(int slot)
     {
+        // Boss entrance owns all gameplay input; number keys must not swap weapons mid-cinematic.
+        if (BossEntranceCinematicState.IsPlaying) return false;
         if (!isActiveAndEnabled || Loadout == null || player == null || !player.isActiveAndEnabled
             || (playerInput != null && !playerInput.inputIsActive)
             || (health != null && health.IsDead) || (observer != null && observer.IsActive)

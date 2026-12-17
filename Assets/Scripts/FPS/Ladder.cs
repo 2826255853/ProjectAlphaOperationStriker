@@ -59,6 +59,8 @@ public sealed class LadderClimbing : MonoBehaviour
 
     private void Update()
     {
+        // Boss entrance owns the player: do not enter, leave or drive a ladder while it plays.
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (ladder == null || ladderContacts <= 0)
         {
             if (IsClimbing)
@@ -105,6 +107,8 @@ public sealed class LadderClimbing : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Boss entrance owns the player: do not climb-move while it plays.
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (!IsClimbing || ladder == null || controller == null) return;
 
         Vector3 position = transform.position;

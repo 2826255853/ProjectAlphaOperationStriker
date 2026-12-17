@@ -71,6 +71,7 @@ public sealed class TrapPlacementController : MonoBehaviour
     public bool PlacementMode => placementMode;
     /// <summary>True when projection-gun input may be forwarded this frame.</summary>
     public bool IsProjectionGunInputActive => isActiveAndEnabled && placementMode
+        && !BossEntranceCinematicState.IsPlaying
         && !TrapSelectionMenu.CursorOwned
         && !GameStartMenu.CursorOwned;
     public bool HasValidPreview => placementMode && hasHoveredCell && activeGrid != null &&
@@ -249,6 +250,13 @@ public sealed class TrapPlacementController : MonoBehaviour
 
     private void Update()
     {
+        if (BossEntranceCinematicState.IsPlaying)
+        {
+            // Boss entrance owns the player: leave placement (clears preview,
+            // grid markers and suppressed weapon actions) and ignore all input.
+            if (placementMode) ExitPlacementMode();
+            return;
+        }
         economy.Refresh();
         if (TrapSelectionMenu.CursorOwned || GameStartMenu.CursorOwned) return;
         if (placementMode) SetWeaponInputSuppressed(true);
@@ -880,6 +888,7 @@ public sealed class TrapPlacementController : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (TrapSelectionMenu.IsOpen) return;
         economy.Refresh();
         // Keep placement hints below the wave and economy HUDs.

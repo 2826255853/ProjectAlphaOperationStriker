@@ -157,6 +157,7 @@ public sealed class TrapHealthBarUI : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         TrapInstance trap = shownTrap;
         if (!CanDrawPanel) return;
         EnsureStyles();
@@ -257,7 +258,6 @@ public sealed class TrapHealthBarUI : MonoBehaviour
         levelStyle.normal.textColor = new Color(0.65f, 0.85f, 1f, 1f);
     }
 }
-
 
 
 

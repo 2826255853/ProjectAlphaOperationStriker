@@ -64,7 +64,11 @@ namespace AlphaStriker.Cinematics
 
         void ResetSet()
         {
-            foreach (var reset in restore) reset();
+            foreach (var reset in restore)
+            {
+                try { reset(); }
+                catch (System.Exception exception) { Debug.LogException(exception); }
+            }
             restore.Clear();
         }
 

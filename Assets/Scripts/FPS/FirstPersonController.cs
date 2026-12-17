@@ -402,7 +402,13 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (BossEntranceCinematicState.IsPlaying) return;
+        if (BossEntranceCinematicState.IsPlaying)
+        {
+            // Boss entrance owns movement: never apply vertical motion, and drop
+            // any jump buffered just before the takeover so it cannot fire after release.
+            jumpRequested = false;
+            return;
+        }
         if (GameStartMenu.CursorOwned) return;
         if (characterController == null || !characterController.enabled)
         {
@@ -625,6 +631,16 @@ public sealed class FPSHitscanShooter : MonoBehaviour
 
     private void Update()
     {
+        if (BossEntranceCinematicState.IsPlaying)
+        {
+            // Boss entrance owns the view. Discard any ammo/weapon delta that
+            // happened during the cinematic so it cannot fire once control returns.
+            previousAmmo = -1;
+            observedWeapon = null;
+            observedStats = default;
+            observedIsShotgun = false;
+            return;
+        }
         if (GameStartMenu.CursorOwned) return;
         if (TrapPlacementController.IsPlacementModeActive)
         {
@@ -728,6 +744,13 @@ public sealed class FPSHitscanShooter : MonoBehaviour
 
     private void FireHitscan()
     {
+        // A boss entrance owns the frame: never resolve a shot while it plays,
+        // even if a package weapon animation still drains ammo in the background.
+        if (BossEntranceCinematicState.IsPlaying)
+        {
+            return;
+        }
+
         // The projection gun owns the placement-mode click; keep this guard at
         // the damage boundary as well as in Update so a same-frame weapon
         // state change cannot leak a normal shot into gameplay.

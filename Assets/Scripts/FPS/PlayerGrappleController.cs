@@ -19,6 +19,7 @@ public sealed class PlayerGrappleController : MonoBehaviour
     public float CooldownRemaining => Mathf.Max(0, readyAt - Time.time);
     public float CooldownDuration => cooldown;
     public bool ShowCooldownIcon => isActiveAndEnabled && HasControl && Time.timeScale > 0 &&
+        !BossEntranceCinematicState.IsPlaying &&
         !GameStartMenu.BlocksPlayerCursor && !TrapSelectionMenu.CursorOwned;
     public bool CanUseSkills => ShowCooldownIcon && !ControlsMotion && (!input || input.inputIsActive);
 
@@ -41,6 +42,7 @@ public sealed class PlayerGrappleController : MonoBehaviour
 
     private Vector3 Feet => transform.TransformPoint(motor.center) - Vector3.up * (motor.height * .5f);
     private bool HasControl => motor.enabled && view && view.isActiveAndEnabled &&
+        !BossEntranceCinematicState.IsPlaying &&
         (!health || !health.IsDead) && (!observer || !observer.IsActive) && (!ladder || !ladder.IsClimbing);
 
     private void Awake()
@@ -70,6 +72,13 @@ public sealed class PlayerGrappleController : MonoBehaviour
     private void LateUpdate()
     {
         hud.Hide();
+        if (BossEntranceCinematicState.IsPlaying)
+        {
+            // Boss entrance owns the player: drop any rope/pull, hide the HUD and
+            // keep cooldown timers untouched; normal control resumes after release.
+            Release();
+            return;
+        }
         if (!HasControl)
         {
             Release();

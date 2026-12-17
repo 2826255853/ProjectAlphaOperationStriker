@@ -63,6 +63,7 @@ public sealed class PlayerDamageDirectionUI : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         float elapsed = Time.unscaledTime - indicatorStartedAt;
         if (elapsed < 0f || elapsed >= indicatorLifetime || viewCamera == null) return;
 

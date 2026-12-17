@@ -40,6 +40,7 @@ public sealed class GrappleHUD : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (Event.current.type != EventType.Repaint) return;
         if (grapple && grapple.ShowCooldownIcon)
         {

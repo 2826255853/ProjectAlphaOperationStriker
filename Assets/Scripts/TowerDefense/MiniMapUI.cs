@@ -264,6 +264,7 @@ public sealed class MiniMapUI : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BossEntranceCinematicState.IsPlaying) return;
         if (GameStartMenu.CursorOwned || TrapSelectionMenu.IsOpen) return;
         EnsureTexturesAndStyles();
 
