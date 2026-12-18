@@ -10,11 +10,11 @@ internal static class TF04SmokeGrenadeEffectsAuthoring
     internal static void Attach(GameObject boss, Transform visual)
     {
         Transform[] nodes = visual.GetComponentsInChildren<Transform>(true);
-        Transform left = nodes.Single(node => node.name == "BowSmoke_L");
-        Transform right = nodes.Single(node => node.name == "BowSmoke_R");
         var serialized = new SerializedObject(boss.AddComponent<TF04SmokeGrenadeEffects>());
-        serialized.FindProperty("leftLauncher").objectReferenceValue = left;
-        serialized.FindProperty("rightLauncher").objectReferenceValue = right;
+        serialized.FindProperty("leftLauncher").objectReferenceValue = nodes.Single(node => node.name == "BowSmoke_L_66mmSocket");
+        serialized.FindProperty("rightLauncher").objectReferenceValue = nodes.Single(node => node.name == "BowSmoke_R_66mmSocket");
+        serialized.FindProperty("rearLeftLauncher").objectReferenceValue = nodes.Single(node => node.name == "SternSmoke_L_66mmSocket");
+        serialized.FindProperty("rearRightLauncher").objectReferenceValue = nodes.Single(node => node.name == "SternSmoke_R_66mmSocket");
         serialized.FindProperty("releaseSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(Art + "TF04GrenadeAction.wav");
         serialized.FindProperty("launchSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(Art + "TF04GrenadeReport.wav");
         serialized.FindProperty("impactSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(Art + "TF04GrenadeCaseClink.wav");

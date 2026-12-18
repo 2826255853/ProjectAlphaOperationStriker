@@ -1,3 +1,9 @@
+## TF-04 实战烟雾弹
+
+- `EnemyHealth.ApplyWeaponDamage` 在实际扣血后通知 `TF04SmokeGrenadeEffects`。存活且已交还战斗控制的 TF-04 第一次受到玩家武器伤害即可触发齐射，车首和车尾共四个烟雾弹筒口各发一枚。每轮从发射时刻冷却 20 秒，冷却内命中不排队。陷阱伤害不会触发。
+- 车首弹落在 Boss 前方、车尾弹落在后方。`TF04SmokeGrenadeFlight` 独立完成飞行，落地时播放短促爆烟，持续烟幕于落地 5 秒后回收。`TF04SmokeGrenadeEffectsAuthoring` 在重建预制体时绑定四个模型筒口。
+- 隔离 Play Mode 使用正式预制体和枪械射线验证了四筒同帧发射、同帧多弹丸去重、伤害来源筛选和 Boss 被击毁后在途弹落地。按 0.02 秒步进测得落地后 5.020 秒清除烟幕、两轮发射间隔 20.020 秒。探针已移出 `Assets/`，日志见 `C:/Users/ASUS/Desktop/陷阱素材文件夹/ThunderFoundryBoss/SmokeVolley-20261218-181057/`。
+
 ## TF-04 实战迫击炮
 
 - `TF04MortarEffects` 在 Boss 存活、解除保护且结束登场后，按车体朝向锁定前方 180°、水平距离 20 米且相对高度差不超过 20 米内的玩家。左右炮口各自从成功发射时冷却 5 秒，两个槽位均可用时同时发射。

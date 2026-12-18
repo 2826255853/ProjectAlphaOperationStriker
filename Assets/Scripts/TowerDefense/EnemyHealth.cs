@@ -37,6 +37,7 @@ public sealed class EnemyHealth : MonoBehaviour
     public float CurrentHealth { get; private set; }
     public bool IsDead => CurrentHealth <= 0f;
     public event Action<EnemyHealth> Damaged;
+    internal event Action<EnemyHealth> PlayerWeaponDamaged;
     /// <summary>
     /// Raised for trap damage, including the legacy uncategorized <see cref="TrapDamageType.Physical"/> value.
     /// The amount is the health actually deducted by that request (never the pre-resistance request amount).
@@ -131,7 +132,9 @@ public sealed class EnemyHealth : MonoBehaviour
     internal (bool Damaged, bool Lethal) ApplyWeaponDamage(
         float amount, DamageType? type, Vector3 hitPoint, Vector3 hitNormal)
     {
-        return ApplyDamage(amount, type.HasValue, type.GetValueOrDefault(), false, default, hitPoint, hitNormal);
+        var result = ApplyDamage(amount, type.HasValue, type.GetValueOrDefault(), false, default, hitPoint, hitNormal);
+        if (result.Damaged) PlayerWeaponDamaged?.Invoke(this);
+        return result;
     }
 
     /// <summary>
