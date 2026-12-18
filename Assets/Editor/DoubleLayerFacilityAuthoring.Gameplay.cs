@@ -822,20 +822,19 @@ public static partial class DoubleLayerFacilityAuthoring
         serialized.ApplyModifiedPropertiesWithoutUndo();
         lanes.EnsureCellData();
         float entranceZ = instances["front-wall-0"].transform.position.z;
-        float[] centers = { instances["enemy-spawn-left"].transform.position.x,
-            instances["enemy-spawn-middle"].transform.position.x, instances["enemy-spawn-right"].transform.position.x };
         var rearApproaches = new[] { "left", "right" }.Select(side =>
             instances["route-cargo-upper-" + side + "-ramp-toe"].transform.position).ToArray();
         Vector3[] Approach(string wing) => new[] { "start", "mouth", "turn", "toe", "crest", "shutter", "apron", "door" }.Select(node =>
             instances["route-cargo-" + wing + "-" + node].transform.position).ToArray();
         var westApproach = Approach("pump");
         var eastApproach = Approach("workshop");
+        Physics.SyncTransforms();
         for (int y = 0; y < lanes.Rows; y++)
         for (int x = 0; x < lanes.Columns; x++)
         {
             var cell = new Vector2Int(x, y);
             Vector3 center = lanes.CellToWorld(cell);
-            bool frontLane = center.z <= entranceZ && centers.Any(lane => Mathf.Abs(center.x - lane) < 6f);
+            bool frontLane = center.z <= entranceZ && InsideFrontRoadWidth(center.x) && SupportedRoad(center);
             bool rearLane = rearApproaches.Any(toe => center.z >= toe.z && Mathf.Abs(center.x - toe.x) < 6f);
             bool wingLane = (center.x < slab.min.x && InSideApproach(center, westApproach)) ||
                 (center.x > slab.max.x && InSideApproach(center, eastApproach));

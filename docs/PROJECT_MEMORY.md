@@ -1,3 +1,8 @@
+## 雷鸣工厂正面三路怪物通行宽度
+
+- `DoubleLayerFacilityAuthoring.Gameplay.cs` 生成正面外场怪物网格时，复用 `GroundRoads.cs` 的道路宽度与地面支撑、净空判定。按从左到右，三路同地面陷阱网格共用 X=-28 至 -20、-8 至 8、20 至 28 三组边界，格距 1 米。
+- 出生区和门槛的陷阱掩码继续独立控制放置权限。正式场景本次只更新 `MonsterPathGrid.openCells`。`ValidateFrontGroundRoadWidths` 逐格校验外场道路，原厂内道路校验继续检查各入口到货运坡道的寻路。
+
 ## 雷鸣工厂正面天桥陷阱板
 
 - 正面天桥从 47 米延长到 56 米，桥面和纵向构件的投影对齐左右路外缘 X=±28 米。桥中线按 1 米路网格对齐到 Z=-60，沿用原双墩。共享外观使用 `Bridge-Structure-01.prefab` 和《雷霆之后》的 M5 绑定，`MapForge/Update Facility Front Bridge` 可定向更新。

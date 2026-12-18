@@ -16,6 +16,9 @@ public static partial class DoubleLayerFacilityAuthoring
     private static readonly string[] FrontInteriorDefensePadIds = { "ground-defense--1--25", "ground-defense-1--25" };
     private static string RoadOutput => Path.Combine(OutputDirectory, "ground-road-traps");
 
+    private static bool InsideFrontRoadWidth(float x) => Mathf.Abs(x) < InteriorMainRoadHalfWidth ||
+        Mathf.Abs(Mathf.Abs(x) - InteriorParallelRoadCenterX) < InteriorParallelRoadHalfWidth;
+
     private static IEnumerable<string> InteriorGroundRoadObjects()
     {
         foreach (string side in new[] { "left", "right" })
@@ -425,6 +428,7 @@ public static partial class DoubleLayerFacilityAuthoring
         ValidateFacilitySideLaneRoutes(world, lanes, roads[0]);
         Bounds interior = InteriorGroundRoadBounds(world.GetComponentsInChildren<MapForgeObjectProperties>(true)
             .ToDictionary(p => p.objectId));
+        ValidateFrontGroundRoadWidths(lanes, roads[0], interior);
         ValidateInteriorGroundRoads(world, lanes, roads[0], interior);
         var seen = new HashSet<Vector2Int>();
         var open = new HashSet<Vector2Int>();
@@ -461,6 +465,23 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         finally { UnityEngine.Object.DestroyImmediate(texture); }
         Debug.Log("FACILITY_GROUND_ROADS_PASS " + string.Join(" | ", report.Skip(1)));
+    }
+
+    private static void ValidateFrontGroundRoadWidths(MonsterPathGrid lanes, TrapPlacementGrid road, Bounds interior)
+    {
+        lanes.TryWorldToCell(interior.min, out Vector2Int min);
+        lanes.TryWorldToCell(interior.max, out Vector2Int max);
+        for (int y = 0; y <= min.y; y++)
+        for (int x = min.x; x <= max.x; x++)
+        {
+            var cell = new Vector2Int(x, y);
+            Vector3 point = lanes.CellToWorld(cell);
+            if (point.z > interior.min.z || point.x < interior.min.x || point.x >= interior.max.x) continue;
+            bool walkable = InsideFrontRoadWidth(point.x) && SupportedRoad(point);
+            if (lanes.IsOpen(cell) != walkable || (road.IsOpen(cell) && !walkable))
+                throw new InvalidOperationException($"Front road width or clearance mismatch at {point}.");
+        }
+        Debug.Log("FACILITY_FRONT_ROAD_WIDTHS_PASS");
     }
 
     private static void ValidateInteriorGroundRoads(GameObject world, MonsterPathGrid lanes,
