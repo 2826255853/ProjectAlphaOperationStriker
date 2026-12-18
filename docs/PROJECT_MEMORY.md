@@ -1,3 +1,9 @@
+## TF-04 实战迫击炮
+
+- `TF04MortarEffects` 在 Boss 存活、解除保护且结束登场后，按车体朝向锁定前方 180°、水平距离 20 米且相对高度差不超过 20 米内的玩家。左右炮口各自从成功发射时冷却 5 秒，两个槽位均可用时同时发射。
+- `TF04MortarShot` 保留既有抛物线与命中特效，爆心固定在发射时的玩家脚底位置。命中时按爆心到玩家当前脚底的三维距离结算伤害，爆心 100 点，5 米处为 0 点，中间线性衰减。`FireLeft`、`FireRight` 和 `Explode` 是声光预览入口。
+- 隔离 Play Mode 使用正式首领预制体验证扇形及上下高度边界、登场门控、两个槽位的独立冷却，以及爆心、2.5 米与 5 米处分别造成 100、50、0 点伤害。探针已移出 `Assets/`，验证日志位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\MortarCombat\`。正式关卡实战试玩待验。
+
 ## TF-04 炮塔双侧 AG-8 对地导弹
 
 - `TF04GroundMissileAuthoring.Attach` 接在 `TF04FoundryBossAuthoring.BuildPrefab`。按正式模型 `MissilePod_L/R_178mmSocket` 的渲染边界定位两组各四个筒口，挂点跟随炮塔。菜单「Tools > 塔防 > 重建 TF-04 对地导弹与挂点」仅重建导弹资源并更新首领预制体。定稿资源位于 `Assets/Models/ThunderFoundryBoss/GroundMissile/`。

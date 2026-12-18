@@ -3,6 +3,9 @@ using UnityEngine;
 /// <summary>Moving shell, launch plume, and spatial flight whistle for one TF-04 mortar round.</summary>
 public sealed class TF04MortarShot : MonoBehaviour
 {
+    private const float BlastRadius = 5f;
+    private const float PeakDamage = 100f;
+
     [SerializeField] private Transform shell;
     [SerializeField] private ParticleSystem tailSmoke;
     [SerializeField] private AudioSource flightWhistle;
@@ -13,12 +16,14 @@ public sealed class TF04MortarShot : MonoBehaviour
     private TF04MortarExplosion explosion;
     private float elapsed;
     private float duration;
+    private bool combat;
 
-    public void Launch(Vector3 impactPoint, TF04MortarExplosion impactEffect)
+    public void Launch(Vector3 impactPoint, TF04MortarExplosion impactEffect, bool combat = false)
     {
         start = transform.position;
         target = impactPoint;
         explosion = impactEffect;
+        this.combat = combat;
         duration = Mathf.Max(.25f, Vector3.Distance(start, target) / shellSpeed);
         elapsed = 0f;
         if (flightWhistle != null) flightWhistle.Play();
@@ -53,6 +58,16 @@ public sealed class TF04MortarShot : MonoBehaviour
     {
         if (flightWhistle != null) flightWhistle.Stop();
         if (explosion != null) Instantiate(explosion, target, Quaternion.identity).Play();
+        if (combat && !BossEntranceCinematicState.IsPlaying)
+        {
+            PlayerHealth player = PlayerHealth.Instance;
+            if (player && player.isActiveAndEnabled && !player.IsDead)
+            {
+                float distance = Vector3.Distance(target, player.FeetPosition);
+                float damage = PeakDamage * Mathf.Clamp01(1f - distance / BlastRadius);
+                if (damage > 0f) player.TakeDamage(damage, target);
+            }
+        }
         Destroy(gameObject);
     }
 
