@@ -1,3 +1,16 @@
+## 雷鸣工厂正面内侧高台通道
+
+- 正面中路两侧的内侧高台（`exterior-defense-{left,right}-{outer,inner}`）各新增一条 2.45 米宽钢制通道 `exterior-platform-access-*`，跨过同侧前后高台之间 Z=-62 至 -58 的间隔。通道顶面 Y=2 米，靠中路一侧布置（距路缘 0.2 米），通道两侧均为通长护栏（无楼梯开口），四角设钢支撑；布置为外侧高台通道关于边路中线镜像后的位置。
+- `exterior-platform-access-*` 同步维护在 Unity 源图和 `C:\MapForge\wwwroot\examples\double-layer-facility.json`（SHA256 一致），定向应用入口仍是 `DoubleLayerFacilityAuthoring.UpdateFacilityFrontDefensePlatforms`（`IsFrontDefenseGeometry` 纳入该前缀）。前缀不采用 `exterior-defense-` 开头，避免被 `IsCenterRoadPlatform` 当作高台统计。
+- `DoubleLayerFacilityAuthoring.FrontDefense.cs` 新增 `ValidateDefenseAccess`：校验通道与前后高台顶面、Z 向搭接和朝路边缘距离、两侧护栏，并用正式 FPSPlayer 胶囊体沿通道中线及 ±0.65 米共三条线走通往返路线。
+- Unity 定向更新与保存重载校验通过（含两侧 `FACILITY_DEFENSE_ACCESS_PASS`、既有外侧通道/货运净空/陷阱网格/钩爪区域校验）；`RenderPreview` 生成新预览。未进行人工 Play Mode。预览、脚本、日志与改前备份位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000023\`。
+
+## 雷鸣工厂前方八个高台边缘钩爪区域
+
+- 前方八个 2 米高台（`exterior-defense-{left,right}-{outer,inner}` 与 `exterior-flank-platform-{left,right}-{outer,inner}`）的顶面四周边缘均可挂钩。`GrappleZone` 新增 `perimeter` 模式：挂点吸附在顶面内缩 0.12 米的矩形边缘环上，`minimumPullLift` 为 0.6 米；原有线段挂点逻辑不变。
+- `DoubleLayerFacilityAuthoring.Grapple.cs` 在 `ConfigureGrappleZones` 末尾统一配置并校验八个高台区域，完整重建、定向安装正面检修窗和 `MapForge/Update Facility Grapple Zones` 共用；全场共 56 个钩爪区域（45 段栏杆 + 3 段前梁 + 8 个高台）。
+- Unity 保存重载校验通过；编辑器用正式 `FPSPlayer` 胶囊参数与 `PlayerGrappleController` 判定逻辑实测，8 个高台各 4 条边从地面 2.5 米外均可锁定、牵引并落到台面（32/32）。探针已移出 `Assets`，报告在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\GrappleSystem\front-platforms\`。未进行人工 Play Mode。
+
 ## 雷鸣工厂外侧高台与天桥楼梯
 
 - 正面左右各一条 2.45 米宽的钢制通道，跨过同侧前后高台之间 Z=-62 至 -58 的间隔。通道顶面 Y=2 米，每侧从通道内侧接一段 2 米宽、30 级的楼梯，经上端平台接到 Y=7.98 米的天桥桥面。

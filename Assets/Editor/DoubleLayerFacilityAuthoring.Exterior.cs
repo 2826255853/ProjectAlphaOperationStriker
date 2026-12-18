@@ -97,6 +97,7 @@ public static partial class DoubleLayerFacilityAuthoring
             controller.skinWidth = source.skinWidth;
             controller.minMoveDistance = 0f;
             ValidateFlankAccess(controller, objects);
+            ValidateDefenseAccess(controller, objects);
             foreach (float side in new[] { -1f, 1f })
             {
                 float x = side * 49f;
@@ -181,6 +182,10 @@ public static partial class DoubleLayerFacilityAuthoring
         RenderShot(camera, target, new Vector3(45f, 17f, -70f), new Vector3(33f, 4.5f, -60f), "14-front-bridge-stair.png");
         camera.fieldOfView = 72f;
         RenderShot(camera, target, new Vector3(38.6f, 3.7f, -60f), new Vector3(28f, 8.6f, -60f), "14-front-bridge-stair-player.png");
+        camera.fieldOfView = 60f;
+        RenderShot(camera, target, new Vector3(0f, 26f, -84f), new Vector3(0f, 2f, -59f), "14-front-defense-access.png");
+        camera.fieldOfView = 72f;
+        RenderShot(camera, target, new Vector3(-9.425f, 3.7f, -65.5f), new Vector3(-9.425f, 2.4f, -55f), "14-front-defense-access-player.png");
     }
 
     private static void RenderRearPreviews(Camera camera, RenderTexture target)

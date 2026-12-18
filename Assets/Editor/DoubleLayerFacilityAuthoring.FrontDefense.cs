@@ -10,6 +10,7 @@ public static partial class DoubleLayerFacilityAuthoring
 {
     private const string FlankPlatformPrefix = "exterior-flank-platform-";
     private const string FlankAccessPrefix = "exterior-flank-access-";
+    private const string DefenseAccessPrefix = "exterior-platform-access-";
 
     [MenuItem("MapForge/Update Facility Front Defense Platforms")]
     public static void UpdateFacilityFrontDefensePlatforms()
@@ -68,6 +69,7 @@ public static partial class DoubleLayerFacilityAuthoring
     private static bool IsFrontDefenseGeometry(string id) =>
         id.StartsWith(FlankPlatformPrefix, StringComparison.Ordinal) ||
         id.StartsWith(FlankAccessPrefix, StringComparison.Ordinal) ||
+        id.StartsWith(DefenseAccessPrefix, StringComparison.Ordinal) ||
         id.StartsWith("exterior-aa-", StringComparison.Ordinal) ||
         id is "exterior-yard-slab" or "exterior-boundary-left" or "exterior-boundary-right"
             or "exterior-gate-divider-0" or "exterior-gate-divider-3";
@@ -132,5 +134,40 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         WalkWingRoute(controller, "full front bridge crossing", throughRoute.ToArray());
         Debug.Log("FACILITY_FRONT_BRIDGE_CROSSING_PASS: FPS capsule crossed the full bridge and used both stairs in both directions.");
+    }
+
+    private static void ValidateDefenseAccess(CharacterController controller,
+        Dictionary<string, MapForgeObjectProperties> objects)
+    {
+        const float tolerance = .02f;
+        foreach (string side in new[] { "left", "right" })
+        {
+            float sign = side == "left" ? -1f : 1f;
+            Bounds outer = objects[CenterRoadPlatformPrefix + side + "-outer"].GetComponentInChildren<BoxCollider>().bounds;
+            Bounds inner = objects[CenterRoadPlatformPrefix + side + "-inner"].GetComponentInChildren<BoxCollider>().bounds;
+            Bounds passage = objects[DefenseAccessPrefix + side + "-crosswalk"].GetComponentInChildren<BoxCollider>().bounds;
+            Bounds roadRail = objects[DefenseAccessPrefix + side + "-crosswalk-road-handrail"].GetComponentInChildren<BoxCollider>().bounds;
+            Bounds farRail = objects[DefenseAccessPrefix + side + "-crosswalk-far-handrail"].GetComponentInChildren<BoxCollider>().bounds;
+            float roadEdge = sign < 0f ? outer.max.x : outer.min.x;
+            float passageRoadEdge = sign < 0f ? passage.max.x : passage.min.x;
+            if (passage.min.z > outer.max.z + tolerance || passage.max.z < inner.min.z - tolerance ||
+                passage.min.x < outer.min.x - tolerance || passage.max.x > outer.max.x + tolerance ||
+                passageRoadEdge * sign < roadEdge * sign || Mathf.Abs(passageRoadEdge - roadEdge) > .5f ||
+                Mathf.Abs(passage.max.y - outer.max.y) > tolerance ||
+                Mathf.Abs(passage.max.y - inner.max.y) > tolerance ||
+                roadRail.max.y - passage.max.y < .9f || farRail.max.y - passage.max.y < .9f ||
+                roadRail.min.x < passage.min.x - tolerance || roadRail.max.x > passage.max.x + tolerance ||
+                farRail.min.x < passage.min.x - tolerance || farRail.max.x > passage.max.x + tolerance)
+                throw new InvalidOperationException("Disconnected inner defense platform access on the " + side + ".");
+
+            Vector3 junction = new Vector3(passage.center.x, passage.max.y, passage.center.z);
+            Vector3 front = new Vector3(junction.x, outer.max.y, outer.max.z - 1f);
+            Vector3 rear = new Vector3(junction.x, inner.max.y, inner.min.z + 1f);
+            foreach (float dx in new[] { -.65f, 0f, .65f })
+                WalkWingRoute(controller, side + " defense platform crosswalk " + dx,
+                    front + Vector3.right * dx, junction + Vector3.right * dx, rear + Vector3.right * dx);
+            Debug.Log("FACILITY_DEFENSE_ACCESS_PASS " + side +
+                ": FPS capsule crossed the 2.45 m inner platform passage between front and rear platforms.");
+        }
     }
 }

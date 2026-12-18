@@ -84,7 +84,89 @@ public static partial class DoubleLayerFacilityAuthoring
             count++;
         }
         count += ConfigureFrontFacadeGrapple(world, validateOnly);
+        count += ConfigureFrontPlatformGrapple(objects, validateOnly);
         Debug.Log($"FACILITY_GRAPPLE_PASS: {count} grapple zones");
+    }
+
+    private const float FrontPlatformPullLift = .6f;
+
+    private static IEnumerable<string> FrontPlatformIds()
+    {
+        foreach (string side in new[] { "left", "right" })
+        foreach (string section in new[] { "outer", "inner" })
+        {
+            yield return $"exterior-defense-{side}-{section}";
+            yield return $"exterior-flank-platform-{side}-{section}";
+        }
+    }
+
+    private static int ConfigureFrontPlatformGrapple(Dictionary<string, MapForgeObjectProperties> objects, bool validateOnly)
+    {
+        int count = 0;
+        foreach (string id in FrontPlatformIds())
+        {
+            if (!objects.TryGetValue(id, out var platform))
+                throw new InvalidOperationException("Missing front defense platform " + id);
+            var box = platform.GetComponentInChildren<BoxCollider>(true);
+            if (!box || !box.enabled || box.isTrigger)
+                throw new InvalidOperationException("Missing solid front defense platform on " + id);
+            var zone = box.GetComponent<GrappleZone>();
+            if (!validateOnly)
+            {
+                if (!zone) zone = box.gameObject.AddComponent<GrappleZone>();
+                var data = new SerializedObject(zone);
+                data.FindProperty("perimeter").boolValue = true;
+                data.FindProperty("minimumPullLift").floatValue = FrontPlatformPullLift;
+                data.ApplyModifiedPropertiesWithoutUndo();
+            }
+            ValidateFrontPlatformZone(id, box, zone);
+            count++;
+        }
+        return count;
+    }
+
+    private static void ValidateFrontPlatformZone(string id, BoxCollider box, GrappleZone zone)
+    {
+        if (!zone || !zone.isActiveAndEnabled || zone.transform != box.transform ||
+            !zone.IsPerimeter || !Mathf.Approximately(zone.MinimumPullLift, FrontPlatformPullLift))
+            throw new InvalidOperationException("Invalid front platform grapple zone on " + id);
+        Bounds bounds = box.bounds;
+        const float tolerance = .01f;
+        float insetX = Mathf.Min(GrappleZone.PerimeterInset, bounds.extents.x);
+        float insetZ = Mathf.Min(GrappleZone.PerimeterInset, bounds.extents.z);
+        Validate(new Vector3(bounds.center.x, bounds.max.y, bounds.max.z),
+            new Vector3(bounds.center.x, bounds.max.y, bounds.max.z - insetZ));
+        Validate(new Vector3(bounds.center.x, bounds.max.y, bounds.min.z),
+            new Vector3(bounds.center.x, bounds.max.y, bounds.min.z + insetZ));
+        Validate(new Vector3(bounds.min.x, bounds.max.y, bounds.center.z),
+            new Vector3(bounds.min.x + insetX, bounds.max.y, bounds.center.z));
+        Validate(new Vector3(bounds.max.x, bounds.max.y, bounds.center.z),
+            new Vector3(bounds.max.x - insetX, bounds.max.y, bounds.center.z));
+        // Hits on the platform body must snap to the top perimeter.
+        foreach (var hit in new[]
+                 {
+                     new Vector3(bounds.center.x, bounds.max.y, bounds.center.z),
+                     new Vector3(bounds.center.x, bounds.center.y, bounds.max.z),
+                     new Vector3(bounds.max.x, bounds.center.y, bounds.center.z)
+                 })
+        {
+            Vector3 anchor = zone.Anchor(hit);
+            if (Mathf.Abs(anchor.y - bounds.max.y) > .002f)
+                throw new InvalidOperationException("Platform grapple anchor left the top face on " + id);
+            float edge = Mathf.Min(
+                Mathf.Min(Mathf.Abs(anchor.x - (bounds.min.x + insetX)), Mathf.Abs(anchor.x - (bounds.max.x - insetX))),
+                Mathf.Min(Mathf.Abs(anchor.z - (bounds.min.z + insetZ)), Mathf.Abs(anchor.z - (bounds.max.z - insetZ))));
+            if (edge > tolerance)
+                throw new InvalidOperationException("Platform grapple anchor left the top perimeter on " + id);
+        }
+
+        void Validate(Vector3 hit, Vector3 expected)
+        {
+            Vector3 anchor = zone.Anchor(hit);
+            if (Vector3.Distance(anchor, expected) > tolerance)
+                throw new InvalidOperationException(
+                    $"Platform grapple edge mismatch on {id}: {anchor} != {expected}");
+        }
     }
 
     private static int ConfigureFrontFacadeGrapple(GameObject world, bool validateOnly)
