@@ -1,3 +1,9 @@
+## 雷鸣工厂外侧高台与天桥楼梯
+
+- 正面左右各一条 2.45 米宽的钢制通道，跨过同侧前后高台之间 Z=-62 至 -58 的间隔。通道顶面 Y=2 米，每侧从通道内侧接一段 2 米宽、30 级的楼梯，经上端平台接到 Y=7.98 米的天桥桥面。
+- `exterior-flank-access-*` 同步维护在 Unity 源图和 `C:\MapForge\wwwroot\examples\double-layer-facility.json`，定向应用入口是 `DoubleLayerFacilityAuthoring.UpdateFacilityFrontDefensePlatforms`。`ConfigureFrontBridgeTrapPanels` 同时按桥面渲染边界配置承重和侧护栏碰撞，完整生成与布景重绑复用它。
+- Unity 保存重载验证通过。使用正式 FPSPlayer 碰撞体走通两侧前后高台、四座高台与桥头之间的往返路线，以及全桥和两端楼梯的联通路线。既有货运净空和陷阱网格校验通过。未进行人工 Play Mode。预览和备份位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000022\`。
+
 ## 雷鸣工厂正面外侧高台与防空通道
 
 - 以边路中线 X=±24 米为对称轴，新增四块 `exterior-flank-platform-*`。高台中心 X=±34.04 米，纵向和对应的内侧高台对齐，尺寸 11.92 × 20 米、顶面 Y=2 米。每座新增高台的顶面布置 12×20 个开放陷阱格，朝道路的立面布置 20×2 个开放墙格。

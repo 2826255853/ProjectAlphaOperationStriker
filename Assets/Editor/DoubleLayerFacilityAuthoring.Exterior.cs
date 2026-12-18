@@ -64,7 +64,7 @@ public static partial class DoubleLayerFacilityAuthoring
             FindWingObservationPoint(objects, side);
         }
         Debug.Log("FACILITY_WING_APPROACH_PASS: mirrored route nodes, concealed sources and visible outer approaches and ramps from both upper posts.");
-        ValidateExteriorPlayerMovement();
+        ValidateExteriorPlayerMovement(objects);
         Debug.Log("FACILITY_EXTERIOR_PASS: 112 x 64 m supported yard, eight mirrored roadside platforms, " +
             "two 12 x 10 m AA platforms, actual FPS capsule walked both access ramps and all four connections in both directions.");
         Debug.Log("FACILITY_REAR_WALK_PASS: actual FPS capsule walked both side roads, both freight ramps in both directions and the upper crosswalk.");
@@ -80,7 +80,7 @@ public static partial class DoubleLayerFacilityAuthoring
             throw new InvalidOperationException("Exterior floor has a gap at " + expected);
     }
 
-    private static void ValidateExteriorPlayerMovement()
+    private static void ValidateExteriorPlayerMovement(Dictionary<string, MapForgeObjectProperties> objects)
     {
         var prefab = Resources.Load<GameObject>("FPSPlayer");
         var source = prefab != null ? prefab.GetComponentInChildren<CharacterController>(true) : null;
@@ -96,6 +96,7 @@ public static partial class DoubleLayerFacilityAuthoring
             controller.slopeLimit = source.slopeLimit;
             controller.skinWidth = source.skinWidth;
             controller.minMoveDistance = 0f;
+            ValidateFlankAccess(controller, objects);
             foreach (float side in new[] { -1f, 1f })
             {
                 float x = side * 49f;
@@ -175,6 +176,11 @@ public static partial class DoubleLayerFacilityAuthoring
         RenderShot(camera, target, new Vector3(-56f, 19f, -39f), new Vector3(-41f, 2.4f, -60f), "14-aa-platform.png");
         camera.fieldOfView = 54f;
         RenderShot(camera, target, new Vector3(0f, 85f, -104f), new Vector3(0f, 1f, -60f), "14-front-defense-platforms.png");
+        camera.fieldOfView = 46f;
+        RenderShot(camera, target, new Vector3(0f, 61f, -90f), new Vector3(0f, 4f, -60f), "14-front-bridge-access.png");
+        RenderShot(camera, target, new Vector3(45f, 17f, -70f), new Vector3(33f, 4.5f, -60f), "14-front-bridge-stair.png");
+        camera.fieldOfView = 72f;
+        RenderShot(camera, target, new Vector3(38.6f, 3.7f, -60f), new Vector3(28f, 8.6f, -60f), "14-front-bridge-stair-player.png");
     }
 
     private static void RenderRearPreviews(Camera camera, RenderTexture target)

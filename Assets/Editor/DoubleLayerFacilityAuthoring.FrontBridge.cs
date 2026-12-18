@@ -53,6 +53,7 @@ public static partial class DoubleLayerFacilityAuthoring
     {
         Transform bridge = FrontBridge(world);
         Bounds footway = bridge.Find("Footway").GetComponent<Renderer>().bounds;
+        ConfigureFrontBridgeWalkwayCollision(world, footway);
         float channelBottom = bridge.Find("Channel").GetComponent<Renderer>().bounds.min.y;
         var roads = FrontBridgeRoadEdges(world);
         Transform group = world.Find(FrontBridgePanelGroup);
@@ -93,6 +94,39 @@ public static partial class DoubleLayerFacilityAuthoring
                     cellSize = FacilityCeilingCellSize, surfaceOffset = .01f, autoFit = true
                 });
         }
+    }
+
+    private static void ConfigureFrontBridgeWalkwayCollision(Transform world, Bounds footway)
+    {
+        const string groupName = "Front Bridge Walkway Collision";
+        Transform group = world.Find(groupName);
+        if (!group)
+        {
+            group = new GameObject(groupName).transform;
+            group.SetParent(world, false);
+        }
+
+        void SetBox(string name, Vector3 center, Vector3 size)
+        {
+            var child = group.Find(name);
+            if (!child)
+            {
+                child = new GameObject(name).transform;
+                child.SetParent(group, false);
+                child.gameObject.isStatic = true;
+                child.gameObject.AddComponent<BoxCollider>();
+            }
+            child.position = center;
+            child.GetComponent<BoxCollider>().size = size;
+        }
+
+        SetBox("Footway", footway.center, footway.size);
+        const float railHeight = 1.1f;
+        const float railInset = .11f;
+        var railSize = new Vector3(footway.size.x, railHeight, .09f);
+        float railY = footway.max.y + railHeight * .5f;
+        SetBox("Front Guardrail", new Vector3(footway.center.x, railY, footway.min.z + railInset), railSize);
+        SetBox("Rear Guardrail", new Vector3(footway.center.x, railY, footway.max.z - railInset), railSize);
     }
 
     private static void ValidateFrontBridgeTrapPanels(Transform world, TrapDefinition trap)

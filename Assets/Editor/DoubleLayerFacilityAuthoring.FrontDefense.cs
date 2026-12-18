@@ -9,6 +9,7 @@ using UnityEngine;
 public static partial class DoubleLayerFacilityAuthoring
 {
     private const string FlankPlatformPrefix = "exterior-flank-platform-";
+    private const string FlankAccessPrefix = "exterior-flank-access-";
 
     [MenuItem("MapForge/Update Facility Front Defense Platforms")]
     public static void UpdateFacilityFrontDefensePlatforms()
@@ -57,6 +58,7 @@ public static partial class DoubleLayerFacilityAuthoring
             CreateFacilityDefenseGrid(lanes.transform.parent, lanes, pad, grid, centralBounds);
         }
         UpdateRoadDefensePlatformWalls(world.transform, world.transform.Find(RoadsideWallRootName), flankOnly: true);
+        ConfigureFrontBridgeTrapPanels(world.transform);
         ValidateApprovedAfterThunder(scene);
         ValidateFacilityGeometry(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save the facility front defense platforms.");
@@ -65,6 +67,7 @@ public static partial class DoubleLayerFacilityAuthoring
 
     private static bool IsFrontDefenseGeometry(string id) =>
         id.StartsWith(FlankPlatformPrefix, StringComparison.Ordinal) ||
+        id.StartsWith(FlankAccessPrefix, StringComparison.Ordinal) ||
         id.StartsWith("exterior-aa-", StringComparison.Ordinal) ||
         id is "exterior-yard-slab" or "exterior-boundary-left" or "exterior-boundary-right"
             or "exterior-gate-divider-0" or "exterior-gate-divider-3";
@@ -87,5 +90,47 @@ public static partial class DoubleLayerFacilityAuthoring
                         outside.name);
             }
         }
+    }
+
+    private static void ValidateFlankAccess(CharacterController controller,
+        Dictionary<string, MapForgeObjectProperties> objects)
+    {
+        Bounds bridge = FrontBridge(FrontBridgeWorld(controller.gameObject.scene)).Find("Footway")
+            .GetComponent<Renderer>().bounds;
+        var throughRoute = new List<Vector3>();
+        foreach (string side in new[] { "left", "right" })
+        {
+            Bounds Surface(string suffix) => objects[FlankAccessPrefix + side + "-" + suffix]
+                .GetComponentInChildren<BoxCollider>().bounds;
+            Bounds outer = objects[FlankPlatformPrefix + side + "-outer"].GetComponentInChildren<BoxCollider>().bounds;
+            Bounds inner = objects[FlankPlatformPrefix + side + "-inner"].GetComponentInChildren<BoxCollider>().bounds;
+            Bounds passage = Surface("crosswalk");
+            Bounds landing = Surface("landing");
+            float edgeX = side == "left" ? bridge.min.x : bridge.max.x;
+            float landingEdgeX = side == "left" ? landing.max.x : landing.min.x;
+            const float tolerance = .02f;
+            if (passage.min.z > outer.max.z || passage.max.z < inner.min.z ||
+                passage.min.x < outer.min.x || passage.max.x > outer.max.x ||
+                Mathf.Abs(passage.max.y - outer.max.y) > tolerance ||
+                Mathf.Abs(passage.max.y - inner.max.y) > tolerance ||
+                Mathf.Abs(landingEdgeX - edgeX) > tolerance ||
+                Mathf.Abs(landing.max.y - bridge.max.y) > tolerance ||
+                Mathf.Abs(landing.center.z - bridge.center.z) > tolerance)
+                throw new InvalidOperationException("Disconnected front bridge access on the " + side + ".");
+
+            Vector3 junction = new Vector3(passage.center.x, passage.max.y, passage.center.z);
+            Vector3 front = new Vector3(junction.x, outer.max.y, outer.max.z - 1f);
+            Vector3 rear = new Vector3(junction.x, inner.max.y, inner.min.z + 1f);
+            Vector3 landingCenter = new Vector3(landing.center.x, landing.max.y, landing.center.z);
+            Vector3 onBridge = new Vector3(Mathf.MoveTowards(edgeX, bridge.center.x, 3f), bridge.max.y, bridge.center.z);
+            WalkWingRoute(controller, side + " flank crosswalk", front, junction, rear);
+            WalkWingRoute(controller, side + " flank stair via front platform", front, junction, landingCenter, onBridge);
+            WalkWingRoute(controller, side + " flank stair via rear platform", rear, junction, landingCenter, onBridge);
+            Debug.Log("FACILITY_FLANK_ACCESS_PASS " + side + ": FPS capsule crossed the gap and walked to and from the bridge from both platforms.");
+            if (side == "left") throughRoute.AddRange(new[] { front, junction, landingCenter });
+            else throughRoute.AddRange(new[] { landingCenter, junction, rear });
+        }
+        WalkWingRoute(controller, "full front bridge crossing", throughRoute.ToArray());
+        Debug.Log("FACILITY_FRONT_BRIDGE_CROSSING_PASS: FPS capsule crossed the full bridge and used both stairs in both directions.");
     }
 }
