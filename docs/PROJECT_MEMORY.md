@@ -1,9 +1,10 @@
 ## TF-04 炮塔双侧 AG-8 对地导弹
 
 - `TF04GroundMissileAuthoring.Attach` 接在 `TF04FoundryBossAuthoring.BuildPrefab`。按正式模型 `MissilePod_L/R_178mmSocket` 的渲染边界定位两组各四个筒口，挂点跟随炮塔。菜单「Tools > 塔防 > 重建 TF-04 对地导弹与挂点」仅重建导弹资源并更新首领预制体。定稿资源位于 `Assets/Models/ThunderFoundryBoss/GroundMissile/`。
-- `TF04GroundMissileEffects` 默认在存活、可见且登场结束 5 秒后向前方地面左右各发一枚，间隔 0.42 秒，每 14 秒一轮，两侧独立轮换筒口。关闭 automatic 后可直接调用 `FireLeft(Vector3)` 或 `FireRight(Vector3)` 指定世界坐标。当前仅表现，不选取仇恨目标或结算伤害。
-- `TF04GroundMissile` 以弹头为原点，直出后展翼、抬升并俯冲，逐帧检测沿途实体，忽略发射者和触发器。尾烟复用 `TF04EntranceWake`，命中后独立消散。`TF04GroundMissileBurst` 控制发射与命中的光照和声音。
-- Unity 空场 Play Mode 使用正式首领预制体，缩短首发等待，验证过场门控、双侧落地、八筒轮换、暂停续飞、撞墙法线和回收。移出探针后重建通过。未在正式关人工试玩。源文件、视听预览和验证日志归档在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000027\`。
+- `TF04GroundMissileEffects` 在首领存活且完成登场后，按车体朝向选择前方 180°、水平 50 米、相对车体高度差 ±20 米内可被敌人攻击的陷阱。优先选高台或架高拦截道路，同优先级选水平距离最近者。左右交替发射，最短发射间隔 0.42 秒，8 个槽位分别在发射后冷却 10 秒。`FireLeft(Vector3)` 和 `FireRight(Vector3)` 仍可手动预览。
+- `TF04GroundMissile` 脱筒后平飞 5 米，再沿拟合曲线爬升并近垂直俯冲。按轨迹长度以 100 米/秒推进并逐段扫掠实体。碰撞以撞点为爆心，5 米球内按三维距离从 100 点线性衰减，直接命中的陷阱按 100 点结算。落点陷阱提前消失时继续下探实体表面。
+- 作战弹体默认 5 点生命，借用 `EnemyHealth`、空中目标标记和实体命中盒供玩家武器与防空陷阱瞄准。拦截播放空爆并移除飞行体，不结算地面伤害，不参与波次或击杀奖励。发射、命中和尾烟继续使用现有正式资源。
+- `PhalanxTurretRig` 以模型实际炮管方向为零位，在各自父节点坐标中计算方位与俯仰。隔离 Play Mode 用正式首领预制体验证了选靶边界、八槽冷却、暂停续飞、碰撞和衰减、高台直击，以及玩家枪械、方阵和双联防空拦截。日志及移出的探针位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\GroundMissileCombat\`。正式关卡实战试玩待验。
 
 ## TF-04 实战电磁炮
 

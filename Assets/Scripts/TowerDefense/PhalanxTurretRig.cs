@@ -41,6 +41,8 @@ public sealed class PhalanxTurretRig : MonoBehaviour
     // same lesson as the XM777 yaw fix — never hard-code Vector3.up here.
     private Vector3 yawAxisLocal = Vector3.up;
     private Vector3 pitchAxisLocal = Vector3.right;
+    private Vector3 yawForwardLocal = Vector3.forward;
+    private float restElevation;
     private bool restCaptured;
     private bool spinActive;
     private float currentSpinRate;
@@ -91,12 +93,17 @@ public sealed class PhalanxTurretRig : MonoBehaviour
             if (axis.sqrMagnitude > 0.0001f) barrelAxisLocal = axis.normalized;
             else barrelAxisLocal = Vector3.forward;
         }
-        // World up expressed in the yaw pivot's parent space (the imported
-        // model node), and the yaw-frame right axis for elevation.
-        if (yawPivot.parent != null)
-            yawAxisLocal = Quaternion.Inverse(yawPivot.parent.rotation) * Vector3.up;
-        if (pitchPivot.parent != null)
-            pitchAxisLocal = Quaternion.Inverse(pitchPivot.parent.rotation) * Vector3.right;
+        // Use the authored barrel axis and resolve both axes in their respective parent frames.
+        Vector3 barrelForward = BarrelDirection;
+        Vector3 levelForward = Vector3.ProjectOnPlane(barrelForward, Vector3.up).normalized;
+        if (levelForward == Vector3.zero) levelForward = Vector3.forward;
+        Vector3 pitchAxis = Vector3.Cross(Vector3.up, levelForward);
+        Transform yawParent = yawPivot.parent;
+        Transform pitchParent = pitchPivot.parent;
+        yawAxisLocal = yawParent ? yawParent.InverseTransformDirection(Vector3.up) : Vector3.up;
+        yawForwardLocal = yawParent ? yawParent.InverseTransformDirection(levelForward) : levelForward;
+        pitchAxisLocal = pitchParent ? pitchParent.InverseTransformDirection(pitchAxis) : pitchAxis;
+        restElevation = Mathf.Asin(Mathf.Clamp(barrelForward.y, -1f, 1f)) * Mathf.Rad2Deg;
         restCaptured = true;
     }
 
@@ -116,7 +123,8 @@ public sealed class PhalanxTurretRig : MonoBehaviour
         float desiredYaw = YawDegrees;
         if (flat.sqrMagnitude > 0.0001f)
         {
-            Vector3 restForward = yawRest * Vector3.forward;
+            Transform yawParent = yawPivot.parent;
+            Vector3 restForward = yawParent ? yawParent.TransformDirection(yawForwardLocal) : yawForwardLocal;
             desiredYaw = Vector3.SignedAngle(restForward, flat.normalized, Vector3.up);
         }
         YawDegrees = Mathf.MoveTowardsAngle(YawDegrees, desiredYaw,
@@ -130,7 +138,7 @@ public sealed class PhalanxTurretRig : MonoBehaviour
             Vector3 horizontal = new Vector3(toTarget.x, 0f, toTarget.z);
             float horizontalDistance = horizontal.magnitude;
             if (horizontalDistance > 0.0001f)
-                desiredPitch = Mathf.Atan2(toTarget.y, horizontalDistance) * Mathf.Rad2Deg;
+                desiredPitch = Mathf.Atan2(toTarget.y, horizontalDistance) * Mathf.Rad2Deg - restElevation;
         }
         desiredPitch = Mathf.Clamp(desiredPitch, minPitchDegrees, maxPitchDegrees);
         PitchDegrees = Mathf.MoveTowards(PitchDegrees, desiredPitch,
