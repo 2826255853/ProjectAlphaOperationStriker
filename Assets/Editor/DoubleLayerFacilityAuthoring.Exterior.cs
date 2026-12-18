@@ -98,6 +98,7 @@ public static partial class DoubleLayerFacilityAuthoring
             controller.minMoveDistance = 0f;
             ValidateFlankAccess(controller, objects);
             ValidateDefenseAccess(controller, objects);
+            ValidateDefenseStairs(controller, objects);
             foreach (float side in new[] { -1f, 1f })
             {
                 float x = side * 49f;
@@ -186,6 +187,13 @@ public static partial class DoubleLayerFacilityAuthoring
         RenderShot(camera, target, new Vector3(0f, 26f, -84f), new Vector3(0f, 2f, -59f), "14-front-defense-access.png");
         camera.fieldOfView = 72f;
         RenderShot(camera, target, new Vector3(-9.425f, 3.7f, -65.5f), new Vector3(-9.425f, 2.4f, -55f), "14-front-defense-access-player.png");
+        camera.fieldOfView = 55f;
+        RenderShot(camera, target, new Vector3(0f, 24f, -112f), new Vector3(0f, 1.2f, -80f), "25-front-platform-stairs.png");
+        camera.fieldOfView = 60f;
+        RenderShot(camera, target, new Vector3(0f, 34f, -47f), new Vector3(0f, 1.1f, -36.6f), "26-rear-platform-stairs.png");
+        camera.fieldOfView = 72f;
+        RenderShot(camera, target, new Vector3(-13.96f, 1.7f, -92.5f), new Vector3(-13.96f, 1.6f, -82f), "27-front-platform-stair-player.png");
+        RenderShot(camera, target, new Vector3(-13.96f, 1.7f, -31.6f), new Vector3(-13.96f, 1.7f, -38f), "28-rear-platform-stair-player.png");
     }
 
     private static void RenderRearPreviews(Camera camera, RenderTexture target)

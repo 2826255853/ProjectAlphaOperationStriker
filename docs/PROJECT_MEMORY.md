@@ -1,3 +1,12 @@
+## 雷鸣工厂正面八高台地面楼梯
+
+- 前方（外侧排 `exterior-{defense,flank-platform}-{left,right}-outer`，Z=-82…-62）四座高台在远离厂房门的 -Z 面（Z=-82）各加一组下到外场地面的楼梯；后方（内侧排 `*-inner`，Z=-58…-38）四座高台在靠近厂房门的 +Z 面（Z=-38）各加一组下到门前地坪的楼梯。每座一组共 8 组，楼梯净宽 11.92 m 与高台等宽：10 级踢面 ×0.20 m、9 级可见踏步深 0.30 m（水平投影 2.70 m，坡度 36.53°）。不可见平滑坡面碰撞体顶面在两端分别精确接 Y=2.00 台面与 Y=0 地面，两侧各设斜梁、上下两道黄色护栏（高出坡面 1.04 / 0.51 m，带碰撞）及上下端立柱；楼梯长 2.70 m，前方组落在 Z=-84.7…-82，后方组落在 Z=-38…-35.3。
+- 源图新增 160 个 `exterior-platform-stair-{center-left,center-right,flank-left,flank-right}-{inner,outer}-*` 对象（20 件/组：walk-surface、tread-01…09、stringer-{inner,outer}、{inner,outer}-rail-{upper,mid}、{inner,outer}-post-{top,bottom}，tag `defense-stair`），对象总数 2,386→2,546；Unity 源图与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` SHA256 一致（`154c5805a87daddc8beda14ce795be344454efd345259a118203578a632f73c2`）。
+- 为让后方两座外侧高台（`flank-*-inner`）楼梯落在净空地坪，将 `apron-edge--1`、`apron-edge-1` 两段 1.2 m 高路缘从 z=-40…-30 截短为 z=-35.3…-30（中心 z=-32.65、长 5.3 m），保留门前剩余路缘；楼梯不碰其余任何实体。既有地面装饰带 `exterior-crosswalk`（28 mm 高、无碰撞）从 4 组后方楼梯脚下穿过，属地面画线、不参与碰撞。后方楼梯底端距厂房门约 6.4 m，不遮挡三扇门；前方 4 组楼梯位于外场空地，不碰天桥、通道、车道与路缘。
+- `DoubleLayerFacilityAuthoring.FrontDefense.cs` 增加 `PlatformStairPrefix`，把楼梯前缀与 `apron-edge*` 纳入 `IsFrontDefenseGeometry`（`UpdateFacilityFrontDefensePlatforms` 定向生成/更新）；新增 `ValidateDefenseStairs` 并在 `ValidateExteriorPlayerMovement` 中调用：校验楼梯宽度=高台、坡面朝向与角度、台面/坡中/地面接缝射线、部件足迹、与其它源对象渲染器/碰撞体严格不相交（1 cm 容差），并用正式 FPSPlayer 胶囊体沿 3 条车道往返上下全部 8 组楼梯。`RenderPreview` 新增 `25-front-platform-stairs.png`、`26-rear-platform-stairs.png`、`27-front-platform-stair-player.png`、`28-rear-platform-stair-player.png`。
+- `UpdateFacilityFrontDefensePlatforms` 与保存重载校验通过：8/8 `FACILITY_DEFENSE_STAIR_PASS`、`FACILITY_DEFENSE_STAIRS_PASS`、`DOUBLE_LAYER_FACILITY_VALIDATION_PASS`，既有 57 套陷阱网格、通道、货运、钩爪区域校验均通过。逐项对比改前备份场景：57 个 `TrapPlacementGrid` 组件与 `MonsterPathGrid` 字节一致；2,386 个既有源标记中仅 2 段 `apron-edge` 路缘变更，其余变换与名称不变。未进行人工 Play Mode。预览、脚本、改前备份与日志归档于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000024\`。
+- 新增 160 个楼梯节点引用的新材质位于 `Assets/MapForgeMaterials/7FA9C5E3B9E1E19AFD707E7E/`（160 个 `.mat` 及 `.meta`，需随场景一并纳入版本库）。生成脚本：`v000024\build-defense-platform-stairs.py`。
+
 ## 雷鸣工厂正面内侧高台通道
 
 - 正面中路两侧的内侧高台（`exterior-defense-{left,right}-{outer,inner}`）各新增一条 2.45 米宽钢制通道 `exterior-platform-access-*`，跨过同侧前后高台之间 Z=-62 至 -58 的间隔。通道顶面 Y=2 米，靠中路一侧布置（距路缘 0.2 米），通道两侧均为通长护栏（无楼梯开口），四角设钢支撑；布置为外侧高台通道关于边路中线镜像后的位置。
