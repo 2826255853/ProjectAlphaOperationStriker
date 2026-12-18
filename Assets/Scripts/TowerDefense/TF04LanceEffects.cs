@@ -6,6 +6,10 @@ public sealed class TF04LanceEffects : MonoBehaviour
 {
     public const int ArcPoints = 9;
     private const float ArcRefreshSeconds = .043f;
+    private const float CombatRange = 20f;
+    private const int ShotsPerRound = 2;
+    private const float ShotCooldown = 1f;
+    private const float RoundCooldown = 20f;
 
     [SerializeField] private AudioSource chargeAudio;
     [SerializeField] private Light[] chargeLights;
@@ -23,20 +27,18 @@ public sealed class TF04LanceEffects : MonoBehaviour
     private bool fireWhenCharged;
     private bool audioPaused;
 
-    // TODO(确认): 首轮实战平衡参数，冷却从发射后开始。
     [SerializeField, Min(1f)] private float peakDamage = 200f;
-    [SerializeField, Min(0f)] private float reloadSeconds = 8f;
+    private int shotsFiredInRound;
     private EnemyInstance enemy;
     private Transform turret, pitch;
     private Quaternion restYaw, restPitch;
-    private TrapInstance target;
     private bool combatCharge;
-    private float nextCharge;
+    private float nextFire;
 
     private void Start()
     {
         enemy = GetComponent<EnemyInstance>();
-        if (!enemy || !muzzle) return;
+        if (!enemy || !muzzle || !muzzle.parent) return;
         pitch = muzzle.parent;
         for (Transform part = pitch.parent; part; part = part.parent)
             if (part.name == "MainTurret_Yaw") { turret = part; break; }
@@ -54,37 +56,62 @@ public sealed class TF04LanceEffects : MonoBehaviour
             return;
         }
         if (charging && !combatCharge) return;
-        if (!combatCharge && Time.time >= nextCharge)
-        {
-            float best = TF04LanceShell.MaxTravel * TF04LanceShell.MaxTravel;
-            foreach (TrapInstance trap in TrapInstance.ActiveTraps)
-            {
-                if (!TF04LanceShell.Valid(trap)) continue;
-                Vector3 offset = trap.transform.position - pitch.position;
-                // A target beneath the barrel would put the muzzle through the floor.
-                if (offset.magnitude < Vector3.Distance(pitch.position, muzzle.position)) continue;
-                float distance = offset.sqrMagnitude;
-                if (distance >= best) continue;
-                best = distance;
-                target = trap;
-            }
-            nextCharge = Time.time + .4f;
-            if (target)
-            {
-                BeginCharge();
-                combatCharge = true;
-            }
-        }
-        if (combatCharge && !TF04LanceShell.Valid(target)) CancelCharge();
+        float now = Time.time;
+        float duration = shotsFiredInRound == 0 ? chargeAudio.clip.length : ShotCooldown;
+        float prechargeAt = nextFire - duration;
         float turn = 100f * Time.deltaTime;
-        if (!combatCharge)
+        TrapInstance target = now >= prechargeAt ? FindClosestTarget() : null;
+        if (!target)
         {
+            if (combatCharge) CancelCharge();
             turret.localRotation = Quaternion.RotateTowards(turret.localRotation, restYaw, turn);
             pitch.localRotation = Quaternion.RotateTowards(pitch.localRotation, restPitch, turn);
             return;
         }
 
-        Vector3 point = target.transform.position;
+        if (!combatCharge)
+        {
+            // Start charging during cooldown and account for the frame that crossed the threshold.
+            float elapsed = now < nextFire ? Mathf.Clamp(now - prechargeAt, 0f, Time.deltaTime) : 0f;
+            BeginCharge(duration, elapsed);
+            combatCharge = true;
+        }
+
+        if (!AimAt(target.transform.position, turn) || now < nextFire || now < chargeStarted + chargeDuration) return;
+        Fire();
+        TF04LanceShell.Launch(transform, muzzle, channel.sharedMaterial, peakDamage);
+        shotsFiredInRound = (shotsFiredInRound + 1) % ShotsPerRound;
+        nextFire = now + (shotsFiredInRound == 0 ? RoundCooldown : ShotCooldown);
+    }
+
+    private TrapInstance FindClosestTarget()
+    {
+        TrapInstance closest = null;
+        float best = CombatRange * CombatRange;
+        float barrelLengthSq = (muzzle.position - pitch.position).sqrMagnitude;
+        Vector3 origin = transform.position;
+        Vector3 forward = transform.forward;
+        forward.y = 0f;
+        foreach (TrapInstance trap in TrapInstance.ActiveTraps)
+        {
+            if (!TF04LanceShell.Valid(trap) || !trap.CanBeTargetedByEnemies) continue;
+            if (trap.OwnerGrid && trap.OwnerGrid.Surface is TrapPlacementGrid.SurfaceKind.Platform
+                or TrapPlacementGrid.SurfaceKind.ElevatedInterceptionRoad) continue;
+            Vector3 point = trap.transform.position;
+            Vector3 offset = point - origin;
+            offset.y = 0f;
+            float distance = offset.sqrMagnitude;
+            if (distance > best || (closest && distance >= best) || Vector3.Dot(forward, offset) < 0f) continue;
+            // A target under the barrel would put the muzzle through the floor.
+            if ((point - pitch.position).sqrMagnitude < barrelLengthSq) continue;
+            closest = trap;
+            best = distance;
+        }
+        return closest;
+    }
+
+    private bool AimAt(Vector3 point, float turn)
+    {
         Vector3 up = transform.up;
         float yaw = Vector3.SignedAngle(Vector3.ProjectOnPlane(muzzle.forward, up),
             Vector3.ProjectOnPlane(point - turret.position, up), up);
@@ -93,10 +120,7 @@ public sealed class TF04LanceEffects : MonoBehaviour
         float tilt = Vector3.SignedAngle(muzzle.forward,
             Vector3.ProjectOnPlane(point - pitch.position, right), right);
         pitch.Rotate(right, Mathf.Clamp(tilt, -turn, turn), Space.World);
-        if (Time.time - chargeStarted < chargeDuration) return;
-        Fire();
-        TF04LanceShell.Launch(transform, muzzle, channel.sharedMaterial, peakDamage);
-        nextCharge = Time.time + reloadSeconds;
+        return Mathf.Abs(yaw) <= turn && Mathf.Abs(tilt) <= turn;
     }
 
     [ContextMenu("预览电磁炮充能和开火")]
@@ -129,7 +153,6 @@ public sealed class TF04LanceEffects : MonoBehaviour
     {
         if (!charging) return;
         charging = fireWhenCharged = audioPaused = combatCharge = false;
-        target = null;
         chargeAudio.Stop();
         chargeAudio.pitch = originalPitch;
         channel.enabled = false;
