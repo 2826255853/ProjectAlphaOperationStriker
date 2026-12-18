@@ -108,8 +108,10 @@ public static partial class MapForgeLiveSync
             var start = sceneObjects[Facility.AfterThunderMiddleRouteStartId].transform.position;
             if (Vector2.Distance(new Vector2(entrance.x, entrance.z), new Vector2(start.x, start.z)) > .01f)
                 throw new InvalidOperationException("中路入口 enemy-spawn-middle 与 route-cargo-middle-start 须同步移动。");
+            Facility.AlignShutters(world);
             Physics.SyncTransforms();
             int rebound = Facility.RebindApprovedAfterThunder(scene);
+            Facility.AlignFrontGuard(world);
             Facility.ValidateFacilityGeometry(scene, writeCargoReport: false);
             RefreshDiagnostics(outcome);
             if (scene.isDirty && !EditorSceneManager.SaveScene(scene)) throw new IOException("保存雷鸣工厂场景失败。");

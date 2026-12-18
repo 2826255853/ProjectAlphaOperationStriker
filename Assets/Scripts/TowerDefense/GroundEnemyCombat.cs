@@ -152,6 +152,17 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         DealDamage(targetPosition, attackDamage);
     }
 
+    internal void StrikeShutter(FacilityShutter shutter)
+    {
+        if (attackCooldownRemaining > 0f || IsHeavyAttack) return;
+        attackCooldownRemaining = attackInterval;
+        windupTarget = null;
+        IsAttacking = true;
+        AttackStarted?.Invoke(shutter.transform);
+        shutter.TakeDamage(attackDamage);
+        Attacked?.Invoke(this, shutter.transform);
+    }
+
     private void DealDamage(Vector3 targetPosition, float damage)
     {
         Transform attackedTarget = CurrentTarget;
@@ -165,7 +176,8 @@ public sealed class GroundEnemyCombat : MonoBehaviour
     {
         PlayerHealth player = PlayerHealth.Instance;
         if (TryInterceptRoadBlocker()) return;
-        if (cyborg != null && !cyborg.Chasing && cyborg.CanSee(player, attackRange, roadHeightTolerance))
+        if (cyborg != null && !cyborg.Chasing && cyborg.CanSee(player, attackRange, roadHeightTolerance)
+            && !FacilityShutter.Separates(transform.position, player.FeetPosition))
         {
             playerTarget = player;
             trapTarget = null;
@@ -258,6 +270,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
 
     private bool CanTargetPlayer(PlayerHealth player, float range)
     {
+        if (player && FacilityShutter.Separates(transform.position, player.FeetPosition)) return false;
         if (cyborg != null)
         {
             if (cyborg.DirectSwipe) return cyborg.CanSee(player, attackRange, roadHeightTolerance);
@@ -278,6 +291,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         if (!trap.CanBeTargetedByEnemies) return false;
         Vector3 position = TrapContact(trap);
         return PlanarDistance(transform.position, position) <= trapDetectionDistance
+            && !FacilityShutter.Separates(transform.position, position)
             && Mathf.Abs(position.y - transform.position.y) <= roadHeightTolerance;
     }
 

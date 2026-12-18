@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -13,6 +14,8 @@ public static partial class DoubleLayerFacilityAuthoring
     private const float RoadsideWallHeight = 2.5f;
     private const float RoadsideWallGridBase = .37f;
     private const int RoadsideWallRows = 2;
+    private const float SideRoadsideWallSetback = 3f;
+    private const int SideRoadsideWallColumns = 4;
     private static readonly (string name, int columns, Vector3 bottom, Vector3 normal)[] RoadsideWalls =
     {
         ("Front West Road Outer", 6, new Vector3(-31.5f, 0f, -72f), Vector3.right),
@@ -25,12 +28,39 @@ public static partial class DoubleLayerFacilityAuthoring
         ("Rear West Ramp Outer", 4, new Vector3(-35.2f, 0f, 112.8f), Vector3.right),
         ("Rear West Ramp Inner", 4, new Vector3(-21.7f, 0f, 112.8f), Vector3.left),
         ("Rear East Ramp Inner", 4, new Vector3(21.7f, 0f, 112.8f), Vector3.right),
-        ("Rear East Ramp Outer", 4, new Vector3(35.2f, 0f, 112.8f), Vector3.left),
-        ("West Intake Approach South", 4, new Vector3(-87f, -.7f, -12f), Vector3.forward),
-        ("West Intake Approach North", 4, new Vector3(-87f, -.7f, 2f), Vector3.back),
-        ("East Workshop Approach South", 4, new Vector3(87f, -.7f, -12f), Vector3.forward),
-        ("East Workshop Approach North", 4, new Vector3(87f, -.7f, 2f), Vector3.back)
+        ("Rear East Ramp Outer", 4, new Vector3(35.2f, 0f, 112.8f), Vector3.left)
     };
+
+    private static IEnumerable<(string name, int columns, Vector3 bottom, Vector3 normal)> GetRoadsideWalls(Transform world)
+    {
+        foreach (var wall in RoadsideWalls) yield return wall;
+
+        var markers = world.GetComponentsInChildren<MapForgeObjectProperties>(true);
+        foreach (var (prefix, roadId, x) in new[]
+        {
+            ("West Intake Approach", "wing-left-exterior-approach", -87f),
+            ("East Workshop Approach", "wing-right-exterior-approach", 87f)
+        })
+        {
+            var approach = markers.Single(marker => marker.objectId == roadId).GetComponentInChildren<BoxCollider>();
+            yield return SideRoadsideWall(prefix + " South", approach, x, Vector3.forward);
+            yield return SideRoadsideWall(prefix + " North", approach, x, Vector3.back);
+        }
+    }
+
+    private static (string name, int columns, Vector3 bottom, Vector3 normal) SideRoadsideWall(
+        string name, BoxCollider approach, float x, Vector3 normal)
+    {
+        Vector3 bottom = new Vector3(x, 0f, SideLaneZ) - normal * (SideLaneHalfWidth + SideRoadsideWallSetback);
+        // Seat the upright plate just below the ramp at its downhill end so the base has no gap.
+        float halfWidth = SideRoadsideWallColumns * .5f + .12f;
+        float downhillX = x + Mathf.Sign(x) * halfWidth;
+        var ray = new Ray(new Vector3(downhillX, 4f, bottom.z), Vector3.down);
+        if (!approach || !approach.Raycast(ray, out var hit, 8f))
+            throw new InvalidOperationException("Missing approach ramp beneath " + name);
+        bottom.y = hit.point.y - .015f;
+        return (name, SideRoadsideWallColumns, bottom, normal);
+    }
 
     [MenuItem("MapForge/Update Double Layer Facility Roadside Wall Panels")]
     public static void UpdateFacilityRoadsideWallPanels()
@@ -68,6 +98,8 @@ public static partial class DoubleLayerFacilityAuthoring
 
     private static void CreateFacilityRoadsideWallPanels(Transform world)
     {
+        Physics.SyncTransforms();
+        var walls = GetRoadsideWalls(world).ToArray();
         Material orange = LoadRoadsideWallMaterial("Roadside Trap Panel Orange", new Color32(255, 126, 26, 255));
         Material trim = LoadRoadsideWallMaterial("Roadside Trap Panel Trim", new Color32(49, 56, 62, 255));
         Transform previous = world.Find(RoadsideWallRootName);
@@ -75,7 +107,7 @@ public static partial class DoubleLayerFacilityAuthoring
         Transform root = new GameObject(RoadsideWallRootName).transform;
         root.SetParent(world, false);
 
-        foreach (var (name, columns, bottom, normal) in RoadsideWalls)
+        foreach (var (name, columns, bottom, normal) in walls)
         {
             Transform panel = new GameObject(name).transform;
             panel.SetParent(root, false);
@@ -131,16 +163,17 @@ public static partial class DoubleLayerFacilityAuthoring
 
     private static void ValidateFacilityRoadsideWallPanels(Transform world, TrapPlacementGrid[] grids)
     {
+        Physics.SyncTransforms();
+        var walls = GetRoadsideWalls(world).ToArray();
         Transform root = world.Find(RoadsideWallRootName);
-        if (root == null || root.childCount != RoadsideWalls.Length || grids.Length != RoadsideWalls.Length)
+        if (root == null || root.childCount != walls.Length || grids.Length != walls.Length)
             throw new InvalidOperationException("Facility roadside wall panel count mismatch.");
 
-        Physics.SyncTransforms();
         var flamethrower = AssetDatabase.LoadAssetAtPath<TrapDefinition>(FlamethrowerTrapAuthoring.DefinitionPath);
         if (flamethrower == null || flamethrower.MountType != TrapMountType.Wall)
             throw new InvalidOperationException("Facility roadside panels require the wall flamethrower definition.");
         int cells = 0;
-        foreach (var (name, columns, bottom, normal) in RoadsideWalls)
+        foreach (var (name, columns, bottom, normal) in walls)
         {
             Transform panel = root.Find(name);
             var grid = panel != null ? panel.GetComponentInChildren<TrapPlacementGrid>() : null;
@@ -177,7 +210,7 @@ public static partial class DoubleLayerFacilityAuthoring
     public static void RenderFacilityRoadsideWallPreview()
     {
         ValidateSavedScene();
-        string output = Path.Combine(OutputDirectory, RoadsideWallOutput);
+        string output = Path.Combine(OutputDirectory, RoadsideWallOutput, "preview", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
         Directory.CreateDirectory(output);
         Camera camera = Camera.main;
         Vector3 position = camera.transform.position;
@@ -195,17 +228,19 @@ public static partial class DoubleLayerFacilityAuthoring
                 "front.png", outputDirectory: output);
             RenderShot(camera, target, new Vector3(0f, 35f, 156f), new Vector3(0f, 0f, 110f),
                 "rear.png", outputDirectory: output);
-            RenderShot(camera, target, new Vector3(-105f, 18f, -10f), new Vector3(-86f, 0f, -5f),
+            RenderShot(camera, target, new Vector3(-106f, 16f, SideLaneZ - 9f), new Vector3(-87f, 0f, SideLaneZ),
                 "west.png", outputDirectory: output);
-            RenderShot(camera, target, new Vector3(105f, 18f, -10f), new Vector3(86f, 0f, -5f),
+            RenderShot(camera, target, new Vector3(106f, 16f, SideLaneZ - 9f), new Vector3(87f, 0f, SideLaneZ),
                 "east.png", outputDirectory: output);
 
-            var grid = GameObject.Find("Wall Trap Grid - Front Center Road West").GetComponent<TrapPlacementGrid>();
+            var grid = GameObject.Find("Wall Trap Grid - West Intake Approach South").GetComponent<TrapPlacementGrid>();
             var flamethrower = AssetDatabase.LoadAssetAtPath<TrapDefinition>(FlamethrowerTrapAuthoring.DefinitionPath);
-            if (!grid.TryPlaceTrap(new Vector2Int(2, 0), flamethrower, out installed, out string failure))
+            if (!grid.TryPlaceTrap(new Vector2Int(1, 0), flamethrower, out installed, out string failure))
                 throw new InvalidOperationException("Could not install flamethrower for roadside panel preview: " + failure);
-            RenderShot(camera, target, new Vector3(-1f, 1.65f, -76f), new Vector3(-6.6f, 1.25f, -72f),
-                "mounted-trap.png", outputDirectory: output);
+            Transform panel = grid.transform.parent;
+            Vector3 focus = panel.position + Vector3.up * 1.2f;
+            RenderShot(camera, target, focus + panel.forward * 5f + Vector3.left * 3f + Vector3.up * .6f, focus,
+                "west-mounted-trap.png", outputDirectory: output);
             Debug.Log("FACILITY_ROADSIDE_WALL_PREVIEW_PASS: " + output);
         }
         finally

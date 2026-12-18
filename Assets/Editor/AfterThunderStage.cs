@@ -72,21 +72,9 @@ namespace AlphaStriker.Cinematics
                         !mf.sharedMesh || !r.bounds.Intersects(new Bounds(origin + Vector3.back*33, new Vector3(86,55,110)))) continue;
                     var sourceMarker = r.GetComponentInParent<MapForgeObjectProperties>();
                     if (!sourceMarker || sourceMarker.GetComponent<EnemySpawnPoint>()) continue;
-                    var part = new GameObject(sourceMarker.objectId).transform;
-                    part.SetParent(scenery);
-                    part.SetPositionAndRotation(r.transform.position, r.transform.rotation);
-                    part.localScale = r.transform.lossyScale;
-                    part.gameObject.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
-                    var copy = part.gameObject.AddComponent<MeshRenderer>();
-                    copy.sharedMaterials = r.sharedMaterials;
-                    copies.Add(r, copy);
-                    samples.Add(new AfterThunderScenery.Sample
-                    {
-                        objectId = sourceMarker.objectId,
-                        rendererPath = AnimationUtility.CalculateTransformPath(r.transform, sourceMarker.transform),
-                        rendererIndex = Array.IndexOf(r.GetComponents<Renderer>(), r),
-                        renderer = copy
-                    });
+                    var sample = CopySample(scenery, sourceMarker, r);
+                    copies.Add(r, sample.renderer);
+                    samples.Add(sample);
                 }
                 if (scenery.childCount == 0) throw new InvalidOperationException("未找到货运通道网格。");
                 provenance.samples = samples.ToArray();
@@ -112,6 +100,45 @@ namespace AlphaStriker.Cinematics
                 if (active.IsValid()) SceneManager.SetActiveScene(active);
                 if (stage.IsValid()) EditorSceneManager.CloseScene(stage, true);
             }
+        }
+
+        internal static void RefreshFrontEdge(Scene source)
+        {
+            const string id = DoubleLayerFacilityAuthoring.FrontRailId;
+            var marker = source.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MapForgeObjectProperties>())
+                .Single(part => part.objectId == id);
+            var stage = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                var provenance = stage.GetRootGameObjects().Select(root => root.GetComponent<AfterThunderScenery>())
+                    .Single(component => component && component.samples.Length > 0);
+                foreach (var sample in provenance.samples.Where(sample => sample.objectId == id))
+                    Object.DestroyImmediate(sample.renderer.gameObject);
+                provenance.samples = provenance.samples.Where(sample => sample.objectId != id).Concat(
+                    marker.GetComponentsInChildren<MeshRenderer>().Where(renderer => renderer.enabled)
+                        .Select(renderer => CopySample(provenance.transform, marker, renderer))).ToArray();
+                EditorSceneManager.MarkSceneDirty(stage);
+                if (!EditorSceneManager.SaveScene(stage)) throw new InvalidOperationException("Could not save " + ScenePath);
+            }
+            finally { EditorSceneManager.CloseScene(stage, true); }
+        }
+
+        private static AfterThunderScenery.Sample CopySample(Transform scenery, MapForgeObjectProperties marker, MeshRenderer source)
+        {
+            var part = new GameObject(marker.objectId).transform;
+            part.SetParent(scenery);
+            part.SetPositionAndRotation(source.transform.position, source.transform.rotation);
+            part.localScale = source.transform.lossyScale;
+            part.gameObject.AddComponent<MeshFilter>().sharedMesh = source.GetComponent<MeshFilter>().sharedMesh;
+            var copy = part.gameObject.AddComponent<MeshRenderer>();
+            copy.sharedMaterials = source.sharedMaterials;
+            return new AfterThunderScenery.Sample
+            {
+                objectId = marker.objectId,
+                rendererPath = AnimationUtility.CalculateTransformPath(source.transform, marker.transform),
+                rendererIndex = Array.IndexOf(source.GetComponents<Renderer>(), source),
+                renderer = copy
+            };
         }
 
         static void CopySharedGroups(AfterThunderScenery source, Dictionary<Renderer, Renderer> copies)

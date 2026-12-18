@@ -33,17 +33,6 @@ public static partial class DoubleLayerFacilityAuthoring
     {
         var afterThunderVersion = ReadAfterThunderVersion(ScenePath);
 
-        var document = MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath));
-        // Build visual geometry first. The map-specific pass below owns gameplay,
-        // including the elevated cargo routes that the flat default importer cannot represent.
-        foreach (var node in document.objects)
-        {
-            var collider = node.unity != null ? node.unity.collider : null;
-            node.unity = new MapForgeSceneOrganization.UnityMapping { collider = collider };
-            if (node.id == "pathnodes" || node.id == "spawnpoints") node.visible = false;
-        }
-        document.unity = null;
-
         if (File.Exists(ScenePath))
         {
             string backup = Path.Combine(OutputDirectory, "backup", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
@@ -55,25 +44,7 @@ public static partial class DoubleLayerFacilityAuthoring
                          ? Directory.GetFiles(OutputDirectory, "*.png", SearchOption.TopDirectoryOnly) : Array.Empty<string>())
                 File.Copy(preview, Path.Combine(backup, Path.GetFileName(preview)));
         }
-        var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-        scene.name = document.name;
-        var root = new GameObject(MapForgeWorldImporter.RootName);
-        MapForgeSceneOrganization.Create(document, root.transform, document.name);
-        foreach (float x in StairCenters) AddStairRamps(root.transform, x);
-        ConfigurePresentation();
-        Physics.SyncTransforms();
-        ConfigureFacilityGameplay(root);
-        ConfigureGrappleZones(root);
-        CreatePeripheralScenery(root.transform);
-        ApplyApprovedAfterThunder(scene, afterThunderVersion);
-        ValidatePeripheralScenery(root.transform);
-        Validate(scene, document.objects.Length);
-        ValidateStairMovement();
-        ValidateCargoRoutes();
-        ValidateExterior();
-        ValidateFacilityGameplay(root);
-        ValidateApprovedAfterThunder(scene);
-
+        var scene = ComposeFacility(afterThunderVersion);
         Directory.CreateDirectory("Assets/Scenes");
         if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Could not save " + ScenePath);
         var scenes = EditorBuildSettings.scenes.ToList();
@@ -83,6 +54,41 @@ public static partial class DoubleLayerFacilityAuthoring
         EditorBuildSettings.scenes = scenes.ToArray();
         AssetDatabase.SaveAssets();
         Debug.Log("DOUBLE_LAYER_FACILITY_PASS: saved playable exterior defense facility and enabled map selection: " + ScenePath);
+    }
+
+    internal static Scene ComposeFacility(AlphaStriker.Cinematics.AfterThunderBindings.VersionChoice afterThunderVersion)
+    {
+        var document = MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath));
+        // Build visual geometry first. The map-specific pass below owns gameplay,
+        // including the elevated cargo routes that the flat default importer cannot represent.
+        foreach (var node in document.objects)
+        {
+            var collider = node.unity != null ? node.unity.collider : null;
+            node.unity = new MapForgeSceneOrganization.UnityMapping { collider = collider };
+            if (node.id == "pathnodes" || node.id == "spawnpoints") node.visible = false;
+        }
+        document.unity = null;
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        scene.name = document.name;
+        var root = new GameObject(MapForgeWorldImporter.RootName);
+        MapForgeSceneOrganization.Create(document, root.transform, document.name);
+        foreach (float x in StairCenters) AddStairRamps(root.transform, x);
+        ConfigurePresentation();
+        Physics.SyncTransforms();
+        ConfigureFacilityGameplay(root);
+        CreatePeripheralScenery(root.transform);
+        ApplyApprovedAfterThunder(scene, afterThunderVersion);
+        ConfigureFrontWindowCollision(root);
+        ConfigureGrappleZones(root);
+        InstallShutters(root);
+        ValidatePeripheralScenery(root.transform);
+        Validate(scene, document.objects.Length);
+        ValidateStairMovement();
+        ValidateCargoRoutes();
+        ValidateExterior();
+        ValidateFacilityGameplay(root);
+        ValidateApprovedAfterThunder(scene);
+        return scene;
     }
 
     public static void BuildAndPreview()
@@ -228,6 +234,7 @@ public static partial class DoubleLayerFacilityAuthoring
         ValidateExterior();
         var world = GameObject.Find(MapForgeWorldImporter.RootName);
         ConfigureGrappleZones(world, validateOnly: true);
+        CheckShutters(world);
         ValidateFacilityGameplay(world);
         ValidatePeripheralScenery(world.transform);
         if (!EditorApplication.ExecuteMenuItem("Tools/Tower Defense/Validate Trap Grids"))

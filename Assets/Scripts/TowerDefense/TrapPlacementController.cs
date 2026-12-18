@@ -18,6 +18,8 @@ public sealed class TrapPlacementController : MonoBehaviour
     [SerializeField] private TrapPlacementGrid grid;
     [SerializeField] private bool autoDiscoverGrids = true;
     [SerializeField] private Camera placementCamera;
+    private FacilityShutter nearbyShutter, aimedShutter;
+    private GUIStyle shutterStyle;
     [SerializeField] private TrapDefinition selectedTrap;
     [SerializeField] private TrapDefinition[] trapSlots = new TrapDefinition[TrapPlacementProjectionGunController.SlotCount];
     [SerializeField, Range(0, 4)] private int selectedSlot;
@@ -250,6 +252,7 @@ public sealed class TrapPlacementController : MonoBehaviour
 
     private void Update()
     {
+        nearbyShutter = aimedShutter = null;
         if (BossEntranceCinematicState.IsPlaying)
         {
             // Boss entrance owns the player: leave placement (clears preview,
@@ -269,13 +272,20 @@ public sealed class TrapPlacementController : MonoBehaviour
 #else
         if (placementCamera == null) placementCamera = Camera.main;
 #endif
+        if (!placementMode && (nearbyShutter = FacilityShutter.NearbySwitch()))
+        {
+            // The nearby control station owns E, even if the purchase fails.
+            aimedTrap = null;
+            if (Keyboard.current?.eKey.wasPressedThisFrame == true) nearbyShutter.TryClose();
+            return;
+        }
         if (grids.Count == 0) RefreshGrids();
         if (grids.Count == 0 || placementCamera == null) return;
         UpdateHover();
         if (placementMode && WasDismantleKeyPressed() && CanRotateSelectedTrap) RotatePlacementPreview();
         // E disassembles the aimed trap only outside placement mode.
         aimedTrap = placementMode ? null : FindTrapFromRay(AimRay());
-        if (!placementMode && WasDismantleKeyPressed())
+        if (!placementMode && !aimedShutter && WasDismantleKeyPressed())
             DismantleAimedTrap(WasSellModifierHeld());
         if (!placementMode) return;
     }
@@ -517,6 +527,7 @@ public sealed class TrapPlacementController : MonoBehaviour
     private TrapInstance FindTrapFromRay(Ray ray)
     {
         float nearestPhysicalBlock = float.PositiveInfinity;
+        Collider obstruction = null;
         TrapInstance nearestHitTrap = null;
         float nearestHitTrapDistance = float.PositiveInfinity;
         int hitCount = RaycastAim(ray, 1000f);
@@ -535,7 +546,11 @@ public sealed class TrapPlacementController : MonoBehaviour
                 }
                 continue;
             }
-            nearestPhysicalBlock = Mathf.Min(nearestPhysicalBlock, aimHits[i].distance);
+            if (aimHits[i].distance < nearestPhysicalBlock)
+            {
+                nearestPhysicalBlock = aimHits[i].distance;
+                obstruction = collider;
+            }
         }
         if (nearestHitTrap != null && nearestHitTrapDistance <= nearestPhysicalBlock + 0.05f)
             return nearestHitTrap;
@@ -559,6 +574,8 @@ public sealed class TrapPlacementController : MonoBehaviour
                 if (distance < closestDistance) { closestDistance = distance; closest = trap; }
             }
         }
+        if (!closest && obstruction && nearestPhysicalBlock <= 35f)
+            obstruction.TryGetComponent(out aimedShutter);
         return closest;
     }
 
@@ -895,6 +912,11 @@ public sealed class TrapPlacementController : MonoBehaviour
         const float hintTop = 218f;
         if (!placementMode)
         {
+            if (nearbyShutter || aimedShutter)
+            {
+                DrawShutterHint(nearbyShutter ? nearbyShutter : aimedShutter);
+                return;
+            }
             // Freeroam hint: name the trap the E key would dismantle right now.
             if (aimedTrap != null)
                 GUI.Label(new Rect(18f, hintTop, 620f, 24f),
@@ -914,6 +936,32 @@ public sealed class TrapPlacementController : MonoBehaviour
         GUI.Label(new Rect(18f, hintTop + 24f, Screen.width - 36f, 48f), hint, placementHintStyle);
         if (Time.unscaledTime < failureVisibleUntil && !string.IsNullOrEmpty(LastPlacementFailure))
             GUI.Label(new Rect(18f, hintTop + 72f, Screen.width - 36f, 48f), LastPlacementFailure, placementHintStyle);
+    }
+
+    private void DrawShutterHint(FacilityShutter gate)
+    {
+        if (GameStartMenu.CursorOwned || TrapSelectionMenu.CursorOwned) return;
+        shutterStyle ??= new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 18, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold,
+            normal = { textColor = Color.white }
+        };
+        bool affordable = EconomyManager.Instance && EconomyManager.Instance.CanAfford(gate.Cost);
+        string status = gate.Closed
+            ? $"卷帘门   {Mathf.CeilToInt(gate.Health)} / {gate.MaxHealth} HP     剩余 {Mathf.CeilToInt(gate.Remaining)} 秒"
+            : gate.CooldownRemaining > 0f ? $"卷帘门冷却中    {Mathf.CeilToInt(gate.CooldownRemaining)} 秒"
+            : affordable ? $"[ E ]   关闭卷帘门   ·   {gate.Cost} 金币   /   {gate.Duration:0} 秒"
+            : $"卷帘门   ·   金币不足，需 {gate.Cost} 金币";
+        Rect panel = new Rect(Screen.width * .5f - 195f, Screen.height * .65f, 390f, 44f);
+        Color previous = GUI.color;
+        GUI.color = new Color(.025f, .05f, .08f, .92f);
+        GUI.DrawTexture(panel, Texture2D.whiteTexture);
+        GUI.color = gate.Closed ? new Color(1f, .36f, .18f) : gate.CooldownRemaining > 0f || !affordable
+            ? new Color(1f, .7f, .18f) : new Color(.2f, 1f, .75f);
+        GUI.DrawTexture(new Rect(panel.x, panel.yMax - 4f, panel.width *
+            (gate.Closed ? gate.Health / gate.MaxHealth : 1f), 4f), Texture2D.whiteTexture);
+        GUI.color = previous;
+        GUI.Label(panel, status, shutterStyle);
     }
 
     private static string DescribeTrap(TrapInstance trap)

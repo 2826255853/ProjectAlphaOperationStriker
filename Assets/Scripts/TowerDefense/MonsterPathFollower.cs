@@ -15,6 +15,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
     private readonly List<Vector3> waypoints = new List<Vector3>();
     private EnemyHealth health;
     private Collider body;
+    private float shutterHitCooldown;
     private MonsterPathGrid pathGrid;
     private Transform destination;
     private Vector3 destinationPoint;
@@ -330,6 +331,8 @@ public sealed class MonsterPathFollower : MonoBehaviour
     {
         if (!initialized || HasArrived) return;
         if (cinematicActive) return;
+        float attackRate = health ? health.AttackSpeedMultiplier : 1f;
+        shutterHitCooldown = Mathf.Max(0f, shutterHitCooldown - deltaTime * attackRate);
         if (followingCombatPath && CombatMovementPaused) return;
         bool checkCoreArrival = !followingCombatPath && !hasAuthoredMissionRoute && targetCore != null;
         if (checkCoreArrival && targetCore.IsWithinArrivalRange(transform.position))
@@ -360,14 +363,33 @@ public sealed class MonsterPathFollower : MonoBehaviour
                 if (turnOnGround && TurnInPlace(toTarget, deltaTime)) return;
 
                 float step = Mathf.Min(distance, remainingDistance);
+                FacilityShutter shutter = null;
                 if (!flying && step > 0f)
+                {
                     step = TrapGroundCollision.LimitStep(position, toTarget / distance, step, body);
+                    if (step > 0f) shutter = FacilityShutter.LimitStep(position, toTarget / distance, body, ref step);
+                }
                 bool reachedWaypoint = step >= distance;
                 if (step > 0f)
                     transform.position = reachedWaypoint ? target : position + toTarget * (step / distance);
 
                 float turnTime = effectiveSpeed > 0f ? step / effectiveSpeed : deltaTime;
                 if (!turnOnGround) TurnTowards(toTarget, turnTime);
+                if (shutter)
+                {
+                    if (attackRate > 0f && !(health && health.IsDead) && shutterHitCooldown <= 0f)
+                    {
+                        if (TryGetComponent(out GroundEnemyCombat combat) && combat.isActiveAndEnabled)
+                            combat.StrikeShutter(shutter);
+                        else
+                        {
+                            // Special enemies without the shared melee component ram the door once a second.
+                            shutterHitCooldown = 1f;
+                            shutter.TakeDamage(15f);
+                        }
+                    }
+                    return;
+                }
 
                 if (step > 0f && checkCoreArrival && targetCore.IsWithinArrivalRange(transform.position))
                 {

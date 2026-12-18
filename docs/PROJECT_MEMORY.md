@@ -1,3 +1,27 @@
+## 2026-12-18 雷鸣工厂二楼正面检修挑台
+
+- 正式场景第 2、5、8 跨改为 2.4 × 3.155 米常开检修口，外挑 2 米，踏面宽 4 米并接到二楼 6.40 米走面。原内栏切为四段，通长外窗台挂点改为三个可落脚的前梁，沿用两侧防空平台挂点。前梁以 0.70 米最小上抬量避过梁沿，钩爪扫掠时在脚底留间隙。
+- `DoubleLayerFacilityAuthoring.FrontWindows.cs` 维护定向安装、栏杆和碰撞，完整重建使用同一入口。MapForge 增量移动中门时重算对应栏段。`FacilityFrontWindowsLayout` 同时供 `AfterThunderSet.BuildFacade` 和共享高窗预制体使用，独立布景采用同一资源与四段内栏。
+- 编辑器用正式玩家胶囊及钩爪逻辑验证 27 组起钩、落脚和进出二楼。游戏 hitscan 检测复核各台前方 2、4、8 米，两翼可补射中台贴墙位置。保存场景改造前后 48 套布防格逐格相同，完整重建中四套侧路网格高度仅有约 0.00000006 米浮点差。正式关与 TF-04 测试关绑定预检通过。
+- 独立布景实播中门和两处爆点，爆点各回调一次（约 11.004 和 12.434 秒），画面已复核。未进行人工键鼠实射或试听。备份、定稿、预览和日志归档在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000015\`。
+
+## 2026-12-18 雷鸣工厂可付费卷帘门
+
+- 正式场景的 `Facility Security Shutters` 包含正面 3 扇、二层后方 2 扇、泵房与车间各 2 扇门。每扇门内外各一个带 E 标识的开关。默认靠近 2.5 米按 E 花 25 金币，生命值 300，最长关闭 15 秒，破门或超时后自动开启并独立冷却 30 秒。数值在各门的 `FacilityShutter` 上调整。青绿、红、黄灯分别表示可用、已关闭和冷却。
+- `TrapPlacementController` 处理附近开关优先级和提示，放置时 E 仍用于旋转。扣款走 `EconomyManager`，开新局重置。关闭时启用实体碰撞，`MonsterPathFollower` 逐段限制地面移动，`GroundEnemyCombat` 复用近战伤害和间隔，独立行为的地面单位每秒撞击 15 点。开门后沿原路继续，空中路线不受影响。
+- `DoubleLayerFacilityAuthoring.Shutters.cs` 和 `.ShutterParts.cs` 维护安装和外观，定向更新入口为 `MapForge/Update Facility Security Shutters`。完整重建也安装，设施增量同步时跟随门楣位置。共享网格和材质在 `Assets/Models/FacilityShutter`，永久碰撞沿用地图原门柱，避免影响二层道路布防格。
+- Play Mode 自动测试使用虚拟键盘触发 18 个开关，验证扣费、余额不足、放置模式、9 扇门阻挡与受击、五只怪合力破门、到时放行、冷却复用和换局重置。移除探针后重载正式场景，货运路线及 48 套陷阱网格校验通过。未做人工实机试玩。备份、预览、定稿和验证日志见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000014\`。
+
+## 2026-12-18 雷鸣工厂东西侧道路墙面陷阱挡板对齐
+
+- 东西两侧外场坡道的 4 块墙面陷阱挡板移到 `z=-25/-11`，沿 `z=-18` 的现有道路对称布置。`DoubleLayerFacilityAuthoring.RoadsideWalls.cs` 复用侧路中心线和宽度，按坡道碰撞体定位底座高度。挡板及其每块 4×2 格的墙面网格一起移动。
+- 正式场景重载通过两侧货运路线及 48 套陷阱网格校验。编辑器实装西侧喷火器并渲染两侧预览。未进行人工 Play Mode 验收。备份、定稿及预览在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000013\`。
+
+## 2026-12-18 雷鸣工厂正面挡板钩爪区域
+
+- 正式场景在高窗下的外侧挡板顶沿新增 `Front Facade Grapple Zone`。`DoubleLayerFacilityAuthoring.Grapple.cs` 从外侧窗台计算连续挂点，长 71.7 米、高 7.67 米，位于中门锚点下。设施完整重建安装高窗后再生成挂点，`MapForge/Update Facility Grapple Zones` 可定向更新。正面两侧防空平台的挂点仍可用，全场共 46 个区域。
+- Unity 编辑器用正式玩家胶囊参数和运行时钩爪方法验证广场 7 个位置均可锁定、牵引和落到挡板顶端。重开场景通过货运路线和 48 套布防网格校验。未进行人工 Play Mode 操作。日志和探针归档在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GrappleSystem\facade-top\`。
+
 ## 2026-12-18 《雷霆之后》接入方案第 15 步（正式切换）
 
 - 正式 `DOUBLE_LAYER_FACILITY` 的 `After Thunder Director` 默认 `AfterThunder`，仅配置中路 TF-04。回退时把 `AfterThunderBindings.Selected Version` 保存为 `Legacy` 并重开该局。`RefreshAfterThunderFacilityScene`、设施专用重建和调用该重建的 MapForge 全量入口都沿用保存值。测试关、独立预览、地图源和 Timeline 保留原配置。

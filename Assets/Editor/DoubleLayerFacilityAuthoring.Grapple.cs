@@ -5,6 +5,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using Layout = AlphaStriker.Cinematics.FacilityFrontWindowsLayout;
 
 public static partial class DoubleLayerFacilityAuthoring
 {
@@ -57,7 +58,7 @@ public static partial class DoubleLayerFacilityAuthoring
     private static void ConfigureGrappleZones(GameObject world, bool validateOnly = false)
     {
         var objects = world.GetComponentsInChildren<MapForgeObjectProperties>(true).ToDictionary(p => p.objectId);
-        var frontZone = objects["2f-front-edge-rail"].GetComponentInChildren<GrappleZone>(true);
+        var frontZone = objects[FrontRailId].GetComponentInChildren<GrappleZone>(true);
         if (frontZone)
         {
             if (validateOnly) throw new InvalidOperationException("The front facade rail cannot be a grapple zone.");
@@ -82,8 +83,56 @@ public static partial class DoubleLayerFacilityAuthoring
                 throw new InvalidOperationException($"Invalid grapple line on {id}");
             count++;
         }
-        Debug.Log($"FACILITY_GRAPPLE_PASS: {count} rail segments");
+        count += ConfigureFrontFacadeGrapple(world, validateOnly);
+        Debug.Log($"FACILITY_GRAPPLE_PASS: {count} grapple zones");
     }
+
+    private static int ConfigureFrontFacadeGrapple(GameObject world, bool validateOnly)
+    {
+        var facade = FrontWindowsFacade(world.scene, out var gate);
+        var group = gate.Find(FrontWindowCollisionName);
+        if (!group || gate.Find(OldFrontGrappleName))
+            throw new InvalidOperationException("Missing maintenance collisions or obsolete front grapple zone.");
+        ConfigureFrontGuard(world, facade, validateOnly: true);
+        var capsule = FrontWindowsPlayerCapsule();
+        const float minimumPullLift = .7f;
+        float halfLength = Layout.FrontClearWidth * .5f - capsule.radius - capsule.skinWidth - .12f;
+        if (halfLength < .1f)
+            throw new InvalidOperationException("The player capsule is too wide for the front grapple beams.");
+
+        foreach (float x in Layout.Centers)
+        {
+            string platform = Layout.PlatformName(x);
+            var visual = facade.Find(Layout.GroupName).Find(platform).Find(Layout.BeamName);
+            var beam = group.Find(platform)?.Find(Layout.BeamName);
+            var box = beam ? beam.GetComponent<BoxCollider>() : null;
+            if (!box || !box.enabled || box.isTrigger ||
+                Vector3.Distance(beam.position, visual.position) > .004f ||
+                Vector3.Distance(box.size, visual.localScale) > .004f)
+                throw new InvalidOperationException("Missing or misaligned front beam on " + platform);
+
+            var zone = beam.GetComponent<GrappleZone>();
+            Vector3 top = box.center + Vector3.up * (box.size.y * .5f);
+            Vector3 start = top - Vector3.right * halfLength;
+            Vector3 end = top + Vector3.right * halfLength;
+            if (!validateOnly)
+            {
+                if (!zone) zone = beam.gameObject.AddComponent<GrappleZone>();
+                var data = new SerializedObject(zone);
+                data.FindProperty("start").vector3Value = start;
+                data.FindProperty("end").vector3Value = end;
+                data.FindProperty("minimumPullLift").floatValue = minimumPullLift;
+                data.ApplyModifiedPropertiesWithoutUndo();
+            }
+            if (!zone || !zone.isActiveAndEnabled ||
+                !Mathf.Approximately(zone.MinimumPullLift, minimumPullLift) ||
+                Vector3.Distance(zone.StartPoint, beam.TransformPoint(start)) > .004f ||
+                Vector3.Distance(zone.EndPoint, beam.TransformPoint(end)) > .004f)
+                throw new InvalidOperationException("Invalid front grapple line on " + platform);
+        }
+        return Layout.Centers.Length;
+    }
+
 
     [MenuItem("MapForge/Update Facility Grapple Zones")]
     public static void UpdateGrappleZones()

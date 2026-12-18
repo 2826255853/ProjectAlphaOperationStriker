@@ -420,6 +420,7 @@ namespace AlphaStriker.Cinematics
                 Shape(facade,"Marker socket",new Vector3(x,top+.24f,-.58f),new Vector3(.24f,.51f,.24f),steel);
                 Shape(facade,"Marker",new Vector3(x,top+.59f,-.58f),new Vector3(.19f,.23f,.19f),red);
             }
+            FacilityFrontWindowsLayout.Apply(facade, steel, enamel);
             return facade;
         }
 

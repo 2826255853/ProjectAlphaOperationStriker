@@ -7,10 +7,12 @@ public sealed class GrappleZone : MonoBehaviour
     [SerializeField] private Vector3 end = new Vector3(0, .5f, .5f);
     public const float MaxTolerance = .5f;
     [SerializeField, Range(0, MaxTolerance)] private float aimTolerance = .2f;
+    [SerializeField, Range(0, 1.5f)] private float minimumPullLift;
 
     public Vector3 StartPoint => transform.TransformPoint(start);
     public Vector3 EndPoint => transform.TransformPoint(end);
     public float AimTolerance => aimTolerance;
+    public float MinimumPullLift => minimumPullLift;
 
     private void Reset() => FitToBox();
 

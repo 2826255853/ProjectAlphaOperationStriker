@@ -238,7 +238,8 @@ public sealed class PlayerGrappleController : MonoBehaviour
         if (!Supported()) return false;
 
         Vector3 feet = Feet;
-        for (int step = 1; step <= 15; step++)
+        int firstStep = Mathf.Max(1, Mathf.CeilToInt(zone.MinimumPullLift * 10f));
+        for (int step = firstStep; step <= 15; step++)
         {
             destination = anchor + Vector3.up * (motor.skinWidth + step * .1f);
             if (!ClearPath(anchor + Vector3.up * clearance, destination)) return false;
@@ -251,10 +252,10 @@ public sealed class PlayerGrappleController : MonoBehaviour
     {
         Vector3 delta = to - from;
         float radius = motor.radius;
-        Vector3 lower = from + Vector3.up * radius;
         Vector3 upper = from + Vector3.up * (motor.height - radius);
-        // Leave a small gap at the supporting floor when sweeping away from it.
         float sweepRadius = radius + Mathf.Max(0, motor.skinWidth - .01f);
+        // Keep the lateral margin without expanding the swept foot through its supporting floor.
+        Vector3 lower = from + Vector3.up * (sweepRadius + .015f);
         int count = Physics.CapsuleCastNonAlloc(lower, upper, sweepRadius, delta.normalized, hits,
             delta.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)

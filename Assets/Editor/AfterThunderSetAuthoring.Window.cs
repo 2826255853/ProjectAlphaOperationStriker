@@ -11,7 +11,40 @@ namespace AlphaStriker.Cinematics
 {
     public static partial class AfterThunderSetAuthoring
     {
-        const string ClerestoryPrefabPath = SharedPath + "/Facade-Clerestory-01.prefab";
+        internal const string ClerestoryPrefabPath = SharedPath + "/Facade-Clerestory-01.prefab";
+
+        internal static void UpdateClerestoryPrefab(Scene scene)
+        {
+            var scenery = FindScenery(scene);
+            var item = System.Linq.Enumerable.Single(scenery.items, entry => entry.key == "Facade/Clerestory/01");
+            VerifyOwnedState(item, scenery);
+            if (item.instance.Find(FacilityFrontWindowsLayout.GroupName)) return;
+
+            var prefab = PrefabUtility.LoadPrefabContents(ClerestoryPrefabPath);
+            try
+            {
+                var steel = prefab.transform.Find("Eaves").GetComponent<MeshRenderer>().sharedMaterial;
+                string materialPath = Path.ChangeExtension(ClerestoryPrefabPath, ".asset");
+                var yellow = new Material(steel) { name = "Safety yellow", color = new Color(.74f, .42f, .115f) };
+                yellow.SetFloat("_Metallic", .33f);
+                AssetDatabase.AddObjectToAsset(yellow, materialPath);
+                AssetDatabase.SaveAssets();
+                FacilityFrontWindowsLayout.Apply(prefab.transform, steel, yellow);
+                MarkClerestoryFrames(prefab);
+                RequireRenderOnly(prefab, persistent: true);
+                Require(PrefabUtility.SaveAsPrefabAsset(prefab, ClerestoryPrefabPath), "高窗预制体保存失败。");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(prefab); }
+
+            AssetDatabase.ImportAsset(ClerestoryPrefabPath, ImportAssetOptions.ForceSynchronousImport);
+            var updated = AssetDatabase.LoadAssetAtPath<GameObject>(ClerestoryPrefabPath);
+            string appearance = Appearance(updated.transform);
+            Require(item.instance.Find(FacilityFrontWindowsLayout.GroupName) &&
+                Appearance(item.instance) == appearance, "共享高窗实例未与更新后的预制体同步。");
+            item.appliedAppearance = appearance;
+            EditorUtility.SetDirty(scenery);
+            EditorSceneManager.MarkSceneDirty(scene);
+        }
 
         [MenuItem("Tools/Alpha Striker/雷霆之后/合批高窗固定窗框", false, 122)]
         public static void BatchClerestoryFrames()
@@ -33,7 +66,9 @@ namespace AlphaStriker.Cinematics
             foreach (var renderer in prefab.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (renderer.name is not ("Seam" or "Rear mullion" or "Transom" or "Stanchion"
-                    or "Sill" or "Interior sill" or "Interior lintel")) continue;
+                    or "Sill" or "Interior sill" or "Interior lintel") &&
+                    !AnimationUtility.CalculateTransformPath(renderer.transform, prefab.transform)
+                        .StartsWith(FacilityFrontWindowsLayout.GroupName + "/", StringComparison.Ordinal)) continue;
                 var part = renderer.gameObject;
                 var flags = GameObjectUtility.GetStaticEditorFlags(part);
                 if ((flags & StaticEditorFlags.BatchingStatic) != 0) continue;
