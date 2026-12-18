@@ -11,12 +11,12 @@ public static partial class DoubleLayerFacilityAuthoring
     private const string ShutterGroup = "Facility Security Shutters";
     private const string ShutterFolder = "Assets/Models/FacilityShutter";
 
-    // Local +Z faces the core. Use the actual wall openings, not the decorative jamb spacing.
+    // Local +Z faces the core. Front shutters span the marked ground roads.
     private static IEnumerable<(string id, float yaw, float floor, float width, float height)> Doorways()
     {
-        yield return ("entrance-lintel--24", 0, 0, 12, 5);
-        yield return ("entrance-lintel-0", 0, 0, 12, 5.45f);
-        yield return ("entrance-lintel-24", 0, 0, 12, 5);
+        yield return ("entrance-lintel--24", 0, 0, 2f * InteriorParallelRoadHalfWidth, 5);
+        yield return ("entrance-lintel-0", 0, 0, 2f * InteriorMainRoadHalfWidth, 5.45f);
+        yield return ("entrance-lintel-24", 0, 0, 2f * InteriorParallelRoadHalfWidth, 5);
         foreach (string side in new[] { "left", "right" })
         {
             bool west = side == "left";
@@ -34,9 +34,18 @@ public static partial class DoubleLayerFacilityAuthoring
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        var markers = world.GetComponentsInChildren<MapForgeObjectProperties>(true).ToDictionary(p => p.objectId);
+        var source = MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath)).objects.ToDictionary(node => node.id);
+        foreach (string id in FrontDoorGeometryIds())
+        {
+            var item = markers[id].transform;
+            var authored = source[id].transform;
+            item.localPosition = new Vector3(authored.position[0], authored.position[1], authored.position[2]);
+            item.localScale = new Vector3(authored.scale[0], authored.scale[1], authored.scale[2]);
+        }
         InstallShutters(world);
+        RebindApprovedAfterThunder(scene);
         ValidateFacilityGeometry(scene);
-        ValidateApprovedAfterThunder(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Failed to save facility shutters.");
         ValidateSavedScene();
     }
@@ -55,11 +64,26 @@ public static partial class DoubleLayerFacilityAuthoring
             Vector3 pos = markers[site.id].transform.position;
             pos.y = site.floor;
             frame.SetPositionAndRotation(pos, Quaternion.Euler(0, site.yaw, 0));
-            parts.Install(frame, site.width, site.height);
+            parts.Install(frame, site.width, site.height, IsFrontDoor(site.id));
         }
         AssetDatabase.SaveAssets();
         Physics.SyncTransforms();
         CheckShutters(world);
+    }
+
+    private static bool IsFrontDoor(string id) => id.StartsWith("entrance-lintel-", StringComparison.Ordinal);
+
+    private static IEnumerable<string> FrontDoorGeometryIds()
+    {
+        for (int i = 0; i < 4; i++) yield return $"front-wall-{i}";
+        foreach (int x in new[] { -24, 0, 24 })
+        {
+            yield return $"entrance-lintel-{x}";
+            yield return $"door-jamb-{x}--1";
+            yield return $"door-jamb-{x}-1";
+            yield return $"door-head-{x}";
+            yield return $"door-roller-{x}";
+        }
     }
 
     internal static void AlignShutters(GameObject world)

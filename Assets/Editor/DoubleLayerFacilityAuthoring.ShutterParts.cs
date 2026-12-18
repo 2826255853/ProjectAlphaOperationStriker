@@ -88,18 +88,22 @@ public static partial class DoubleLayerFacilityAuthoring
             return filter;
         }
 
-        public void Install(Transform root, float width, float height)
+        public void Install(Transform root, float width, float height, bool frontDoor)
         {
             string key = $"{Mathf.RoundToInt(width * 100)}x{Mathf.RoundToInt(height * 100)}";
-            float jamb = width * .5f - .16f;
+            float jamb = width * .5f + (frontDoor ? .18f : -.16f);
             float stationX = jamb - .46f;
+            float curtainWidth = frontDoor ? width + .42f : width;
+            float drumWidth = frontDoor ? 2f * jamb + .56f : width + .24f;
             // Existing jambs own the permanent collision, including the upper-road grid boundary.
-            Bake(root, "Drum and guides", "Tracks-" + key, () => Frame(width, height, jamb));
-            var leaf = Bake(root, "Interlocking slats", "Curtain-" + key, () => Slats(width, height));
+            string frameKey = frontDoor ? "Front-" + key : key;
+            Bake(root, "Drum and guides", "Tracks-" + frameKey, () => Frame(width, height, jamb, drumWidth));
+            var leaf = Bake(root, "Interlocking slats", "Curtain-" + frameKey, () => Slats(curtainWidth, height));
             leaf.gameObject.SetActive(false);
-            var rail = Bake(root, "Safety edge", "Rail-" + Mathf.RoundToInt(width * 100), () => Rail(width));
+            string railKey = (frontDoor ? "Front-" : "") + Mathf.RoundToInt(width * 100);
+            var rail = Bake(root, "Safety edge", "Rail-" + railKey, () => Rail(curtainWidth));
             rail.transform.localPosition = Vector3.up * height;
-            var lights = Bake(root, "Status lamps", "Signals-" + key, () => Signals(jamb, height, stationX));
+            var lights = Bake(root, "Status lamps", "Signals-" + frameKey, () => Signals(jamb, height, stationX));
             var outer = Bake(root, "Outside switch", "Station", Station).transform;
             var inner = Bake(root, "Inside switch", "Station", Station).transform;
             outer.localPosition = new Vector3(stationX, 1.58f, -.84f);
@@ -124,9 +128,9 @@ public static partial class DoubleLayerFacilityAuthoring
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private void Frame(float w, float h, float jamb)
+        private void Frame(float w, float h, float jamb, float drumWidth)
         {
-            Box(graphite, 0, h + .34f, 0, w + .24f, .72f, 1.52f);
+            Box(graphite, 0, h + .34f, 0, drumWidth, .72f, 1.52f);
             for (int s = -1; s <= 1; s += 2)
             {
                 float x = s * jamb;

@@ -26,12 +26,10 @@ public static partial class DoubleLayerFacilityAuthoring
         yield return "frame-column--18--25";
         yield return "frame-column-18--25";
 
+        foreach (string id in FrontDoorGeometryIds()) yield return id;
+
         foreach (string id in new[]
                  {
-                     "door-jamb--24--1", "door-jamb--24-1", "door-head--24", "door-roller--24",
-                     "door-jamb-0--1", "door-jamb-0-1", "door-head-0", "door-roller-0",
-                     "door-jamb-24--1", "door-jamb-24-1", "door-head-24", "door-roller-24",
-                     "entrance-lintel-0", "entrance-lintel-24",
                      "lane-edge-middle--1--35", "lane-edge-middle-1--35",
                      "lane-edge-middle--1--29", "lane-edge-middle-1--29",
                      "exterior-lane-left--1", "exterior-lane-left-1",
