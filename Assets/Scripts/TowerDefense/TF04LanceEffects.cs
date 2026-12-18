@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Visual and audio cues for the TF-04's main cannon.</summary>
+/// <summary>TF-04 main cannon. Cinematic cues share the muzzle but never launch live rounds.</summary>
 [DisallowMultipleComponent]
 public sealed class TF04LanceEffects : MonoBehaviour
 {
@@ -23,9 +23,80 @@ public sealed class TF04LanceEffects : MonoBehaviour
     private bool fireWhenCharged;
     private bool audioPaused;
 
+    // TODO(确认): 首轮实战平衡参数，冷却从发射后开始。
+    [SerializeField, Min(1f)] private float peakDamage = 200f;
+    [SerializeField, Min(0f)] private float reloadSeconds = 8f;
+    private EnemyInstance enemy;
+    private Transform turret, pitch;
+    private Quaternion restYaw, restPitch;
+    private TrapInstance target;
+    private bool combatCharge;
+    private float nextCharge;
+
     private void Start()
     {
-        // The entrance director owns the first charge cue. Combat can start it explicitly later.
+        enemy = GetComponent<EnemyInstance>();
+        if (!enemy || !muzzle) return;
+        pitch = muzzle.parent;
+        for (Transform part = pitch.parent; part; part = part.parent)
+            if (part.name == "MainTurret_Yaw") { turret = part; break; }
+        if (!turret) return;
+        restYaw = turret.localRotation;
+        restPitch = pitch.localRotation;
+    }
+
+    private void UpdateCombat()
+    {
+        if (!enemy || !turret || Time.deltaTime <= 0f) return;
+        if (BossEntranceCinematicState.IsPlaying || enemy.Resolution != EnemyInstance.ResolutionState.Alive)
+        {
+            if (combatCharge) CancelCharge();
+            return;
+        }
+        if (charging && !combatCharge) return;
+        if (!combatCharge && Time.time >= nextCharge)
+        {
+            float best = TF04LanceShell.MaxTravel * TF04LanceShell.MaxTravel;
+            foreach (TrapInstance trap in TrapInstance.ActiveTraps)
+            {
+                if (!TF04LanceShell.Valid(trap)) continue;
+                Vector3 offset = trap.transform.position - pitch.position;
+                // A target beneath the barrel would put the muzzle through the floor.
+                if (offset.magnitude < Vector3.Distance(pitch.position, muzzle.position)) continue;
+                float distance = offset.sqrMagnitude;
+                if (distance >= best) continue;
+                best = distance;
+                target = trap;
+            }
+            nextCharge = Time.time + .4f;
+            if (target)
+            {
+                BeginCharge();
+                combatCharge = true;
+            }
+        }
+        if (combatCharge && !TF04LanceShell.Valid(target)) CancelCharge();
+        float turn = 100f * Time.deltaTime;
+        if (!combatCharge)
+        {
+            turret.localRotation = Quaternion.RotateTowards(turret.localRotation, restYaw, turn);
+            pitch.localRotation = Quaternion.RotateTowards(pitch.localRotation, restPitch, turn);
+            return;
+        }
+
+        Vector3 point = target.transform.position;
+        Vector3 up = transform.up;
+        float yaw = Vector3.SignedAngle(Vector3.ProjectOnPlane(muzzle.forward, up),
+            Vector3.ProjectOnPlane(point - turret.position, up), up);
+        turret.Rotate(up, Mathf.Clamp(yaw, -turn, turn), Space.World);
+        Vector3 right = muzzle.right;
+        float tilt = Vector3.SignedAngle(muzzle.forward,
+            Vector3.ProjectOnPlane(point - pitch.position, right), right);
+        pitch.Rotate(right, Mathf.Clamp(tilt, -turn, turn), Space.World);
+        if (Time.time - chargeStarted < chargeDuration) return;
+        Fire();
+        TF04LanceShell.Launch(transform, muzzle, channel.sharedMaterial, peakDamage);
+        nextCharge = Time.time + reloadSeconds;
     }
 
     [ContextMenu("预览电磁炮充能和开火")]
@@ -57,7 +128,8 @@ public sealed class TF04LanceEffects : MonoBehaviour
     public void CancelCharge()
     {
         if (!charging) return;
-        charging = fireWhenCharged = audioPaused = false;
+        charging = fireWhenCharged = audioPaused = combatCharge = false;
+        target = null;
         chargeAudio.Stop();
         chargeAudio.pitch = originalPitch;
         channel.enabled = false;
@@ -76,6 +148,7 @@ public sealed class TF04LanceEffects : MonoBehaviour
 
     private void LateUpdate()
     {
+        UpdateCombat();
         if (!charging) return;
         bool paused = Time.timeScale == 0f;
         if (paused != audioPaused)

@@ -150,6 +150,37 @@ LineRenderer:
   m_UseWorldSpace: 0
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!1 &184242207703814067
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4703671566248534007}
+  m_Layer: 0
+  m_Name: AG8 Muzzle L1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4703671566248534007
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 184242207703814067}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: -5.0901962e-15, z: -1.5374838e-15, w: 0.70710677}
+  m_LocalPosition: {x: 2.2528017e-10, y: 0.00005000457, z: 9.350978e-10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5641788573522070559}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &651586067875193462
 GameObject:
   m_ObjectHideFlags: 0
@@ -292,6 +323,37 @@ LineRenderer:
   m_UseWorldSpace: 0
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!1 &1011252369889702894
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4776536025651010314}
+  m_Layer: 0
+  m_Name: AG8 Muzzle L3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4776536025651010314
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1011252369889702894}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: -5.0901962e-15, z: -1.5374838e-15, w: 0.70710677}
+  m_LocalPosition: {x: 2.2528072e-10, y: 0.000050000846, z: -0.0000000022081161}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6444576296519418219}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1547837143774896555
 GameObject:
   m_ObjectHideFlags: 0
@@ -570,6 +632,37 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!1 &3039401966938985809
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6764535894881829432}
+  m_Layer: 0
+  m_Name: AG8 Muzzle L4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6764535894881829432
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3039401966938985809}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: -5.0901962e-15, z: -1.5374838e-15, w: 0.70710677}
+  m_LocalPosition: {x: -2.4038055e-10, y: 0.000050000846, z: 0.0000000015171742}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2618047803975411229}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3079930167084213203
 GameObject:
   m_ObjectHideFlags: 0
@@ -601,6 +694,99 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1331728764578372060}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3905665172046821814
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3407058633135192992}
+  m_Layer: 0
+  m_Name: AG8 Muzzle R2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3407058633135192992
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3905665172046821814}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: -5.0901962e-15, z: -1.5374838e-15, w: 0.70710677}
+  m_LocalPosition: {x: 4.5811166e-10, y: 0.000049998984, z: 9.350974e-10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9159791468629511508}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3946456894181082422
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 980754322244684565}
+  m_Layer: 0
+  m_Name: AG8 Muzzle L2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &980754322244684565
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3946456894181082422}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: -5.0901962e-15, z: -1.5374838e-15, w: 0.70710677}
+  m_LocalPosition: {x: -2.4038055e-10, y: 0.000050000846, z: 9.350976e-10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5778110945348966883}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4060933518601468267
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1145249245809798899}
+  m_Layer: 0
+  m_Name: AG8 Muzzle R3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1145249245809798899
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4060933518601468267}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: -5.0901962e-15, z: -1.5374838e-15, w: 0.70710677}
+  m_LocalPosition: {x: -2.4038085e-10, y: 0.00005000271, z: 0.0000000015171743}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5988883060572776469}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4107788210138162467
 GameObject:
   m_ObjectHideFlags: 0
@@ -621,6 +807,7 @@ GameObject:
   - component: {fileID: 832897080218541189}
   - component: {fileID: 8906559430308345507}
   - component: {fileID: 4138252209601242131}
+  - component: {fileID: 104322109316903544}
   m_Layer: 0
   m_Name: TF04FoundryBoss
   m_TagString: Untagged
@@ -783,6 +970,8 @@ MonoBehaviour:
   channel: {fileID: 3333653460306627396}
   muzzle: {fileID: 3566635826446482432}
   discharge: {fileID: 4733963611505338253, guid: 563a3c9eb17a29a47baac7de61600bbc, type: 3}
+  peakDamage: 200
+  reloadSeconds: 8
 --- !u!114 &803284542658049797
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -867,6 +1056,34 @@ MonoBehaviour:
   burstPrefab: {fileID: 5086434520754449238, guid: 90fe11525142e244c8374785f5083e45, type: 3}
   screenPrefab: {fileID: 3366429114497000590, guid: 7a3dde5b23c6aef44a92bb3b1367b660, type: 3}
   grenadeModel: {fileID: 919132149155446097, guid: 94ae714e49446df4aa092484837fc25b, type: 3}
+--- !u!114 &104322109316903544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4107788210138162467}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c815bb543bb98d143826d406166d861e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TF04GroundMissileEffects
+  leftSockets:
+  - {fileID: 4703671566248534007}
+  - {fileID: 980754322244684565}
+  - {fileID: 4776536025651010314}
+  - {fileID: 6764535894881829432}
+  rightSockets:
+  - {fileID: 492205239522917713}
+  - {fileID: 3407058633135192992}
+  - {fileID: 1145249245809798899}
+  - {fileID: 1210086769325331260}
+  shot: {fileID: 9140243198991406829, guid: 0b7a1b3f8867164439f87c0b312cd409, type: 3}
+  ignition: {fileID: 2239403488566373613, guid: ccf23526cb9fcdb45a3e6b3a05da68fd, type: 3}
+  automatic: 1
+  interval: 14
+  firstDelay: 5
+  rippleDelay: 0.42
 --- !u!1 &4283500164423893255
 GameObject:
   m_ObjectHideFlags: 0
@@ -990,6 +1207,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2594242274318255524}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5229787325636824888
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1210086769325331260}
+  m_Layer: 0
+  m_Name: AG8 Muzzle R4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1210086769325331260
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5229787325636824888}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: -5.0901962e-15, z: -1.5374838e-15, w: 0.70710677}
+  m_LocalPosition: {x: 4.5811166e-10, y: 0.000049998984, z: -0.0000000059334067}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3676983015322306406}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6332615748039616703
 GameObject:
@@ -1483,6 +1731,37 @@ LineRenderer:
   m_UseWorldSpace: 0
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!1 &7589530168548064730
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 492205239522917713}
+  m_Layer: 0
+  m_Name: AG8 Muzzle R1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &492205239522917713
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7589530168548064730}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: -5.0901962e-15, z: -1.5374838e-15, w: 0.70710677}
+  m_LocalPosition: {x: -2.4038055e-10, y: 0.000050000846, z: 9.350976e-10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8590082915075806712}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7951694944980924967
 GameObject:
   m_ObjectHideFlags: 0
@@ -2270,6 +2549,30 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -1519502944226758254, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5625640287216535066}
+    - targetCorrespondingSourceObject: {fileID: 422303494940508497, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6764535894881829432}
+    - targetCorrespondingSourceObject: {fileID: 8189381523962969775, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 980754322244684565}
+    - targetCorrespondingSourceObject: {fileID: 8711867884241331751, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4776536025651010314}
+    - targetCorrespondingSourceObject: {fileID: 8053234934120442707, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4703671566248534007}
+    - targetCorrespondingSourceObject: {fileID: 8256706943426269017, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1145249245809798899}
+    - targetCorrespondingSourceObject: {fileID: -2972546487812541772, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 492205239522917713}
+    - targetCorrespondingSourceObject: {fileID: 1337070752641949738, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1210086769325331260}
+    - targetCorrespondingSourceObject: {fileID: 6816026094458055192, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3407058633135192992}
     - targetCorrespondingSourceObject: {fileID: -4335945410703989014, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5140314611143410896}
@@ -2316,14 +2619,44 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 399104902635021032, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
   m_PrefabInstance: {fileID: 2416601565103646540}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &2618047803975411229 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 422303494940508497, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+  m_PrefabInstance: {fileID: 2416601565103646540}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &2739251992933859495 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
   m_PrefabInstance: {fileID: 2416601565103646540}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &3676983015322306406 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1337070752641949738, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+  m_PrefabInstance: {fileID: 2416601565103646540}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &5431581182063269598 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -1519502944226758254, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+  m_PrefabInstance: {fileID: 2416601565103646540}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &5641788573522070559 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8053234934120442707, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+  m_PrefabInstance: {fileID: 2416601565103646540}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &5778110945348966883 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8189381523962969775, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+  m_PrefabInstance: {fileID: 2416601565103646540}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &5988883060572776469 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8256706943426269017, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+  m_PrefabInstance: {fileID: 2416601565103646540}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6444576296519418219 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8711867884241331751, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
   m_PrefabInstance: {fileID: 2416601565103646540}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &7087221944095277478 stripped
@@ -2341,6 +2674,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5655954571328493834, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
   m_PrefabInstance: {fileID: 2416601565103646540}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &8590082915075806712 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -2972546487812541772, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+  m_PrefabInstance: {fileID: 2416601565103646540}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &8830803980511517397 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6558418905404636569, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
@@ -2349,6 +2687,11 @@ Transform:
 --- !u!4 &9049769924659202092 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6637817245096783712, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
+  m_PrefabInstance: {fileID: 2416601565103646540}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &9159791468629511508 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6816026094458055192, guid: ae19af6689cb89546aabba6b8caa6880, type: 3}
   m_PrefabInstance: {fileID: 2416601565103646540}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &4870080053115452708

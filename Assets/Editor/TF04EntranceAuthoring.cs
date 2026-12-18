@@ -228,7 +228,7 @@ internal static class TF04EntranceAuthoring
         return light;
     }
 
-    private static ParticleSystem Emitter(GameObject root, string name, string material, short count,
+    internal static ParticleSystem Emitter(GameObject root, string name, string material, short count,
         float life, float speed, float size, Color start, Color end)
     {
         var child = new GameObject(name);
@@ -272,14 +272,14 @@ internal static class TF04EntranceAuthoring
     private static GradientAlphaKey[] Fade(float alpha) => new[] { new GradientAlphaKey(alpha, 0f),
         new GradientAlphaKey(alpha * .85f, .33f), new GradientAlphaKey(0f, 1f) };
 
-    private static void Grow(ParticleSystem ps, float from, float to)
+    internal static void Grow(ParticleSystem ps, float from, float to)
     {
         var size = ps.sizeOverLifetime;
         size.enabled = true;
         size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, from, 1f, to));
     }
 
-    private static void Roll(ParticleSystem ps)
+    internal static void Roll(ParticleSystem ps)
     {
         var spin = ps.rotationOverLifetime;
         spin.enabled = true;

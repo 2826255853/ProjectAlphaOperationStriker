@@ -1,3 +1,15 @@
+## TF-04 炮塔双侧 AG-8 对地导弹
+
+- `TF04GroundMissileAuthoring.Attach` 接在 `TF04FoundryBossAuthoring.BuildPrefab`。按正式模型 `MissilePod_L/R_178mmSocket` 的渲染边界定位两组各四个筒口，挂点跟随炮塔。菜单「Tools > 塔防 > 重建 TF-04 对地导弹与挂点」仅重建导弹资源并更新首领预制体。定稿资源位于 `Assets/Models/ThunderFoundryBoss/GroundMissile/`。
+- `TF04GroundMissileEffects` 默认在存活、可见且登场结束 5 秒后向前方地面左右各发一枚，间隔 0.42 秒，每 14 秒一轮，两侧独立轮换筒口。关闭 automatic 后可直接调用 `FireLeft(Vector3)` 或 `FireRight(Vector3)` 指定世界坐标。当前仅表现，不选取仇恨目标或结算伤害。
+- `TF04GroundMissile` 以弹头为原点，直出后展翼、抬升并俯冲，逐帧检测沿途实体，忽略发射者和触发器。尾烟复用 `TF04EntranceWake`，命中后独立消散。`TF04GroundMissileBurst` 控制发射与命中的光照和声音。
+- Unity 空场 Play Mode 使用正式首领预制体，缩短首发等待，验证过场门控、双侧落地、八筒轮换、暂停续飞、撞墙法线和回收。移出探针后重建通过。未在正式关人工试玩。源文件、视听预览和验证日志归档在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000027\`。
+
+## TF-04 实战电磁炮
+
+- `TF04LanceEffects` 在 Boss 存活且登场结束后，驱动 MainTurret_Yaw 和 InductionLance_Pitch 追踪炮管长度以外最近的有效陷阱。充能完成才从炮口发射，默认峰值 200、射后冷却 8 秒。过场与菜单预览的 Fire 只播放声光。
+- `TF04LanceShell` 按游戏时间每秒飞行 2000 米，每帧比较最早进入陷阱锚点 2 米球的距离与实体撞击距离。最远 500 米。爆点 10 米球内按三维距离线性衰减，陷阱走 TakeDamageFrom，玩家按脚底上方 1 米结算。弹芯、余迹、放电弧和冲击环复用炮轨材质，火球、破片和爆声复用迫击炮爆炸。
+
 ## 《雷霆之后》B6 电磁炮发射
 
 - 正式和独立预览共用 `AfterThunder.playable`。B6 从 B5 的末帧机位、45° 视野和 1.24 米焦距侧移，移镜曲线有三个关键帧。`AfterThunderSequence` 在 24 秒启动充能，27.1 秒满充，27.2 秒调用一次 `TF04LanceEffects.Fire(world)`，由演出根清理炮效。发射只做演出，29 秒交还和原路线不变。分镜共 17 个事件，新增 `lanceFire`。
