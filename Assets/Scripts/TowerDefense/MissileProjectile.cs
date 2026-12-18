@@ -30,7 +30,7 @@ public enum MissileTrackingType
 /// </summary>
 [DisallowMultipleComponent]
 [AddComponentMenu("Tower Defense/Missile Projectile")]
-public sealed class MissileProjectile : MonoBehaviour
+public sealed class MissileProjectile : TrapAirborneProjectile
 {
     public const float DefaultMaxHealth = 5f;
 
@@ -82,7 +82,8 @@ public sealed class MissileProjectile : MonoBehaviour
     public bool IsDetonated => detonated;
     public float MaxHealth => maxHealth;
     public float CurrentHealth => currentHealth;
-    public bool IsTargetable => !detonated && currentHealth > 0f && isActiveAndEnabled;
+    public override bool IsTargetable => !detonated && currentHealth > 0f && isActiveAndEnabled;
+    public override Vector3 Velocity => transform.forward * speed;
     public float DamagePerMissile => damage;
     public float SplashRadius => splashRadius;
     public float SplashDamageRatio => splashDamageRatio;
@@ -201,7 +202,7 @@ public sealed class MissileProjectile : MonoBehaviour
     }
 
     /// <summary>Applies interception damage to a live missile. A lethal hit produces a harmless airburst.</summary>
-    public void TakeDamage(float amount)
+    public override void TakeDamage(float amount)
     {
         if (!IsTargetable || !(amount > 0f)) return;
 

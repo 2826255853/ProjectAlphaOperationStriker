@@ -1,7 +1,10 @@
-## TF-04 A-8 防空导弹声画
+## TF-04 A-8 防空导弹
 
 - `TF04AirMissileAuthoring.Attach` 随 `TF04FoundryBossAuthoring.BuildPrefab` 绑定遥控站 `BossMANPADS_Left/Right_70mmSocket` 各四个筒口。菜单「Tools > 塔防 > 重建 TF-04 防空导弹与挂点」可单独更新。模型、蒙皮、材质、四段空间音效和四个预制体在 `Assets/Models/ThunderFoundryBoss/AirMissile/`。
-- Play Mode 下等登场结束，从 Boss 上 `TF04AirMissileEffects` 组件菜单预览左右发射。代码用 `FireLeft(Vector3)` 或 `FireRight(Vector3)` 传入空爆世界坐标，各侧循环选筒。只提供演出接口，未启用自动索敌或伤害。弹体出筒后展翼点火，沿曲线飞行，实体遮挡会提前引爆。复用 `TF04EntranceWake` 补尾烟、`TF04GroundMissileBurst` 管理瞬时声光。
+- 实战由 `TF04AirMissileEffects` 在 Boss 存活、解除保护并结束登场后启动。以 Boss 根节点为中心，在 50 米三维球内优先锁定最近的存活陷阱飞行物。同一目标在同一时刻只分配给一枚拦截弹。八个槽位从各自发射时起独立冷却 5 秒，可同时拦截不同目标。
+- 可拦截的我方陷阱飞行物继承 `TrapAirborneProjectile`，当前由双联导弹的 `MissileProjectile` 接入。实战拦截弹追踪运动目标，进入 1 米引信范围时对锁定目标造成 5 点伤害。默认 5 点生命的陷阱导弹被击落后复用无伤空爆与在途计数回收。拦截弹撞到沿途实体也会空爆。
+- Play Mode 下等登场结束，从 Boss 上 `TF04AirMissileEffects` 组件菜单预览左右发射。`FireLeft(Vector3)` 和 `FireRight(Vector3)` 沿用指定世界点的声光预览，各侧循环选筒。复用 `TF04EntranceWake` 补尾烟、`TF04GroundMissileBurst` 管理瞬时声光。
+- 正式预制体的隔离 Play Mode 验证覆盖保护期与演出门控、50 米边界、八槽独立冷却、单目标分配、掩体和手动预览。按 0.02 秒步进，两批槽位的实测再发间隔均为 5.020 秒，100 米/秒的陷阱导弹在飞行 0.160 秒时被击落。日志和已移出的临时探针位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\AirMissileCombat\`。正式关卡人工试玩待验。
 - 正式预制体隔离 Play Mode 验证通过，覆盖登场门控、八筒定位与轮换、延迟点火、尾焰与尾烟、空间声源绑定、暂停、指定点空爆、翻滚破片、八发撞墙和清理。测试探针已移出 Assets。模型源、预制体备份、日志和带音效的正常速度与慢放预览见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000028\`。视频按帧混入原始音效，正式关卡人工试听待验。
 
 ## TF-04 实战双挂机炮
