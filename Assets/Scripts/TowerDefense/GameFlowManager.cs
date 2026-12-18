@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 /// <summary>Resolves tower-defense victory and defeat conditions for the scene.</summary>
@@ -18,6 +19,42 @@ public sealed class GameFlowManager : MonoBehaviour
     private EnemySpawnPoint[] spawnPoints = System.Array.Empty<EnemySpawnPoint>();
     private float nextScan;
     private double returnToMenuAt;
+
+#if UNITY_EDITOR
+    internal bool DevelopmentWaveSkipUsed { get; private set; }
+
+    public bool CanSkipToBossPreparationForDevelopment => Application.isPlaying
+        && CurrentResult == Result.Playing && core != null && !core.IsDestroyed
+        && WaveManager.Instance != null && WaveManager.Instance.TotalWaves == 10
+        && WaveManager.Instance.Phase == WaveManager.BossPhase.RegularWaves;
+
+    public bool TrySkipToBossPreparationForDevelopment()
+    {
+        if (!CanSkipToBossPreparationForDevelopment) return false;
+
+        WaveManager waves = WaveManager.Instance;
+        Scene scene = waves.gameObject.scene;
+        EnemySpawnPoint[] points = System.Array.FindAll(EnemySpawnPoint.ActiveSpawnPoints,
+            point => point.isActiveAndEnabled && point.gameObject.scene == scene);
+        if (points.Length == 0) return false;
+
+        DevelopmentWaveSkipUsed = true;
+        foreach (EnemyInstance enemy in FindObjectsByType<EnemyInstance>(FindObjectsSortMode.None))
+        {
+            if (enemy.Resolution != EnemyInstance.ResolutionState.Alive || enemy.WaveNumber < 1
+                || enemy.WaveNumber > waves.TotalWaves || enemy.SpawnPoint == null
+                || enemy.SpawnPoint.gameObject.scene != scene) continue;
+
+            enemy.gameObject.SetActive(false);
+            Destroy(enemy.gameObject);
+        }
+
+        foreach (EnemySpawnPoint point in points) point.CompleteWavesForDevelopment();
+        waves.ReportWaveCompleted(waves.TotalWaves);
+        waves.PrepareBossBattle(points);
+        return true;
+    }
+#endif
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Initialize()
@@ -54,13 +91,16 @@ public sealed class GameFlowManager : MonoBehaviour
             if (core != null) core.Destroyed += HandleCoreDestroyed;
         }
         if (core != null && core.IsDestroyed) { SetResult(Result.Defeat); return; }
-        if (Time.time < nextScan) return;
-        nextScan = Time.time + 0.2f;
         WaveManager waves = WaveManager.Instance;
         if (waves == null) return;
+        bool skipBossWait = waves.Phase == WaveManager.BossPhase.Preparing && Time.timeScale > 0f
+            && !GameStartMenu.CursorOwned && !TrapSelectionMenu.IsOpen
+            && Keyboard.current?.gKey.wasPressedThisFrame == true;
+        if (!skipBossWait && Time.time < nextScan) return;
+        nextScan = Time.time + 0.2f;
         if (waves.Phase == WaveManager.BossPhase.Preparing)
         {
-            if (waves.BossWaitRemaining <= 0f) waves.StartBossBattle();
+            if (skipBossWait || waves.BossWaitRemaining <= 0f) waves.StartBossBattle();
             return;
         }
         if (waves.Phase == WaveManager.BossPhase.RegularWaves)
@@ -85,8 +125,11 @@ public sealed class GameFlowManager : MonoBehaviour
         if (CurrentResult != Result.Playing) return;
         CurrentResult = result;
         returnToMenuAt = Time.unscaledTimeAsDouble + ReturnDelaySeconds;
-        if (result == Result.Victory || result == Result.Defeat)
-            GameSaveSystem.RecordCompletedGame(result == Result.Victory);
+        bool recordCompletedGame = result == Result.Victory || result == Result.Defeat;
+#if UNITY_EDITOR
+        recordCompletedGame &= !DevelopmentWaveSkipUsed;
+#endif
+        if (recordCompletedGame) GameSaveSystem.RecordCompletedGame(result == Result.Victory);
         if (result == Result.Defeat)
         {
             EnemySpawnPoint[] points = FindObjectsByType<EnemySpawnPoint>();

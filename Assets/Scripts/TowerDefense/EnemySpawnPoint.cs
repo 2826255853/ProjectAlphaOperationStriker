@@ -590,6 +590,17 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         AllWavesCompleted?.Invoke(this);
     }
 
+#if UNITY_EDITOR
+    internal void CompleteWavesForDevelopment()
+    {
+        if (allWavesCompleted) return;
+        currentWave = TotalWaves;
+        spawnedInCurrentWave = GetEnemiesPerWave(currentWave);
+        waitingForWaveResolution = 0;
+        CompleteAllWaves();
+    }
+#endif
+
     private void EnsureWaveSpawnData()
     {
         int requiredCount = Mathf.Max(0, TotalWaves);

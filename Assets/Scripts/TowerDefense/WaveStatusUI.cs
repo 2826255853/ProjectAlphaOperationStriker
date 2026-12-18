@@ -274,6 +274,9 @@ public sealed class WaveStatusUI : MonoBehaviour
                 ? $"首领将在 {Mathf.CeilToInt(waves.BossWaitRemaining)} 秒后入侵"
                 : waves.Bosses.Count > 0 ? "阻止首领抵达核心" : "清除剩余敌人";
             GUI.Label(new Rect(panel.x + 14f, panel.y + 39f, width - 28f, 22f), status, accentStyle);
+            if (waves.Phase == WaveManager.BossPhase.Preparing)
+                GUI.Label(new Rect(panel.x + 14f, panel.y + 61f, width - 28f, 20f),
+                    "按 G 跳过等待", labelStyle);
         }
         else if (playing && waitTime > 0f)
         {

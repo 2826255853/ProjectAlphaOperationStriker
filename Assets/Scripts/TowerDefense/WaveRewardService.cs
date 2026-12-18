@@ -105,6 +105,9 @@ public sealed class WaveRewardService : MonoBehaviour
 
     private void Update()
     {
+#if UNITY_EDITOR
+        if (GameFlowManager.Instance != null && GameFlowManager.Instance.DevelopmentWaveSkipUsed) return;
+#endif
         if (Time.time >= nextScanTime)
         {
             spawnPoints = FindObjectsByType<EnemySpawnPoint>();

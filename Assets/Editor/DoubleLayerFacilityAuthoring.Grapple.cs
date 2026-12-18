@@ -10,7 +10,9 @@ public static partial class DoubleLayerFacilityAuthoring
 {
     private static IEnumerable<string> GrappleRailIds()
     {
-        yield return "2f-front-edge-rail";
+        // Face the open forecourt from the inner edge of each raised AA platform.
+        yield return "exterior-aa-left-rail-5.8";
+        yield return "exterior-aa-right-rail--5.8";
         yield return "rear-atrium-guard";
         yield return "core-back-guard";
         foreach (int side in new[] { -1, 1 })
@@ -55,6 +57,12 @@ public static partial class DoubleLayerFacilityAuthoring
     private static void ConfigureGrappleZones(GameObject world, bool validateOnly = false)
     {
         var objects = world.GetComponentsInChildren<MapForgeObjectProperties>(true).ToDictionary(p => p.objectId);
+        var frontZone = objects["2f-front-edge-rail"].GetComponentInChildren<GrappleZone>(true);
+        if (frontZone)
+        {
+            if (validateOnly) throw new InvalidOperationException("The front facade rail cannot be a grapple zone.");
+            UnityEngine.Object.DestroyImmediate(frontZone);
+        }
         int count = 0;
         foreach (string id in GrappleRailIds())
         {

@@ -132792,7 +132792,6 @@ GameObject:
   - component: {fileID: 557404273}
   - component: {fileID: 557404272}
   - component: {fileID: 557404271}
-  - component: {fileID: 557404274}
   m_Layer: 0
   m_Name: 2f-front-edge-rail
   m_TagString: Untagged
@@ -132893,21 +132892,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 557404269}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!114 &557404274
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 557404269}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
-  start: {x: 0, y: 0.5, z: -0.5}
-  end: {x: 0, y: 0.5, z: 0.5}
-  aimTolerance: 0.2
 --- !u!1 &557793770
 GameObject:
   m_ObjectHideFlags: 0
@@ -429253,6 +429237,7 @@ GameObject:
   - component: {fileID: 1777379746}
   - component: {fileID: 1777379745}
   - component: {fileID: 1777379744}
+  - component: {fileID: 1777379747}
   m_Layer: 0
   m_Name: exterior-aa-left-rail-5.8
   m_TagString: Untagged
@@ -429353,6 +429338,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1777379742}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1777379747
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1777379742}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &1777614990
 GameObject:
   m_ObjectHideFlags: 0
@@ -500982,6 +500982,7 @@ GameObject:
   - component: {fileID: 2085787725}
   - component: {fileID: 2085787724}
   - component: {fileID: 2085787723}
+  - component: {fileID: 2085787726}
   m_Layer: 0
   m_Name: exterior-aa-right-rail--5.8
   m_TagString: Untagged
@@ -501082,6 +501083,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2085787721}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2085787726
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2085787721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.5, z: -0.5}
+  end: {x: 0, y: 0.5, z: 0.5}
+  aimTolerance: 0.2
 --- !u!1 &2087853460
 GameObject:
   m_ObjectHideFlags: 0
