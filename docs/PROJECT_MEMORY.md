@@ -1,3 +1,10 @@
+## 雷鸣工厂中路前方栏杆让位楼梯与右侧镜像护栏
+
+- 中路左缘（X=-8.22）的 AfterThunder 共享护栏 `Lane/Rail/01`（`Assets/Models/FacilityPeriphery/AfterThunder/Lane-Rail-01.prefab` 实例，挂 `M3`）原沿 Z=-100.21…-84.21，与左侧前方高台楼梯（Z=-84.75…-81.85）重叠约 0.5 m；现沿中路向前（-Z，朝外场）平移 1.0 m 至根部 z=-78.58，护栏 Z=-101.22…-85.22，与楼梯净距约 0.47 m。
+- 在场景根级新增右侧镜像护栏 `Center Lane Railing Right`：同预制体、同尺寸，绕 Y 轴旋转 180°，根部 z=-107.83，几何中心与左侧关于 X=0 对称（X=+8.22，Z=-93.21）。
+- 两根护栏实例各有独立的非触发 `BoxCollider`（center (-8.22,0.545,-14.625)，size (0.12,1.09,15.85) 本地坐标）；共享预制体保持纯渲染不加入碰撞体，避免触发 AfterThunder 布景纯渲染校验。AfterThunder 清单 `after-thunder-bindings.json` 中 `Lane/Rail/01` 的 `localPosition.z` 同步改为 -1.0，场景 `AfterThunderScenery` 条目位置同步为 (0,0,-78.58)。
+- `DoubleLayerFacilityAuthoring.ValidateSavedScene` 通过（含 AFTER_THUNDER_SCENERY_CONSISTENCY_PASS、8/8 楼梯校验、DOUBLE_LAYER_FACILITY_VALIDATION_PASS）；专项校验 `CENTER_LANE_RAILING_PASS` 通过并完成重开预览。编辑脚本、备份、日志与预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CenterLaneRailing\`。
+
 ## 雷鸣工厂正面八高台地面楼梯
 
 - 前方（外侧排 `exterior-{defense,flank-platform}-{left,right}-outer`，Z=-82…-62）四座高台在远离厂房门的 -Z 面（Z=-82）各加一组下到外场地面的楼梯；后方（内侧排 `*-inner`，Z=-58…-38）四座高台在靠近厂房门的 +Z 面（Z=-38）各加一组下到门前地坪的楼梯。每座一组共 8 组，楼梯净宽 11.92 m 与高台等宽：10 级踢面 ×0.20 m、9 级可见踏步深 0.30 m（水平投影 2.70 m，坡度 36.53°）。不可见平滑坡面碰撞体顶面在两端分别精确接 Y=2.00 台面与 Y=0 地面，两侧各设斜梁、上下两道黄色护栏（高出坡面 1.04 / 0.51 m，带碰撞）及上下端立柱；楼梯长 2.70 m，前方组落在 Z=-84.7…-82，后方组落在 Z=-38…-35.3。
