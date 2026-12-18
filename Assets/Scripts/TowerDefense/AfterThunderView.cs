@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 
 namespace AlphaStriker.Cinematics
@@ -18,6 +19,8 @@ namespace AlphaStriker.Cinematics
         Vector3 eyeLocalPosition;
         Quaternion eyeLocalRotation = Quaternion.identity;
         float savedFov;
+        float shotFov;
+        Transform shotMount;
         CursorLockMode savedLock;
         bool savedVisible;
         bool runtimeEye;
@@ -82,16 +85,40 @@ namespace AlphaStriker.Cinematics
             savedPosition = transform.position;
             savedRotation = transform.rotation;
             savedFov = eye.fieldOfView;
+            shotFov = savedFov;
             savedLock = Cursor.lockState;
             savedVisible = Cursor.visible;
             CanLook = false;
-            eye.transform.SetParent(dolly, false);
+            shotMount = dolly;
+            ApplyShot();
+            RenderPipelineManager.beginCameraRendering += ApplyBeforeRendering;
+        }
+
+        internal void SetShotLens(float fieldOfView)
+        {
+            shotFov = fieldOfView;
+            ApplyShot();
+        }
+
+        void ApplyBeforeRendering(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == eye) ApplyShot();
+        }
+
+        void ApplyShot()
+        {
+            if (CanLook || !eye || !shotMount) return;
+            if (eye.transform.parent != shotMount) eye.transform.SetParent(shotMount, false);
+            // A gameplay camera controller may still update local pose and FOV in LateUpdate.
             eye.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            eye.fieldOfView = shotFov;
         }
 
         public void Release()
         {
             if (CanLook) return;
+            RenderPipelineManager.beginCameraRendering -= ApplyBeforeRendering;
+            shotMount = null;
             transform.SetPositionAndRotation(savedPosition, savedRotation);
             if (eye)
             {
@@ -103,6 +130,8 @@ namespace AlphaStriker.Cinematics
             Cursor.lockState = savedLock;
             Cursor.visible = savedVisible;
         }
+
+        protected void OnDisable() => Release();
 
         public void Look(Vector2 delta)
         {

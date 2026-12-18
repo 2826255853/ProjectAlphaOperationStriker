@@ -18,6 +18,7 @@ namespace AlphaStriker.Cinematics
         GameObject actor;
         Action<string> report;
         AfterThunderSequence take;
+        bool waitingForStart;
         internal Func<Transform, Vector3, Vector3, GameObject> StandIn { get; private set; }
         internal Action RestorePreview { get; private set; }
 
@@ -48,17 +49,28 @@ namespace AlphaStriker.Cinematics
 
         internal void Sample(PlayableDirector source)
         {
-            if (!isActiveAndEnabled || !bindings || bindings.director != source || !Application.isPlaying) return;
+            if (waitingForStart || !isActiveAndEnabled || !bindings || bindings.director != source || !Application.isPlaying) return;
             double seconds = source.time;
             if (take != null && seconds + .00001 < take.Time) ResetTake();
-            take ??= new AfterThunderSequence(this, bindings, view, actor, report);
+            PrepareTake();
             take.Sample(seconds);
         }
+
+        void PrepareTake() => take ??= new AfterThunderSequence(this, bindings, view, actor, report);
+
+        internal void PrimeTake()
+        {
+            waitingForStart = true;
+            PrepareTake();
+        }
+
+        internal void StartTake() => waitingForStart = false;
 
         public void ResetTake()
         {
             take?.Dispose();
             take = null;
+            waitingForStart = false;
         }
 
         void OnEnable() => GetComponent<PlayableDirector>().stopped += Stopped;

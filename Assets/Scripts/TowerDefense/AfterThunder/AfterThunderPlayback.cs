@@ -35,9 +35,10 @@ namespace AlphaStriker.Cinematics
         AfterThunderView view;
         AfterThunderControl control;
         Guid runId;
-        bool armed, started, finished, stopRaised;
+        bool armed, prepared, started, finished, stopRaised;
         bool ownedView, ownedPlayer, ownedControl;
-        bool previousCinematicState;
+        AfterThunderTransition pendingTransition;
+        PlayableDirector preparedDirector;
         GameFlowManager flow;
         EconomyManager wallet;
         Guid walletRunId;
@@ -54,8 +55,10 @@ namespace AlphaStriker.Cinematics
             instance = owner;
             cinematic = GetComponent<TF04BossEntranceCinematic>();
             health = GetComponent<EnemyHealth>();
+            smoke = GetComponent<TF04SmokeGrenadeEffects>();
             if (cinematic) cinematic.SetVisualVisible(false);
             if (health) health.SetProtected(true);
+            if (smoke) smoke.SuspendAutomaticLaunch();
         }
 
         /// <summary>Runs preflight after PathFollower is assigned and claims the scene configuration.</summary>
@@ -74,24 +77,44 @@ namespace AlphaStriker.Cinematics
             return true;
         }
 
-        /// <summary>
-        /// Called from TF04BossEntranceCinematic.Start as the single version branch. Returning true
-        /// means the new performance owns this boss and the old entrance routine must not run.
-        /// </summary>
-        public bool TryBegin(TF04BossEntranceCinematic owner)
+        public bool TryBegin(TF04BossEntranceCinematic owner) => TryPrepare(owner, null) && PlayPrepared(null);
+
+        internal bool TryPrepare(TF04BossEntranceCinematic owner, AfterThunderTransition transition)
         {
-            if (!armed || started || finished || owner != cinematic) return false;
+            if (!armed || prepared || started || finished || owner != cinematic) return false;
             if (!instance || instance.Resolution != EnemyInstance.ResolutionState.Alive || instance.RunId != runId)
                 return Disarm("run or boss instance changed before start");
             if (!bindings || !bindings.IsClaimedBy(instance)) return Disarm("claim lost before start");
             if (!Preflight(out string reason, out string objectId)) return Disarm(reason, objectId);
-            if (BossEntranceCinematicState.IsPlaying)
+            if (BossEntranceCinematicState.IsPlaying && transition == null)
                 return Disarm("another entrance cinematic is already active", ObjectId(bindings.middleEntrance));
-            if (!AfterThunderControl.TryResolveView(out Camera eye, out AfterThunderControl.ViewSource source, out string viewReason) ||
-                !eye || !eye.transform.parent)
-                return Disarm(viewReason.Length > 0 ? viewReason : "active view or its parent is unavailable",
-                    ObjectId(bindings.playerEye));
+            try
+            {
+                AfterThunderView cameraView = transition != null ? transition.View : PrepareStandaloneView();
+                var director = bindings.director;
+                player = director.GetComponent<AfterThunderPlayer>();
+                if (!player)
+                {
+                    player = director.gameObject.AddComponent<AfterThunderPlayer>();
+                    ownedPlayer = true;
+                }
+                player.Configure(bindings, cameraView, gameObject, OnEvent);
+                prepared = true;
+                pendingTransition = transition;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+                return Disarm("runtime view/input configuration failed: " + exception.Message, ObjectId(bindings.playerEye));
+            }
 
+        }
+
+        AfterThunderView PrepareStandaloneView()
+        {
+            if (!AfterThunderControl.TryResolveView(out Camera eye, out var source, out var reason))
+                throw new InvalidOperationException(reason);
             Transform root = eye.transform.parent;
             view = root.GetComponent<AfterThunderView>();
             if (!view)
@@ -100,39 +123,66 @@ namespace AlphaStriker.Cinematics
                 ownedView = true;
             }
             view.PrepareRuntime(eye);
+            control = gameObject.AddComponent<AfterThunderControl>();
+            ownedControl = true;
+            control.Initialize(view, eye, source);
+            return view;
+        }
 
-            PlayableDirector director = bindings.director;
-            player = director.GetComponent<AfterThunderPlayer>();
-            if (!player)
-            {
-                player = director.gameObject.AddComponent<AfterThunderPlayer>();
-                ownedPlayer = true;
-            }
+        internal void CancelPrepared(string reason)
+        {
+            if (armed && !started) Disarm(reason);
+        }
+
+        internal bool TryPrime()
+        {
+            if (!prepared || !armed || pendingTransition == null || !pendingTransition.CanPrepare) return false;
             try
             {
-                player.Configure(bindings, view, gameObject, OnEvent);
-                control = gameObject.AddComponent<AfterThunderControl>();
-                ownedControl = true;
-                control.Initialize(view, eye, source);
+                player.PrimeTake();
+                preparedDirector = bindings.director;
+                preparedDirector.RebuildGraph();
+                if (!preparedDirector.playableGraph.IsValid())
+                    throw new InvalidOperationException("Timeline graph unavailable.");
+                preparedDirector.stopped += OnPreparedDirectorStopped;
+                return true;
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception, this);
-                return Disarm("runtime view/input configuration failed: " + exception.Message, ObjectId(bindings.playerEye));
+                return Disarm("black preparation failed: " + exception.Message);
             }
+        }
 
-            previousCinematicState = BossEntranceCinematicState.IsPlaying;
+        internal bool PlayPrepared(AfterThunderTransition transition)
+        {
+            if (!prepared || !armed || started || finished) return false;
+            var director = bindings ? bindings.director : null;
+            if (!director || !director.isActiveAndEnabled || (preparedDirector && preparedDirector != director))
+                return Disarm("prepared director unavailable");
+            if (transition != null)
+            {
+                if (!transition.IsRevealed || !transition.Control) return Disarm("transition interrupted");
+                view = transition.View;
+                ownedView = transition.OwnsView;
+                control = transition.Control;
+                ownedControl = true;
+                transition.TransferControl();
+            }
+            ReleasePreparedDirector(stop: false);
+            pendingTransition = null;
+            if (!control || !control.Eye) return Disarm("prepared camera unavailable");
             BossEntranceCinematicState.BeginLookOnly();
             lastPhase = BossEntranceCinematicState.Phase;
-            smoke = GetComponent<TF04SmokeGrenadeEffects>();
-            if (smoke) smoke.SuspendAutomaticLaunch();
             SubscribeLifecycle();
             started = true;
             director.stopped += OnDirectorStopped;
             try
             {
+                player.StartTake();
                 director.time = 0;
                 director.Play();
+                if (transition != null) director.Evaluate();
             }
             catch (Exception exception)
             {
@@ -140,6 +190,7 @@ namespace AlphaStriker.Cinematics
                 FinishTake("director start failed: " + exception.Message);
                 return false;
             }
+            Camera eye = control.Eye;
             AudioListener ear = eye.GetComponent<AudioListener>();
             Debug.Log($"AFTER_THUNDER_PLAYBACK_START run={runId} boss={instance.name} bossId={ObjectId(transform)} " +
                       $"station={station.name} view={eye.name} source={control.Source} owner={control.OwnerName} " +
@@ -151,6 +202,21 @@ namespace AlphaStriker.Cinematics
         {
             stopRaised = true;
             Debug.Log($"AFTER_THUNDER_DIRECTOR_STOPPED time={source.time:F3} state={source.state} frame={Time.frameCount}");
+        }
+
+        void OnPreparedDirectorStopped(PlayableDirector source)
+        {
+            ReleasePreparedDirector(stop: false);
+            pendingTransition?.Dispose();
+        }
+
+        void ReleasePreparedDirector(bool stop)
+        {
+            var director = preparedDirector;
+            preparedDirector = null;
+            if (!director) return;
+            director.stopped -= OnPreparedDirectorStopped;
+            if (stop && director.playableGraph.IsValid()) director.Stop();
         }
 
         void Update()
@@ -253,7 +319,7 @@ namespace AlphaStriker.Cinematics
                 Step(() => director.stopped -= OnDirectorStopped, "unsubscribe director");
                 Step(() =>
                 {
-                    if (director.playableGraph.IsValid() && director.state == PlayState.Playing) director.Stop();
+                    if (director.playableGraph.IsValid()) director.Stop();
                 }, "stop director");
             }
             Step(() => { if (follower) follower.EndCinematic(); }, "follower");
@@ -303,8 +369,12 @@ namespace AlphaStriker.Cinematics
         bool Disarm(string reason, string objectId = null)
         {
             if (armed && bindings) bindings.ReleaseClaim(instance);
-            armed = false;
+            armed = prepared = false;
+            pendingTransition = null;
+            bool ownedGate = control;
             string failure = null;
+            try { ReleasePreparedDirector(stop: true); }
+            catch (Exception exception) { failure = exception.Message; Debug.LogException(exception, this); }
             try { if (follower && follower.IsCinematicActive) follower.EndCinematic(); }
             catch (Exception exception) { failure = exception.Message; Debug.LogException(exception, this); }
             try { if (health) health.SetProtected(false); }
@@ -315,7 +385,7 @@ namespace AlphaStriker.Cinematics
             catch (Exception exception) { failure ??= exception.Message; Debug.LogException(exception, this); }
             string transientFailure = ReleaseTransients();
             if (failure == null) failure = transientFailure;
-            BossEntranceCinematicState.End();
+            if (ownedGate) BossEntranceCinematicState.End();
             Debug.Log($"AFTER_THUNDER_PLAYBACK_FALLBACK reason={reason} object={objectId ?? ObjectId(transform)} boss={(instance ? instance.name : "missing")} run={runId} failure={failure ?? "none"}");
             return false;
         }
@@ -323,13 +393,16 @@ namespace AlphaStriker.Cinematics
         void OnDisable()
         {
             if (started) FinishTake("component disabled");
-            else if (armed) Disarm("component disabled before start");
+            else if (armed)
+            {
+                pendingTransition?.Dispose();
+                if (armed) Disarm("component disabled before start");
+            }
         }
 
         void OnDestroy()
         {
-            if (started) FinishTake("boss destroyed");
-            else if (armed) Disarm("boss destroyed before start");
+            OnDisable();
         }
 
         /// <summary>

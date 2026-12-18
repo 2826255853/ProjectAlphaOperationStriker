@@ -38,6 +38,7 @@ namespace AlphaStriker.Cinematics
         readonly List<CanvasState> canvases = new();
         readonly HashSet<Canvas> canvasSet = new();
         readonly List<ListenerState> listeners = new();
+        Canvas keptCanvas;
 
         AfterThunderView view;
         Camera eye;
@@ -196,6 +197,7 @@ namespace AlphaStriker.Cinematics
                     break;
             }
 
+            active = true;
             CaptureListeners();
             CaptureInputs();
             SuppressGameplayInput();
@@ -205,8 +207,9 @@ namespace AlphaStriker.Cinematics
             Cursor.visible = false;
             paused = false;
             AudioListener.pause = savedAudioPause;
-            active = true;
         }
+
+        internal void KeepCanvas(Canvas canvas) => keptCanvas = canvas;
 
         void CaptureListeners()
         {
@@ -329,7 +332,7 @@ namespace AlphaStriker.Cinematics
         {
             foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (!canvas || IsPauseCanvas(canvas)) continue;
+                if (!canvas || canvas == keptCanvas || IsPauseCanvas(canvas)) continue;
                 if (canvasSet.Contains(canvas))
                 {
                     if (canvas.enabled) canvas.enabled = false;

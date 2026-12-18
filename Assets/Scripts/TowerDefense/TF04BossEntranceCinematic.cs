@@ -106,10 +106,45 @@ public sealed class TF04BossEntranceCinematic : MonoBehaviour
     {
         // Single version branch for the middle entrance: a preflighted After Thunder takeover skips
         // the whole old reveal, including its camera, lights and display-only stand-in.
-        if (TryGetComponent(out AfterThunderPlayback afterThunder) && afterThunder.TryBegin(this))
-            yield break;
         if (!TryGetComponent(out EnemyInstance identity) || identity.Resolution != EnemyInstance.ResolutionState.Alive)
             yield break;
+        TryGetComponent(out AfterThunderPlayback afterThunder);
+        var flow = GameFlowManager.Instance;
+        AfterThunderTransition transition = flow ? flow.BossTransitionFor(identity) : null;
+        if (transition != null)
+        {
+            if (transition.IsCancelled)
+            {
+                if (afterThunder) afterThunder.CancelPrepared("transition cancelled");
+                yield break;
+            }
+            bool prepared = transition.CanPrepare && afterThunder && afterThunder.TryPrepare(this, transition);
+            if (prepared)
+            {
+                // Spawn, binding and effects/graph preparation use distinct frames under the mask.
+                do { yield return null; }
+                while (transition.CanPrepare && transition.IsPaused);
+                if (transition.IsCancelled) yield break;
+                prepared = afterThunder && afterThunder.TryPrime();
+            }
+            bool withinBudget = transition.Reveal(prepared ? afterThunder : null);
+            if (prepared && !withinBudget)
+            {
+                afterThunder.CancelPrepared("black preparation timed out");
+                prepared = false;
+            }
+            if (!prepared && transition.IsWaiting) transition.HoldLegacy(identity);
+            while (transition.IsWaiting) yield return null;
+            if (transition.IsCancelled || !isActiveAndEnabled || identity.Resolution != EnemyInstance.ResolutionState.Alive)
+            {
+                if (afterThunder) afterThunder.CancelPrepared("transition cancelled");
+                transition.Dispose();
+                yield break;
+            }
+            if (prepared && afterThunder && afterThunder.PlayPrepared(transition)) yield break;
+            transition.CompleteLegacy();
+        }
+        else if (afterThunder && afterThunder.TryBegin(this)) yield break;
 
         MonsterPathFollower follower = GetComponent<MonsterPathFollower>();
         if (follower != null) { savedWalkSpeed = follower.MoveSpeed; follower.MoveSpeed = 0f; }

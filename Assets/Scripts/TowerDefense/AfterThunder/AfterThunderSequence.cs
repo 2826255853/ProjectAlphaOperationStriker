@@ -113,6 +113,7 @@ namespace AlphaStriker.Cinematics
                 else
 #endif
                     BindSet(scene);
+                BuildBossFill();
                 BuildImpacts(scene);
             }
             catch
@@ -223,7 +224,7 @@ namespace AlphaStriker.Cinematics
                 Vector3 eye = frame.position + frame.rotation * eyeOffset;
                 Vector3 aim = frame.position + frame.rotation * aimOffset;
                 dolly.SetPositionAndRotation(eye, Quaternion.LookRotation(aim - eye));
-                view.eye.fieldOfView = lens;
+                view.SetShotLens(lens);
                 depth.active = shot.shot is "B1" or "B4" or "B5";
                 depth.focusDistance.Override(shot.focus.Evaluate(u));
                 if (!exterior && taking) Mark("take");

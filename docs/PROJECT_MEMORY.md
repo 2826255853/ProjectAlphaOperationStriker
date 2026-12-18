@@ -1,3 +1,11 @@
+## 2026-12-18 《雷霆之后》第 14 步问题修复
+
+- 正式关在单只 TF-04 的 `AfterThunder` 候选对局使用 `AfterThunderTransition`。`GameFlowManager` 在 20 秒准备期逐帧请求尚未加载的音频，倒计时归零和 G 共用一次转场。`WaveManager.StartBossBattle` 仅从 `Preparing` 切入，全黑跨过一帧再沿原流程生成真身。`AfterThunderPlayback` 在黑屏准备演出实例及 Timeline 图，渐亮结束后才从第 0 帧采样，沿用同一份 `AfterThunderControl` 输入快照。
+- 性能 A/B/C 在隔离 Win64 构建测量。A 使用原撤回事务移除 13 个 M1–M6 实例，C 仅清除 B 的 153 个高窗固定件合批标记。六轮交错、每机位预热 8 秒和采样 18 秒，B/A 三机位 P95 配对增幅中位数 +2.74%、−2.83%、+7.39%，C/A 为 +0.89%、+0.11%、+6.45%。二层仍高于 5%，进入单组隔离。正式场景磁盘版号为 `Legacy`。原始帧间隔和本轮其他证据单独保存在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinematicWorkflow\step14-fix-20261218\`。
+- 二层开发 Player 证实 M4 隐藏渲染的 P95 为 3.563 ms，前后两次对照为 3.672／3.659 ms。试把装卸区 30 个固定钢件按东西两段合成两个网格。试验件可构建，48 套网格和 13 个布景实例清单哈希与基线一致。直接替换该预制体触发 `Interior/Trim/01` 的已安装外观签名保护，阻断撤回基线。本轮已恢复 M4 源码及资源，保留试验件。继续此方案需在副本经正式撤回、更新资源、重新应用，验证完再重采独立布景。
+- B1/B2/B6 采样 FOV 为 46°／56°／32°，实渲前原先统一被写回 80°。`AfterThunderView` 在独占机位采样及 URP 渲染前应用原导演镜位和镜头参数。夜间同分辨率三帧的位姿、角度及 FOV 渲染前后差为零，B2 的避栏位移随原曲线。对照组选两盏无阴影补光 `Moon rim`、`Deck bounce`，接入正式和预览共用采样，只在 15–29 秒启用。开发入口 G 触发转场、全黑跨帧生成、从第零帧播放与 27 秒停止恢复通过。新补光全片录制、完整转场矩阵、人工试听和实体键鼠十波仍待验，第 14 步尚待放行。
+- 移出临时探针和 meta 后，`PreflightAfterThunder` 的正式和测试关均返回 `OK`，`ValidateSavedScene` 返回 `DOUBLE_LAYER_FACILITY_VALIDATION_PASS`。日志分别为本轮证据目录下的 `final-preflight.log` 和 `final-map.log`。
+
 ## 2026-12-18 雷鸣工厂正面钩爪换位
 
 - 二层正面防坠栏 `2f-front-edge-rail` 位于高窗下的通长挡板后方，已移除该栏的 `GrappleZone`。正式场景的正面挂点改为前广场左右防空平台靠中央空地的两段实体栏杆（`exterior-aa-left-rail-5.8` 和 `exterior-aa-right-rail--5.8`）。`DoubleLayerFacilityAuthoring.Grapple.cs` 统一维护完整重建、定向更新和校验，当前共 45 段。

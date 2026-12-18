@@ -1,3 +1,4 @@
+using AlphaStriker.Cinematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -19,6 +20,11 @@ public sealed class GameFlowManager : MonoBehaviour
     private EnemySpawnPoint[] spawnPoints = System.Array.Empty<EnemySpawnPoint>();
     private float nextScan;
     private double returnToMenuAt;
+    private AfterThunderTransition bossTransition;
+    private bool checkedBossTransition;
+
+    internal AfterThunderTransition BossTransitionFor(EnemyInstance boss) =>
+        bossTransition != null && bossTransition.Matches(boss) ? bossTransition : null;
 
 #if UNITY_EDITOR
     internal bool DevelopmentWaveSkipUsed { get; private set; }
@@ -93,9 +99,40 @@ public sealed class GameFlowManager : MonoBehaviour
         if (core != null && core.IsDestroyed) { SetResult(Result.Defeat); return; }
         WaveManager waves = WaveManager.Instance;
         if (waves == null) return;
+        if (waves.Phase == WaveManager.BossPhase.RegularWaves && checkedBossTransition)
+        {
+            ClearBossTransition();
+            checkedBossTransition = false;
+        }
+        if (bossTransition?.IsWaiting == true)
+        {
+            bossTransition.Tick();
+            return;
+        }
         bool skipBossWait = waves.Phase == WaveManager.BossPhase.Preparing && Time.timeScale > 0f
             && !GameStartMenu.CursorOwned && !TrapSelectionMenu.IsOpen
             && Keyboard.current?.gKey.wasPressedThisFrame == true;
+        if (waves.Phase == WaveManager.BossPhase.Preparing)
+        {
+            if (!checkedBossTransition)
+            {
+                checkedBossTransition = true;
+                var bindings = waves.FindAfterThunderPreparation();
+                var economy = EconomyManager.Instance;
+                if (bindings && economy) bossTransition = new AfterThunderTransition(bindings, waves, economy);
+            }
+            if (bossTransition != null)
+            {
+                if (bossTransition.IsCancelled || Time.timeScale <= 0f ||
+                    GameStartMenu.CursorOwned || GameStartMenu.BlocksPlayerCursor) return;
+                if (skipBossWait || waves.BossWaitRemaining <= 0f)
+                {
+                    if (!bossTransition.Begin(gameObject)) waves.StartBossBattle();
+                }
+                else bossTransition.WarmNextCue();
+                return;
+            }
+        }
         if (!skipBossWait && Time.time < nextScan) return;
         nextScan = Time.time + 0.2f;
         if (waves.Phase == WaveManager.BossPhase.Preparing)
@@ -124,6 +161,7 @@ public sealed class GameFlowManager : MonoBehaviour
     {
         if (CurrentResult != Result.Playing) return;
         CurrentResult = result;
+        ClearBossTransition();
         returnToMenuAt = Time.unscaledTimeAsDouble + ReturnDelaySeconds;
         bool recordCompletedGame = result == Result.Victory || result == Result.Defeat;
 #if UNITY_EDITOR
@@ -142,7 +180,14 @@ public sealed class GameFlowManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        ClearBossTransition();
         if (core != null) core.Destroyed -= HandleCoreDestroyed;
         if (Instance == this) Instance = null;
+    }
+
+    private void ClearBossTransition()
+    {
+        bossTransition?.Dispose();
+        bossTransition = null;
     }
 }

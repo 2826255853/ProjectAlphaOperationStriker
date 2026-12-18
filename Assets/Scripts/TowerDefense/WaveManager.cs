@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AlphaStriker.Cinematics;
 using UnityEngine;
 
 /// <summary>
@@ -47,6 +48,17 @@ public sealed class WaveManager : MonoBehaviour
 
     internal bool IsBossEntrance(EnemySpawnPoint point) => invasion.Exists(entry => entry.entrance == point);
 
+    internal AfterThunderBindings FindAfterThunderPreparation()
+    {
+        if (invasion.Count != 1 || gameObject.scene.name !=
+            System.IO.Path.GetFileNameWithoutExtension(MapSceneCatalog.ThunderFactoryPath)) return null;
+        var (entrance, group) = invasion[0];
+        if (group.bossCount != 1 || group.escortCount != 0 || !group.bossPrefab ||
+            !group.bossPrefab.TryGetComponent<TF04BossEntranceCinematic>(out _)) return null;
+        AfterThunderBindings.ResolveVersion(entrance, out var bindings);
+        return bindings && bindings.selectedVersion == AfterThunderBindings.VersionChoice.AfterThunder ? bindings : null;
+    }
+
     internal void PrepareBossBattle(EnemySpawnPoint[] points)
     {
         EnemySpawnPoint fallback = null;
@@ -72,6 +84,7 @@ public sealed class WaveManager : MonoBehaviour
 
     internal void StartBossBattle()
     {
+        if (Phase != BossPhase.Preparing) return;
         Phase = BossPhase.Fighting;
         foreach (var (point, group) in invasion)
         {

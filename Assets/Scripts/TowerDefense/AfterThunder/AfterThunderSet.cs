@@ -12,7 +12,7 @@ namespace AlphaStriker.Cinematics
         Quaternion chainRest = Quaternion.identity;
         Light warning, interior, flare, gold, edge, bounce;
         Material rim, steel, enamel, glass;
-        readonly Light[] keys = new Light[3];
+        Light moonRim, deckBounce;
         readonly Material[] strips = new Material[12];
         MeshRenderer[][] chargeSections;
         readonly MaterialPropertyBlock chargeEmission = new();
@@ -36,8 +36,31 @@ namespace AlphaStriker.Cinematics
 
         void ReleaseBossFixtures()
         {
+            SetBossFill(false);
             if (headlampGroup) headlampGroup.gameObject.SetActive(false);
             ClearChargeStrips();
+        }
+
+        void BuildBossFill()
+        {
+            moonRim = Create("Moon rim", new Vector3(-4.5f, 7.8f, 6), Ice, 120, 17);
+            deckBounce = Create("Deck bounce", new Vector3(-5, 3.9f, -2.3f), new Color(.57f, .71f, 1), 58, 13);
+            restore.Add(() => SetBossFill(false));
+
+            Light Create(string name, Vector3 offset, Color color, float intensity, float range)
+            {
+                Light light = Lamp(boss.transform, name, offset, color, intensity, range);
+                Own(light.gameObject);
+                light.shadows = LightShadows.None;
+                light.enabled = false;
+                return light;
+            }
+        }
+
+        void SetBossFill(bool enabled)
+        {
+            if (moonRim && moonRim.enabled != enabled) moonRim.enabled = enabled;
+            if (deckBounce && deckBounce.enabled != enabled) deckBounce.enabled = enabled;
         }
 
         void ClearChargeStrips()
@@ -313,9 +336,6 @@ namespace AlphaStriker.Cinematics
             }
 
             BuildPerformanceLighting();
-            keys[0] = Lamp(boss.transform,"Moon rim",new Vector3(-4.5f,7.8f,6),Ice,120,17);
-            keys[1] = Lamp(boss.transform,"Afterglow",new Vector3(4,5.8f,-5),Amber,96,16);
-            keys[2] = Lamp(boss.transform,"Deck bounce",new Vector3(-5,3.9f,-2.3f),new Color(.57f,.71f,1),58,13);
             if (!bossFixtures) BuildRunningLights();
         }
 
@@ -760,6 +780,7 @@ namespace AlphaStriker.Cinematics
         void SampleSet(float before)
         {
             float t=T;
+            SetBossFill(t >= 15f && t < 29f && !handedBack);
             float cold = SampleFirstWave(before);
             float approach = Ease(6,10.8f,t) * (1-Ease(11.8f,13,t));
             float fire = .78f*Decay(t-FarHit,2.3f)+Decay(t-NearHit,2.05f);
