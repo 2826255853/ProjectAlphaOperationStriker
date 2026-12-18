@@ -17,6 +17,7 @@ namespace AlphaStriker.Cinematics
         readonly Quaternion gateRotation, laneRotation;
         readonly Pose followStart, followApproach;
         const float FirstStride = 1.42f, Approach = 4.8f;
+        const float ChargeStart = 24f, ChargeFull = 27.1f, LanceFire = 27.2f;
         readonly TimelineClip[] clips;
         readonly Transform world;
         readonly List<Object> owned = new();
@@ -36,7 +37,7 @@ namespace AlphaStriker.Cinematics
         readonly MonsterPathFollower follower;
         readonly TF04BossEntranceCinematic cinematic;
         TimelineClip active;
-        bool charge, chargeStarted, settled, handedBack, shown;
+        bool charge, settled, handedBack, shown;
         float compression, firstLoad;
         float contactTime = float.PositiveInfinity;
         public double Time { get; private set; } = -1;
@@ -167,17 +168,22 @@ namespace AlphaStriker.Cinematics
                     headlampGroup.gameObject.SetActive(true);
             }
 
-            if (T >= 24 && T < 26.4f && !chargeStarted)
+            if (T >= ChargeStart && T < LanceFire && !charge)
             {
-                if (lance) lance.BeginCharge();
-                charge = chargeStarted = true;
+                if (lance) lance.BeginCharge(ChargeFull - ChargeStart, T - ChargeStart);
+                charge = true;
                 Mark("lightOn");
             }
-            if (T >= 26.4f && charge)
+            if (before < LanceFire && T >= LanceFire)
             {
-                if (lance) lance.CancelCharge();
                 charge = false;
                 Mark("lightOff");
+                if (lance)
+                {
+                    // Keep the burst in world space and dispose it with this take on stop/replay.
+                    lance.Fire(world);
+                    Mark("lanceFire");
+                }
             }
             SampleCharge();
             // The A clip borrows the eye only for the exterior insert.
@@ -225,7 +231,7 @@ namespace AlphaStriker.Cinematics
                 Vector3 aim = frame.position + frame.rotation * aimOffset;
                 dolly.SetPositionAndRotation(eye, Quaternion.LookRotation(aim - eye));
                 view.SetShotLens(lens);
-                depth.active = shot.shot is "B1" or "B4" or "B5";
+                depth.active = shot.shot is "B1" or "B4" or "B5" or "B6";
                 depth.focusDistance.Override(shot.focus.Evaluate(u));
                 if (!exterior && taking) Mark("take");
                 if (!exterior && active != clip && shot.shot != "B1") Mark(shot.shot);

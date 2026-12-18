@@ -17,6 +17,7 @@ public sealed class TF04LanceEffects : MonoBehaviour
     private readonly Vector3[] arcPoints = new Vector3[ArcPoints];
     private float chargeStarted;
     private float chargeDuration;
+    private float originalPitch;
     private float nextArcRefresh;
     private bool charging;
     private bool fireWhenCharged;
@@ -34,15 +35,23 @@ public sealed class TF04LanceEffects : MonoBehaviour
         fireWhenCharged = charging;
     }
 
-    public void BeginCharge()
+    public void BeginCharge() => BeginCharge(0f, 0f);
+
+    public void BeginCharge(float duration, float elapsed)
     {
         if (!Application.isPlaying || !isActiveAndEnabled) return;
         CancelCharge();
         charging = true;
-        chargeStarted = Time.time;
-        chargeDuration = chargeAudio.clip.length;
+        chargeStarted = Time.time - elapsed;
+        chargeDuration = duration > 0f ? duration : chargeAudio.clip.length;
+        originalPitch = chargeAudio.pitch;
+        if (duration > 0f) chargeAudio.pitch = chargeAudio.clip.length / duration;
         nextArcRefresh = 0f;
-        chargeAudio.Play();
+        if (elapsed < chargeDuration)
+        {
+            chargeAudio.time = elapsed * chargeAudio.pitch;
+            chargeAudio.Play();
+        }
     }
 
     public void CancelCharge()
@@ -50,16 +59,19 @@ public sealed class TF04LanceEffects : MonoBehaviour
         if (!charging) return;
         charging = fireWhenCharged = audioPaused = false;
         chargeAudio.Stop();
+        chargeAudio.pitch = originalPitch;
         channel.enabled = false;
         foreach (Light light in chargeLights) light.enabled = false;
         foreach (LineRenderer arc in railArcs) arc.enabled = false;
     }
 
-    public void Fire()
+    public void Fire() => Fire(null);
+
+    public void Fire(Transform effectsRoot)
     {
         if (!Application.isPlaying || !isActiveAndEnabled) return;
         CancelCharge();
-        Instantiate(discharge, muzzle.position, muzzle.rotation).Play();
+        Instantiate(discharge, muzzle.position, muzzle.rotation, effectsRoot).Play();
     }
 
     private void LateUpdate()

@@ -101,6 +101,6 @@ namespace AlphaStriker.Cinematics
             Debug.Log("AFTER_THUNDER_TIMELINE_PASS clips=8 duration=" + timeline.duration.ToString("F3"));
         }
 
-        static int ExpectedMoveKeys(string id) => id == "B2" || id == "B5" ? 3 : 2;
+        static int ExpectedMoveKeys(string id) => id is "B2" or "B5" or "B6" ? 3 : 2;
     }
 }

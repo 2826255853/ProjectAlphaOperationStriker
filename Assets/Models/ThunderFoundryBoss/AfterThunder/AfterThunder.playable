@@ -1257,11 +1257,11 @@ MonoBehaviour:
   m_Name: B6
   m_EditorClassIdentifier: 
   shot: B6
-  eye: {x: -4.75, y: 0.5, z: 15}
-  aim: {x: 0, y: 2.64, z: 1.2}
-  dolly: {x: 0, y: 0, z: 0}
-  pan: {x: 0, y: 0, z: 0}
-  fieldOfView: 32
+  eye: {x: -0.73, y: 3.33, z: 9.48}
+  aim: {x: 0, y: 3.6, z: 8.31}
+  dolly: {x: -4.65, y: 0.67, z: 1.1}
+  pan: {x: 0, y: -0.06, z: 1.12}
+  fieldOfView: 45
   move:
     serializedVersion: 2
     m_Curve:
@@ -1270,6 +1270,15 @@ MonoBehaviour:
       value: 0
       inSlope: 0
       outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.28
+      value: 0.72
+      inSlope: 1.15
+      outSlope: 1.15
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
@@ -1291,7 +1300,7 @@ MonoBehaviour:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 14.750665
+      value: 1.24
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -1299,8 +1308,17 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0
     - serializedVersion: 3
+      time: 0.28
+      value: 4.25
+      inSlope: 5.2
+      outSlope: 5.2
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
       time: 1
-      value: 14.750665
+      value: 5.38
       inSlope: 0
       outSlope: 0
       tangentMode: 0

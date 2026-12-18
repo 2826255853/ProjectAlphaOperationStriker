@@ -202,7 +202,7 @@ namespace AlphaStriker.Cinematics
             if (charge && chargeSections != null)
             {
                 chargeStripsLit = true;
-                float progress = Mathf.Pow(Mathf.InverseLerp(24f, 26.4f, T), .74f);
+                float progress = Mathf.Pow(Mathf.InverseLerp(ChargeStart, ChargeFull, T), .74f);
                 for (int i = 0; i < chargeSections.Length; i++)
                 {
                     Color emission = ChargeEmission(progress * chargeSections.Length - i);
@@ -212,7 +212,7 @@ namespace AlphaStriker.Cinematics
                 }
             }
             if (!travelingGlow) return;
-            float t = Mathf.InverseLerp(24,26.4f,T);
+            float t = Mathf.InverseLerp(ChargeStart, ChargeFull, T);
             travelingGlow.enabled = charge;
             if (!charge && t==0) return;
             float front = Mathf.Pow(t,.74f);
