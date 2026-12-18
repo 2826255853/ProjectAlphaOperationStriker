@@ -5,6 +5,8 @@ public sealed class TF04CannonEffects : MonoBehaviour
 {
     private const int CombatBurstLength = 10;
     private const float CombatRange = 60f;
+    private const float MinimumSpreadRadius = .85f;
+    private const float SpreadPerMeter = .025f;
     private const float DamagePerShot = 20f;
     private const double CombatShotInterval = 0.1;
     private const double CombatCooldown = 5.0;
@@ -69,13 +71,17 @@ public sealed class TF04CannonEffects : MonoBehaviour
 
         Vector3 origin = muzzle.position;
         Vector3 aim = player.FeetPosition + Vector3.up - origin;
-        float distance = aim.magnitude;
-        Vector3 direction = distance > 0.001f ? aim / distance : muzzle.forward;
+        float aimDistance = aim.magnitude;
+        Vector3 forward = aimDistance > .001f ? aim / aimDistance : muzzle.forward;
+        Vector2 spread = Random.insideUnitCircle * Mathf.Max(MinimumSpreadRadius, aimDistance * SpreadPerMeter);
+        Vector3 dispersedAim = aim + Quaternion.LookRotation(forward) * new Vector3(spread.x, spread.y, 0f);
+        Vector3 direction = dispersedAim.sqrMagnitude > .000001f ? dispersedAim.normalized : forward;
+        float distance = Mathf.Max(CombatRange, dispersedAim.magnitude);
         bool hitSurface = TF04GroundMissileEffects.FirstSurface(origin, direction, distance, transform,
             shotHits, out RaycastHit hit);
 
         PrepareEffect(side).Emit(muzzle, outlets[side], direction, hitSurface ? hit.distance : distance);
-        if (!hitSurface || hit.collider.transform.IsChildOf(player.transform))
+        if (hitSurface && hit.collider.transform.IsChildOf(player.transform))
             player.TakeDamage(DamagePerShot, origin);
         return true;
     }

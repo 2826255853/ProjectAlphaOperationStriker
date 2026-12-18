@@ -9,6 +9,7 @@ public sealed class TF04GrenadeLauncherEffects : MonoBehaviour
     private const float ShotInterval = .2f;
     private const float VolleyCooldown = 10f;
     private const float TargetRange = 40f;
+    private const float LandingSpreadRadius = 3.5f;
 
     [SerializeField] private Transform muzzle;
     [SerializeField] private Transform caseOutlet;
@@ -49,8 +50,10 @@ public sealed class TF04GrenadeLauncherEffects : MonoBehaviour
         if (Time.time < nextShotAt || (roundsRemaining == 0 && !inRange)) return;
 
         if (roundsRemaining == 0) roundsRemaining = RoundsPerVolley;
+        Vector2 spread = Random.insideUnitCircle * LandingSpreadRadius;
+        Vector3 landingPoint = lastTarget + new Vector3(spread.x, 0f, spread.y);
         Fire();
-        TF04GrenadeRound.Launch(muzzle.position, lastTarget, transform, player, explosionPrefab);
+        TF04GrenadeRound.Launch(muzzle.position, landingPoint, transform, player, explosionPrefab);
         roundsRemaining--;
         nextShotAt = Time.time + (roundsRemaining > 0 ? ShotInterval : VolleyCooldown);
     }

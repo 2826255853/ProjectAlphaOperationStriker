@@ -7,6 +7,7 @@ public sealed class TF04MortarEffects : MonoBehaviour
     private const float SlotCooldown = 5f;
     private const float CombatRange = 20f;
     private const float CombatHeight = 20f;
+    private const float LandingSpreadRadius = 8f;
 
     [SerializeField] private Transform leftMuzzle;
     [SerializeField] private Transform rightMuzzle;
@@ -55,6 +56,12 @@ public sealed class TF04MortarEffects : MonoBehaviour
     {
         if (!Application.isPlaying || !isActiveAndEnabled || !muzzle || !muzzlePrefab || !shotPrefab) return false;
         if (combat && !muzzle.gameObject.activeInHierarchy) return false;
+        if (combat)
+        {
+            Vector2 spread = Random.insideUnitCircle * LandingSpreadRadius;
+            target += new Vector3(spread.x, 0f, spread.y);
+        }
+
         Instantiate(muzzlePrefab, muzzle.position, muzzle.rotation).Play();
         Instantiate(shotPrefab, muzzle.position, muzzle.rotation).Launch(target, explosionPrefab, combat);
         return true;
