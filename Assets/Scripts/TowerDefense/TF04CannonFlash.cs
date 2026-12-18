@@ -35,8 +35,17 @@ public sealed class TF04CannonFlash : MonoBehaviour
 
     public void Emit(Transform muzzle, Transform outlet)
     {
+        const float previewDistance = 28f;
+        float length = Physics.Raycast(muzzle.position, muzzle.forward, out RaycastHit hit, previewDistance,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? hit.distance : previewDistance;
+        Emit(muzzle, outlet, muzzle.forward, length);
+    }
+
+    internal void Emit(Transform muzzle, Transform outlet, Vector3 shotDirection, float shotDistance)
+    {
         origin = muzzle.position;
-        direction = muzzle.forward;
+        direction = shotDirection;
+        distance = shotDistance;
         transform.SetPositionAndRotation(origin, muzzle.rotation);
         cases.transform.SetPositionAndRotation(outlet.position, outlet.rotation);
         vent.transform.SetPositionAndRotation(outlet.position, outlet.rotation);
@@ -50,8 +59,6 @@ public sealed class TF04CannonFlash : MonoBehaviour
         spill.enabled = true;
         spill.intensity = 9f;
         shotTime = Time.time;
-        distance = Physics.Raycast(origin, direction, out RaycastHit hit, 28f,
-            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? hit.distance : 28f;
         tracer.enabled = distance > .1f;
         UpdateTrace(0f);
         report.PlayOneShot(variations[variation]);
