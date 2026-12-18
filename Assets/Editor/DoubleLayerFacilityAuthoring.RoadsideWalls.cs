@@ -88,6 +88,28 @@ public static partial class DoubleLayerFacilityAuthoring
 
     private static bool IsCenterRoadPlatform(string id) => id.StartsWith(CenterRoadPlatformPrefix, StringComparison.Ordinal);
 
+    [MenuItem("MapForge/Update Double Layer Facility Center Road Platform Grids")]
+    public static void UpdateFacilityCenterRoadPlatformGrids()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new InvalidOperationException("Stop Play Mode before updating the platform grids.");
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        var lanes = world.GetComponentInChildren<MonsterPathGrid>();
+        var grids = world.GetComponentsInChildren<TrapPlacementGrid>(true).ToDictionary(grid => grid.name);
+        Physics.SyncTransforms();
+        foreach (var platform in world.GetComponentsInChildren<MapForgeObjectProperties>(true)
+                     .Where(marker => IsCenterRoadPlatform(marker.objectId)))
+        {
+            var grid = grids["TrapPlacementGrid_" + platform.objectId];
+            CreateFacilityDefenseGrid(grid.transform.parent, lanes, platform, grid);
+        }
+        ValidateFacilityGeometry(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save facility platform grids.");
+    }
+
     private static void UpdateCenterRoadPlatforms(GameObject world)
     {
         var document = MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath));
@@ -359,6 +381,19 @@ public static partial class DoubleLayerFacilityAuthoring
             Vector3 focus = grid.CellToWorld(new Vector2Int(1, 0)) + Vector3.up * .5f;
             RenderShot(camera, target, focus + grid.SurfaceNormal * 5f + Vector3.back * 3f + Vector3.up * 1.3f, focus,
                 "center-road-mounted-trap.png", outputDirectory: output);
+
+            UnityEngine.Object.DestroyImmediate(installed.gameObject);
+            var edgeGrid = GameObject.Find("TrapPlacementGrid_" + CenterRoadPlatformPrefix + "right-outer")
+                .GetComponent<TrapPlacementGrid>();
+            var sentry = Resources.Load<TrapDefinition>("AutoSentryTurret");
+            if (!edgeGrid.TryGetFootprint(sentry, out var footprint))
+                throw new InvalidOperationException("The sentry footprint does not fit the platform grid.");
+            var edgeCell = new Vector2Int(edgeGrid.Columns - footprint.x, edgeGrid.Rows / 2);
+            if (!edgeGrid.TryPlaceTrap(edgeCell, sentry, out installed, out failure))
+                throw new InvalidOperationException("Could not install the sentry on the outer platform column: " + failure);
+            focus = installed.transform.position;
+            RenderShot(camera, target, focus + new Vector3(6f, 5f, -8f), focus,
+                "center-road-platform-edge.png", outputDirectory: output);
             Debug.Log("FACILITY_ROADSIDE_WALL_PREVIEW_PASS: " + output);
         }
         finally

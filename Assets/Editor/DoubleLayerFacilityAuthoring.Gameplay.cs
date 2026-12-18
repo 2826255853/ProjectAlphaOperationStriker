@@ -453,6 +453,7 @@ public static partial class DoubleLayerFacilityAuthoring
         var lanes = world.GetComponentInChildren<MonsterPathGrid>();
         foreach (var grid in groundGrids)
         {
+            bool centerRoadPlatform = grid.name.StartsWith("TrapPlacementGrid_" + CenterRoadPlatformPrefix, StringComparison.Ordinal);
             int count = 0;
             for (int y = 0; y < grid.Rows; y++)
             for (int x = 0; x < grid.Columns; x++)
@@ -468,6 +469,9 @@ public static partial class DoubleLayerFacilityAuthoring
                     throw new InvalidOperationException("Facility placement cell lacks aligned support: " + grid.name + cell);
             }
             if (count == 0) throw new InvalidOperationException("Empty facility placement grid: " + grid.name);
+            if (centerRoadPlatform && (grid.Surface != TrapPlacementGrid.SurfaceKind.Platform || grid.Columns != 12 ||
+                    grid.Rows != 20 || Mathf.Abs(grid.CellSize - 1f) > .001f || count != 240))
+                throw new InvalidOperationException("The center road platform requires 12 x 20 open cells: " + grid.name);
             bool rearPad = grid.name.Contains("rear-defense-");
             bool outerWingPad = grid.name.Contains("wing-defense-") && grid.name.EndsWith("-apron", StringComparison.Ordinal);
             var definition = Resources.Load<TrapDefinition>(grid.name.Contains("exterior-aa-")
@@ -849,19 +853,36 @@ public static partial class DoubleLayerFacilityAuthoring
         TrapPlacementGrid grid = null, Bounds? centralGridBounds = null)
     {
         Bounds bounds = pad.GetComponentInChildren<Renderer>().bounds;
-        float floor = IsCenterRoadPlatform(pad.objectId) ? bounds.max.y : bounds.min.y;
+        bool centerRoadPlatform = IsCenterRoadPlatform(pad.objectId);
+        float floor = centerRoadPlatform ? bounds.max.y : bounds.min.y;
         Vector3 probe = new Vector3(bounds.center.x, floor + 1f, bounds.center.z);
         var hits = Physics.RaycastAll(probe, Vector3.down, 2f, ~0, QueryTriggerInteraction.Ignore)
             .Where(hit => hit.normal.y > .99f && Mathf.Abs(hit.point.y - floor) < .04f).OrderBy(hit => hit.distance).ToArray();
         if (hits.Length == 0) throw new InvalidOperationException("No support under defense pad " + pad.objectId);
         Vector3 anchor = TrapGridAuthoring.GroundAnchor(lanes);
-        bool coreAdjacentUpperPad = pad.objectId == "upper-defense--1--2" || pad.objectId == "upper-defense-1--2";
-        Bounds? support = floor < .1f || coreAdjacentUpperPad ? (Bounds?)null : hits[0].collider.bounds;
-        bool[] mask = TrapGridAuthoring.BuildDefensePadMask(lanes, anchor, bounds, support);
         int columns = lanes.Columns, rows = lanes.Rows;
+        bool[] mask;
+        if (centerRoadPlatform)
+        {
+            // These elevated surfaces are separate from the 2D ground lane mask.
+            // Snap both edges to the lattice, allowing the outermost 8 cm to overhang.
+            Vector3 offset = (bounds.min - lanes.transform.position) / lanes.CellSize;
+            Vector3 limit = (bounds.max - lanes.transform.position) / lanes.CellSize;
+            int left = Mathf.RoundToInt(offset.x), bottom = Mathf.RoundToInt(offset.z);
+            columns = Mathf.RoundToInt(limit.x) - left;
+            rows = Mathf.RoundToInt(limit.z) - bottom;
+            anchor += new Vector3(left, 0f, bottom) * lanes.CellSize;
+            mask = Enumerable.Repeat(true, columns * rows).ToArray();
+        }
+        else
+        {
+            bool coreAdjacentUpperPad = pad.objectId == "upper-defense--1--2" || pad.objectId == "upper-defense-1--2";
+            Bounds? support = floor < .1f || coreAdjacentUpperPad ? (Bounds?)null : hits[0].collider.bounds;
+            mask = TrapGridAuthoring.BuildDefensePadMask(lanes, anchor, bounds, support);
+        }
         // The side approach update refitted only wing pads and the two relocated front pads.
         // Keep the central lattice on the earlier pads when rebuilding from the same map geometry.
-        if (centralGridBounds is Bounds central && !pad.objectId.StartsWith(WingDefensePrefix, StringComparison.Ordinal) &&
+        if (!centerRoadPlatform && centralGridBounds is Bounds central && !pad.objectId.StartsWith(WingDefensePrefix, StringComparison.Ordinal) &&
             !FrontInteriorDefensePadIds.Contains(pad.objectId) && bounds.min.x >= central.min.x &&
             bounds.max.x <= central.max.x && bounds.min.z >= central.min.z && bounds.max.z <= central.max.z)
         {

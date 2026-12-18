@@ -1,8 +1,10 @@
 ## 雷鸣工厂中路外场高台
 
-- `exterior-defense-{left,right}-{outer,inner}` 替换原中路两侧八块地面布防区及其旧标记。四块高台各宽 10 米、长 20 米，顶面 Y=2，纵向覆盖 Z=-82 至 -62 和 -58 至 -38。中间 4 米间隔由《雷霆之后》的既有天桥双墩分隔。Unity 源图与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 内容一致。
+- `exterior-defense-{left,right}-{outer,inner}` 替换原中路两侧八块地面布防区及其旧标记。四块高台各宽 11.92 米、长 20 米，顶面 Y=2，横向从 |X|=8 延伸至 |X|=19.92，外缘距两侧车道黄线靠高台的一边 5 毫米。纵向覆盖 Z=-82 至 -62 和 -58 至 -38，中间 4 米间隔由《雷霆之后》的既有天桥双墩分隔。Unity 源图与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 内容一致。
 - `DoubleLayerFacilityAuthoring.RoadsideWalls.cs` 从高台实体碰撞体生成 8 套长边墙面网格，每套 20×2 个一米格。内侧朝中路，外侧分别朝左右路。正门原六块黄色墙面挡板由这组网格取代。高台顶面的放置高度从实体上表面取样。现有关卡用 `DoubleLayerFacilityAuthoring.UpdateFacilityRoadsideWallPanels` 定向更新，完整 Build 也从同一地图源和墙格生成器构建。
 - Unity 定向更新与重新加载校验通过，覆盖三路货运几何净空、320 个墙格支撑及各个 2×2 火焰喷射器起点。预览实际安装了正式火焰喷射器。俯视、桥墩分隔、实装图和改前备份见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000017\`。未进行人工 Play Mode 或全量重建验收。
+- 拓宽版 `v000018` 通过相同的场景重载校验，并对比场景序列化结果。四个高台顶面网格之外的 23 套水平网格位置和开格掩码一致，共 8308 个开放格。地坪层的 4376 个开放格均与高台实体投影无交叠。比对结果及新版预览见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000018\`。
+- `v000019` 将四套顶面网格按路网格距对齐为各 12×20 个开放格，朝边路侧外缘超出高台 8 厘米，每个格心仍由台面支撑。`DoubleLayerFacilityAuthoring.UpdateFacilityCenterRoadPlatformGrids` 就地重配四套网格，完整生成复用同一网格配置。保存重载校验、最外列哨戒炮实装预览、其余 23 套水平网格前后对比均通过。预览与备份在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000019\`。
 
 ## EM-07 定向 EMP 无人履带车
 
