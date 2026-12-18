@@ -483760,7 +483760,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5554ad2333d9bcf41a4a262fff7dfe08, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlphaStriker.Cinematics.AfterThunderBindings
-  selectedVersion: 0
+  selectedVersion: 1
   definition: {fileID: 11400000, guid: 063e2da7c67ce124f9dd5b6cd1e4938f, type: 2}
   director: {fileID: 2004981815}
   gateAnchor: {fileID: 587032991}

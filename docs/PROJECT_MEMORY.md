@@ -1,3 +1,9 @@
+## 2026-12-18 《雷霆之后》接入方案第 15 步（正式切换）
+
+- 正式 `DOUBLE_LAYER_FACILITY` 的 `After Thunder Director` 默认 `AfterThunder`，仅配置中路 TF-04。回退时把 `AfterThunderBindings.Selected Version` 保存为 `Legacy` 并重开该局。`RefreshAfterThunderFacilityScene`、设施专用重建和调用该重建的 MapForge 全量入口都沿用保存值。测试关、独立预览、地图源和 Timeline 保留原配置。
+- Unity 分别以 `AfterThunder`、`Legacy` 刷新与重建，重开后均保留所选版本。48 套布防网格逐格导出和 13 个 M1–M6 共享实例清单哈希一致。Win64 以场景保存配置跑两局新版，均生成一只首领、16 项回调各一次、在 8.62 米交还，再以 3.20 m/s 继续前进。两局分别确认一次击杀奖励和一次真实抵达扣血。单独保存 `Legacy` 的 Win64 包完整播完旧登场，新导演零回调。
+- 人工音画和实体操作十波采用用户确认，Win64 自动复验用探针加速常规波并清怪，准备和登场按正常速度运行。按用户指示豁免性能放行条件，本轮未复测。移出探针及 meta 后，双场景绑定、地图校验和正式 Win64 构建通过。归档位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000012\` 和 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000025\`。原始日志、正式构建及测试证据位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinematicWorkflow\step15-20261218\`。本轮停在第 15 步。
+
 ## 2026-12-18 《雷霆之后》第 14 步问题修复
 
 - 正式关在单只 TF-04 的 `AfterThunder` 候选对局使用 `AfterThunderTransition`。`GameFlowManager` 在 20 秒准备期逐帧请求尚未加载的音频，倒计时归零和 G 共用一次转场。`WaveManager.StartBossBattle` 仅从 `Preparing` 切入，全黑跨过一帧再沿原流程生成真身。`AfterThunderPlayback` 在黑屏准备演出实例及 Timeline 图，渐亮结束后才从第 0 帧采样，沿用同一份 `AfterThunderControl` 输入快照。

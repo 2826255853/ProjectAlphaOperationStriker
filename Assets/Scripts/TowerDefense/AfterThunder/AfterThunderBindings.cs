@@ -9,8 +9,8 @@ namespace AlphaStriker.Cinematics
 {
     /// <summary>
     /// Scene-level version switch and anchor binding for the After Thunder playback. Lives on the
-    /// scene's "After Thunder Director". The formal facility keeps Legacy; the TF-04 test level
-    /// opts in. Missing, disabled or invalid configuration always resolves to Legacy so the old
+    /// scene's "After Thunder Director". The formal facility and the TF-04 test level opt in
+    /// through their saved scene configuration. Missing, disabled or invalid configuration resolves to Legacy so the old
     /// entrance stays available. All references are serialized so the Player build resolves them
     /// without the Editor assembly.
     /// </summary>
@@ -126,8 +126,8 @@ namespace AlphaStriker.Cinematics
         public bool IsConfigured => Validate().Length == 0;
 
         /// <summary>
-        /// Version that actually plays. Only an explicit, valid AfterThunder configuration opts in;
-        /// everything else (including the formal facility) stays on the old entrance.
+        /// Version that actually plays. A valid AfterThunder selection opts in. All other
+        /// selections or invalid configurations use the old entrance.
         /// </summary>
         public VersionChoice EffectiveVersion =>
             selectedVersion == VersionChoice.AfterThunder && IsConfigured ? VersionChoice.AfterThunder : VersionChoice.Legacy;

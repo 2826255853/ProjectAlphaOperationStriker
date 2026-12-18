@@ -9,10 +9,9 @@ using UnityEngine.Playables;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Step 03 (P2): scene-level After Thunder switch, director and anchor binding.
-/// The formal facility keeps Legacy; the TF-04 test level opts in. Anchors are derived from the
-/// saved scene (§3.2) and written under the "After Thunder Director" root only, so gameplay
-/// objects, collisions, routes and the old entrance are left untouched.
+/// Scene-level After Thunder switch, director and anchor binding. The formal facility defaults
+/// to AfterThunder and preserves an explicit Legacy selection during refresh and rebuild.
+/// Anchors are derived from the saved scene (§3.2) under the "After Thunder Director" root.
 /// </summary>
 public static partial class DoubleLayerFacilityAuthoring
 {
@@ -43,12 +42,12 @@ public static partial class DoubleLayerFacilityAuthoring
 
     private static AfterThunderBindings.VersionChoice ReadAfterThunderVersion(string scenePath)
     {
-        if (!File.Exists(scenePath)) return AfterThunderBindings.VersionChoice.Legacy;
+        if (!File.Exists(scenePath)) return AfterThunderBindings.VersionChoice.AfterThunder;
         var scene = SceneManager.GetSceneByPath(scenePath);
         if (!scene.isLoaded) scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
         var bindings = scene.GetRootGameObjects().SelectMany(root =>
             root.GetComponentsInChildren<AfterThunderBindings>(true)).SingleOrDefault();
-        return bindings ? bindings.selectedVersion : AfterThunderBindings.VersionChoice.Legacy;
+        return bindings ? bindings.selectedVersion : AfterThunderBindings.VersionChoice.AfterThunder;
     }
 
     private static void ApplyApprovedAfterThunder(Scene scene, AfterThunderBindings.VersionChoice version)
@@ -97,15 +96,16 @@ public static partial class DoubleLayerFacilityAuthoring
         Debug.Log("AFTER_THUNDER_TEST_BINDING_PASS version=" + bindings.selectedVersion + " " + report);
     }
 
-    [MenuItem("Tools/Alpha Striker/雷霆之后/刷新正式场景绑定（保持 Legacy）", false, 131)]
+    [MenuItem("Tools/Alpha Striker/雷霆之后/刷新正式场景绑定（保留所选版本）", false, 131)]
     public static void RefreshAfterThunderFacilityScene()
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-        var bindings = BindAfterThunder(scene, AfterThunderBindings.VersionChoice.Legacy);
+        var version = ReadAfterThunderVersion(ScenePath);
+        var bindings = BindAfterThunder(scene, version);
         RebindApprovedAfterThunder(scene);
-        if (bindings.selectedVersion != AfterThunderBindings.VersionChoice.Legacy || bindings.EffectiveVersion != AfterThunderBindings.VersionChoice.Legacy)
-            throw new InvalidOperationException("Formal scene must stay on Legacy.");
+        if (bindings.EffectiveVersion != version)
+            throw new InvalidOperationException("Formal scene did not retain its selected version: " + version);
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new IOException("Save failed: " + ScenePath);
@@ -140,10 +140,16 @@ public static partial class DoubleLayerFacilityAuthoring
         string facilityReason = ValidateAfterThunderScene(facility, out string facilityReport);
         if (facilityReason.Length > 0) throw new InvalidOperationException("Facility preflight failed: " + facilityReason);
         var facilityBindings = FindAfterThunderBindings(facility, out _);
-        if (facilityBindings.selectedVersion != AfterThunderBindings.VersionChoice.Legacy)
-            throw new InvalidOperationException("Facility must select Legacy.");
+        var facilityVersion = facilityBindings.selectedVersion;
         VerifyAfterThunderOldEntrance(facility);
-        VerifyAfterThunderSwitch(facilityBindings, AfterThunderBindings.VersionChoice.Legacy, "facility");
+        VerifyAfterThunderSwitch(facilityBindings, facilityVersion, "facility");
+        try
+        {
+            facilityBindings.selectedVersion = facilityVersion == AfterThunderBindings.VersionChoice.AfterThunder
+                ? AfterThunderBindings.VersionChoice.Legacy : AfterThunderBindings.VersionChoice.AfterThunder;
+            VerifyAfterThunderSwitch(facilityBindings, facilityBindings.selectedVersion, "facility alternate");
+        }
+        finally { facilityBindings.selectedVersion = facilityVersion; }
         VerifyAfterThunderPreflightFailures(facility, facilityBindings, "facility");
 
         var test = EditorSceneManager.OpenScene(AfterThunderTestScenePath, OpenSceneMode.Single);
