@@ -1,3 +1,9 @@
+## TF-04 A-8 防空导弹声画
+
+- `TF04AirMissileAuthoring.Attach` 随 `TF04FoundryBossAuthoring.BuildPrefab` 绑定遥控站 `BossMANPADS_Left/Right_70mmSocket` 各四个筒口。菜单「Tools > 塔防 > 重建 TF-04 防空导弹与挂点」可单独更新。模型、蒙皮、材质、四段空间音效和四个预制体在 `Assets/Models/ThunderFoundryBoss/AirMissile/`。
+- Play Mode 下等登场结束，从 Boss 上 `TF04AirMissileEffects` 组件菜单预览左右发射。代码用 `FireLeft(Vector3)` 或 `FireRight(Vector3)` 传入空爆世界坐标，各侧循环选筒。只提供演出接口，未启用自动索敌或伤害。弹体出筒后展翼点火，沿曲线飞行，实体遮挡会提前引爆。复用 `TF04EntranceWake` 补尾烟、`TF04GroundMissileBurst` 管理瞬时声光。
+- 正式预制体隔离 Play Mode 验证通过，覆盖登场门控、八筒定位与轮换、延迟点火、尾焰与尾烟、空间声源绑定、暂停、指定点空爆、翻滚破片、八发撞墙和清理。测试探针已移出 Assets。模型源、预制体备份、日志和带音效的正常速度与慢放预览见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000028\`。视频按帧混入原始音效，正式关卡人工试听待验。
+
 ## TF-04 实战双挂机炮
 
 - `TF04CannonEffects` 在 Boss 存活、解除保护且结束登场后，攻击脚底距 Boss 三维直线距离 60 米以内的存活玩家。每轮左炮先发、左右交替各 5 发，发间 0.1 秒，本轮末发到下轮首发 5 秒。离开范围或死亡会中断当前轮次，冷却从上一发起算。
@@ -532,6 +538,12 @@
 - `HurricaneDroneAuthoring.CreateAll` 生成共用开火特效 `Assets/Prefabs/Effects/HurricaneDroneGunfire.prefab`，并绑定到表现和敌人预制体。逐发事件在最新骨骼姿态下生成短闪、火星、炮口烟、抛壳口烟及一枚弹壳。世界坐标粒子保留原位，弹壳按重力下落并与静态表面碰撞。无人机停用后存活粒子继续播放至回收。
 - 桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\HurricaneDrone\cannon-pass\` 保存 `build_cannon.py`、`build_spent_case.py`、Blender 源、实机连发动图和日志。临时探针源码已移出 Assets。
 - 隔离 Play Mode 使用正式怪物预制体对横移陷阱完成两组三连发，六次炮口闪光、目标生命 100→64、后坐行程 0.135 m、发射时最大跟瞄偏差 0.473°。验证了侧后方逐发抛壳、触地弹跳、目标丢失后恢复飞行、重新捕获、停用后残留粒子播放和回收。
+
+## 双联防空导弹弹体生命值
+
+- `MissileLauncherWeapon` 的 `Missile Max Health` 默认 5，装填模型、自定义预制体和后备弹体走同一个 `MissileProjectile.Initialize` 初始化入口。已发射弹体使用按模型包围盒生成的触发式命中盒，装填在轨上的弹药仍是发射器的视觉模型。
+- 后续敌方拦截可显式查询触发体（`QueryTriggerInteraction.Collide`），通过 `MissileProjectile.IsTargetable` 确认可受击，再调用 `TakeDamage(float)`。致命命中关闭受击盒，就地播放空爆，复用 `Destroyed` 清理尾焰和发射器在途计数。被拦截的弹体不会结算命中或溅射，接触、近炸和超程引爆仍使用各自原有伤害流程。
+- 编辑模式的发射器与炮塔测试共 25/25 通过。隔离 Play Mode 使用正式预制体验证了扣血、空爆位置、尾焰脱离及回收。临时源码已移出 `Assets/`，验证日志位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DualMissileLauncher\InterceptionTests\20261218-202448-130\`。
 
 ## 导弹追踪类型（2026-12-05）
 

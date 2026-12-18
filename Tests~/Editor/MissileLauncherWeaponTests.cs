@@ -387,6 +387,60 @@ public sealed class MissileLauncherWeaponTests
         Assert.That(launched.Count, Is.EqualTo(1), "45 米处的飞行怪应触发一次发射。");
         Assert.That(launched[0].MaxFlightRange, Is.EqualTo(60f).Within(0.001f),
             "发射后的弹体应使用独立的 60 米飞行距离上限。");
+        Assert.That(launched[0].MaxHealth, Is.EqualTo(5f));
+        Assert.That(launched[0].CurrentHealth, Is.EqualTo(5f));
+        BoxCollider hitbox = launched[0].GetComponent<BoxCollider>();
+        Assert.That(hitbox, Is.Not.Null);
+        Assert.That(hitbox.isTrigger, Is.True);
+        Physics.SyncTransforms();
+        Vector3 rayOrigin = hitbox.bounds.center + Vector3.up * (hitbox.bounds.extents.y + 0.1f);
+        RaycastHit[] hits = Physics.RaycastAll(rayOrigin, Vector3.down, 1f, ~0, QueryTriggerInteraction.Collide);
+        Assert.That(System.Array.Exists(hits, hit => hit.collider == hitbox), Is.True);
+        hits = Physics.RaycastAll(rayOrigin, Vector3.down, 1f, ~0, QueryTriggerInteraction.Ignore);
+        Assert.That(System.Array.Exists(hits, hit => hit.collider == hitbox), Is.False);
+    }
+
+    [Test]
+    public void InterceptedMissileEndsFlightOnceWithoutDamagingEnemies()
+    {
+        MissileLauncherTurret turret = CreateLauncher(Vector3.zero, out MissileLauncherWeapon weapon);
+        SetFloat(turret, "detectionRange", 40f);
+        SetFloat(weapon, "missileMaxHealth", 8f);
+        SetFloat(weapon, "damagePerMissile", 20f);
+        EnemyInstance target = CreateFlyingEnemy(new Vector3(0f, 1f, 20f), new Vector3(0f, 1f, 20f), 0f);
+        EnemyHealth targetHealth = target.GetComponent<EnemyHealth>();
+        MissileProjectile missile = AdvanceUntilMissiles(weapon, 1, 200)[0];
+        Assert.That(weapon.MissilesInFlight, Is.EqualTo(1));
+        Assert.That(missile.CurrentHealth, Is.EqualTo(8f));
+
+        missile.TakeDamage(0f);
+        missile.TakeDamage(-1f);
+        missile.TakeDamage(3f);
+        Assert.That(missile.CurrentHealth, Is.EqualTo(5f));
+        Assert.That(missile.IsTargetable, Is.True);
+        missile.Advance(0.01f);
+        Assert.That(missile.TravelledDistance, Is.GreaterThan(0f));
+
+        Vector3 blastPosition = missile.transform.position;
+        EnemyHealth bystanderHealth = CreateFlyingEnemy(blastPosition, blastPosition, 0f).GetComponent<EnemyHealth>();
+        BoxCollider hitbox = missile.GetComponent<BoxCollider>();
+        int ended = 0;
+        missile.Destroyed += round =>
+        {
+            ended++;
+            Assert.That(round.IsTargetable, Is.False);
+            Assert.That(hitbox.enabled, Is.False);
+            round.TakeDamage(1f);
+            round.Detonate();
+        };
+        missile.TakeDamage(10f);
+
+        Assert.That(missile.CurrentHealth, Is.Zero);
+        Assert.That(missile == null, Is.True);
+        Assert.That(ended, Is.EqualTo(1));
+        Assert.That(weapon.MissilesInFlight, Is.Zero);
+        Assert.That(targetHealth.CurrentHealth, Is.EqualTo(100f));
+        Assert.That(bystanderHealth.CurrentHealth, Is.EqualTo(100f));
     }
 
     // ------------------------------------------------------------- R7 ----

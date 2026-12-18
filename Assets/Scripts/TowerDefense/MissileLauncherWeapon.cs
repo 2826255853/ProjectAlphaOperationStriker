@@ -46,6 +46,8 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
     [SerializeField] private Transform muzzleB;
     [Tooltip("Optional reload art: the tube's round disappears on launch and returns when the reload finishes. Added at runtime when missing.")]
     [SerializeField] private MissileLauncherReloadVisual reloadVisual;
+    // TODO(确认): 按敌方拦截武器的伤害调校弹体生命值。
+    [SerializeField, Min(1f)] private float missileMaxHealth = MissileProjectile.DefaultMaxHealth;
     [SerializeField, Min(0f)] private float damagePerMissile = 100f;
     [SerializeField, Min(0f)] private float splashRadius = 2.5f;
     [SerializeField, Range(0f, 1f)] private float splashDamageRatio = 0.25f;
@@ -180,6 +182,7 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
         missilesPerSalvo = Mathf.Max(1, missilesPerSalvo);
         launchInterval = Mathf.Max(0f, launchInterval);
         reloadTime = Mathf.Max(0.01f, reloadTime);
+        missileMaxHealth = Mathf.Max(1f, missileMaxHealth);
         damagePerMissile = Mathf.Max(0f, damagePerMissile);
         splashRadius = Mathf.Max(0f, splashRadius);
         projectileSpeed = Mathf.Max(0.01f, projectileSpeed);
@@ -471,7 +474,7 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
         // different limits: the missile may keep chasing a target that already
         // left the sphere, and detonates at its own range instead.
         missile.SetFollowMountRange(flightRangeFollowsDetection);
-        missile.Initialize(turret, target, interceptPoint, direction);
+        missile.Initialize(turret, target, interceptPoint, direction, missileMaxHealth);
         if (Application.isPlaying)
         {
             Vector3 launchPoint = origin;
@@ -524,7 +527,11 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
         body.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         body.transform.localScale = new Vector3(0.12f, 0.28f, 0.12f);
         Collider collider = body.GetComponent<Collider>();
-        if (collider != null) DestroyNow(collider);
+        if (collider != null)
+        {
+            collider.enabled = false;
+            DestroyNow(collider);
+        }
 
         Renderer renderer = body.GetComponent<Renderer>();
         if (fallbackBodyMaterial == null)

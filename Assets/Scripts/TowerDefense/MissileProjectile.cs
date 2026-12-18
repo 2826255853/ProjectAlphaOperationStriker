@@ -32,6 +32,8 @@ public enum MissileTrackingType
 [AddComponentMenu("Tower Defense/Missile Projectile")]
 public sealed class MissileProjectile : MonoBehaviour
 {
+    public const float DefaultMaxHealth = 5f;
+
     [Header("Damage")]
     [SerializeField, Min(0f)] private float damage = 45f;
     [SerializeField, Min(0f)] private float splashRadius = 2.5f;
@@ -63,6 +65,9 @@ public sealed class MissileProjectile : MonoBehaviour
     private float travelledDistance;
     private float age;
     private float leadRefreshTimer;
+    private float maxHealth;
+    private float currentHealth;
+    private BoxCollider interceptionHitbox;
     private bool detonated;
     private static GameObject airburstPrefab;
     private MissileVelocityTracker velocityTracker;
@@ -75,6 +80,9 @@ public sealed class MissileProjectile : MonoBehaviour
     public float TravelledDistance => travelledDistance;
     public float Age => age;
     public bool IsDetonated => detonated;
+    public float MaxHealth => maxHealth;
+    public float CurrentHealth => currentHealth;
+    public bool IsTargetable => !detonated && currentHealth > 0f && isActiveAndEnabled;
     public float DamagePerMissile => damage;
     public float SplashRadius => splashRadius;
     public float SplashDamageRatio => splashDamageRatio;
@@ -147,7 +155,8 @@ public sealed class MissileProjectile : MonoBehaviour
         MissileLauncherTurret owner,
         EnemyInstance trackedTarget,
         Vector3 fallbackInterceptPoint,
-        Vector3 initialDirection)
+        Vector3 initialDirection,
+        float health = DefaultMaxHealth)
     {
         turret = owner;
         target = trackedTarget;
@@ -157,6 +166,50 @@ public sealed class MissileProjectile : MonoBehaviour
 
         Vector3 direction = initialDirection.sqrMagnitude > 0.000001f ? initialDirection.normalized : Vector3.forward;
         transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+        maxHealth = Mathf.Max(1f, health);
+        currentHealth = maxHealth;
+        if (interceptionHitbox == null) CreateInterceptionHitbox();
+    }
+
+    // Build the hitbox before the flight effects are attached, using only the body meshes.
+    private void CreateInterceptionHitbox()
+    {
+        Bounds? bodyBounds = null;
+        Matrix4x4 worldToMissile = transform.worldToLocalMatrix;
+        foreach (MeshRenderer mesh in GetComponentsInChildren<MeshRenderer>())
+        {
+            Matrix4x4 meshToMissile = worldToMissile * mesh.localToWorldMatrix;
+            Vector3 min = mesh.localBounds.min;
+            Vector3 max = mesh.localBounds.max;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                Vector3 point = meshToMissile.MultiplyPoint3x4(new Vector3(
+                    (corner & 1) == 0 ? min.x : max.x,
+                    (corner & 2) == 0 ? min.y : max.y,
+                    (corner & 4) == 0 ? min.z : max.z));
+                Bounds bounds = bodyBounds ?? new Bounds(point, Vector3.zero);
+                bounds.Encapsulate(point);
+                bodyBounds = bounds;
+            }
+        }
+
+        Bounds hitBounds = bodyBounds ?? new Bounds(Vector3.zero, new Vector3(0.12f, 0.12f, 0.56f));
+        interceptionHitbox = gameObject.AddComponent<BoxCollider>();
+        interceptionHitbox.center = hitBounds.center;
+        interceptionHitbox.size = Vector3.Max(hitBounds.size, Vector3.one * 0.01f);
+        interceptionHitbox.isTrigger = true;
+    }
+
+    /// <summary>Applies interception damage to a live missile. A lethal hit produces a harmless airburst.</summary>
+    public void TakeDamage(float amount)
+    {
+        if (!IsTargetable || !(amount > 0f)) return;
+
+        currentHealth = Mathf.Max(0f, currentHealth - amount);
+        if (currentHealth > 0f) return;
+
+        detonated = true;
+        FinishFlight(transform.position);
     }
 
     private void Update()
@@ -391,6 +444,12 @@ public sealed class MissileProjectile : MonoBehaviour
             }
         }
 
+        FinishFlight(epicentre);
+    }
+
+    private void FinishFlight(Vector3 epicentre)
+    {
+        if (interceptionHitbox != null) interceptionHitbox.enabled = false;
         if (Application.isPlaying)
         {
             if (airburstPrefab == null) airburstPrefab = Resources.Load<GameObject>("MissileAirburst");
