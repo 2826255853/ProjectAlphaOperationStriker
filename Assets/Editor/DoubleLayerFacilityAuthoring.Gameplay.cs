@@ -429,7 +429,8 @@ public static partial class DoubleLayerFacilityAuthoring
         var grids = world.GetComponentsInChildren<TrapPlacementGrid>(true);
         var ceilingGrids = grids.Where(grid => grid.IsCeilingSurface).ToArray();
         var wallGrids = grids.Where(grid => grid.IsWallSurface).ToArray();
-        var groundGrids = grids.Where(grid => !grid.IsMountedSurface && !grid.IsInterceptionRoad).ToArray();
+        var groundGrids = grids.Where(grid => !grid.IsMountedSurface && !grid.IsInterceptionRoad &&
+            !IsFrontBridgePlatformGrid(grid)).ToArray();
         var pads = world.GetComponentsInChildren<MapForgeObjectProperties>(true)
             .Where(item => item.tags != null && item.tags.Contains("defense-reservation")).ToArray();
         if (cores.Length != 1 || entrances.Length != 11 || entrances.Count(item => item.IsFlyingEntrance) != 4)

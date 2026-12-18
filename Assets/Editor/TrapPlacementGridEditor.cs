@@ -380,6 +380,9 @@ public sealed class TrapPlacementGridEditor : Editor
             TrapPlacementGrid grid = gridList[i];
             int open = 0, occupied = 0, laneOverlap = 0, tooHigh = 0, tooLow = 0, noSurface = 0;
             bool wallGrid = grid.IsMountedSurface;
+            // Elevated decks (upper floors, skybridge platforms) sit metres above the
+            // ground lane lattice; sharing a cell index there is not a road conflict.
+            bool elevatedAboveLanes = monsterGrid != null && grid.PlacementHeight > monsterGrid.PathHeight + 1.5f;
             if (wallGrid)
             {
                 Vector3 scale = grid.transform.lossyScale;
@@ -397,7 +400,7 @@ public sealed class TrapPlacementGridEditor : Editor
                 if (grid.IsOccupied(cell)) occupied++;
                 if (!isOpen) continue;
                 open++;
-                if (!wallGrid && monsterGrid != null && monsterGrid.IsOpen(cell) && !IsGroundGrid(grid, monsterGrid))
+                if (!wallGrid && monsterGrid != null && monsterGrid.IsOpen(cell) && !IsGroundGrid(grid, monsterGrid) && !elevatedAboveLanes)
                     laneOverlap++;
                 if (wallGrid)
                 {
@@ -453,7 +456,7 @@ public sealed class TrapPlacementGridEditor : Editor
             string alignment = wallGrid ? "不适用" : (aligned ? "是" : "否");
             report.AppendLine($"- {grid.name}：{(wallGrid ? "墙面" : "地面")}，高度 {grid.PlacementHeight:0.##} 米，开格 {open}，已放置 {occupied}，" +
                 $"与怪物网格对齐 {alignment}" +
-                (!wallGrid && monsterGrid != null && !IsGroundGrid(grid, monsterGrid) ? $"，占用怪物走道 {laneOverlap} 格" : string.Empty) +
+                (!wallGrid && monsterGrid != null && !IsGroundGrid(grid, monsterGrid) && !elevatedAboveLanes ? $"，占用怪物走道 {laneOverlap} 格" : string.Empty) +
                 (wallGrid ? $"，支撑异常 {noSurface}" : $"，埋入地形 {tooHigh}，悬空 {tooLow}，无地面 {noSurface}") + "。");
         }
         for (int i = 0; i < holes.Count; i++) report.AppendLine("  · " + holes[i]);
@@ -467,7 +470,8 @@ public sealed class TrapPlacementGridEditor : Editor
                 var cell = new Vector2Int(x, y);
                 int levels = 0;
                 for (int i = 0; i < gridList.Length; i++)
-                    if (!gridList[i].IsMountedSurface && gridList[i].IsInside(cell) && gridList[i].IsOpen(cell)) levels++;
+                    if (!gridList[i].IsMountedSurface && gridList[i].IsInside(cell) && gridList[i].IsOpen(cell) &&
+                        gridList[i].PlacementHeight <= monsterGrid.PathHeight + 1.5f) levels++;
                 if (levels > 0) covered++;
                 if (levels > 1) doubled++;
             }

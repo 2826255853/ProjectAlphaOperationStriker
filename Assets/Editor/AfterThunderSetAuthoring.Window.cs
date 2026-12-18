@@ -21,29 +21,35 @@ namespace AlphaStriker.Cinematics
             var scenery = FindScenery(scene);
             var item = scenery.items.Single(entry => entry.key == DoubleLayerFacilityAuthoring.FrontBridgeKey);
             VerifyOwnedState(item, scenery);
-            if (Mathf.Approximately(item.instance.Find("Footway").localScale.x,
-                DoubleLayerFacilityAuthoring.FrontBridgeRoadWidth(scene)))
-                return;
 
             var prefab = PrefabUtility.LoadPrefabContents(FrontBridgePrefabPath);
             try
             {
-                var parts = prefab.transform.Cast<Transform>().ToLookup(part => part.name);
+                var existing = prefab.transform.Cast<Transform>().ToList();
+                Require(existing.Count != 0, "天桥预制体缺少可用于复制的网格部件。");
+                var claimed = new List<Transform>(existing.Count);
                 var definition = AssetDatabase.LoadAssetAtPath<AfterThunderDefinition>(
                     DoubleLayerFacilityAuthoring.AfterThunderDefinitionPath);
                 AfterThunderPlayer.WithSharedGeometry(definition, prefab.transform, item.key, generated =>
                 {
+                    var template = existing[0];
                     foreach (Transform shape in generated.transform)
                     {
-                        var part = parts[shape.name].SingleOrDefault(existing => existing.localPosition == shape.localPosition);
+                        var part = existing.FirstOrDefault(candidate => !claimed.Contains(candidate) &&
+                            candidate.name == shape.name && candidate.localPosition == shape.localPosition);
                         if (!part)
                         {
-                            part = Object.Instantiate(parts[shape.name].First(), prefab.transform, false);
+                            // New bridge parts (platform, walkways, flares, wing rails) clone a
+                            // cube-shaped bridge part so they keep the shared bridge material.
+                            part = Object.Instantiate(template, prefab.transform, false);
                             part.name = shape.name;
                         }
                         part.SetLocalPositionAndRotation(shape.localPosition, shape.localRotation);
                         part.localScale = shape.localScale;
+                        claimed.Add(part);
                     }
+                    foreach (var stale in existing.Where(candidate => !claimed.Contains(candidate)))
+                        Object.DestroyImmediate(stale.gameObject);
                     Object.DestroyImmediate(generated);
                 }, null);
                 RequireRenderOnly(prefab, persistent: true);

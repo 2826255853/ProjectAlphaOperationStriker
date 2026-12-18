@@ -5,6 +5,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using AlphaStriker.Cinematics;
 
 public static partial class DoubleLayerFacilityAuthoring
 {
@@ -38,6 +39,8 @@ public static partial class DoubleLayerFacilityAuthoring
         Directory.CreateDirectory(backup);
         File.Copy(ScenePath, Path.Combine(backup, Path.GetFileName(ScenePath)));
         File.Copy(ScenePath + ".meta", Path.Combine(backup, Path.GetFileName(ScenePath) + ".meta"));
+        // The shared bridge prefab carries the landing aprons added with the shifted stair tops.
+        AfterThunderSetAuthoring.UpdateFrontBridgePrefab(scene);
 
         foreach (var node in document.objects.Where(node => IsFrontDefenseGeometry(node.id)))
         {
@@ -105,7 +108,7 @@ public static partial class DoubleLayerFacilityAuthoring
     private static void ValidateFlankAccess(CharacterController controller,
         Dictionary<string, MapForgeObjectProperties> objects)
     {
-        Bounds bridge = FrontBridge(FrontBridgeWorld(controller.gameObject.scene)).Find("Footway")
+        Bounds footway = FrontBridge(FrontBridgeWorld(controller.gameObject.scene)).Find("Footway")
             .GetComponent<Renderer>().bounds;
         var throughRoute = new List<Vector3>();
         foreach (string side in new[] { "left", "right" })
@@ -116,23 +119,31 @@ public static partial class DoubleLayerFacilityAuthoring
             Bounds inner = objects[FlankPlatformPrefix + side + "-inner"].GetComponentInChildren<BoxCollider>().bounds;
             Bounds passage = Surface("crosswalk");
             Bounds landing = Surface("landing");
-            float edgeX = side == "left" ? bridge.min.x : bridge.max.x;
+            float edgeX = side == "left" ? footway.min.x : footway.max.x;
+            float apronEdgeX = side == "left" ? edgeX - FrontBridgeApronLength : edgeX + FrontBridgeApronLength;
             float landingEdgeX = side == "left" ? landing.max.x : landing.min.x;
+            float overlapX = Mathf.Min(passage.max.x, outer.max.x) - Mathf.Max(passage.min.x, outer.min.x);
             const float tolerance = .02f;
+            // The stair assembly (crosswalk, flight and landing) is shifted outward as one
+            // unit; the bottom crosswalk may overhang the flank platform edge by the shift,
+            // but must retain at least a 1 m walkable overlap with both flank platforms.
+            bool passageOverhangInvalid = side == "left"
+                ? passage.min.x < outer.min.x - FrontBridgeStairShift - tolerance || passage.max.x > outer.max.x + tolerance
+                : passage.max.x > outer.max.x + FrontBridgeStairShift + tolerance || passage.min.x < outer.min.x - tolerance;
             if (passage.min.z > outer.max.z || passage.max.z < inner.min.z ||
-                passage.min.x < outer.min.x || passage.max.x > outer.max.x ||
+                passageOverhangInvalid || overlapX < 1f - tolerance ||
                 Mathf.Abs(passage.max.y - outer.max.y) > tolerance ||
                 Mathf.Abs(passage.max.y - inner.max.y) > tolerance ||
-                Mathf.Abs(landingEdgeX - edgeX) > tolerance ||
-                Mathf.Abs(landing.max.y - bridge.max.y) > tolerance ||
-                Mathf.Abs(landing.center.z - bridge.center.z) > tolerance)
+                Mathf.Abs(landingEdgeX - apronEdgeX) > tolerance ||
+                Mathf.Abs(landing.max.y - footway.max.y) > tolerance ||
+                Mathf.Abs(landing.center.z - footway.center.z) > tolerance)
                 throw new InvalidOperationException("Disconnected front bridge access on the " + side + ".");
 
             Vector3 junction = new Vector3(passage.center.x, passage.max.y, passage.center.z);
             Vector3 front = new Vector3(junction.x, outer.max.y, outer.max.z - 1f);
             Vector3 rear = new Vector3(junction.x, inner.max.y, inner.min.z + 1f);
             Vector3 landingCenter = new Vector3(landing.center.x, landing.max.y, landing.center.z);
-            Vector3 onBridge = new Vector3(Mathf.MoveTowards(edgeX, bridge.center.x, 3f), bridge.max.y, bridge.center.z);
+            Vector3 onBridge = new Vector3(Mathf.MoveTowards(apronEdgeX, footway.center.x, 3f), footway.max.y, footway.center.z);
             WalkWingRoute(controller, side + " flank crosswalk", front, junction, rear);
             WalkWingRoute(controller, side + " flank stair via front platform", front, junction, landingCenter, onBridge);
             WalkWingRoute(controller, side + " flank stair via rear platform", rear, junction, landingCenter, onBridge);

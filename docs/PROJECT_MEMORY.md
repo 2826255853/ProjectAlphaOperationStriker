@@ -1,3 +1,32 @@
+## 雷鸣工厂正面天桥衔接延长段加宽（仅加宽，不外移）（2026-12-19）
+
+- 问题与方案：楼梯顶端退让后，1.19 m × 2 m 的 `Landing Apron Deck` 只能把玩家送进 4 m 宽的陷阱网格带。保持楼梯（外移量 1.2 m）、三套平台地面网格（64/32/32 格）、三套吊板天花板网格、三块平台的位置/长度与整体布局全部不变，仅把左右衔接延长段在前后方向加宽为 8 m（Z=-64…-56，与桥面加宽段外缘齐平）；长度仍为 1.19 m（X=±28…±29.19），不向外加长也不外移。
+- `AfterThunderSet.BuildBridge(shared)`：`Landing Apron Deck` 尺寸改为 (1.19, .36, 8)；侧护栏 `Apron Guard/Stringer/Channel` 改到 Z=±3.89/±3.76 外缘，`Apron Rail` 立柱在 X=±29.08；外端 X=±29.08 加端护栏 `Apron End Guard/Stringer/Channel/Rail`（仅封住 Z=±(0.89…3.89)，中央保留 1.78 m 开口对接 2 m 宽楼梯平台）；新增 6 根 `Apron Outrigger` 托梁。删除侧平台外端 `Wing End Guard/Stringer/Channel/Rail`（每侧 4 组、共 16 个部件），平台外端 8 m 宽全部向延长段敞开。
+- `DoubleLayerFacilityAuthoring.FrontBridge.cs`：碰撞盒同步——`Landing Apron Deck *` 改为 1.19×8 m，`Apron Front/Rear Guardrail *` 移到 Z=±3.89，新增 4 个 `Apron End Guardrail *` 并移除 4 个 `Wing End Guardrail *`（碰撞盒总数仍为 46）；校验补充延长段 8 m 宽、1.19 m 长与中心位置不变、双轴镜像（`Apron End *`、`Apron Outrigger` 等）及旧平台端护栏必须不存在；新增 `FACILITY_FRONT_BRIDGE_APRON_SIDESTEP_PASS left|right` 校验延长段 Z 满 8 m、网格带（|Z|<2 m）外侧到走道边缘的侧移走廊、x=±28 交界无护栏阻挡且甲板高 7.98 m；`ValidateFrontBridgePlatformWalks` 增加「楼梯平台→延长段→侧移→2 m 走道」往返路线。
+- 结果：玩家下楼梯后可在延长段内沿前后方向水平移动到网格带之外（Z=-64…-62 或 -58…-56），直接进入前后 2 m 走道，不必经过任何陷阱格；网格、平台、吊板、楼梯与整体布局均未移动。`UpdateFacilityFrontBridge`、`ValidateSavedScene`、`RenderPreview` 在 Unity 6000.6.12f1 批处理通过（PANEL/PLATFORM/STAIR_SETBACK/APRON_SIDESTEP/WALK/FLANK_ACCESS/CROSSING/PASS）；新预览 `35-front-bridge-apron-widened.png`、`36-front-bridge-aprons-overview.png`，备份/日志/预览副本位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/front-bridge-platform/apron-widen/`。未重新完整 Build，未人工 Play Mode。
+
+## 雷鸣工厂正面天桥中路平台（2026-12-19）
+
+- `AfterThunderSet.BuildBridge(shared)` 在正面天桥中路吊板（`Front Bridge Trap Panels/middle`，16×4 m，X=-8…8、Z=-62…-58、厚 0.12 m、底面 Y=6.98，与平台同投影）上方把 56 m 天桥中部展宽：顶面 Y=8.10 的 16×4 m 平台位于 Z=-62…-58，前后各保留 2 m 连续走道（外缘 Z=-64/-56，护栏中心 Z=±3.89），四个 45° 喇叭口在 X=±11 接回原 2 m 桥面。展宽段原护栏/纵梁/斜撑拆为外侧两段，新增翼侧与斜段护栏、立柱、格构和悬挑梁，几何关于 Z=-60 前后镜像。`AfterThunderSetAuthoring.UpdateFrontBridgePrefab` 每次重建：按名称+位置复用旧部件、克隆基础部件补齐新部件、删除过期部件并刷新 `appliedAppearance`。
+- `DoubleLayerFacilityAuthoring.FrontBridge.cs` 在 `Front Bridge Walkway Collision` 下配置分段护栏、平台/走道/喇叭口碰撞盒，并新增 `Front Bridge Middle Platform/TrapPlacementGrid_front-bridge-platform` 平台地面陷阱网格：16 列×4 行 1 m 格全部开启（高度 8.12，`SurfaceKind.Platform`，可放 45 个 2×2 地面陷阱落位）。`Gameplay.cs` 将该网格排除在防区 pad 计数之外；`TrapPlacementGridEditor.ValidateTrapGrids` 对高出地面走道 1.5 m 以上的网格不再统计走道占用与地面重叠。
+- `ValidateFrontBridgePlatform`（`FACILITY_FRONT_BRIDGE_PLATFORM_PASS`）校验平台/前后 2 m 走道/喇叭口镜像、64 格支撑与放置；`ValidateFrontBridgePlatformWalks`（`FACILITY_FRONT_BRIDGE_PLATFORM_WALK_PASS`）用正式 FPS 胶囊走通前后走道、喇叭口和平台往返，既有全桥与楼梯通行（`FACILITY_FRONT_BRIDGE_CROSSING_PASS`、`FACILITY_FLANK_ACCESS_PASS`）保持通过。
+- 下方中路吊板同步加长到 4 米：仍为 16 米宽 × 0.12 米厚、中心 (0, 7.04, -60)、材质与父级连接不变，天花板网格由 16×2（32 格、8 个 2×2 位）变为 16×4（64 格、16 个 2×2 位）；左右桥底板仍为 8×2、2 米深，场内三块路口吊板逐项对比改前备份未变。`FACILITY_FRONT_BRIDGE_PANEL_PASS` 现在输出 `left/right depth=2m grid=8x2 capacity=4`、`middle depth=4m grid=16x4 capacity=16`。
+- `UpdateFacilityFrontBridge`、`ValidateSavedScene`、`RenderPreview` 在 Unity 6000.6.12f1 批处理通过；新预览 `29-front-bridge-platform.png`、`30-front-bridge-platform-walkway.png`、`31-front-bridge-ceiling-panel.png`，备份、日志和预览副本位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/front-bridge-platform/`。未重新执行完整 `Build`，未进行人工 Play Mode。
+## 雷鸣工厂正面天桥楼梯顶端退让（不移动网格）（2026-12-19）
+
+- 问题与方案：左右 8×4 平台陷阱网格外缘在 X=±28，原楼梯顶端平台内缘在 X=±27.99，楼梯口紧贴最外侧陷阱格。保持三套地面陷阱网格（位置/掩码/尺寸逐项同改前）、三块平台与三块吊板不动；将左右 `exterior-flank-access-{left,right}-*` 整套楼梯组件（各 74 个：顶部平台、护栏/栏杆、30 级踏步、斜梁/扶手、走面、支撑柱，以及底部 crosswalk 平台、栏杆、立柱与支柱）沿 X 轴整体外移 1.2 m（左 -1.2、右 +1.2），全部尺寸、旋转与相对关系不变。两份地图源（`Assets/Editor/MapSources/double-layer-facility.json` 与 `C:/MapForge/wwwroot/examples/double-layer-facility.json`）同步且 SHA256 一致（仅 148 个对象的 position.x 变化）；底部 crosswalk 外挑至 X=±41.0，仍由原钢支柱落地支撑，并与两侧高台在 X 向保留 1.445 m 搭接。
+- `AfterThunderSet.BuildBridge(shared)` 在 X=±28…±29.19 新增 1.19 m × 2 m 的楼梯衔接平台 `Landing Apron Deck`（顶面 Y=7.98，与楼梯平台齐平）及 `Apron Guard/Stringer/Channel/Rail`，沿 Z=±0.89 连接桥端护栏与楼梯平台护栏。`FrontBridge.cs` 新增 6 个衔接平台/护栏碰撞盒（共 46 个），扩展镜像/尺寸/衔接校验与 `FACILITY_FRONT_BRIDGE_STAIR_SETBACK_PASS left/right clearance=1.19m`（距最外陷阱格 1.19 m，阈值 ≥1 m；所有楼梯组件不得越过衔接平台外沿）；三套平台网格仍为 64+32+32=128 格、21/45/21 个 2×2 落位。
+- `FrontDefense.cs` 的 `ValidateFlankAccess` 改按衔接平台外沿（X=±29.19）检查楼梯顶端接合，允许底部 crosswalk 随楼梯外移并校验其与高台 X 向搭接 ≥1 m；`ValidateFrontBridgePlatformWalks` 增加经衔接平台到外移后楼梯平台（X=±29.77）的往返；`UpdateFacilityFrontDefensePlatforms` 开始时重建天桥预制体。
+- Unity 6000.6.12f1 批处理 `UpdateFacilityFrontDefensePlatforms`、`ValidateSavedScene`、`RenderPreview` 通过（含三段 PANEL/PLATFORM_PASS、SETBACK_PASS、PLATFORM_WALK_PASS、FLANK_ACCESS_PASS、FRONT_BRIDGE_CROSSING_PASS、DEFENSE_STAIRS_PASS、DOUBLE_LAYER_FACILITY_VALIDATION_PASS）；新预览 `34-front-bridge-stair-setback.png`，备份/日志/预览副本位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/front-bridge-platform/stair-setback/`。未重新完整 Build、未人工 Play Mode。
+
+## 雷鸣工厂正面天桥三平台与吊板（2026-12-19）
+
+- `AfterThunderSet.BuildBridge(shared)` 在正面 56 m 天桥的中路与左右两侧生成三块抬高平台（顶面 Y=8.10、距桥面 0.12 m、前后贯穿 Z=-62…-58 共 4 m 宽）：中路 16×4 m（X=-8…8），左右各 8×4 m（X=-28…-20 与 X=20…28）。每块平台前后各保留 2 m 连续走道（外缘 Z=-64/-56，护栏中心 Z=±3.89）。中路平台四角由 45° 喇叭口在 X=±11 接回 2 m 桥面；两侧平台仅内侧各两个 45° 喇叭口在 X=±17 接回 2 m 桥面，外侧 X=±28 设 3 m 端护栏，中央留 1.78 m 开口对着楼梯平台。几何关于 Z=-60 前后镜像、关于 X=0 左右镜像。原护栏/纵梁/桁架缩至 X=±11…±17 两段（各 6 m），新增两侧翼护栏/立柱/格构/悬挑梁与端部构件；原桥面（Footway）、双墩、墩基与悬挑膝撑未改。`AfterThunderSetAuthoring.UpdateFrontBridgePrefab` 仍每次重建：按名称+位置复用旧部件、克隆基础部件补齐新部件、删除过期部件并刷新 `appliedAppearance`。
+- `DoubleLayerFacilityAuthoring.FrontBridge.cs` 在 `Front Bridge Walkway Collision` 下配置 40 个分段护栏/平台/走道/喇叭口碰撞盒（`Platform Deck Left/Middle/Right`、`Wing Deck Front/Rear *`、`Wing End Guardrail *`、`Wing Flare *` 等）；分组改名 `Front Bridge Trap Platforms`，内含三套平台地面陷阱网格 `TrapPlacementGrid_front-bridge-platform[-left|-right]`：中路 16×4（64 格，45 个 2×2 落位），左右各 8×4（32 格，21 个 2×2 落位），全部 `SurfaceKind.Platform`、高度 8.12。`Gameplay.cs` 按前缀排除三套平台网格；`TrapPlacementGridEditor.ValidateTrapGrids` 对高出地面走道 1.5 m 以上的网格不再统计走道占用与地面重叠。
+- 下方三块吊板（`Front Bridge Trap Panels/left|middle|right`）全部改为沿道路方向深 4 m（Z=-62…-58）：宽仍为 8/16/8 m、厚 0.12 m、中心 X=-24/0/24（Y=7.04，Z=-60）、材质与父级/支撑盒挂接不变；天花板网格自动为 8×4、16×4、8×4（2×2 容量 8/16/8）。场内三块路口吊板与楼梯/平台道具逐项对比改前备份未变。`FACILITY_FRONT_BRIDGE_PANEL_PASS` 输出三段 `depth=4m` 及对应 `grid=…x4`。
+- `ValidateFrontBridgePlatform`（`FACILITY_FRONT_BRIDGE_PLATFORM_PASS left|middle|right`）校验三平台尺寸、前后 2 m 走道、八个喇叭口、双轴镜像、40 个碰撞盒、128 格支撑与落位；`ValidateFrontBridgePlatformWalks`（`FACILITY_FRONT_BRIDGE_PLATFORM_WALK_PASS`）用正式 FPS 胶囊走通三平台、前后走道、全部喇叭口及两侧经端部开口到楼梯平台的往返；既有全桥、楼梯与两侧平台通行（`FACILITY_FRONT_BRIDGE_CROSSING_PASS`、`FACILITY_FLANK_ACCESS_PASS`）保持通过。
+- `UpdateFacilityFrontBridge`、`ValidateSavedScene`、`RenderPreview` 在 Unity 6000.6.12f1 批处理通过；预览 `29/30/31/32-front-bridge-*.png` 与 `33-front-bridge-left-platform.png`，备份、日志和预览副本位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/front-bridge-platform/`。未重新执行完整 `Build`，未进行人工 Play Mode。
+
 ## 雷鸣工厂中路前方栏杆让位楼梯与右侧镜像护栏
 
 - 中路左缘（X=-8.22）的 AfterThunder 共享护栏 `Lane/Rail/01`（`Assets/Models/FacilityPeriphery/AfterThunder/Lane-Rail-01.prefab` 实例，挂 `M3`）原沿 Z=-100.21…-84.21，与左侧前方高台楼梯（Z=-84.75…-81.85）重叠约 0.5 m；现沿中路向前（-Z，朝外场）平移 1.0 m 至根部 z=-78.58，护栏 Z=-101.22…-85.22，与楼梯净距约 0.47 m。
@@ -47,8 +76,8 @@
 ## 雷鸣工厂正面天桥陷阱板
 
 - 正面天桥从 47 米延长到 56 米，桥面和纵向构件的投影对齐左右路外缘 X=±28 米。桥中线按 1 米路网格对齐到 Z=-60，沿用原双墩。共享外观使用 `Bridge-Structure-01.prefab` 和《雷霆之后》的 M5 绑定，`MapForge/Update Facility Front Bridge` 可定向更新。
-- `DoubleLayerFacilityAuthoring.FrontBridge.cs` 从地图的车道边线定位桥底三块实体平板。每块沿道路方向深 2 米，底面高 6.98 米，左右各 8 列，中间 16 列。完整生成和布景重绑复用平板配置与 `CeilingTrapGridAuthoring`。
-- Unity 保存重载通过桥跨、路网格线、货运净空和布防网格校验。编辑器逐个位点使用玩家放置射线，并在三路同时实装 4、8、4 个 2×2 米「扼喉之灯」。预览与备份位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000020\`。
+- `DoubleLayerFacilityAuthoring.FrontBridge.cs` 从地图的车道边线定位桥底三块实体平板，统一厚 0.12 米、中心 Z=-60、底面高 6.98 米并沿用 `FacilityCeilingPanel.mat`：2026-12-19 起三块均沿道路方向深 4 米（Z=-62…-58），宽度仍为 8/16/8 米，天花板网格分别为 8×4、16×4、8×4（与上方各自平台同投影；左右两块原为 8×2、2 米深）。三块吊板仍分别挂于 `Front Bridge Trap Panels/left|middle|right`，中心不变；厂房内三块路口吊板保持原尺寸。完整生成和布景重绑复用平板配置与 `CeilingTrapGridAuthoring`。
+- Unity 保存重载通过桥跨、路网格线、货运净空和布防网格校验。编辑器逐个位点使用玩家放置射线（2×2 米「扼喉之灯」容量左/中/右为 4、16、4 个）。预览与备份位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000020\`。
 
 ## 雷鸣工厂中路外场高台
 

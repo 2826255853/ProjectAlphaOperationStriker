@@ -663,39 +663,212 @@ namespace AlphaStriker.Cinematics
         Transform BuildBridge(Transform parent, bool shared)
         {
             const float railSpacing = 1.6f;
+            const float platformWidth = 16f;
+            const float sidePlatformWidth = 8f;
+            const float platformDepth = 4f;
+            const float sideCenter = 24f;
+            const float endInset = .11f;
+            const float flareLength = 4.2426407f;
+            const float flareWidth = 2.1213203f;
             float width = shared ? SharedBridgeWidth : 47f;
             int lastRail = Mathf.FloorToInt((width * .5f - .79f) / railSpacing);
             var beam = Node("Gantry", parent);
             Shape(beam,"Footway",Vector3.zero,new Vector3(width,.36f,SharedBridgeDepth),steel);
-            foreach (int side in new[]{-1,1})
+
+            if (shared)
             {
-                Shape(beam,"Channel",new Vector3(0,-.64f,side*.76f),new Vector3(width,.16f,.22f),steel);
-                Shape(beam,"Guard",new Vector3(0,1.28f,side*.89f),new Vector3(width,.07f,.07f),enamel);
-                Shape(beam,"Stringer",new Vector3(0,.77f,side*.89f),new Vector3(width,.05f,.05f),steel);
-                for (int i = -lastRail; i <= lastRail; i++)
+                // Middle-lane skybridge platform (16 x 4 m) and the mirrored left/right
+                // lane platforms (8 x 4 m): each raised deck is 4 m wide front-to-back,
+                // leaves a 2 m walkway on both sides and rejoins the 2 m deck by 45 degree
+                // flares. The side platforms close their outer end at the stair landings.
+                void AddFlare(float xFull, float xNarrow, int zSide)
                 {
-                    Shape(beam,"Rail",new Vector3(i*railSpacing,.66f,.89f*side),new Vector3(.08f,1.3f,.08f),steel);
-                    float latticeLength = shared && Mathf.Abs(i) == lastRail ? 1.6f : 1.71f;
-                    Shape(beam,"Lattice",new Vector3(i*railSpacing,-.38f,.76f*side),new Vector3(latticeLength,.096f,.13f),steel)
-                        .localRotation = Quaternion.Euler(0,0,i%2==0?18:-18);
+                    var a = new Vector2(xFull, zSide * 4f);
+                    var b = new Vector2(xNarrow, zSide * 1f);
+                    Vector2 along = (b - a).normalized;
+                    var perpendicular = new Vector2(-along.y, along.x);
+                    if (perpendicular.y * zSide > 0f) perpendicular = -perpendicular;
+                    Vector2 center = (a + b) * .5f + perpendicular * (flareWidth * .5f);
+                    float yaw = Mathf.Atan2(-along.y, along.x) * Mathf.Rad2Deg;
+                    var rotation = Quaternion.Euler(0f, yaw, 0f);
+                    // The flare deck sits 1 mm low so its hidden overlap under the
+                    // wing deck and original footway cannot z-fight with their top faces.
+                    Shape(beam, "Wing Flare Deck", new Vector3(center.x, -.001f, center.y),
+                        new Vector3(flareLength, .36f, flareWidth), steel).localRotation = rotation;
+                    Shape(beam, "Flare Guard", new Vector3((xFull + xNarrow) * .5f, 1.28f, zSide * 2.39f),
+                        new Vector3(flareLength, .07f, .07f), enamel).localRotation = rotation;
+                    Shape(beam, "Flare Stringer", new Vector3((xFull + xNarrow) * .5f, .77f, zSide * 2.39f),
+                        new Vector3(flareLength, .05f, .05f), steel).localRotation = rotation;
+                    Shape(beam, "Flare Channel", new Vector3((xFull + xNarrow) * .5f, -.64f, zSide * 2.26f),
+                        new Vector3(flareLength, .16f, .22f), steel).localRotation = rotation;
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float t = (i + 1) * .25f;
+                        float x = Mathf.Lerp(xFull, xNarrow, t);
+                        Shape(beam, "Flare Rail", new Vector3(x, .66f, zSide * (3.89f - 3f * t)),
+                            new Vector3(.08f, 1.3f, .08f), steel);
+                        if (i == 1) continue;
+                        Shape(beam, "Flare Lattice", new Vector3(x, -.38f, zSide * (3.76f - 3f * t)),
+                            new Vector3(1.71f, .096f, .13f), steel).localRotation =
+                            rotation * Quaternion.Euler(0f, 0f, i == 0 ? 18f : -18f);
+                    }
                 }
-                if (shared)
+
+                void AddSection(float centerX, float sectionWidth, bool outerEnd, int outerSign)
                 {
-                    const float pier = 17.7f;
-                    Shape(beam, "Pier", new Vector3(side * pier, -3.9f, 0), new Vector3(.56f, 7.8f, .84f), steel);
-                    Shape(beam, "Pier foundation", new Vector3(side * pier, -7.61f, 0), new Vector3(1.08f, .38f, 1.18f), steel);
+                    Shape(beam, "Platform Deck", new Vector3(centerX, .24f, 0f),
+                        new Vector3(sectionWidth, .12f, platformDepth), steel);
+                    float straightSpan = outerEnd ? sectionWidth - endInset : sectionWidth;
+                    float straightCenter = outerEnd ? centerX - outerSign * endInset * .5f : centerX;
+                    foreach (int zSide in new[] { -1, 1 })
+                    {
+                        float z = zSide;
+                        Shape(beam, "Wing Deck", new Vector3(centerX, 0f, z * 2.5f),
+                            new Vector3(sectionWidth, .36f, 3f), steel);
+                        Shape(beam, "Wing Guard", new Vector3(straightCenter, 1.28f, z * 3.89f),
+                            new Vector3(straightSpan, .07f, .07f), enamel);
+                        Shape(beam, "Wing Stringer", new Vector3(straightCenter, .77f, z * 3.89f),
+                            new Vector3(straightSpan, .05f, .05f), steel);
+                        Shape(beam, "Wing Channel", new Vector3(straightCenter, -.64f, z * 3.76f),
+                            new Vector3(straightSpan, .16f, .22f), steel);
+                        float lastX = outerEnd ? centerX + outerSign * (sectionWidth * .5f - endInset)
+                            : centerX + sectionWidth * .5f;
+                        float firstX = centerX - outerSign * sectionWidth * .5f;
+                        int railCount = outerEnd ? 6 : 11;
+                        for (int i = 0; i < railCount; i++)
+                        {
+                            float t = i / (float)(railCount - 1);
+                            float x = outerEnd ? Mathf.Lerp(lastX, firstX, t)
+                                : Mathf.Lerp(centerX - sectionWidth * .5f, centerX + sectionWidth * .5f, t);
+                            Shape(beam, "Wing Rail", new Vector3(x, .66f, z * 3.89f),
+                                new Vector3(.08f, 1.3f, .08f), steel);
+                            // Keep the brace at the outer end post inside the 56 m bridge projection.
+                            float latticeX = outerEnd && i == 0 ? x - outerSign * .855f : x;
+                            Shape(beam, "Wing Lattice", new Vector3(latticeX, -.38f, z * 3.76f),
+                                new Vector3(1.71f, .096f, .13f), steel).localRotation =
+                                Quaternion.Euler(0f, 0f, i % 2 == 0 ? 18f : -18f);
+                        }
+                        float[] arms = outerEnd ? new[] { -2.8f, 0f, 2.8f } : new[] { -6f, -3f, 0f, 3f, 6f };
+                        foreach (float offset in arms)
+                            Shape(beam, "Wing Outrigger", new Vector3(centerX + offset, -.28f, z * 2.36f),
+                                new Vector3(.18f, .2f, 2.68f), steel);
+                        // The platform outer end stays open across its full 8 m width: the
+                        // widened landing apron below fills the drop, so no wing end guard.
+                    }
+                }
+
+                AddSection(0f, platformWidth, false, 0);
+                AddSection(-sideCenter, sidePlatformWidth, true, -1);
+                AddSection(sideCenter, sidePlatformWidth, true, 1);
+                foreach (int zSide in new[] { -1, 1 })
+                {
+                    AddFlare(8f, 11f, zSide);
+                    AddFlare(-8f, -11f, zSide);
+                    AddFlare(-20f, -17f, zSide);
+                    AddFlare(20f, 17f, zSide);
+                }
+
+                const float narrowStart = 11f;
+                const float narrowEnd = 17f;
+                const float narrowLength = narrowEnd - narrowStart;
+                const float narrowCenter = (narrowStart + narrowEnd) * .5f;
+                foreach (int zSide in new[] { -1, 1 })
+                {
+                    foreach (int xSide in new[] { -1, 1 })
+                    {
+                        Shape(beam, "Channel", new Vector3(xSide * narrowCenter, -.64f, zSide * .76f),
+                            new Vector3(narrowLength, .16f, .22f), steel);
+                        Shape(beam, "Guard", new Vector3(xSide * narrowCenter, 1.28f, zSide * .89f),
+                            new Vector3(narrowLength, .07f, .07f), enamel);
+                        Shape(beam, "Stringer", new Vector3(xSide * narrowCenter, .77f, zSide * .89f),
+                            new Vector3(narrowLength, .05f, .05f), steel);
+                    }
+                    for (int i = -lastRail; i <= lastRail; i++)
+                    {
+                        float x = i * railSpacing;
+                        if (Mathf.Abs(x) < narrowStart - .001f || Mathf.Abs(x) > narrowEnd + .001f) continue;
+                        Shape(beam, "Rail", new Vector3(x, .66f, zSide * .89f),
+                            new Vector3(.08f, 1.3f, .08f), steel);
+                        Shape(beam, "Lattice", new Vector3(x, -.38f, zSide * .76f),
+                            new Vector3(1.71f, .096f, .13f), steel).localRotation =
+                            Quaternion.Euler(0f, 0f, i % 2 == 0 ? 18f : -18f);
+                    }
+                }
+                const float pier = 17.7f;
+                foreach (int xSide in new[] { -1, 1 })
+                {
+                    Shape(beam, "Pier", new Vector3(xSide * pier, -3.9f, 0f), new Vector3(.56f, 7.8f, .84f), steel);
+                    Shape(beam, "Pier foundation", new Vector3(xSide * pier, -7.61f, 0f), new Vector3(1.08f, .38f, 1.18f), steel);
                     foreach (float direction in new[] { -1f, 1f })
                     {
-                        var lower = new Vector3(side * pier, -2.6f, 0);
-                        var upper = new Vector3(side * (pier + direction * 3.4f), -.5f, 0);
+                        var lower = new Vector3(xSide * pier, -2.6f, 0f);
+                        var upper = new Vector3(xSide * (pier + direction * 3.4f), -.5f, 0f);
                         var span = upper - lower;
                         Shape(beam, "Cantilever knee", (lower + upper) * .5f, new Vector3(span.magnitude, .24f, .48f), steel)
                             .localRotation = Quaternion.FromToRotation(Vector3.right, span);
                     }
                 }
-                else
-                    for (int i=0; i<3; i++)
-                        Shape(beam,"Pier",new Vector3(side*(9.3f+i*6f),-3.9f,0),new Vector3(.56f,7.8f,.84f),steel);
+                // 1.19 m x 8 m landing aprons bridge each side platform edge (x=+-28) to the
+                // stair landings, which are shifted 1.2 m outward so each stair top keeps a
+                // clear setback from the fixed trap grids. Only the front-to-back width grows
+                // (2 m -> 8 m, flush with the bridge outer edges): the apron length and the
+                // grids stay fixed, and players can step sideways on the apron past the
+                // 4 m grid band into the 2 m front/rear walkways.
+                const float apronLength = 1.19f;
+                const float apronWidth = 8f;
+                const float apronCenter = 28f + apronLength * .5f;
+                const float apronOuter = 28f + apronLength;
+                const float apronGuardStart = 28f - endInset;
+                const float apronGuardEnd = apronOuter - endInset;
+                const float apronGuardLength = apronGuardEnd - apronGuardStart;
+                const float apronGuardCenter = (apronGuardStart + apronGuardEnd) * .5f;
+                const float apronEndChannel = apronOuter - .24f;
+                foreach (int xSide in new[] { -1, 1 })
+                {
+                    float sign = xSide;
+                    Shape(beam, "Landing Apron Deck", new Vector3(sign * apronCenter, 0f, 0f),
+                        new Vector3(apronLength, .36f, apronWidth), steel);
+                    foreach (int zSide in new[] { -1, 1 })
+                    {
+                        float z = zSide;
+                        Shape(beam, "Apron Guard", new Vector3(sign * apronGuardCenter, 1.28f, z * 3.89f),
+                            new Vector3(apronGuardLength, .07f, .07f), enamel);
+                        Shape(beam, "Apron Stringer", new Vector3(sign * apronGuardCenter, .77f, z * 3.89f),
+                            new Vector3(apronGuardLength, .05f, .05f), steel);
+                        Shape(beam, "Apron Channel", new Vector3(sign * apronCenter, -.64f, z * 3.76f),
+                            new Vector3(apronLength, .16f, .22f), steel);
+                        Shape(beam, "Apron Rail", new Vector3(sign * apronGuardEnd, .66f, z * 3.89f),
+                            new Vector3(.08f, 1.3f, .08f), steel);
+                        Shape(beam, "Apron End Guard", new Vector3(sign * apronGuardEnd, 1.28f, z * 2.39f),
+                            new Vector3(.07f, .07f, 3f), enamel);
+                        Shape(beam, "Apron End Stringer", new Vector3(sign * apronGuardEnd, .77f, z * 2.39f),
+                            new Vector3(.05f, .05f, 3f), steel);
+                        Shape(beam, "Apron End Channel", new Vector3(sign * apronEndChannel, -.64f, z * 2.39f),
+                            new Vector3(.22f, .16f, 3f), steel);
+                        Shape(beam, "Apron End Rail", new Vector3(sign * apronGuardEnd, .66f, z * .89f),
+                            new Vector3(.08f, 1.3f, .08f), steel);
+                    }
+                    foreach (float z in new[] { -2.36f, 0f, 2.36f })
+                        Shape(beam, "Apron Outrigger", new Vector3(sign * 28.45f, -.28f, z),
+                            new Vector3(1.1f, .2f, .18f), steel);
+                }
+                return beam;
+            }
+
+            foreach (int zSide in new[]{-1,1})
+            {
+                Shape(beam,"Channel",new Vector3(0,-.64f,zSide*.76f),new Vector3(width,.16f,.22f),steel);
+                Shape(beam,"Guard",new Vector3(0,1.28f,zSide*.89f),new Vector3(width,.07f,.07f),enamel);
+                Shape(beam,"Stringer",new Vector3(0,.77f,zSide*.89f),new Vector3(width,.05f,.05f),steel);
+                for (int i = -lastRail; i <= lastRail; i++)
+                {
+                    Shape(beam,"Rail",new Vector3(i*railSpacing,.66f,.89f*zSide),new Vector3(.08f,1.3f,.08f),steel);
+                    float latticeLength = Mathf.Abs(i) == lastRail ? 1.6f : 1.71f;
+                    Shape(beam,"Lattice",new Vector3(i*railSpacing,-.38f,.76f*zSide),new Vector3(latticeLength,.096f,.13f),steel)
+                        .localRotation = Quaternion.Euler(0,0,i%2==0?18:-18);
+                }
+                for (int i=0; i<3; i++)
+                    Shape(beam,"Pier",new Vector3(zSide*(9.3f+i*6f),-3.9f,0),new Vector3(.56f,7.8f,.84f),steel);
             }
             return beam;
         }

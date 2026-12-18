@@ -99,6 +99,7 @@ public static partial class DoubleLayerFacilityAuthoring
             ValidateFlankAccess(controller, objects);
             ValidateDefenseAccess(controller, objects);
             ValidateDefenseStairs(controller, objects);
+            ValidateFrontBridgePlatformWalks(controller);
             foreach (float side in new[] { -1f, 1f })
             {
                 float x = side * 49f;
@@ -194,6 +195,21 @@ public static partial class DoubleLayerFacilityAuthoring
         camera.fieldOfView = 72f;
         RenderShot(camera, target, new Vector3(-13.96f, 1.7f, -92.5f), new Vector3(-13.96f, 1.6f, -82f), "27-front-platform-stair-player.png");
         RenderShot(camera, target, new Vector3(-13.96f, 1.7f, -31.6f), new Vector3(-13.96f, 1.7f, -38f), "28-rear-platform-stair-player.png");
+        camera.fieldOfView = 46f;
+        RenderShot(camera, target, new Vector3(0f, 17f, -78f), new Vector3(0f, 7.9f, -60f), "29-front-bridge-platform.png");
+        camera.fieldOfView = 72f;
+        RenderShot(camera, target, new Vector3(-20f, 9.6f, -54.5f), new Vector3(0f, 8.0f, -60f), "30-front-bridge-platform-walkway.png");
+        camera.fieldOfView = 60f;
+        RenderShot(camera, target, new Vector3(0f, 2.6f, -76f), new Vector3(0f, 6.8f, -60f), "31-front-bridge-ceiling-panel.png");
+        camera.fieldOfView = 62f;
+        RenderShot(camera, target, new Vector3(0f, 42f, -98f), new Vector3(0f, 7.6f, -60f), "32-front-bridge-three-platforms.png");
+        camera.fieldOfView = 55f;
+        RenderShot(camera, target, new Vector3(-24f, 14.5f, -72f), new Vector3(-22f, 7.9f, -60f), "33-front-bridge-left-platform.png");
+        RenderShot(camera, target, new Vector3(36f, 12.5f, -68.5f), new Vector3(27f, 7.9f, -60f), "34-front-bridge-stair-setback.png");
+        camera.fieldOfView = 52f;
+        RenderShot(camera, target, new Vector3(42f, 14.5f, -73f), new Vector3(27.2f, 7.9f, -60.5f), "35-front-bridge-apron-widened.png");
+        camera.fieldOfView = 60f;
+        RenderShot(camera, target, new Vector3(0f, 26f, -96f), new Vector3(0f, 7.8f, -59.5f), "36-front-bridge-aprons-overview.png");
     }
 
     private static void RenderRearPreviews(Camera camera, RenderTexture target)
