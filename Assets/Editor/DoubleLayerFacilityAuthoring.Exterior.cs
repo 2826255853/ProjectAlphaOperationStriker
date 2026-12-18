@@ -13,9 +13,9 @@ public static partial class DoubleLayerFacilityAuthoring
         if (!objects.TryGetValue("exterior-yard-slab", out var yard))
             throw new InvalidOperationException("Missing exterior defense yard.");
         var renderer = yard.GetComponentInChildren<Renderer>();
-        if (renderer == null || Vector3.Distance(renderer.bounds.size, new Vector3(96f, .5f, 64f)) > .02f ||
+        if (renderer == null || Vector3.Distance(renderer.bounds.size, new Vector3(112f, .5f, 64f)) > .02f ||
             Vector3.Distance(renderer.bounds.center, new Vector3(0f, -.25f, -72f)) > .02f)
-            throw new InvalidOperationException("Exterior yard must measure 96 x 64 m, centered at z=-72.");
+            throw new InvalidOperationException("Exterior yard must measure 112 x 64 m, centered at z=-72.");
 
         foreach (float side in new[] { -1f, 1f })
         {
@@ -37,6 +37,7 @@ public static partial class DoubleLayerFacilityAuthoring
             RequireExteriorSupport(new Vector3(x, 0f, z));
 
         ValidateCenterRoadPlatformLayout(objects);
+        ValidateFlankPlatformLayout(objects);
 
         foreach (string side in new[] { "left", "right" })
         {
@@ -64,8 +65,8 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         Debug.Log("FACILITY_WING_APPROACH_PASS: mirrored route nodes, concealed sources and visible outer approaches and ramps from both upper posts.");
         ValidateExteriorPlayerMovement();
-        Debug.Log("FACILITY_EXTERIOR_PASS: 96 x 64 m supported yard, four 2 m tall center road platforms, " +
-            "two 12 x 10 m AA platforms, actual FPS capsule walked both ramps and crossed the entrance apron.");
+        Debug.Log("FACILITY_EXTERIOR_PASS: 112 x 64 m supported yard, eight mirrored roadside platforms, " +
+            "two 12 x 10 m AA platforms, actual FPS capsule walked both access ramps and all four connections in both directions.");
         Debug.Log("FACILITY_REAR_WALK_PASS: actual FPS capsule walked both side roads, both freight ramps in both directions and the upper crosswalk.");
         Debug.Log("FACILITY_WING_WALK_PASS: actual FPS capsule crossed the pump hall and west balcony, and walked the east steel stair to the control cab and upper corridor in both directions.");
     }
@@ -95,22 +96,19 @@ public static partial class DoubleLayerFacilityAuthoring
             controller.slopeLimit = source.slopeLimit;
             controller.skinWidth = source.skinWidth;
             controller.minMoveDistance = 0f;
-            foreach (float x in new[] { -36f, 36f })
+            foreach (float side in new[] { -1f, 1f })
             {
-                var route = new[]
+                float x = side * 49f;
+                WalkWingRoute(controller, "exterior AA platform access " + x,
+                    new Vector3(x, 0f, -43f),
+                    new Vector3(x, 2.4f, -58f),
+                    new Vector3(x, 2.4f, -62f));
+                foreach (float z in new[] { -63.35f, -56.65f })
                 {
-                    new Vector3(x, 0f, -47f),
-                    new Vector3(x, 2.4f, -62f),
-                    new Vector3(x, 2.4f, -66f)
-                };
-                controller.enabled = false;
-                probe.transform.position = route[0] + Vector3.up * .05f;
-                controller.enabled = true;
-                Physics.SyncTransforms();
-                for (int i = 1; i < route.Length; i++)
-                    WalkTo(controller, route[i], "exterior AA platform ascent " + x + " segment " + i);
-                for (int i = route.Length - 2; i >= 0; i--)
-                    WalkTo(controller, route[i], "exterior AA platform descent " + x + " segment " + i);
+                    WalkWingRoute(controller, $"AA platform connection {x}, {z}",
+                        new Vector3(side * 38f, 2f, z),
+                        new Vector3(side * 45f, 2.4f, z));
+                }
             }
             controller.enabled = false;
             probe.transform.position = new Vector3(-30f, .05f, -35f);
@@ -124,7 +122,7 @@ public static partial class DoubleLayerFacilityAuthoring
                 float road = 40f * side;
                 float lane = 27f * side;
                 controller.enabled = false;
-                probe.transform.position = new Vector3(road, .05f, -42f);
+                probe.transform.position = new Vector3(side * 41f, .05f, -42f);
                 controller.enabled = true;
                 Physics.SyncTransforms();
                 WalkTo(controller, new Vector3(road, 0f, 8f), "side service road");
@@ -174,7 +172,9 @@ public static partial class DoubleLayerFacilityAuthoring
         RenderShot(camera, target, new Vector3(86f, 98f, -151f), new Vector3(0f, 2f, -42f), "12-exterior-overview.png");
         camera.fieldOfView = 75f;
         RenderShot(camera, target, new Vector3(0f, 1.7f, -90f), new Vector3(0f, 3f, -29.5f), "13-exterior-player.png");
-        RenderShot(camera, target, new Vector3(-45f, 7f, -43f), new Vector3(-37f, 2.4f, -65f), "14-aa-platform.png");
+        RenderShot(camera, target, new Vector3(-56f, 19f, -39f), new Vector3(-41f, 2.4f, -60f), "14-aa-platform.png");
+        camera.fieldOfView = 54f;
+        RenderShot(camera, target, new Vector3(0f, 85f, -104f), new Vector3(0f, 1f, -60f), "14-front-defense-platforms.png");
     }
 
     private static void RenderRearPreviews(Camera camera, RenderTexture target)

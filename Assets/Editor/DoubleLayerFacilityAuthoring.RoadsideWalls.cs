@@ -88,6 +88,9 @@ public static partial class DoubleLayerFacilityAuthoring
 
     private static bool IsCenterRoadPlatform(string id) => id.StartsWith(CenterRoadPlatformPrefix, StringComparison.Ordinal);
 
+    private static bool IsRoadDefensePlatform(string id) =>
+        IsCenterRoadPlatform(id) || id.StartsWith(FlankPlatformPrefix, StringComparison.Ordinal);
+
     [MenuItem("MapForge/Update Double Layer Facility Center Road Platform Grids")]
     public static void UpdateFacilityCenterRoadPlatformGrids()
     {
@@ -144,18 +147,20 @@ public static partial class DoubleLayerFacilityAuthoring
     }
 
     private static IEnumerable<(string name, BoxCollider support, int columns, Vector3 origin, Vector3 normal)>
-        GetCenterRoadPlatformWalls(Transform world)
+        GetRoadDefensePlatformWalls(Transform world, bool flankOnly = false)
     {
         foreach (var platform in world.GetComponentsInChildren<MapForgeObjectProperties>(true)
-                     .Where(marker => IsCenterRoadPlatform(marker.objectId)))
+                     .Where(marker => IsRoadDefensePlatform(marker.objectId)))
         {
+            if (flankOnly && IsCenterRoadPlatform(platform.objectId)) continue;
             var support = platform.GetComponentInChildren<BoxCollider>();
             if (!support || !support.enabled)
-                throw new InvalidOperationException("Missing solid center road platform: " + platform.objectId);
+                throw new InvalidOperationException("Missing solid road platform: " + platform.objectId);
             Bounds bounds = support.bounds;
             int columns = Mathf.FloorToInt(bounds.size.z + .001f);
             foreach (int sign in new[] { -1, 1 })
             {
+                if (!IsCenterRoadPlatform(platform.objectId) && sign == Mathf.Sign(bounds.center.x)) continue;
                 var origin = new Vector3(bounds.center.x + sign * bounds.extents.x, bounds.min.y,
                     bounds.center.z + sign * columns * .5f);
                 yield return (CenterRoadWallPrefix + platform.objectId + (sign < 0 ? " West" : " East"),
@@ -215,13 +220,7 @@ public static partial class DoubleLayerFacilityAuthoring
         Transform root = new GameObject(RoadsideWallRootName).transform;
         root.SetParent(world, false);
 
-        foreach (var (name, support, columns, origin, normal) in GetCenterRoadPlatformWalls(world))
-        {
-            var grid = new GameObject(name).AddComponent<TrapPlacementGrid>();
-            grid.transform.SetParent(root, false);
-            grid.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(normal, Vector3.up));
-            ConfigureRoadsideWallGrid(grid, columns, support);
-        }
+        UpdateRoadDefensePlatformWalls(world, root);
 
         foreach (var (name, columns, bottom, normal) in walls)
         {
@@ -243,6 +242,21 @@ public static partial class DoubleLayerFacilityAuthoring
             var grid = new GameObject("Wall Trap Grid - " + name).AddComponent<TrapPlacementGrid>();
             grid.transform.SetParent(panel, false);
             grid.transform.localPosition = new Vector3(-columns * .5f, RoadsideWallGridBase, RoadsideWallThickness * .5f);
+            ConfigureRoadsideWallGrid(grid, columns, support);
+        }
+    }
+
+    private static void UpdateRoadDefensePlatformWalls(Transform world, Transform root, bool flankOnly = false)
+    {
+        foreach (var (name, support, columns, origin, normal) in GetRoadDefensePlatformWalls(world, flankOnly))
+        {
+            var grid = root.Find(name)?.GetComponent<TrapPlacementGrid>();
+            if (grid == null)
+            {
+                grid = new GameObject(name).AddComponent<TrapPlacementGrid>();
+                grid.transform.SetParent(root, false);
+            }
+            grid.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(normal, Vector3.up));
             ConfigureRoadsideWallGrid(grid, columns, support);
         }
     }
@@ -286,10 +300,10 @@ public static partial class DoubleLayerFacilityAuthoring
     {
         Physics.SyncTransforms();
         var walls = GetRoadsideWalls(world).ToArray();
-        var platformWalls = GetCenterRoadPlatformWalls(world).ToArray();
+        var platformWalls = GetRoadDefensePlatformWalls(world).ToArray();
         Transform root = world.Find(RoadsideWallRootName);
         int expected = walls.Length + platformWalls.Length;
-        if (root == null || root.childCount != expected || grids.Length != expected || platformWalls.Length != 8)
+        if (root == null || root.childCount != expected || grids.Length != expected || platformWalls.Length != 12)
             throw new InvalidOperationException("Facility roadside wall panel count mismatch.");
 
         var flamethrower = AssetDatabase.LoadAssetAtPath<TrapDefinition>(FlamethrowerTrapAuthoring.DefinitionPath);
@@ -312,10 +326,10 @@ public static partial class DoubleLayerFacilityAuthoring
             var grid = root.Find(name)?.GetComponent<TrapPlacementGrid>();
             if (grid == null || !grids.Contains(grid) || grid.SupportCollider != support ||
                 Vector3.Distance(grid.transform.position, origin) > .01f)
-                throw new InvalidOperationException("Invalid center road platform wall: " + name);
+                throw new InvalidOperationException("Invalid road defense platform wall: " + name);
             platformCells += ValidateWallGrid(grid, columns, normal);
         }
-        Debug.Log($"FACILITY_CENTER_ROAD_PLATFORMS_PASS: four {CenterRoadPlatformHeight} m platforms, {platformWalls.Length} wall grids and {platformCells} open cells facing the three front lanes.");
+        Debug.Log($"FACILITY_ROAD_PLATFORMS_PASS: eight {CenterRoadPlatformHeight} m platforms, {platformWalls.Length} wall grids and {platformCells} open cells facing the three front lanes.");
         Debug.Log($"FACILITY_ROADSIDE_WALLS_PASS: {walls.Length} panels, {cells} open 1m wall cells in two rows, full-height flamethrower fits across every panel.");
 
         int ValidateWallGrid(TrapPlacementGrid grid, int columns, Vector3 normal)

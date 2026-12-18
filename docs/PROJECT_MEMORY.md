@@ -1,3 +1,9 @@
+## 雷鸣工厂正面外侧高台与防空通道
+
+- 以边路中线 X=±24 米为对称轴，新增四块 `exterior-flank-platform-*`。高台中心 X=±34.04 米，纵向和对应的内侧高台对齐，尺寸 11.92 × 20 米、顶面 Y=2 米。每座新增高台的顶面布置 12×20 个开放陷阱格，朝道路的立面布置 20×2 个开放墙格。
+- 两座防空台中心从 X=±36、Z=-64 移到 X=±49、Z=-60，外场地坪拓宽到 112 米。每座防空台以两条 2.5 米宽带护栏的缓坡分别接通同侧两座高台，保留通往地面的入口坡道和钩爪挂点。Unity 源图与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 内容一致。
+- `MapForge/Update Facility Front Defense Platforms` 定向更新正式场景，完整生成器复用同一份地图源和陷阱网格规则。Unity 保存重载验证通过，覆盖镜像布局、玩家碰撞体双向通过四条连接通道和两条入口坡道、三路怪物通行宽度、陷阱放置和防空覆盖。预览和改前备份在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000021\`。
+
 ## 雷鸣工厂正面三路怪物通行宽度
 
 - `DoubleLayerFacilityAuthoring.Gameplay.cs` 生成正面外场怪物网格时，复用 `GroundRoads.cs` 的道路宽度与地面支撑、净空判定。按从左到右，三路同地面陷阱网格共用 X=-28 至 -20、-8 至 8、20 至 28 三组边界，格距 1 米。

@@ -68,12 +68,12 @@ public static partial class DoubleLayerFacilityAuthoring
     {
         var pads = UnityEngine.Object.FindObjectsByType<MapForgeObjectProperties>(FindObjectsSortMode.None)
             .Where(item => item.tags != null && item.tags.Contains("defense-reservation")).ToArray();
-        if (pads.Length != 24) throw new InvalidOperationException("Expected 24 facility defense reservations.");
+        if (pads.Length != 28) throw new InvalidOperationException("Expected 28 facility defense reservations.");
         float area = 0f;
         foreach (var pad in pads)
         {
             Bounds bounds = pad.GetComponentInChildren<Renderer>().bounds;
-            float floor = IsCenterRoadPlatform(pad.objectId) ? bounds.max.y : bounds.min.y;
+            float floor = IsRoadDefensePlatform(pad.objectId) ? bounds.max.y : bounds.min.y;
             var blockers = Physics.OverlapBox(new Vector3(bounds.center.x, floor + 2.45f, bounds.center.z),
                 new Vector3(bounds.extents.x - .1f, 2.35f, bounds.extents.z - .1f), Quaternion.identity,
                 ~0, QueryTriggerInteraction.Ignore);
