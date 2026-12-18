@@ -245,8 +245,13 @@ namespace AlphaStriker.Cinematics
             var frame = DoubleLayerFacilityAuthoring.ResolveAfterThunderSceneryFrame(scene, bindings, source, entry.anchor);
             Require(Finite(entry.localPosition) && Finite(entry.localEulerAngles) && Finite(entry.localScale) &&
                 entry.localScale.x > 0 && entry.localScale.y > 0 && entry.localScale.z > 0, "局部位姿或缩放无效。");
-            return new Pose(frame.position + frame.rotation * entry.localPosition,
-                frame.rotation * Quaternion.Euler(entry.localEulerAngles));
+            Vector3 position = frame.position + frame.rotation * entry.localPosition;
+            if (entry.key == DoubleLayerFacilityAuthoring.FrontBridgeKey)
+            {
+                position.x = DoubleLayerFacilityAuthoring.FrontBridgeRoadCenterX(scene);
+                position.z = Mathf.Round(position.z);
+            }
+            return new Pose(position, frame.rotation * Quaternion.Euler(entry.localEulerAngles));
         }
 
         static bool Finite(Vector3 value) =>

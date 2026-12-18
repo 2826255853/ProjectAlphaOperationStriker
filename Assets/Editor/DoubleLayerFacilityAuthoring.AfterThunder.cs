@@ -60,6 +60,7 @@ public static partial class DoubleLayerFacilityAuthoring
     internal static int RebindApprovedAfterThunder(Scene scene)
     {
         int updated = AfterThunderSetAuthoring.SyncApproved(scene, install: false);
+        ConfigureFrontBridgeTrapPanels(FrontBridgeWorld(scene));
         ValidateApprovedAfterThunder(scene);
         return updated;
     }

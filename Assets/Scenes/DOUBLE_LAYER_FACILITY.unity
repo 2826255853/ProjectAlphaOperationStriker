@@ -60363,6 +60363,119 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 256625045}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &256956260
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 256956261}
+  - component: {fileID: 256956264}
+  - component: {fileID: 256956262}
+  - component: {fileID: 256956263}
+  m_Layer: 0
+  m_Name: middle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 2147483647
+  m_IsActive: 1
+--- !u!4 &256956261
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 256956260}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 7.0400004, z: -60}
+  m_LocalScale: {x: 16, y: 0.12, z: 2}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1114623651}
+  m_Father: {fileID: 1412806866}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &256956262
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 256956260}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!23 &256956263
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 256956260}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: f11490ef5508c984fbc361e1583eb497, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &256956264
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 256956260}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &257177183
 GameObject:
   m_ObjectHideFlags: 0
@@ -78017,6 +78130,119 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 335009393}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &335574120
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 335574121}
+  - component: {fileID: 335574124}
+  - component: {fileID: 335574122}
+  - component: {fileID: 335574123}
+  m_Layer: 0
+  m_Name: right
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 2147483647
+  m_IsActive: 1
+--- !u!4 &335574121
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 335574120}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 24, y: 7.0400004, z: -60}
+  m_LocalScale: {x: 8, y: 0.12, z: 2}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1694671026}
+  m_Father: {fileID: 1412806866}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &335574122
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 335574120}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!23 &335574123
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 335574120}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: f11490ef5508c984fbc361e1583eb497, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &335574124
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 335574120}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &335637777
 GameObject:
@@ -170700,7 +170926,7 @@ MonoBehaviour:
     rendererPath: 
     rendererIndex: 0
     preview: 1
-    position: {x: 0, y: 7.8, z: -59.9}
+    position: {x: 0, y: 7.8, z: -60}
     scale: {x: 1, y: 1, z: 1}
     rotation: {x: 0, y: 0, z: 0, w: 1}
     instance: {fileID: 2143423609}
@@ -170714,13 +170940,13 @@ MonoBehaviour:
     originalMaterials: []
     appliedAppearance: '  True
 
-      Footway (0, 0, 0)/(0, 0, 0, 1)/(47, 0.360000014, 2) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+      Footway (0, 0, 0)/(0, 0, 0, 1)/(56, 0.360000014, 2) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
 
-      Channel (0, -0.639999986, -0.75999999)/(0, 0, 0, 1)/(47, 0.159999996, 0.219999999) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+      Channel (0, -0.639999986, -0.75999999)/(0, 0, 0, 1)/(56, 0.159999996, 0.219999999) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
 
-      Guard (0, 1.27999997, -0.889999986)/(0, 0, 0, 1)/(47, 0.0700000003, 0.0700000003) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/-6839235729350658948
+      Guard (0, 1.27999997, -0.889999986)/(0, 0, 0, 1)/(56, 0.0700000003, 0.0700000003) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/-6839235729350658948
 
-      Stringer (0, 0.769999981, -0.889999986)/(0, 0, 0, 1)/(47, 0.0500000007, 0.0500000007) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+      Stringer (0, 0.769999981, -0.889999986)/(0, 0, 0, 1)/(56, 0.0500000007, 0.0500000007) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
 
       Rail (-22.3999996, 0.660000026, -0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
 
@@ -170846,11 +171072,11 @@ MonoBehaviour:
 
       Cantilever knee (-19.4000015, -1.54999995, 0)/(0, 0, 0.961976588, 0.273131907)/(3.99624777, 0.239999995, 0.479999989) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
 
-      Channel (0, -0.639999986, 0.75999999)/(0, 0, 0, 1)/(47, 0.159999996, 0.219999999) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+      Channel (0, -0.639999986, 0.75999999)/(0, 0, 0, 1)/(56, 0.159999996, 0.219999999) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
 
-      Guard (0, 1.27999997, 0.889999986)/(0, 0, 0, 1)/(47, 0.0700000003, 0.0700000003) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/-6839235729350658948
+      Guard (0, 1.27999997, 0.889999986)/(0, 0, 0, 1)/(56, 0.0700000003, 0.0700000003) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/-6839235729350658948
 
-      Stringer (0, 0.769999981, 0.889999986)/(0, 0, 0, 1)/(47, 0.0500000007, 0.0500000007) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+      Stringer (0, 0.769999981, 0.889999986)/(0, 0, 0, 1)/(56, 0.0500000007, 0.0500000007) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
 
       Rail (-22.3999996, 0.660000026, 0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
 
@@ -170974,7 +171200,55 @@ MonoBehaviour:
 
       Cantilever knee (16, -1.54999995, 0)/(0, 0, 0.961976588, 0.273131907)/(3.99624777, 0.239999995, 0.479999989) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
 
-      Cantilever knee (19.4000015, -1.54999995, 0)/(0, 0, 0.273131877, 0.961976647)/(3.99624777, 0.239999995, 0.479999989) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000'
+      Cantilever knee (19.4000015, -1.54999995, 0)/(0, 0, 0.273131877, 0.961976647)/(3.99624777, 0.239999995, 0.479999989) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (-27.2000008, 0.660000026, -0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (-27.2000008, -0.379999995, -0.75999999)/(0, 0, -0.156434476, 0.987688363)/(1.60000002, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (-25.6000004, 0.660000026, -0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (-25.6000004, -0.379999995, -0.75999999)/(0, 0, 0.156434476, 0.987688363)/(1.71000004, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (-24, 0.660000026, -0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (-24, -0.379999995, -0.75999999)/(0, 0, -0.156434476, 0.987688363)/(1.71000004, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (24, 0.660000026, -0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (24, -0.379999995, -0.75999999)/(0, 0, -0.156434476, 0.987688363)/(1.71000004, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (25.6000004, 0.660000026, -0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (25.6000004, -0.379999995, -0.75999999)/(0, 0, 0.156434476, 0.987688363)/(1.71000004, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (27.2000008, 0.660000026, -0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (27.2000008, -0.379999995, -0.75999999)/(0, 0, -0.156434476, 0.987688363)/(1.60000002, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (-27.2000008, 0.660000026, 0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (-27.2000008, -0.379999995, 0.75999999)/(0, 0, -0.156434476, 0.987688363)/(1.60000002, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (-25.6000004, 0.660000026, 0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (-25.6000004, -0.379999995, 0.75999999)/(0, 0, 0.156434476, 0.987688363)/(1.71000004, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (-24, 0.660000026, 0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (-24, -0.379999995, 0.75999999)/(0, 0, -0.156434476, 0.987688363)/(1.71000004, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (24, 0.660000026, 0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (24, -0.379999995, 0.75999999)/(0, 0, -0.156434476, 0.987688363)/(1.71000004, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (25.6000004, 0.660000026, 0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (25.6000004, -0.379999995, 0.75999999)/(0, 0, 0.156434476, 0.987688363)/(1.71000004, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Rail (27.2000008, 0.660000026, 0.889999986)/(0, 0, 0, 1)/(0.0799999982, 1.29999995, 0.0799999982) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000
+
+      Lattice (27.2000008, -0.379999995, 0.75999999)/(0, 0, -0.156434476, 0.987688363)/(1.60000002, 0.0960000008, 0.129999995) True True 0000000000000000e000000000000000/10202 7197279fcd010bd4ca3d2fcb06fa2019/2100000'
   - batch: M6
     key: Lights/Beacon/01
     prefabGuid: 2af8f13bb17c27e46a3845d2bc38899f
@@ -245576,6 +245850,7 @@ Transform:
   - {fileID: 705131972}
   - {fileID: 1944888305}
   - {fileID: 1556310761}
+  - {fileID: 1412806866}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &991258950
@@ -273518,6 +273793,65 @@ MonoBehaviour:
   end: {x: 0.5, y: 0.5, z: 0}
   aimTolerance: 0.2
   minimumPullLift: 0
+--- !u!1 &1114623650
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1114623651}
+  - component: {fileID: 1114623652}
+  m_Layer: 0
+  m_Name: Front Bridge Ceiling Grid middle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1114623651
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1114623650}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -0.5, y: -0.49999955, z: -0.5}
+  m_LocalScale: {x: 0.0625, y: 0.49999988, z: 8.333331}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 256956261}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1114623652
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1114623650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c94f60d2887e08445a11eb5e8a11d966, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TrapPlacementGrid
+  surfaceKind: 1
+  columns: 16
+  rows: 2
+  cellSize: 1
+  placementHeight: 0
+  trapParent: {fileID: 0}
+  surfaceType: 2
+  supportCollider: {fileID: 256956262}
+  surfaceOffset: 0.01
+  wallSupportProbeDistance: 0.1
+  wallSupportNormalTolerance: 5
+  wallSupportInsetRatio: 0.15
+  monsterClearanceHeight: 2
+  openCells: 0101010101010101010101010101010101010101010101010101010101010101y
+  walkableTrapsOnly: 0
 --- !u!1 &1115095164
 GameObject:
   m_ObjectHideFlags: 0
@@ -345493,6 +345827,40 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1412762664}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1412806865
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1412806866}
+  m_Layer: 0
+  m_Name: Front Bridge Trap Panels
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1412806866
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1412806865}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1746100656}
+  - {fileID: 256956261}
+  - {fileID: 335574121}
+  m_Father: {fileID: 990773179}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1412917589
 GameObject:
   m_ObjectHideFlags: 0
@@ -410672,6 +411040,65 @@ MonoBehaviour:
   triggerSize: {x: 1, y: 1, z: 1}
   triggerRadius: 1
   triggerEvents: []
+--- !u!1 &1694671025
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1694671026}
+  - component: {fileID: 1694671027}
+  m_Layer: 0
+  m_Name: Front Bridge Ceiling Grid right
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1694671026
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1694671025}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -0.5, y: -0.49999955, z: -0.5}
+  m_LocalScale: {x: 0.125, y: 0.49999988, z: 8.333331}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 335574121}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1694671027
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1694671025}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c94f60d2887e08445a11eb5e8a11d966, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TrapPlacementGrid
+  surfaceKind: 1
+  columns: 8
+  rows: 2
+  cellSize: 1
+  placementHeight: 0
+  trapParent: {fileID: 0}
+  surfaceType: 2
+  supportCollider: {fileID: 335574122}
+  surfaceOffset: 0.01
+  wallSupportProbeDistance: 0.1
+  wallSupportNormalTolerance: 5
+  wallSupportInsetRatio: 0.15
+  monsterClearanceHeight: 2
+  openCells: 01010101010101010101010101010101y
+  walkableTrapsOnly: 0
 --- !u!1 &1694944099
 GameObject:
   m_ObjectHideFlags: 0
@@ -424204,6 +424631,119 @@ MonoBehaviour:
   triggerSize: {x: 1, y: 1, z: 1}
   triggerRadius: 1
   triggerEvents: []
+--- !u!1 &1746100655
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1746100656}
+  - component: {fileID: 1746100659}
+  - component: {fileID: 1746100657}
+  - component: {fileID: 1746100658}
+  m_Layer: 0
+  m_Name: left
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 2147483647
+  m_IsActive: 1
+--- !u!4 &1746100656
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1746100655}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -24, y: 7.0400004, z: -60}
+  m_LocalScale: {x: 8, y: 0.12, z: 2}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2133326104}
+  m_Father: {fileID: 1412806866}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1746100657
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1746100655}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!23 &1746100658
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1746100655}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: f11490ef5508c984fbc361e1583eb497, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1746100659
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1746100655}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1746898835
 GameObject:
   m_ObjectHideFlags: 0
@@ -513072,6 +513612,65 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2132756348}
   m_Mesh: {fileID: 643021768973113566, guid: 335156c021ef5b140a98f16ef477ae71, type: 2}
+--- !u!1 &2133326103
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2133326104}
+  - component: {fileID: 2133326105}
+  m_Layer: 0
+  m_Name: Front Bridge Ceiling Grid left
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2133326104
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2133326103}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -0.5, y: -0.49999955, z: -0.5}
+  m_LocalScale: {x: 0.125, y: 0.49999988, z: 8.333331}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1746100656}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2133326105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2133326103}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c94f60d2887e08445a11eb5e8a11d966, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TrapPlacementGrid
+  surfaceKind: 1
+  columns: 8
+  rows: 2
+  cellSize: 1
+  placementHeight: 0
+  trapParent: {fileID: 0}
+  surfaceType: 2
+  supportCollider: {fileID: 1746100657}
+  surfaceOffset: 0.01
+  wallSupportProbeDistance: 0.1
+  wallSupportNormalTolerance: 5
+  wallSupportInsetRatio: 0.15
+  monsterClearanceHeight: 2
+  openCells: 01010101010101010101010101010101y
+  walkableTrapsOnly: 0
 --- !u!1 &2133528280
 GameObject:
   m_ObjectHideFlags: 0
@@ -515815,7 +516414,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7335742752785481873, guid: 4cb90e1457b25ab4b9a768f4dd05349a, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -59.9
+      value: -60
       objectReference: {fileID: 0}
     - target: {fileID: 7335742752785481873, guid: 4cb90e1457b25ab4b9a768f4dd05349a, type: 3}
       propertyPath: m_LocalRotation.w

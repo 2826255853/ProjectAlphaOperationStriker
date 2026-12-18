@@ -1,3 +1,9 @@
+## 雷鸣工厂正面天桥陷阱板
+
+- 正面天桥从 47 米延长到 56 米，桥面和纵向构件的投影对齐左右路外缘 X=±28 米。桥中线按 1 米路网格对齐到 Z=-60，沿用原双墩。共享外观使用 `Bridge-Structure-01.prefab` 和《雷霆之后》的 M5 绑定，`MapForge/Update Facility Front Bridge` 可定向更新。
+- `DoubleLayerFacilityAuthoring.FrontBridge.cs` 从地图的车道边线定位桥底三块实体平板。每块沿道路方向深 2 米，底面高 6.98 米，左右各 8 列，中间 16 列。完整生成和布景重绑复用平板配置与 `CeilingTrapGridAuthoring`。
+- Unity 保存重载通过桥跨、路网格线、货运净空和布防网格校验。编辑器逐个位点使用玩家放置射线，并在三路同时实装 4、8、4 个 2×2 米「扼喉之灯」。预览与备份位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000020\`。
+
 ## 雷鸣工厂中路外场高台
 
 - `exterior-defense-{left,right}-{outer,inner}` 替换原中路两侧八块地面布防区及其旧标记。四块高台各宽 11.92 米、长 20 米，顶面 Y=2，横向从 |X|=8 延伸至 |X|=19.92，外缘距两侧车道黄线靠高台的一边 5 毫米。纵向覆盖 Z=-82 至 -62 和 -58 至 -38，中间 4 米间隔由《雷霆之后》的既有天桥双墩分隔。Unity 源图与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 内容一致。

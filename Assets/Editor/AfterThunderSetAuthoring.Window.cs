@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -12,6 +13,52 @@ namespace AlphaStriker.Cinematics
     public static partial class AfterThunderSetAuthoring
     {
         internal const string ClerestoryPrefabPath = SharedPath + "/Facade-Clerestory-01.prefab";
+
+        internal const string FrontBridgePrefabPath = SharedPath + "/Bridge-Structure-01.prefab";
+
+        internal static void UpdateFrontBridgePrefab(Scene scene)
+        {
+            var scenery = FindScenery(scene);
+            var item = scenery.items.Single(entry => entry.key == DoubleLayerFacilityAuthoring.FrontBridgeKey);
+            VerifyOwnedState(item, scenery);
+            if (Mathf.Approximately(item.instance.Find("Footway").localScale.x,
+                DoubleLayerFacilityAuthoring.FrontBridgeRoadWidth(scene)))
+                return;
+
+            var prefab = PrefabUtility.LoadPrefabContents(FrontBridgePrefabPath);
+            try
+            {
+                var parts = prefab.transform.Cast<Transform>().ToLookup(part => part.name);
+                var definition = AssetDatabase.LoadAssetAtPath<AfterThunderDefinition>(
+                    DoubleLayerFacilityAuthoring.AfterThunderDefinitionPath);
+                AfterThunderPlayer.WithSharedGeometry(definition, prefab.transform, item.key, generated =>
+                {
+                    foreach (Transform shape in generated.transform)
+                    {
+                        var part = parts[shape.name].SingleOrDefault(existing => existing.localPosition == shape.localPosition);
+                        if (!part)
+                        {
+                            part = Object.Instantiate(parts[shape.name].First(), prefab.transform, false);
+                            part.name = shape.name;
+                        }
+                        part.SetLocalPositionAndRotation(shape.localPosition, shape.localRotation);
+                        part.localScale = shape.localScale;
+                    }
+                    Object.DestroyImmediate(generated);
+                }, null);
+                RequireRenderOnly(prefab, persistent: true);
+                Require(PrefabUtility.SaveAsPrefabAsset(prefab, FrontBridgePrefabPath), "天桥预制体保存失败。");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(prefab); }
+
+            AssetDatabase.ImportAsset(FrontBridgePrefabPath, ImportAssetOptions.ForceSynchronousImport);
+            var updated = AssetDatabase.LoadAssetAtPath<GameObject>(FrontBridgePrefabPath);
+            string appearance = Appearance(updated.transform);
+            Require(Appearance(item.instance) == appearance, "正式场景未同步天桥预制体。");
+            item.appliedAppearance = appearance;
+            EditorUtility.SetDirty(scenery);
+            EditorSceneManager.MarkSceneDirty(scene);
+        }
 
         internal static void UpdateClerestoryPrefab(Scene scene)
         {

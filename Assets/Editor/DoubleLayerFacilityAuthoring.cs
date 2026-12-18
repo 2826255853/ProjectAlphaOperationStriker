@@ -78,6 +78,7 @@ public static partial class DoubleLayerFacilityAuthoring
         ConfigureFacilityGameplay(root);
         CreatePeripheralScenery(root.transform);
         ApplyApprovedAfterThunder(scene, afterThunderVersion);
+        ConfigureFrontBridgeTrapPanels(root.transform);
         ConfigureFrontWindowCollision(root);
         ConfigureGrappleZones(root);
         InstallShutters(root);

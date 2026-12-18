@@ -20,11 +20,14 @@ public sealed class AutoSentryTurret : MonoBehaviour
     /// <summary>Highest elevation the sentry barrel can reach (pointing up).</summary>
     public const float MaxPitchDegrees = 60f;
 
+    /// <summary>Default detection and firing range in metres.</summary>
+    public const float DefaultDetectionRange = 20f;
+
     private const float AimToleranceDegrees = 5f;
     private const float ElevationToleranceDegrees = 0.5f;
 
     [Header("Targeting")]
-    [SerializeField, Min(0.1f)] private float detectionRange = 10f;
+    [SerializeField, Min(0.1f)] private float detectionRange = DefaultDetectionRange;
     [SerializeField, Min(0f)] private float rotationSpeed = 360f;
     [SerializeField] private bool targetingFeedbackEnabled = true;
 
@@ -365,4 +368,3 @@ public sealed class AutoSentryTurret : MonoBehaviour
         Gizmos.DrawWireSphere(transform.position, detectionRange);
     }
 }
-

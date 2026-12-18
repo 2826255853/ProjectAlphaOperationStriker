@@ -5,6 +5,8 @@ namespace AlphaStriker.Cinematics
 {
     sealed partial class AfterThunderSequence
     {
+        internal const float SharedBridgeWidth = 56f;
+        internal const float SharedBridgeDepth = 2f;
         static readonly Color Ice = new(.59f,.81f,1);
         static readonly Color Amber = new(1,.44f,.115f);
         Transform set, lane, chain, chip;
@@ -660,17 +662,21 @@ namespace AlphaStriker.Cinematics
 
         Transform BuildBridge(Transform parent, bool shared)
         {
+            const float railSpacing = 1.6f;
+            float width = shared ? SharedBridgeWidth : 47f;
+            int lastRail = Mathf.FloorToInt((width * .5f - .79f) / railSpacing);
             var beam = Node("Gantry", parent);
-            Shape(beam,"Footway",Vector3.zero,new Vector3(47,.36f,2),steel);
+            Shape(beam,"Footway",Vector3.zero,new Vector3(width,.36f,SharedBridgeDepth),steel);
             foreach (int side in new[]{-1,1})
             {
-                Shape(beam,"Channel",new Vector3(0,-.64f,side*.76f),new Vector3(47,.16f,.22f),steel);
-                Shape(beam,"Guard",new Vector3(0,1.28f,side*.89f),new Vector3(47,.07f,.07f),enamel);
-                Shape(beam,"Stringer",new Vector3(0,.77f,side*.89f),new Vector3(47,.05f,.05f),steel);
-                for (int i=-14; i<=14; i++)
+                Shape(beam,"Channel",new Vector3(0,-.64f,side*.76f),new Vector3(width,.16f,.22f),steel);
+                Shape(beam,"Guard",new Vector3(0,1.28f,side*.89f),new Vector3(width,.07f,.07f),enamel);
+                Shape(beam,"Stringer",new Vector3(0,.77f,side*.89f),new Vector3(width,.05f,.05f),steel);
+                for (int i = -lastRail; i <= lastRail; i++)
                 {
-                    Shape(beam,"Rail",new Vector3(i*1.6f,.66f,.89f*side),new Vector3(.08f,1.3f,.08f),steel);
-                    Shape(beam,"Lattice",new Vector3(i*1.6f,-.38f,.76f*side),new Vector3(1.71f,.096f,.13f),steel)
+                    Shape(beam,"Rail",new Vector3(i*railSpacing,.66f,.89f*side),new Vector3(.08f,1.3f,.08f),steel);
+                    float latticeLength = shared && Mathf.Abs(i) == lastRail ? 1.6f : 1.71f;
+                    Shape(beam,"Lattice",new Vector3(i*railSpacing,-.38f,.76f*side),new Vector3(latticeLength,.096f,.13f),steel)
                         .localRotation = Quaternion.Euler(0,0,i%2==0?18:-18);
                 }
                 if (shared)

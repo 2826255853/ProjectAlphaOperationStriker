@@ -551,9 +551,11 @@ public static partial class DoubleLayerFacilityAuthoring
     private static void ValidateFacilityCeilingTrapPanels(Transform world, TrapPlacementGrid[] grids)
     {
         var trap = Resources.Load<TrapDefinition>("ThroatLamp");
-        int panelCount = FacilityCeilingJunctions.Length;
+        int panelCount = FacilityCeilingJunctions.Length + FrontBridgeLanes.Length;
         if (grids.Length != panelCount || trap == null || trap.MountType != TrapMountType.Ceiling)
-            throw new InvalidOperationException($"Facility requires {panelCount} junction panels and a ceiling trap definition.");
+            throw new InvalidOperationException($"Facility requires {panelCount} ceiling panels and a ceiling trap definition.");
+
+        ValidateFrontBridgeTrapPanels(world, trap);
 
         var groundRoad = world.Find(RoadGroup + "/Ground Road 0")?.GetComponent<TrapPlacementGrid>();
         if (groundRoad == null) throw new InvalidOperationException("Facility ground road grid is missing.");
@@ -989,6 +991,7 @@ public static partial class DoubleLayerFacilityAuthoring
 
         var newPanelTransforms = FacilityCeilingJunctions
             .Select(junction => world.transform.Find(FacilityCeilingPanelPrefix + junction.name))
+            .Append(world.transform.Find(FrontBridgePanelGroup))
             .Where(transform => transform != null).ToArray();
         var legacyGrids = world.GetComponentsInChildren<TrapPlacementGrid>(true)
             .Where(grid => (grid.IsWallSurface && !IsFacilityRoadsideWallGrid(grid, world.transform)) || (grid.IsCeilingSurface
