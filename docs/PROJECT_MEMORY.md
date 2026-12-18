@@ -1,3 +1,10 @@
+## EM-07 定向 EMP 无人履带车
+
+- 表现预制体在 `Assets/Resources/EmpCrawler.prefab`。车头朝本地 +Z，原点在履带接地面中心。Unity 待机首帧实测长 6.005 米、宽 3.018 米、高 3.896 米。未绑定生命、寻路、攻击判定或出怪波次。
+- 在子对象上取 Animator。`Moving` 为布尔量，切换 4 秒的 Idle 扫描和 6 秒的 Drive 原地行驶。履带一周约 12.8 米，原速对应约 2.13 米/秒。`Fire` 为触发器，播放 3.2 秒 EMP，约第 1.53 秒释放脉冲，完成后按 Moving 恢复。发射点为 `Azimuth/Elevation/PulseHead/EmitterSocket`，方向可用从 PulseHead 指向 EmitterSocket 的向量。
+- `Assets/Models/EmpCrawler/` 保存 FBX、三张贴图、URP 材质和控制器。运行 `EmpCrawlerAuthoring.Build` 或「Tools > 塔防 > 重建 EM-07 定向 EMP 履带车」可重新生成。控制器和预制体由生成器维护。`EmpCrawlerAuthoring.Validate` 检查模型尺寸、朝向、接地、扫描、履带循环和发射复位。
+- Blender 源、生成脚本、预览视频、Unity 关键帧和验证日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\EmpCrawler\versions\v000001\`。Unity 编辑器离屏采样已验证 Idle → Drive → EMP → Drive → Idle，临时预览脚本已移出工程。单个蒙皮网格约 10.36 万三角面，尚未做批量同屏性能验证。
+
 ## TF-04 A-8 防空导弹
 
 - `TF04AirMissileAuthoring.Attach` 随 `TF04FoundryBossAuthoring.BuildPrefab` 绑定遥控站 `BossMANPADS_Left/Right_70mmSocket` 各四个筒口。菜单「Tools > 塔防 > 重建 TF-04 防空导弹与挂点」可单独更新。模型、蒙皮、材质、四段空间音效和四个预制体在 `Assets/Models/ThunderFoundryBoss/AirMissile/`。
