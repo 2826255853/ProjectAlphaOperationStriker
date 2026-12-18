@@ -36,16 +36,7 @@ public static partial class DoubleLayerFacilityAuthoring
         foreach (float z in new[] { -40.1f, -40f, -39.9f, -35f })
             RequireExteriorSupport(new Vector3(x, 0f, z));
 
-        var pads = objects.Values.Where(item => item.objectId.StartsWith("exterior-defense-", StringComparison.Ordinal))
-            .ToArray();
-        if (pads.Length != 8)
-            throw new InvalidOperationException("Expected eight exterior ground defense pads.");
-        foreach (var pad in pads)
-        {
-            Bounds bounds = pad.GetComponentInChildren<Renderer>().bounds;
-            if (Mathf.Abs(bounds.size.x - 8f) > .02f || Mathf.Abs(bounds.size.z - 8f) > .02f)
-                throw new InvalidOperationException("Exterior ground defense pad must measure 8 x 8 m: " + pad.objectId);
-        }
+        ValidateCenterRoadPlatformLayout(objects);
 
         foreach (string side in new[] { "left", "right" })
         {
@@ -73,7 +64,7 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         Debug.Log("FACILITY_WING_APPROACH_PASS: mirrored route nodes, concealed sources and visible outer approaches and ramps from both upper posts.");
         ValidateExteriorPlayerMovement();
-        Debug.Log("FACILITY_EXTERIOR_PASS: 96 x 64 m supported yard, eight 8 x 8 m ground pads, " +
+        Debug.Log("FACILITY_EXTERIOR_PASS: 96 x 64 m supported yard, four 2 m tall center road platforms, " +
             "two 12 x 10 m AA platforms, actual FPS capsule walked both ramps and crossed the entrance apron.");
         Debug.Log("FACILITY_REAR_WALK_PASS: actual FPS capsule walked both side roads, both freight ramps in both directions and the upper crosswalk.");
         Debug.Log("FACILITY_WING_WALK_PASS: actual FPS capsule crossed the pump hall and west balcony, and walked the east steel stair to the control cab and upper corridor in both directions.");

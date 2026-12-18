@@ -9,6 +9,9 @@ using UnityEngine;
 public static partial class DoubleLayerFacilityAuthoring
 {
     private const string RoadsideWallRootName = "Facility Roadside Wall Trap Panels";
+    private const string CenterRoadPlatformPrefix = "exterior-defense-";
+    private const string CenterRoadWallPrefix = "Platform Wall Trap Grid - ";
+    private const float CenterRoadPlatformHeight = 2f;
     private const string RoadsideWallOutput = "roadside-wall-panels";
     private const float RoadsideWallThickness = .28f;
     private const float RoadsideWallHeight = 2.5f;
@@ -18,12 +21,6 @@ public static partial class DoubleLayerFacilityAuthoring
     private const int SideRoadsideWallColumns = 4;
     private static readonly (string name, int columns, Vector3 bottom, Vector3 normal)[] RoadsideWalls =
     {
-        ("Front West Road Outer", 6, new Vector3(-31.5f, 0f, -72f), Vector3.right),
-        ("Front West Road Inner", 6, new Vector3(-17.2f, 0f, -72f), Vector3.left),
-        ("Front Center Road West", 6, new Vector3(-6.8f, 0f, -72f), Vector3.right),
-        ("Front Center Road East", 6, new Vector3(6.8f, 0f, -72f), Vector3.left),
-        ("Front East Road Inner", 6, new Vector3(17.2f, 0f, -72f), Vector3.right),
-        ("Front East Road Outer", 6, new Vector3(31.5f, 0f, -72f), Vector3.left),
         // Keep the cross-approach at z = 116 clear for the service road.
         ("Rear West Ramp Outer", 4, new Vector3(-35.2f, 0f, 112.8f), Vector3.right),
         ("Rear West Ramp Inner", 4, new Vector3(-21.7f, 0f, 112.8f), Vector3.left),
@@ -79,15 +76,104 @@ public static partial class DoubleLayerFacilityAuthoring
         File.Copy(ScenePath, Path.Combine(backup, Path.GetFileName(ScenePath)));
         File.Copy(ScenePath + ".meta", Path.Combine(backup, Path.GetFileName(ScenePath) + ".meta"));
 
+        UpdateCenterRoadPlatforms(world);
         CreateFacilityRoadsideWallPanels(world.transform);
         Physics.SyncTransforms();
-        ValidateFacilityGameplay(world);
-        ValidateCargoRoutes();
-        ValidateExterior();
         RebindApprovedAfterThunder(scene);
+        ValidateFacilityGeometry(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new IOException("Could not save facility roadside wall panels.");
         AssetDatabase.SaveAssets();
+    }
+
+    private static bool IsCenterRoadPlatform(string id) => id.StartsWith(CenterRoadPlatformPrefix, StringComparison.Ordinal);
+
+    private static void UpdateCenterRoadPlatforms(GameObject world)
+    {
+        var document = MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath));
+        var nodes = document.objects.ToDictionary(node => node.id);
+        var markers = world.GetComponentsInChildren<MapForgeObjectProperties>(true);
+        var yard = markers.Single(marker => marker.objectId == "exterior-yard").transform;
+        var lanes = world.GetComponentInChildren<MonsterPathGrid>();
+        var oldGrids = world.GetComponentsInChildren<TrapPlacementGrid>(true)
+            .Where(grid => grid.name.StartsWith("TrapPlacementGrid_" + CenterRoadPlatformPrefix, StringComparison.Ordinal));
+        foreach (var grid in oldGrids) UnityEngine.Object.DestroyImmediate(grid.gameObject);
+        foreach (var marker in markers.Where(marker => IsCenterRoadPlatform(marker.objectId) ||
+                     marker.objectId.StartsWith("exterior-pad-mark-", StringComparison.Ordinal)))
+            UnityEngine.Object.DestroyImmediate(marker.gameObject);
+
+        var platforms = new List<MapForgeObjectProperties>();
+        var prefabCache = new Dictionary<string, GameObject>();
+        foreach (var node in document.objects.Where(node => IsCenterRoadPlatform(node.id)))
+        {
+            var platform = MapForgeSceneOrganization.CreateHierarchyNode(node, yard, document.name, out var geometry);
+            MapForgeSceneOrganization.ApplyNodeTransform(node, platform, geometry, nodes);
+            MapForgeSceneOrganization.ApplyUnityMapping(node, platform, geometry, null, prefabCache);
+            platforms.Add(platform.GetComponent<MapForgeObjectProperties>());
+        }
+
+        Physics.SyncTransforms();
+        Bounds centralGridBounds = FacilityCentralGridBounds(markers.Where(marker => marker != null)
+            .ToDictionary(marker => marker.objectId));
+        centralGridBounds.Encapsulate(Vector3.left * 76f);
+        centralGridBounds.Encapsulate(Vector3.right * 76f);
+        foreach (var platform in platforms)
+            CreateFacilityDefenseGrid(lanes.transform.parent, lanes, platform, centralGridBounds: centralGridBounds);
+    }
+
+    private static IEnumerable<(string name, BoxCollider support, int columns, Vector3 origin, Vector3 normal)>
+        GetCenterRoadPlatformWalls(Transform world)
+    {
+        foreach (var platform in world.GetComponentsInChildren<MapForgeObjectProperties>(true)
+                     .Where(marker => IsCenterRoadPlatform(marker.objectId)))
+        {
+            var support = platform.GetComponentInChildren<BoxCollider>();
+            if (!support || !support.enabled)
+                throw new InvalidOperationException("Missing solid center road platform: " + platform.objectId);
+            Bounds bounds = support.bounds;
+            int columns = Mathf.FloorToInt(bounds.size.z + .001f);
+            foreach (int sign in new[] { -1, 1 })
+            {
+                var origin = new Vector3(bounds.center.x + sign * bounds.extents.x, bounds.min.y,
+                    bounds.center.z + sign * columns * .5f);
+                yield return (CenterRoadWallPrefix + platform.objectId + (sign < 0 ? " West" : " East"),
+                    support, columns, origin, Vector3.right * sign);
+            }
+        }
+    }
+
+    private static void ValidateCenterRoadPlatformLayout(Dictionary<string, MapForgeObjectProperties> objects)
+    {
+        var bridge = UnityEngine.Object.FindFirstObjectByType<AlphaStriker.Cinematics.AfterThunderScenery>()?
+            .items.SingleOrDefault(item => item.key == "Bridge/Structure/01")?.instance;
+        if (!bridge || objects.Keys.Count(IsCenterRoadPlatform) != 4)
+            throw new InvalidOperationException("Expected four center road platforms and the existing bridge.");
+
+        var piers = bridge.GetComponentsInChildren<Renderer>(true).Where(renderer => renderer.name == "Pier foundation")
+            .OrderBy(renderer => renderer.bounds.center.x).ToArray();
+        if (piers.Length != 2) throw new InvalidOperationException("Expected two existing front bridge piers.");
+        for (int i = 0; i < piers.Length; i++)
+        {
+            string side = i == 0 ? "left" : "right";
+            Bounds pier = piers[i].bounds;
+            Bounds outer = PlatformBounds(side, "outer");
+            Bounds inner = PlatformBounds(side, "inner");
+            if (outer.max.z > pier.min.z || inner.min.z < pier.max.z ||
+                pier.center.x < outer.min.x || pier.center.x > outer.max.x ||
+                pier.center.x < inner.min.x || pier.center.x > inner.max.x)
+                throw new InvalidOperationException("The bridge pier must separate the " + side + " platforms.");
+        }
+
+        Bounds PlatformBounds(string side, string section)
+        {
+            var platform = objects[$"{CenterRoadPlatformPrefix}{side}-{section}"];
+            var box = platform.GetComponentInChildren<BoxCollider>();
+            if (!box || !box.enabled || box.isTrigger || !box.gameObject.isStatic ||
+                Mathf.Abs(box.bounds.min.y) > .01f || Mathf.Abs(box.bounds.max.y - CenterRoadPlatformHeight) > .01f ||
+                Mathf.Abs(box.bounds.size.z - 20f) > .01f)
+                throw new InvalidOperationException("Invalid 2 m tall center road platform: " + platform.objectId);
+            return box.bounds;
+        }
     }
 
     private static bool IsFacilityRoadsideWallGrid(TrapPlacementGrid grid, Transform world)
@@ -106,6 +192,14 @@ public static partial class DoubleLayerFacilityAuthoring
         if (previous != null) UnityEngine.Object.DestroyImmediate(previous.gameObject);
         Transform root = new GameObject(RoadsideWallRootName).transform;
         root.SetParent(world, false);
+
+        foreach (var (name, support, columns, origin, normal) in GetCenterRoadPlatformWalls(world))
+        {
+            var grid = new GameObject(name).AddComponent<TrapPlacementGrid>();
+            grid.transform.SetParent(root, false);
+            grid.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(normal, Vector3.up));
+            ConfigureRoadsideWallGrid(grid, columns, support);
+        }
 
         foreach (var (name, columns, bottom, normal) in walls)
         {
@@ -127,10 +221,15 @@ public static partial class DoubleLayerFacilityAuthoring
             var grid = new GameObject("Wall Trap Grid - " + name).AddComponent<TrapPlacementGrid>();
             grid.transform.SetParent(panel, false);
             grid.transform.localPosition = new Vector3(-columns * .5f, RoadsideWallGridBase, RoadsideWallThickness * .5f);
-            grid.ConfigureLayout(columns, RoadsideWallRows, 1f, 0f,
-                Enumerable.Repeat(true, columns * RoadsideWallRows).ToArray(),
-                TrapPlacementGrid.SurfaceKind.Ground, TrapMountType.Wall, support);
+            ConfigureRoadsideWallGrid(grid, columns, support);
         }
+    }
+
+    private static void ConfigureRoadsideWallGrid(TrapPlacementGrid grid, int columns, BoxCollider support)
+    {
+        grid.ConfigureLayout(columns, RoadsideWallRows, 1f, 0f,
+            Enumerable.Repeat(true, columns * RoadsideWallRows).ToArray(),
+            TrapPlacementGrid.SurfaceKind.Ground, TrapMountType.Wall, support);
     }
 
     private static Transform AddRoadsideWallVisual(Transform panel, string name, Material material,
@@ -165,8 +264,10 @@ public static partial class DoubleLayerFacilityAuthoring
     {
         Physics.SyncTransforms();
         var walls = GetRoadsideWalls(world).ToArray();
+        var platformWalls = GetCenterRoadPlatformWalls(world).ToArray();
         Transform root = world.Find(RoadsideWallRootName);
-        if (root == null || root.childCount != walls.Length || grids.Length != walls.Length)
+        int expected = walls.Length + platformWalls.Length;
+        if (root == null || root.childCount != expected || grids.Length != expected || platformWalls.Length != 8)
             throw new InvalidOperationException("Facility roadside wall panel count mismatch.");
 
         var flamethrower = AssetDatabase.LoadAssetAtPath<TrapDefinition>(FlamethrowerTrapAuthoring.DefinitionPath);
@@ -178,11 +279,28 @@ public static partial class DoubleLayerFacilityAuthoring
             Transform panel = root.Find(name);
             var grid = panel != null ? panel.GetComponentInChildren<TrapPlacementGrid>() : null;
             if (grid == null || !grids.Contains(grid) ||
-                grid.Columns != columns || grid.Rows != RoadsideWallRows || Mathf.Abs(grid.CellSize - 1f) > .001f ||
                 grid.SupportCollider == null || grid.SupportCollider.transform != panel || !panel.gameObject.isStatic ||
-                (panel.position - bottom).sqrMagnitude > .0001f || Vector3.Dot(grid.SurfaceNormal, normal) < .999f)
+                (panel.position - bottom).sqrMagnitude > .0001f)
                 throw new InvalidOperationException("Invalid facility roadside wall panel: " + name);
+            cells += ValidateWallGrid(grid, columns, normal);
+        }
+        int platformCells = 0;
+        foreach (var (name, support, columns, origin, normal) in platformWalls)
+        {
+            var grid = root.Find(name)?.GetComponent<TrapPlacementGrid>();
+            if (grid == null || !grids.Contains(grid) || grid.SupportCollider != support ||
+                Vector3.Distance(grid.transform.position, origin) > .01f)
+                throw new InvalidOperationException("Invalid center road platform wall: " + name);
+            platformCells += ValidateWallGrid(grid, columns, normal);
+        }
+        Debug.Log($"FACILITY_CENTER_ROAD_PLATFORMS_PASS: four {CenterRoadPlatformHeight} m platforms, {platformWalls.Length} wall grids and {platformCells} open cells facing the three front lanes.");
+        Debug.Log($"FACILITY_ROADSIDE_WALLS_PASS: {walls.Length} panels, {cells} open 1m wall cells in two rows, full-height flamethrower fits across every panel.");
 
+        int ValidateWallGrid(TrapPlacementGrid grid, int columns, Vector3 normal)
+        {
+            if (grid.Columns != columns || grid.Rows != RoadsideWallRows || Mathf.Abs(grid.CellSize - 1f) > .001f ||
+                Vector3.Dot(grid.SurfaceNormal, normal) < .999f)
+                throw new InvalidOperationException("Invalid wall grid layout: " + grid.name);
             for (int x = 0; x < columns; x++)
             for (int y = 0; y < RoadsideWallRows; y++)
             {
@@ -192,18 +310,17 @@ public static partial class DoubleLayerFacilityAuthoring
                     !Physics.Raycast(center + normal * .75f, -normal, out var hit, .8f,
                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.collider != grid.SupportCollider ||
                     Vector3.Dot(hit.normal, normal) < .999f)
-                    throw new InvalidOperationException("Blocked or unsupported wall trap cell: " + name + cell);
-                cells++;
+                    throw new InvalidOperationException("Blocked or unsupported wall trap cell: " + grid.name + cell);
             }
             if (!grid.TryGetFootprint(flamethrower, out var footprint) || footprint.y != RoadsideWallRows)
-                throw new InvalidOperationException("Roadside wall grid cannot host the full-height trap: " + name);
+                throw new InvalidOperationException("Roadside wall grid cannot host the full-height trap: " + grid.name);
             for (int x = 0; x <= columns - footprint.x; x++)
             {
                 if (!grid.CanPlaceTrap(new Vector2Int(x, 0), flamethrower, out string failure))
-                    throw new InvalidOperationException($"Flamethrower placement blocked on {name}, column {x}: {failure}");
+                    throw new InvalidOperationException($"Flamethrower placement blocked on {grid.name}, column {x}: {failure}");
             }
+            return columns * RoadsideWallRows;
         }
-        Debug.Log($"FACILITY_ROADSIDE_WALLS_PASS: {grids.Length} panels, {cells} open 1m wall cells in two rows, full-height flamethrower fits across every panel.");
     }
 
     [MenuItem("MapForge/Preview Double Layer Facility Roadside Wall Panels")]
@@ -224,8 +341,10 @@ public static partial class DoubleLayerFacilityAuthoring
         {
             camera.targetTexture = target;
             camera.fieldOfView = 50f;
-            RenderShot(camera, target, new Vector3(0f, 36f, -113f), new Vector3(0f, 0f, -68f),
+            RenderShot(camera, target, new Vector3(0f, 51f, -106f), new Vector3(0f, 0f, -58f),
                 "front.png", outputDirectory: output);
+            RenderShot(camera, target, new Vector3(29f, 11f, -68f), new Vector3(13f, 1f, -59.9f),
+                "bridge-pier-gap.png", outputDirectory: output);
             RenderShot(camera, target, new Vector3(0f, 35f, 156f), new Vector3(0f, 0f, 110f),
                 "rear.png", outputDirectory: output);
             RenderShot(camera, target, new Vector3(-106f, 16f, SideLaneZ - 9f), new Vector3(-87f, 0f, SideLaneZ),
@@ -233,14 +352,13 @@ public static partial class DoubleLayerFacilityAuthoring
             RenderShot(camera, target, new Vector3(106f, 16f, SideLaneZ - 9f), new Vector3(87f, 0f, SideLaneZ),
                 "east.png", outputDirectory: output);
 
-            var grid = GameObject.Find("Wall Trap Grid - West Intake Approach South").GetComponent<TrapPlacementGrid>();
+            var grid = GameObject.Find(CenterRoadWallPrefix + "exterior-defense-left-outer East").GetComponent<TrapPlacementGrid>();
             var flamethrower = AssetDatabase.LoadAssetAtPath<TrapDefinition>(FlamethrowerTrapAuthoring.DefinitionPath);
             if (!grid.TryPlaceTrap(new Vector2Int(1, 0), flamethrower, out installed, out string failure))
                 throw new InvalidOperationException("Could not install flamethrower for roadside panel preview: " + failure);
-            Transform panel = grid.transform.parent;
-            Vector3 focus = panel.position + Vector3.up * 1.2f;
-            RenderShot(camera, target, focus + panel.forward * 5f + Vector3.left * 3f + Vector3.up * .6f, focus,
-                "west-mounted-trap.png", outputDirectory: output);
+            Vector3 focus = grid.CellToWorld(new Vector2Int(1, 0)) + Vector3.up * .5f;
+            RenderShot(camera, target, focus + grid.SurfaceNormal * 5f + Vector3.back * 3f + Vector3.up * 1.3f, focus,
+                "center-road-mounted-trap.png", outputDirectory: output);
             Debug.Log("FACILITY_ROADSIDE_WALL_PREVIEW_PASS: " + output);
         }
         finally

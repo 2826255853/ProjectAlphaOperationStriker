@@ -1,3 +1,9 @@
+## 雷鸣工厂中路外场高台
+
+- `exterior-defense-{left,right}-{outer,inner}` 替换原中路两侧八块地面布防区及其旧标记。四块高台各宽 10 米、长 20 米，顶面 Y=2，纵向覆盖 Z=-82 至 -62 和 -58 至 -38。中间 4 米间隔由《雷霆之后》的既有天桥双墩分隔。Unity 源图与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 内容一致。
+- `DoubleLayerFacilityAuthoring.RoadsideWalls.cs` 从高台实体碰撞体生成 8 套长边墙面网格，每套 20×2 个一米格。内侧朝中路，外侧分别朝左右路。正门原六块黄色墙面挡板由这组网格取代。高台顶面的放置高度从实体上表面取样。现有关卡用 `DoubleLayerFacilityAuthoring.UpdateFacilityRoadsideWallPanels` 定向更新，完整 Build 也从同一地图源和墙格生成器构建。
+- Unity 定向更新与重新加载校验通过，覆盖三路货运几何净空、320 个墙格支撑及各个 2×2 火焰喷射器起点。预览实际安装了正式火焰喷射器。俯视、桥墩分隔、实装图和改前备份见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000017\`。未进行人工 Play Mode 或全量重建验收。
+
 ## EM-07 定向 EMP 无人履带车
 
 - 表现预制体在 `Assets/Resources/EmpCrawler.prefab`。车头朝本地 +Z，原点在履带接地面中心。Unity 待机首帧实测长 6.005 米、宽 3.018 米、高 3.896 米。未绑定生命、寻路、攻击判定或出怪波次。

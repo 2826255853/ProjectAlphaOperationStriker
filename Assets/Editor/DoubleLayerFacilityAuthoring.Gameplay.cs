@@ -434,7 +434,8 @@ public static partial class DoubleLayerFacilityAuthoring
             .Where(item => item.tags != null && item.tags.Contains("defense-reservation")).ToArray();
         if (cores.Length != 1 || entrances.Length != 11 || entrances.Count(item => item.IsFlyingEntrance) != 4)
             throw new InvalidOperationException("Facility requires one core, seven ground entrances and four flying entrances.");
-        if (groundGrids.Length != pads.Length || groundGrids.Length < 28)
+        if (groundGrids.Length != pads.Length || pads.Any(pad =>
+                !groundGrids.Any(grid => grid.name == "TrapPlacementGrid_" + pad.objectId)))
             throw new InvalidOperationException("Every facility defense reservation requires a usable placement grid.");
         foreach (string id in new[] { "upper-defense--1--2", "upper-defense-1--2" })
         {
@@ -848,8 +849,9 @@ public static partial class DoubleLayerFacilityAuthoring
         TrapPlacementGrid grid = null, Bounds? centralGridBounds = null)
     {
         Bounds bounds = pad.GetComponentInChildren<Renderer>().bounds;
-        float floor = bounds.min.y;
-        var hits = Physics.RaycastAll(bounds.center + Vector3.up, Vector3.down, 2f, ~0, QueryTriggerInteraction.Ignore)
+        float floor = IsCenterRoadPlatform(pad.objectId) ? bounds.max.y : bounds.min.y;
+        Vector3 probe = new Vector3(bounds.center.x, floor + 1f, bounds.center.z);
+        var hits = Physics.RaycastAll(probe, Vector3.down, 2f, ~0, QueryTriggerInteraction.Ignore)
             .Where(hit => hit.normal.y > .99f && Mathf.Abs(hit.point.y - floor) < .04f).OrderBy(hit => hit.distance).ToArray();
         if (hits.Length == 0) throw new InvalidOperationException("No support under defense pad " + pad.objectId);
         Vector3 anchor = TrapGridAuthoring.GroundAnchor(lanes);
