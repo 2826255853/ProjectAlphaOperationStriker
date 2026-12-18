@@ -5,8 +5,11 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class PlayerHealth : MonoBehaviour
 {
+    private const float RespawnInvulnerabilitySeconds = 3f;
+
     [SerializeField, Min(1f)] private float maxHealth = 100f;
     private CharacterController characterController;
+    private double respawnInvulnerableUntil;
 
     public static PlayerHealth Instance { get; private set; }
     public float MaxHealth => maxHealth;
@@ -52,7 +55,7 @@ public sealed class PlayerHealth : MonoBehaviour
     /// <summary>Applies damage and reports the world position of its source to the HUD.</summary>
     public void TakeDamage(float amount, Vector3 sourcePosition)
     {
-        if (IsDead || amount <= 0f) return;
+        if (IsDead || amount <= 0f || Time.timeAsDouble < respawnInvulnerableUntil) return;
         CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
         Damaged?.Invoke(this);
         DamagedFrom?.Invoke(this, sourcePosition);
@@ -63,6 +66,10 @@ public sealed class PlayerHealth : MonoBehaviour
     {
         bool wasDead = IsDead;
         CurrentHealth = Mathf.Max(1f, maxHealth);
-        if (initialized && wasDead) Revived?.Invoke(this);
+        if (initialized && wasDead)
+        {
+            respawnInvulnerableUntil = Time.timeAsDouble + RespawnInvulnerabilitySeconds;
+            Revived?.Invoke(this);
+        }
     }
 }

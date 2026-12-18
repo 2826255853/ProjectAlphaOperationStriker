@@ -8,6 +8,8 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
     private const float LeakWarningDistance = 14f;
     private const int MaxKillFeedEntries = 5;
     private const float KillFeedDuration = 4f;
+    private const float FeedbackRowWidth = 236f;
+    private const float FeedbackRowHeight = 30f;
     private static readonly Color KillTint = new Color(0.4f, 1f, 0.72f);
     private static GameEventFeedbackUI instance;
     private readonly HashSet<EnemyInstance> warnedEnemies = new HashSet<EnemyInstance>();
@@ -195,15 +197,21 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
     {
         if (BossEntranceCinematicState.IsPlaying) return;
         Color previousColor = GUI.color;
+        float scale = Mathf.Clamp(Screen.height / 1080f, 0.75f, 1.5f);
+        float margin = 24f * scale;
+        float availableWidth = Mathf.Max(0f, Screen.width - 2f * margin);
+        float width = Mathf.Min(FeedbackRowWidth * scale, availableWidth);
+        var firstRow = new Rect(Screen.width - margin - width, margin, width, FeedbackRowHeight * scale);
         if (Time.unscaledTime < flashUntil)
         {
             Color flash = flashTint;
             flash.a = 0.2f * (flashUntil - Time.unscaledTime) / 0.18f;
             GUI.color = flash;
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), pixel);
+            var flashRect = new Rect(firstRow.x, 6f * scale, firstRow.width, 12f * scale);
+            GUI.DrawTexture(flashRect, pixel);
         }
         DrawBanner();
-        DrawKillFeed();
+        DrawKillFeed(firstRow, scale, availableWidth);
         GUI.color = previousColor;
     }
 
@@ -235,7 +243,7 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         GUI.Label(rect, bannerContent, bannerStyle);
     }
 
-    private void DrawKillFeed()
+    private void DrawKillFeed(Rect firstRow, float scale, float availableWidth)
     {
         if (killFeed.Count == 0) return;
 
@@ -247,10 +255,6 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
             padding = new RectOffset(10, 12, 0, 0)
         };
 
-        float scale = Mathf.Clamp(Screen.height / 1080f, 0.75f, 1.5f);
-        float margin = 24f * scale;
-        float rowHeight = 30f * scale;
-        float right = Screen.width - margin;
         float now = Time.unscaledTime;
         killFeedStyle.fontSize = Mathf.RoundToInt(16f * scale);
 
@@ -259,12 +263,12 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
             var entry = killFeed[i];
             float alpha = Mathf.Clamp01((entry.ExpiresAt - now) * 2f);
             killFeedContent.text = entry.Text;
-            float width = Mathf.Min(Mathf.Max(236f * scale, killFeedStyle.CalcSize(killFeedContent).x), right - margin);
-            var row = new Rect(right - width, margin + i * (rowHeight + 4f * scale), width, rowHeight);
+            float width = Mathf.Clamp(killFeedStyle.CalcSize(killFeedContent).x, firstRow.width, availableWidth);
+            var row = new Rect(firstRow.xMax - width, firstRow.y + i * (firstRow.height + 4f * scale), width, firstRow.height);
             GUI.color = new Color(0.06f, 0.09f, 0.11f, 0.88f * alpha);
             GUI.DrawTexture(row, pixel);
             GUI.color = new Color(KillTint.r, KillTint.g, KillTint.b, alpha);
-            GUI.DrawTexture(new Rect(right - 3f * scale, row.y, 3f * scale, row.height), pixel);
+            GUI.DrawTexture(new Rect(row.xMax - 3f * scale, row.y, 3f * scale, row.height), pixel);
             GUI.color = new Color(1f, 1f, 1f, alpha);
             GUI.Label(row, killFeedContent, killFeedStyle);
         }
