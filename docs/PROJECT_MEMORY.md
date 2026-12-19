@@ -1351,6 +1351,8 @@
 
 ## XM777 自动炮击陷阱接入（2026-10-30）
 
+- 2026-12-19 调整水平射程：XM777 为 2.5–25 m，四级分支 RG777 为 0–30 m，边界均包含。目标和预测落点都用当前型号的射程检查，炮管俯仰沿各型号射程线性映射。RG777 图鉴与分支生成说明使用新射程。
+- 爆炸距离衰减以爆心至敌人瞄准点的三维距离计算。XM777 在 1.5 m 内全伤，至 4 m 线性降到 35%。RG777 在 0.75 m 内全伤，至 2.5 m 线性降到 10%。超出各自半径不结算伤害。`PendingImpact` 在开火时记录中心伤害与分支，升级不改变在途弹的伤害曲线。
 - 放置预览画面错乱修复（2026-10-30）：原 XM777 FBX 导入了 Blender 的 `PreviewCamera` 和三盏制作灯光，并被生成器保存在正式预制体中；瞄准地面网格使预览激活时，额外相机参与渲染，玩家与无人机模式共用此触发路径。`XM777.fbx.meta` 与 `XM777TrapAuthoring.CreateAssets` 现均关闭相机/灯光导入，已重新生成正式预制体；`TrapPlacementController.RebuildPreview` 也禁用预览所有子层级（含 inactive）的 Camera、AudioListener 和 Light，保护旧资源的预览。正式放置通过无相机/灯光的预制体避免同样问题。
 - 本次 `XM777TrapTests` EditMode **15/15 PASS**：新增 active/inactive 制作相机用例，覆盖玩家/无人机视角相机引用下反复显隐，确认相机引用/位置/朝向不变；生成资产检查覆盖正式预制体、其实例及导入设置。报告与修改前备份：`C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\camera-fix\`。新增只读批处理探针 `XM777TrapAuthoring.ValidatePresentationBatch`，可检查相机/灯光/音频监听器未回流。测试不替代主场景人工 PlayMode 操作。
 - 清理临时测试源码及 `.meta` 后，正常 Unity 编译完成，无 C# 编译错误，`normal-validation.log` 确认 `XM777_PRESENTATION_PASS`；正式预制体 Camera 从 1 降至 0、Light 从 3 降至 0，73 个 MeshRenderer 保留。日志在探针完成与退出阶段出现 Unity Licensing Client 的 `IServiceProvider` 已释放异常，随后仍记录成功退出；不应据 runner 的摘要宣称整份日志无异常。未执行主场景人工键鼠验收或完整 Player 构建。

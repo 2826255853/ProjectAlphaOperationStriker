@@ -21,10 +21,10 @@ public sealed class XM777TrapTests
         assets.Clear();
     }
 
-    [TestCase(5f, true)]
-    [TestCase(95f, true)]
-    [TestCase(4.99f, false)]
-    [TestCase(95.01f, false)]
+    [TestCase(2.5f, true)]
+    [TestCase(25f, true)]
+    [TestCase(2.49f, false)]
+    [TestCase(25.01f, false)]
     public void SelectsGroundTargetsOnlyInsideInclusiveRange(float distance, bool expected)
     {
         XM777Trap trap = CreateTrap(out _);
@@ -37,7 +37,7 @@ public sealed class XM777TrapTests
     public void KeepsLivingTargetWhileCloserEnemyArrivesBeforeShot()
     {
         XM777Trap trap = CreateTrap(out _);
-        EnemyInstance original = CreateGroundEnemy(new Vector3(0f, 0f, 50f));
+        EnemyInstance original = CreateGroundEnemy(new Vector3(0f, 0f, 24f));
         SetFloat(trap, "nextShotTime", 100f);
         trap.Tick(0.1f);
 
@@ -56,13 +56,13 @@ public sealed class XM777TrapTests
     {
         XM777Trap trap = CreateTrap(out _);
         EnemyInstance original = CreateGroundEnemy(new Vector3(0f, 0f, 20f));
-        EnemyInstance replacement = CreateGroundEnemy(new Vector3(0f, 0f, 40f));
+        EnemyInstance replacement = CreateGroundEnemy(new Vector3(0f, 0f, 24f));
         SetFloat(trap, "nextShotTime", 100f);
 
         trap.Tick(0.1f);
         Assert.That(trap.CurrentTarget, Is.SameAs(original));
 
-        original.transform.position = new Vector3(0f, 0f, 4.99f);
+        original.transform.position = new Vector3(0f, 0f, 2.49f);
         trap.Tick(0.1f);
 
         Assert.That(trap.CurrentTarget, Is.SameAs(replacement),
@@ -73,7 +73,7 @@ public sealed class XM777TrapTests
     public void PredictsLeadAndDerivesFlightTimeFromFiveHundredMetresPerSecond()
     {
         XM777Trap trap = CreateTrap(out Transform muzzle);
-        EnemyInstance enemy = CreateGroundEnemy(new Vector3(0f, 0f, 50f));
+        EnemyInstance enemy = CreateGroundEnemy(new Vector3(0f, 0f, 20f));
         SetFloat(trap, "nextShotTime", 100f);
         trap.Tick(0.1f);
         enemy.transform.position += Vector3.right;
@@ -160,11 +160,11 @@ public sealed class XM777TrapTests
         Assert.That(Object.FindObjectsByType<MissileProjectile>(FindObjectsInactive.Include), Is.Empty);
     }
 
-    [TestCase(5f, true)]
-    [TestCase(200f, true)]
-    [TestCase(4.99f, false)]
-    [TestCase(200.01f, false)]
-    public void RG777SelectsTargetsInsideItsInclusiveFiveToTwoHundredMetreRange(float distance, bool expected)
+    [TestCase(0f, true)]
+    [TestCase(2f, true)]
+    [TestCase(30f, true)]
+    [TestCase(30.01f, false)]
+    public void RG777SelectsTargetsInsideItsInclusiveZeroToThirtyMetreRange(float distance, bool expected)
     {
         XM777Trap trap = CreateTrap(out _);
         ActivateRG777(trap);
@@ -174,15 +174,15 @@ public sealed class XM777TrapTests
         trap.Tick(0.1f);
 
         Assert.That(trap.CurrentTarget == enemy, Is.EqualTo(expected));
-        Assert.That(trap.EffectiveMinimumRange, Is.EqualTo(5f));
-        Assert.That(trap.EffectiveMaximumRange, Is.EqualTo(200f));
+        Assert.That(trap.EffectiveMinimumRange, Is.Zero);
+        Assert.That(trap.EffectiveMaximumRange, Is.EqualTo(30f));
         Assert.That(trap.EffectiveShellSpeed, Is.EqualTo(1000f));
     }
 
-    [TestCase(5f, 0f)]
-    [TestCase(102.5f, 15f)]
-    [TestCase(200f, 30f)]
-    [TestCase(300f, 30f)]
+    [TestCase(0f, 0f)]
+    [TestCase(15f, 15f)]
+    [TestCase(30f, 30f)]
+    [TestCase(40f, 30f)]
     public void RG777BarrelElevationIsLinearFromZeroToThirtyDegrees(float distance, float expected)
     {
         XM777Trap trap = CreateTrap(out _);
@@ -208,6 +208,52 @@ public sealed class XM777TrapTests
         Assert.That(target.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(9775f));
         trap.Tick(0.01f);
         Assert.That(trap.ShotCount, Is.EqualTo(2));
+    }
+
+    [TestCase(false, 0f, 45f)]
+    [TestCase(false, 1.5f, 45f)]
+    [TestCase(false, 2.75f, 30.375f)]
+    [TestCase(false, 4f, 15.75f)]
+    [TestCase(false, 4.01f, 0f)]
+    [TestCase(true, 0f, 225f)]
+    [TestCase(true, 0.75f, 225f)]
+    [TestCase(true, 1.625f, 123.75f)]
+    [TestCase(true, 2.5f, 22.5f)]
+    [TestCase(true, 2.51f, 0f)]
+    public void ExplosionDamageFallsOffLinearlyWithDistanceFromImpact(bool useRG777, float distance, float expectedDamage)
+    {
+        XM777Trap trap = CreateTrap(out _);
+        if (useRG777) ActivateRG777(trap);
+
+        EnemyInstance target = CreateGroundEnemy(Vector3.forward * 20f);
+        EnemyHealth health = target.GetComponent<EnemyHealth>();
+        SetFloat(health, "maxHealth", 1000f);
+        Invoke(health, "Awake");
+
+        // Use a vertical offset to verify that splash distance includes height.
+        Vector3 impact = PlasmaProjectile.AimPosition(target) + Vector3.up * distance;
+        Invoke(trap, "FireAt", impact, 0.05f);
+        trap.Tick(0.1f);
+
+        Assert.That(trap.ExplosionCount, Is.EqualTo(1));
+        Assert.That(health.CurrentHealth, Is.EqualTo(1000f - expectedDamage).Within(0.001f));
+    }
+
+    [Test]
+    public void SwitchingToRG777KeepsTheXM777FalloffForAnAlreadyFiredShell()
+    {
+        XM777Trap trap = CreateTrap(out _);
+        EnemyInstance target = CreateGroundEnemy(Vector3.forward * 20f);
+        trap.Tick(0.2f);
+        Assert.That(trap.PendingImpactCount, Is.EqualTo(1));
+
+        EnemyInstance nearbyEnemy = CreateGroundEnemy(target.transform.position + Vector3.right * 3f);
+        ActivateRG777(trap);
+        trap.Tick(0.1f);
+
+        Assert.That(trap.ExplosionCount, Is.EqualTo(1));
+        Assert.That(target.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(55f).Within(0.001f));
+        Assert.That(nearbyEnemy.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(72.55f).Within(0.001f));
     }
 
     [Test]
@@ -356,10 +402,10 @@ public sealed class XM777TrapTests
     public void TrackingSetsElevationFromCurrentEnemyHorizontalDistance()
     {
         XM777Trap trap = CreateTrap(out _);
-        CreateGroundEnemy(new Vector3(20f, 0f, 20f));
+        CreateGroundEnemy(new Vector3(10f, 0f, 10f));
         trap.Tick(0.5f);
         Assert.That(trap.BarrelElevationDegrees,
-            Is.EqualTo(XM777Trap.ElevationForDistance(Mathf.Sqrt(800f))).Within(0.01f));
+            Is.EqualTo(XM777Trap.ElevationForDistance(Mathf.Sqrt(200f))).Within(0.01f));
     }
 
     [Test]
@@ -378,14 +424,14 @@ public sealed class XM777TrapTests
 
         Vector3 restAzimuth = Vector3.ProjectOnPlane(trap.BarrelDirectionWorld, Vector3.up).normalized;
         EnemyInstance enemy = CreateGroundEnemy(Vector3.zero
-            + Quaternion.AngleAxis(80f, Vector3.up) * restAzimuth * 30f);
+            + Quaternion.AngleAxis(80f, Vector3.up) * restAzimuth * 15f);
         Quaternion pivotBefore = pivot.rotation;
 
         for (int i = 0; i < 40; i++) trap.Tick(0.05f);
 
         Assert.That(trap.CurrentTarget, Is.EqualTo(enemy));
-        Assert.That(trap.BarrelElevationDegrees, Is.EqualTo(12.5f).Within(0.05f),
-            "At 30 metres elevation must follow the updated linear range, independently of imported axes.");
+        Assert.That(trap.BarrelElevationDegrees, Is.EqualTo(25f).Within(0.05f),
+            "At 15 metres elevation must follow the linear range, independently of imported axes.");
 
         // The applied pivot rotation must be a pure rotation about the vertical
         // axis; any tilt component means the gun rolled instead of traversing.
@@ -424,7 +470,7 @@ public sealed class XM777TrapTests
         // applied pivot rotation is a pure rotation about the vertical axis.
         Quaternion before = pivot.rotation;
         Vector3 restAzimuth = Vector3.ProjectOnPlane(trap.BarrelDirectionWorld, Vector3.up).normalized;
-        Vector3 point = placed.transform.position + Quaternion.AngleAxis(105f, Vector3.up) * restAzimuth * 40f;
+        Vector3 point = placed.transform.position + Quaternion.AngleAxis(105f, Vector3.up) * restAzimuth * 20f;
         trap.AimAt(point, 5f);
 
         Quaternion applied = pivot.rotation * Quaternion.Inverse(before);
@@ -432,8 +478,8 @@ public sealed class XM777TrapTests
         Assert.That(Mathf.Abs(Vector3.Dot(appliedAxis.normalized, Vector3.up)), Is.EqualTo(1f).Within(0.001f),
             "The imported model axis frame must never become the traverse axis.");
         Assert.That(appliedAngle, Is.GreaterThan(90f), "The turret must actually have turned.");
-        Assert.That(trap.BarrelElevationDegrees, Is.EqualTo(17.5f).Within(0.05f),
-            "At 40 metres elevation must follow the updated linear range while yaw remains vertical.");
+        Assert.That(trap.BarrelElevationDegrees, Is.EqualTo(35f).Within(0.05f),
+            "At 20 metres elevation must follow the linear range while yaw remains vertical.");
     }
 
     [Test]
@@ -547,11 +593,11 @@ public sealed class XM777TrapTests
     }
 
     [TestCase(0f, 0f)]
-    [TestCase(5f, 0f)]
-    [TestCase(15f, 5f)]
-    [TestCase(50f, 22.5f)]
-    [TestCase(95f, 45f)]
-    [TestCase(120f, 45f)]
+    [TestCase(2.5f, 0f)]
+    [TestCase(7.5f, 10f)]
+    [TestCase(13.75f, 22.5f)]
+    [TestCase(25f, 45f)]
+    [TestCase(30f, 45f)]
     public void DistanceElevationMappingIsLinearAndClamped(float distance, float expected)
     {
         Assert.That(XM777Trap.ElevationForDistance(distance), Is.EqualTo(expected).Within(0.0001f));
@@ -586,9 +632,9 @@ public sealed class XM777TrapTests
             "The visual barrel keeps its existing distance-based 0..45 degree pitch.");
     }
 
-    [TestCase(15f, 5f)]
-    [TestCase(50f, 22.5f)]
-    [TestCase(95f, 45f)]
+    [TestCase(7.5f, 10f)]
+    [TestCase(13.75f, 22.5f)]
+    [TestCase(25f, 45f)]
     public void GeneratedRigKeepsDistanceElevationAcrossAllAzimuths(float distance, float expected)
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(XM777TrapAuthoring.PrefabPath);
@@ -605,16 +651,16 @@ public sealed class XM777TrapTests
         }
     }
 
-    [TestCase(5f, 80f)]
-    [TestCase(95f, 80f)]
-    [TestCase(4.99f, 0f)]
-    [TestCase(95.01f, 0f)]
+    [TestCase(2.5f, 40f)]
+    [TestCase(25f, 40f)]
+    [TestCase(2.49f, 0f)]
+    [TestCase(25.01f, 0f)]
     public void HeightDoesNotChangeHorizontalRangeOrElevation(float distance, float height)
     {
         XM777Trap trap = CreateTrap(out _);
         EnemyInstance enemy = CreateGroundEnemy(new Vector3(0f, height, distance));
         trap.Tick(1f);
-        bool inRange = distance >= 5f && distance <= 95f;
+        bool inRange = distance >= 2.5f && distance <= 25f;
         Assert.That(trap.CurrentTarget == enemy, Is.EqualTo(inRange));
         float requiredElevation = Mathf.Atan2(height, distance) * Mathf.Rad2Deg;
         bool insideFiringArc = XM777Trap.IsWithinFiringElevation(requiredElevation);
@@ -628,15 +674,15 @@ public sealed class XM777TrapTests
     {
         XM777Trap trap = CreateImportedAxisTrap(out _, out _);
         Assert.That(trap.PitchPivot, Is.Not.Null, "Legacy references resolve the existing model pitch node.");
-        trap.AimAt(Vector3.forward * 5f, 1f);
+        trap.AimAt(Vector3.forward * 2.5f, 1f);
         Assert.That(trap.BarrelElevationDegrees, Is.EqualTo(0f).Within(0.01f));
-        trap.AimAt(Vector3.forward * 95f, 0.05f);
+        trap.AimAt(Vector3.forward * 25f, 0.05f);
         Assert.That(trap.BarrelElevationDegrees, Is.EqualTo(12f).Within(0.01f));
-        trap.AimAt(Vector3.forward * 95f, 1f);
+        trap.AimAt(Vector3.forward * 25f, 1f);
         Assert.That(trap.BarrelElevationDegrees, Is.EqualTo(45f).Within(0.01f));
         trap.Tick(1f);
         Assert.That(trap.BarrelElevationDegrees, Is.EqualTo(45f).Within(0.01f));
-        trap.AimAt(Vector3.forward * 50f, 1f);
+        trap.AimAt(Vector3.forward * 13.75f, 1f);
         Assert.That(trap.BarrelElevationDegrees, Is.EqualTo(22.5f).Within(0.01f));
     }
 
@@ -681,11 +727,11 @@ public sealed class XM777TrapTests
         XM777Trap trap = CreateTrap(out _);
         SetFloat(trap, "velocitySmoothingSeconds", 0f);
         SetFloat(trap, "nextShotTime", 100f);
-        EnemyInstance enemy = CreateGroundEnemy(new Vector3(-20f, 0f, 50f));
+        EnemyInstance enemy = CreateGroundEnemy(new Vector3(-10f, 0f, 20f));
         trap.Tick(0.1f);
-        enemy.transform.position = new Vector3(0f, 0f, 50f);
+        enemy.transform.position = new Vector3(0f, 0f, 20f);
         GameObject obstacle = Track(new GameObject("Predicted path blocker"));
-        obstacle.transform.position = new Vector3(21.4f, 0f, 49f);
+        obstacle.transform.position = new Vector3(3.88f, 0f, 19f);
         obstacle.AddComponent<BoxCollider>().size = new Vector3(fullyBlocked ? 5f : 0.2f, 10f, 0.2f);
         Physics.SyncTransforms();
         trap.Tick(0.1f);
@@ -693,9 +739,9 @@ public sealed class XM777TrapTests
         Assert.That(trap.HasInterceptPoint, Is.EqualTo(!fullyBlocked));
         if (!fullyBlocked)
         {
-            Assert.That(trap.InterceptPoint.x, Is.GreaterThan(10f), "Fixture guard: there must be significant lead.");
-            Assert.That(trap.BarrelElevationDegrees, Is.EqualTo(22.5f).Within(0.01f),
-                "Elevation uses the current enemy's 50 metres, independently of lead distance.");
+            Assert.That(trap.InterceptPoint.x, Is.GreaterThan(3f), "Fixture guard: there must be significant lead.");
+            Assert.That(trap.BarrelElevationDegrees, Is.EqualTo(35f).Within(0.01f),
+                "Elevation uses the current enemy's 20 metres, independently of lead distance.");
         }
     }
 
@@ -705,15 +751,11 @@ public sealed class XM777TrapTests
         XM777Trap trap = CreateTrap(out _);
         SetFloat(trap, "velocitySmoothingSeconds", 0f);
         SetFloat(trap, "nextShotTime", 100f);
-        EnemyInstance enemy = CreateGroundEnemy(new Vector3(0f, 0f, 90f));
+        EnemyInstance enemy = CreateGroundEnemy(new Vector3(-6f, 0f, 24f));
         trap.Tick(0.1f);
-        enemy.transform.position += Vector3.right * 40f;
-        trap.Tick(0.1f);
-        Assert.That(trap.CurrentTarget, Is.SameAs(enemy), "A living locked target remains selected outside the firing range.");
-        enemy.transform.position = new Vector3(0f, 0f, 90f);
-        trap.Tick(0.1f);
-        enemy.transform.position += Vector3.right * 40f;
-        trap.Tick(0.1f);
+        Assert.That(trap.HasInterceptPoint, Is.True);
+        enemy.transform.position = new Vector3(0f, 0f, 24f);
+        trap.Tick(0.02f);
         Assert.That(trap.CurrentTarget, Is.SameAs(enemy));
         Assert.That(trap.HasInterceptPoint, Is.False, "The predicted point is outside the base's horizontal range.");
         Assert.That(trap.ShotCount, Is.Zero);
@@ -725,7 +767,7 @@ public sealed class XM777TrapTests
         XM777Trap trap = CreateTrap(out _);
         EnemyInstance near = CreateGroundEnemy(Vector3.forward * 20f);
         near.gameObject.AddComponent<BoxCollider>();
-        CreateGroundEnemy(Vector3.forward * 30f);
+        CreateGroundEnemy(Vector3.forward * 24f);
         GameObject self = new GameObject("Own collider");
         self.transform.SetParent(trap.transform, false);
         self.transform.localPosition = Vector3.forward * 5f;

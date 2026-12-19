@@ -21,7 +21,7 @@ public static class XM777TrapPreview
         @"C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\distance-elevation\preview";
 
     private static readonly float[] Azimuths = { 0f, 45f, 90f, 180f, 270f };
-    private static readonly float[] Distances = { 10f, 55f, 100f };
+    private static readonly float[] Distances = { 7.5f, 13.75f, XM777Trap.MaximumRange };
 
     [MenuItem("Tools/塔防/预览 XM777 转向")]
     public static void RenderRotationPreview()

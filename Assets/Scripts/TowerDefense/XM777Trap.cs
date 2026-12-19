@@ -12,8 +12,8 @@ public sealed class XM777Trap : MonoBehaviour
 {
     public const float ShellSpeed = 500f;
     public const float RG777ShellSpeed = 1000f;
-    public const float MinimumRange = 5f;
-    public const float MaximumRange = 95f;
+    public const float MinimumRange = 2.5f;
+    public const float MaximumRange = 25f;
     public const float MinimumFiringElevationDegrees = -30f;
     public const float MaximumFiringElevationDegrees = 30f;
     /// <summary>Seconds between the start of one shot and the next (3 s = one shell per 3 s).</summary>
@@ -21,16 +21,24 @@ public sealed class XM777Trap : MonoBehaviour
     public const float BaseExplosionDamage = 45f;
     public const float ExplosionRadius = 4f;
     public const string RG777BranchId = "rg777";
-    public const float RG777MinimumRange = 5f;
-    public const float RG777MaximumRange = 200f;
+    public const float RG777MinimumRange = 0f;
+    public const float RG777MaximumRange = 30f;
     public const float RG777FireInterval = 2f;
     public const float RG777ExplosionDamage = BaseExplosionDamage * 5f;
+
+    // TODO(确认): 在雷鸣工厂实测爆炸半径、全伤半径和外缘伤害比例。
+    private const float FullDamageRadius = 1.5f;
+    private const float EdgeDamageMultiplier = 0.35f;
+    private const float RG777ExplosionRadius = 2.5f;
+    private const float RG777FullDamageRadius = 0.75f;
+    private const float RG777EdgeDamageMultiplier = 0.10f;
 
     private struct PendingImpact
     {
         public Vector3 Point;
         public float Remaining;
         public float Damage;
+        public bool IsRG777;
     }
 
     [Header("Mount")]
@@ -399,7 +407,7 @@ public sealed class XM777Trap : MonoBehaviour
         if (hasFired) nextShotTime = Mathf.Max(clock, lastShotTime + EffectiveFireInterval);
     }
 
-    /// <summary>Linear 0..90 metre horizontal range to 0..45 degree elevation, clamped.</summary>
+    /// <summary>Maps the horizontal firing range linearly to 0..45 degrees, clamped.</summary>
     public static float ElevationForDistance(float distance) =>
         Mathf.InverseLerp(MinimumRange, MaximumRange, distance) * 45f;
 
@@ -452,7 +460,8 @@ public sealed class XM777Trap : MonoBehaviour
 
     private void FireAt(Vector3 impactPoint, float flightTime)
     {
-        GameObject muzzleEffect = IsRG777Active && rg777MuzzleEffectPrefab != null
+        bool isRG777 = IsRG777Active;
+        GameObject muzzleEffect = isRG777 && rg777MuzzleEffectPrefab != null
             ? rg777MuzzleEffectPrefab : muzzleEffectPrefab;
         SpawnEffect(muzzleEffect, muzzle != null ? muzzle.position : transform.position,
             muzzle != null ? muzzle.rotation : transform.rotation);
@@ -461,7 +470,8 @@ public sealed class XM777Trap : MonoBehaviour
         {
             Point = impactPoint,
             Remaining = Mathf.Max(0f, flightTime),
-            Damage = damage
+            Damage = damage,
+            IsRG777 = isRG777
         });
         ShotCount++;
         lastShotTime = clock;
@@ -483,27 +493,33 @@ public sealed class XM777Trap : MonoBehaviour
             }
 
             pendingImpacts.RemoveAt(i);
-            Detonate(impact.Point, impact.Damage);
+            Detonate(impact.Point, impact.Damage, impact.IsRG777);
         }
     }
 
-    private void Detonate(Vector3 point, float damage)
+    private void Detonate(Vector3 point, float damage, bool isRG777)
     {
         SpawnEffect(impactEffectPrefab, point, Quaternion.identity);
         EnemyInstance[] enemies = FindObjectsByType<EnemyInstance>(FindObjectsSortMode.None);
         var damaged = new HashSet<EnemyHealth>();
-        float radiusSqr = ExplosionRadius * ExplosionRadius;
+        float radius = isRG777 ? RG777ExplosionRadius : ExplosionRadius;
+        float fullDamageRadius = isRG777 ? RG777FullDamageRadius : FullDamageRadius;
+        float edgeDamageMultiplier = isRG777 ? RG777EdgeDamageMultiplier : EdgeDamageMultiplier;
+        float radiusSqr = radius * radius;
         for (int i = 0; i < enemies.Length; i++)
         {
             EnemyInstance enemy = enemies[i];
             if (enemy == null || !enemy.isActiveAndEnabled
                 || enemy.Resolution != EnemyInstance.ResolutionState.Alive) continue;
-            if ((PlasmaProjectile.AimPosition(enemy) - point).sqrMagnitude > radiusSqr) continue;
+            float distanceSqr = (PlasmaProjectile.AimPosition(enemy) - point).sqrMagnitude;
+            if (distanceSqr > radiusSqr) continue;
 
             EnemyHealth health = enemy.GetComponent<EnemyHealth>();
             if (health == null || !TrapSplashTargetFilter.Allows(trap, health) || !damaged.Add(health)) continue;
             // Blast damage intentionally ignores walls and other line-of-sight blockers.
-            health.TakeDamage(damage, TrapDamageType.Explosive);
+            float falloff = Mathf.InverseLerp(fullDamageRadius, radius, Mathf.Sqrt(distanceSqr));
+            float damageMultiplier = Mathf.Lerp(1f, edgeDamageMultiplier, falloff);
+            health.TakeDamage(damage * damageMultiplier, TrapDamageType.Explosive);
         }
 
         ExplosionCount++;
