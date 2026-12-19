@@ -98,7 +98,8 @@ public static partial class DoubleLayerFacilityAuthoring
             sector.build(geometry);
             geometry.Save(scenery.transform, sector.name, stored, palette);
         }
-        foreach (Object obsolete in stored.Values.Where(AssetDatabase.IsSubAsset))
+        foreach (Object obsolete in stored.Values.Where(asset => AssetDatabase.IsSubAsset(asset) &&
+                     !asset.name.StartsWith(FrontTunnelAssetPrefix, StringComparison.Ordinal)))
             Object.DestroyImmediate(obsolete, true);
     }
 
@@ -156,14 +157,14 @@ public static partial class DoubleLayerFacilityAuthoring
         for (int z = -450; z < 450; z += step)
         {
             string chunk = $"Ground {(x + 450) / 150}-{(z + 450) / 150}";
-            g.Surface(Finish.Soil, new Vector3(x, PeripheralElevation(x, z), z),
-                new Vector3(x + step, PeripheralElevation(x + step, z), z),
-                new Vector3(x + step, PeripheralElevation(x + step, z + step), z + step),
-                new Vector3(x, PeripheralElevation(x, z + step), z + step), chunk);
+            foreach (Rect cell in OutsideFrontTunnelCuts(x, x + step, z, z + step, FrontTunnelRampTop))
+                g.Surface(Finish.Soil, Ground(cell.xMin, cell.yMin), Ground(cell.xMax, cell.yMin),
+                    Ground(cell.xMax, cell.yMax), Ground(cell.xMin, cell.yMax), chunk);
         }
+        Vector3 Ground(float x, float z) => new Vector3(x, PeripheralElevation(x, z), z);
 
         // The distributor connects the two side roads to the front gates and rear freight bays.
-        PeripheralPavement(g, Finish.Asphalt, -162f, 162f, -137f, -125f, -1f);
+        g.Box(Finish.Asphalt, 0f, -1.2f, -131f, 324f, .4f, 12f, batch: "Front distributor");
         PeripheralPavement(g, Finish.Asphalt, -170f, 170f, 140f, 152f, -1f);
         foreach (int side in new[] { -1, 1 })
         {
@@ -231,20 +232,20 @@ public static partial class DoubleLayerFacilityAuthoring
 
     private static void BuildFrontServiceYard(PeripheralGeometry g)
     {
-        PeripheralPavement(g, Finish.Gravel, -62f, 62f, -125f, -104f, -1.05f);
-        PeripheralPavement(g, Finish.AsphaltPatch, -32f, 32f, -125f, -117f, -1f);
-        foreach (int x in new[] { -24, 0, 24 })
-        {
-            StripAlongZ(g, Finish.Asphalt, x, 12f, -117f, -1f, -104f, -.03f);
-            foreach (float line in new[] { -5.4f, 5.4f })
-                StripAlongZ(g, Finish.White, x + line, .12f, -116.8f, -.971f, -104.25f, -.026f);
-        }
+        foreach (Rect cell in OutsideFrontTunnelCuts(-62f, 62f, -125f, -104f, FrontTunnelPortal))
+            PeripheralPavement(g, Finish.Gravel, cell.xMin, cell.xMax, cell.yMin, cell.yMax, -1.05f);
+        foreach (Rect cell in OutsideFrontTunnelCuts(-32f, 32f, -125f, -117f, FrontTunnelPortal))
+            PeripheralPavement(g, Finish.AsphaltPatch, cell.xMin, cell.xMax, cell.yMin, cell.yMax, -1f);
+        StripAlongZ(g, Finish.Asphalt, 0f, 12f, -117f, -1f, -104f, -.03f);
+        foreach (float line in new[] { -5.4f, 5.4f })
+            StripAlongZ(g, Finish.White, line, .12f, -116.8f, -.971f, -104.25f, -.026f);
         foreach (int side in new[] { -1, 1 })
         {
             float x = side * 42f;
+            BuildFrontTunnelDistance(g, side * FrontTunnelLaneCenter);
             g.Box(Finish.Concrete, x, -.93f, -111f, 17f, .24f, 10.5f);
-            Fence(g, new Vector3(side * 30f, 0, -104.24f), new Vector3(side * 47.9f, 0, -104.24f), -.45f);
-            Fence(g, new Vector3(side * 6f, 0, -104.24f), new Vector3(side * 18f, 0, -104.24f), -.45f);
+            Fence(g, new Vector3(side * 28.8f, 0, -104.24f), new Vector3(side * 47.9f, 0, -104.24f), -.45f);
+            Fence(g, new Vector3(side * 6f, 0, -104.24f), new Vector3(side * 19.2f, 0, -104.24f), -.45f);
             Fence(g, new Vector3(side * 48f, 0, -105f), new Vector3(side * 61f, 0, -119f), -1.05f);
             RoadLamp(g, side * 31.8f, -1f, -119f, -side);
             RoadLamp(g, side * 87f, -1f, -124f, -side);
@@ -299,6 +300,63 @@ public static partial class DoubleLayerFacilityAuthoring
                 g.Segment(Finish.Steel, mid, b, .045f, .045f);
             }
         }
+    }
+
+    private static IEnumerable<Rect> OutsideFrontTunnelCuts(float x0, float x1, float z0, float z1, float nearZ)
+    {
+        const float farZ = FrontTunnelRoadNear;
+        if (z1 <= farZ || z0 >= nearZ)
+        {
+            yield return Rect.MinMaxRect(x0, z0, x1, z1);
+            yield break;
+        }
+        if (z0 < farZ) yield return Rect.MinMaxRect(x0, z0, x1, farZ);
+        if (z1 > nearZ) yield return Rect.MinMaxRect(x0, nearZ, x1, z1);
+        float bottom = Mathf.Max(z0, farZ), top = Mathf.Min(z1, nearZ);
+        float left = x0;
+        foreach (int side in new[] { -1, 1 })
+        {
+            float x = side * FrontTunnelLaneCenter;
+            float cutMin = x - FrontTunnelOuterHalfWidth, cutMax = x + FrontTunnelOuterHalfWidth;
+            if (cutMax <= left || cutMin >= x1) continue;
+            if (cutMin > left) yield return Rect.MinMaxRect(left, bottom, cutMin, top);
+            left = cutMax;
+        }
+        if (left < x1) yield return Rect.MinMaxRect(left, bottom, x1, top);
+    }
+
+    private static void BuildFrontTunnelDistance(PeripheralGeometry g, float x)
+    {
+        const float roof = .18f;
+        float[] stations = { FrontTunnelReserveEnd, FrontTunnelRoadNear, FrontTunnelGrate };
+        for (int i = 1; i < stations.Length; i++)
+        {
+            float far = stations[i - 1], near = stations[i];
+            float farY = FrontTunnelDistanceHeight(far), nearY = FrontTunnelDistanceHeight(near);
+            float a = x - FrontTunnelOuterHalfWidth, b = x + FrontTunnelOuterHalfWidth;
+            Vector3 P(float px, float y, float z) => new Vector3(px, y, z);
+            g.Surface(Finish.Asphalt, P(a, farY, far), P(b, farY, far), P(b, nearY, near), P(a, nearY, near),
+                "Freight tunnel extensions floor");
+            g.Surface(Finish.ConcreteDark, P(a, farY + 5f, far), P(a, nearY + 5f, near),
+                P(b, nearY + 5f, near), P(b, farY + 5f, far), "Freight tunnel extensions ceiling");
+            g.Surface(Finish.Concrete, P(a, farY + 5f + roof, far), P(b, farY + 5f + roof, far),
+                P(b, nearY + 5f + roof, near), P(a, nearY + 5f + roof, near), "Freight tunnel extensions roof");
+            foreach (int side in new[] { -1, 1 })
+            {
+                float inner = x + side * FrontTunnelClearHalfWidth;
+                float outer = x + side * FrontTunnelOuterHalfWidth;
+                float sideY = side > 0 ? nearY : farY, endY = side > 0 ? farY : nearY;
+                float sideZ = side > 0 ? near : far, endZ = side > 0 ? far : near;
+                g.Surface(Finish.ConcreteDark, P(inner, sideY, sideZ), P(inner, endY, endZ),
+                    P(inner, endY + 5f, endZ), P(inner, sideY + 5f, sideZ), "Freight tunnel extensions lining");
+                g.Surface(Finish.Concrete, P(outer, endY, endZ), P(outer, sideY, sideZ),
+                    P(outer, sideY + 5f + roof, sideZ), P(outer, endY + 5f + roof, endZ), "Freight tunnel extensions shell");
+            }
+        }
+        for (int z = -117; z >= -145; z -= 4)
+            g.Box(Finish.White, x, FrontTunnelDistanceHeight(z) + 4.97f, z, 1.65f, .03f, .18f);
+        g.Box(Finish.Steel, x, FrontTunnelDistanceHeight(FrontTunnelReserveEnd) + 2.5f,
+            FrontTunnelReserveEnd, 9.6f, 5f, .12f);
     }
 
     private static void BuildRearFreightDepot(PeripheralGeometry g)
@@ -686,8 +744,8 @@ public static partial class DoubleLayerFacilityAuthoring
         private readonly List<Mesh> surfaces = new();
         private Mesh treeCrown;
 
-        public void Box(Finish finish, float x, float y, float z, float w, float h, float d, float yaw = 0f) =>
-            Primitive(PrimitiveType.Cube, finish, new Vector3(x, y, z), new Vector3(w, h, d), Quaternion.Euler(0f, yaw, 0f));
+        public void Box(Finish finish, float x, float y, float z, float w, float h, float d, float yaw = 0f, string batch = "") =>
+            Primitive(PrimitiveType.Cube, finish, new Vector3(x, y, z), new Vector3(w, h, d), Quaternion.Euler(0f, yaw, 0f), batch);
 
         public void Tree(float x, float y, float z, float height, Finish trees, string batch)
         {

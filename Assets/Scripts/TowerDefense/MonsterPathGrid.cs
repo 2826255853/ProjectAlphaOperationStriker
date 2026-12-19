@@ -11,6 +11,42 @@ public sealed class MonsterPathGrid : MonoBehaviour
     [SerializeField, Min(1)] private int rows = 10;
     [SerializeField, Min(1f)] private float cellSize = 1f;
     [SerializeField] private float pathHeight;
+    [SerializeField, HideInInspector] private SurfaceStrip[] surfaceStrips;
+
+    [System.Serializable]
+    public struct SurfaceStrip
+    {
+        [SerializeField] private Vector2 xRange;
+        [SerializeField] private float flatStart;
+        [SerializeField] private float slopeStart;
+        [SerializeField] private float slopeEnd;
+        [SerializeField] private float[] heights;
+
+        /// <summary>A flat lead-in followed by uniformly spaced heights, in grid-local coordinates.</summary>
+        public SurfaceStrip(Vector2 xRange, float flatStart, float slopeStart, float slopeEnd, float[] heights)
+        {
+            this.xRange = xRange;
+            this.flatStart = flatStart;
+            this.slopeStart = slopeStart;
+            this.slopeEnd = slopeEnd;
+            this.heights = heights;
+        }
+
+        internal bool Contains(Vector3 point) =>
+            heights != null && heights.Length > 1 && point.x >= xRange.x && point.x < xRange.y &&
+            point.z >= flatStart && point.z <= slopeEnd;
+
+        internal bool IsSloped(float z) => z > slopeStart && z < slopeEnd;
+
+        internal float Height(float z)
+        {
+            float index = Mathf.InverseLerp(slopeStart, slopeEnd, z) * (heights.Length - 1);
+            int lower = Mathf.Min((int)index, heights.Length - 2);
+            return Mathf.Lerp(heights[lower], heights[lower + 1], index - lower);
+        }
+    }
+
+    public void ConfigureSurfaceStrips(SurfaceStrip[] strips) => surfaceStrips = strips;
 
     [Header("Monster availability")]
     [Tooltip("Row-major (x + y * columns). True cells are traversable by monsters.")]
@@ -115,7 +151,37 @@ public sealed class MonsterPathGrid : MonoBehaviour
     public Vector3 CellToWorld(Vector2Int cell)
     {
         Vector3 local = new Vector3((cell.x + 0.5f) * cellSize, pathHeight, (cell.y + 0.5f) * cellSize);
+        if (TryFindSurfaceStrip(local, out var strip)) local.y = strip.Height(local.z);
         return transform.TransformPoint(local);
+    }
+
+    public bool TryGetAuthoredSurfaceHeight(Vector3 worldPosition, out float height)
+    {
+        Vector3 local = transform.InverseTransformPoint(worldPosition);
+        height = default;
+        if (!TryFindSurfaceStrip(local, out var strip)) return false;
+        local.y = strip.Height(local.z);
+        height = transform.TransformPoint(local).y;
+        return true;
+    }
+
+    public bool IsOnAuthoredSlope(Vector3 worldPosition)
+    {
+        if (surfaceStrips == null || surfaceStrips.Length == 0) return false;
+        Vector3 local = transform.InverseTransformPoint(worldPosition);
+        return TryFindSurfaceStrip(local, out var strip) && strip.IsSloped(local.z);
+    }
+
+    private bool TryFindSurfaceStrip(Vector3 local, out SurfaceStrip match)
+    {
+        foreach (var strip in surfaceStrips ?? System.Array.Empty<SurfaceStrip>())
+        {
+            if (!strip.Contains(local)) continue;
+            match = strip;
+            return true;
+        }
+        match = default;
+        return false;
     }
 
     public bool TryWorldToCell(Vector3 worldPosition, out Vector2Int cell)

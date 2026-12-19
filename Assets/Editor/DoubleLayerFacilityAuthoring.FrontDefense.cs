@@ -48,6 +48,7 @@ public static partial class DoubleLayerFacilityAuthoring
             {
                 GameObject geometry = marker.transform.Find(node.id).gameObject;
                 MapForgeSceneOrganization.ApplyNodeTransform(node, marker.gameObject, geometry, nodes);
+                if (node.id == "exterior-yard-slab") DisableSolidYardSlab(geometry);
                 if (geometry.TryGetComponent<GrappleZone>(out var zone)) zone.FitToBox();
                 continue;
             }
@@ -83,7 +84,8 @@ public static partial class DoubleLayerFacilityAuthoring
         id.StartsWith("apron-edge", StringComparison.Ordinal) ||
         id.StartsWith("exterior-aa-", StringComparison.Ordinal) ||
         id is "exterior-yard-slab" or "exterior-boundary-left" or "exterior-boundary-right"
-            or "exterior-gate-divider-0" or "exterior-gate-divider-3";
+            or "exterior-gate-divider-0" or "exterior-gate-divider-1"
+            or "exterior-gate-divider-2" or "exterior-gate-divider-3";
 
     private static void ValidateFlankPlatformLayout(Dictionary<string, MapForgeObjectProperties> objects)
     {

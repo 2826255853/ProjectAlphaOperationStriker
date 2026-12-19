@@ -279,10 +279,11 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         }
         if (player == null || !player.isActiveAndEnabled || player.IsDead || follower.PathGrid == null) return false;
         Vector3 feet = player.FeetPosition;
-        return PlanarDistance(transform.position, feet) <= range
-            && follower.PathGrid.TryWorldToCell(feet, out Vector2Int cell)
-            && follower.PathGrid.IsOpen(cell)
-            && Mathf.Abs(feet.y - follower.PathGrid.CellToWorld(cell).y) <= roadHeightTolerance;
+        MonsterPathGrid grid = follower.PathGrid;
+        if (PlanarDistance(transform.position, feet) > range ||
+            !grid.TryWorldToCell(feet, out Vector2Int cell) || !grid.IsOpen(cell)) return false;
+        if (!grid.TryGetAuthoredSurfaceHeight(feet, out float roadHeight)) roadHeight = grid.CellToWorld(cell).y;
+        return Mathf.Abs(feet.y - roadHeight) <= roadHeightTolerance;
     }
 
     private bool CanTargetTrap(TrapInstance trap)
@@ -303,7 +304,8 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         if (grid != null)
         {
             // Combat cannot snap the monster through a blocked cell to another road.
-            if (!grid.TryWorldToCell(transform.position, out Vector2Int start) || !grid.IsOpen(start)) return false;
+            if (!grid.TryWorldToCell(transform.position, out Vector2Int start) || !grid.IsOpen(start) ||
+                grid.IsOnAuthoredSlope(transform.position)) return false;
             if (!grid.TryFindPath(transform.position, target, target - transform.position,
                     candidatePath, out bool reachedTarget)) return false;
             if (requireOpenTarget && !reachedTarget) return false;
@@ -315,6 +317,7 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         Vector3 previous = transform.position;
         foreach (Vector3 point in candidatePath)
         {
+            if (grid != null && grid.IsOnAuthoredSlope(point)) return false;
             distance += PlanarDistance(previous, point);
             previous = point;
         }

@@ -13,8 +13,13 @@ public static partial class DoubleLayerFacilityAuthoring
         if (!objects.TryGetValue("exterior-yard-slab", out var yard))
             throw new InvalidOperationException("Missing exterior defense yard.");
         var renderer = yard.GetComponentInChildren<Renderer>();
-        if (renderer == null || Vector3.Distance(renderer.bounds.size, new Vector3(112f, .5f, 64f)) > .02f ||
-            Vector3.Distance(renderer.bounds.center, new Vector3(0f, -.25f, -72f)) > .02f)
+        var cut = GameObject.Find(MapForgeWorldImporter.RootName).transform.Find(FrontTunnelRoot + "/" + FrontTunnelYard);
+        if (renderer == null || renderer.enabled || yard.GetComponentInChildren<Collider>().enabled || cut == null)
+            throw new InvalidOperationException("The front tunnel slots must replace the authored slab geometry.");
+        Bounds yardBounds = cut.GetComponentsInChildren<Renderer>().Select(part => part.bounds)
+            .Aggregate((a, b) => { a.Encapsulate(b); return a; });
+        if (Vector3.Distance(yardBounds.size, new Vector3(112f, .5f, 64f)) > .02f ||
+            Vector3.Distance(yardBounds.center, new Vector3(0f, -.25f, -72f)) > .02f)
             throw new InvalidOperationException("Exterior yard must measure 112 x 64 m, centered at z=-72.");
 
         foreach (float side in new[] { -1f, 1f })
@@ -31,7 +36,7 @@ public static partial class DoubleLayerFacilityAuthoring
 
         foreach (float x in new[] { -46f, -24f, 0f, 24f, 46f })
         foreach (float z in new[] { -102f, -92f, -82f })
-            RequireExteriorSupport(new Vector3(x, 0f, z));
+            RequireExteriorSupport(new Vector3(x, IsFrontTunnelLane(x) ? FrontTunnelRoadHeight(z) : 0f, z));
         foreach (float x in new[] { -30f, 0f, 30f })
         foreach (float z in new[] { -40.1f, -40f, -39.9f, -35f })
             RequireExteriorSupport(new Vector3(x, 0f, z));
@@ -64,6 +69,7 @@ public static partial class DoubleLayerFacilityAuthoring
             FindWingObservationPoint(objects, side);
         }
         Debug.Log("FACILITY_WING_APPROACH_PASS: mirrored route nodes, concealed sources and visible outer approaches and ramps from both upper posts.");
+        ValidateFrontTunnelGeometry(objects);
         ValidateExteriorPlayerMovement(objects);
         Debug.Log("FACILITY_EXTERIOR_PASS: 112 x 64 m supported yard, eight mirrored roadside platforms, " +
             "two 12 x 10 m AA platforms, actual FPS capsule walked both access ramps and all four connections in both directions.");
@@ -102,6 +108,7 @@ public static partial class DoubleLayerFacilityAuthoring
             ValidateFrontBridgePlatformWalks(controller);
             foreach (float side in new[] { -1f, 1f })
             {
+                WalkFrontTunnel(controller, side * FrontTunnelLaneCenter);
                 float x = side * 49f;
                 WalkWingRoute(controller, "exterior AA platform access " + x,
                     new Vector3(x, 0f, -43f),

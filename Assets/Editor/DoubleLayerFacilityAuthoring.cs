@@ -66,12 +66,16 @@ public static partial class DoubleLayerFacilityAuthoring
             var collider = node.unity != null ? node.unity.collider : null;
             node.unity = new MapForgeSceneOrganization.UnityMapping { collider = collider };
             if (node.id == "pathnodes" || node.id == "spawnpoints") node.visible = false;
+            if (node.id.StartsWith("route-cargo-left-tunnel-", StringComparison.Ordinal) ||
+                node.id.StartsWith("route-cargo-right-tunnel-", StringComparison.Ordinal))
+                node.type = "group";
         }
         document.unity = null;
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         scene.name = document.name;
         var root = new GameObject(MapForgeWorldImporter.RootName);
         MapForgeSceneOrganization.Create(document, root.transform, document.name);
+        var frontTunnels = CreateFrontTunnels(root);
         foreach (float x in StairCenters) AddStairRamps(root.transform, x);
         ConfigurePresentation();
         Physics.SyncTransforms();
@@ -89,6 +93,7 @@ public static partial class DoubleLayerFacilityAuthoring
         ValidateExterior();
         ValidateFacilityGameplay(root);
         ValidateApprovedAfterThunder(scene);
+        StoreFrontTunnelMeshes(frontTunnels);
         return scene;
     }
 
@@ -325,6 +330,8 @@ public static partial class DoubleLayerFacilityAuthoring
             RenderExteriorPreviews(camera, target);
             RenderRearPreviews(camera, target);
             RenderWingPreviews(camera, target);
+            if (GameObject.Find(FrontTunnelRoot) != null)
+                RenderFrontTunnelViews(Path.Combine(OutputDirectory, "front-tunnels"));
             Debug.Log("FACILITY_PREVIEW_PASS: " + OutputDirectory);
         }
         finally

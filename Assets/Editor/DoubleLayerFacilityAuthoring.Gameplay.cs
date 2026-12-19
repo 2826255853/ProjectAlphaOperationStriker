@@ -98,8 +98,7 @@ public static partial class DoubleLayerFacilityAuthoring
             if (!flying)
             {
                 entrance.GroundSpawnAreaSize = new Vector2(6f, 4f);
-                float corridorHalfWidth = node.id == PumpSpawnId || node.id == WorkshopSpawnId
-                    ? SideLaneHalfWidth : 6f;
+                float corridorHalfWidth = FacilityEntranceHalfWidth(node.id);
                 float enemyHalfWidth = node.id == MiddleSpawnId ? middleHalfWidth : groundHalfWidth;
                 entrance.GroundRouteLateralSpread = Mathf.Clamp(corridorHalfWidth - enemyHalfWidth - 0.5f, 0f, 3f);
             }
@@ -430,7 +429,7 @@ public static partial class DoubleLayerFacilityAuthoring
         foreach (EnemySpawnPoint entrance in groundEntrances)
         {
             string id = entrance.GetComponent<MapForgeObjectProperties>().objectId;
-            float corridorHalfWidth = id == PumpSpawnId || id == WorkshopSpawnId ? SideLaneHalfWidth : 6f;
+            float corridorHalfWidth = FacilityEntranceHalfWidth(id);
             float enemyHalfWidth = id == MiddleSpawnId
                 ? GetMaximumGroundEnemyHalfWidth(groundPrefab, AssetDatabase.LoadAssetAtPath<GameObject>(RiftbackAuthoring.PrefabPath))
                 : groundHalfWidth;
@@ -767,6 +766,10 @@ public static partial class DoubleLayerFacilityAuthoring
             if (!entrance.PathGrid.TryWorldToCell(spawnPositions[i], out Vector2Int cell)
                 || !entrance.PathGrid.IsOpen(cell))
                 throw new InvalidOperationException("Ground spawn sample is outside an open lane cell: " + entrance.name);
+            if (IsFrontTunnelEntrance(entrance.GetComponent<MapForgeObjectProperties>().objectId) &&
+                (spawnPositions[i].z < FrontTunnelSpawn - 2f || spawnPositions[i].z > FrontTunnelSpawn + 2f ||
+                 Mathf.Abs(spawnPositions[i].y - FrontTunnelFloor - .08f) > .01f))
+                throw new InvalidOperationException("Ground spawn sample is outside the lowered tunnel birth area: " + spawnPositions[i]);
         }
 
         AuthoredMonsterRoute mission = entrance.GetComponent<AuthoredMonsterRoute>();
@@ -784,7 +787,9 @@ public static partial class DoubleLayerFacilityAuthoring
                 if (!entrance.PathGrid.TryWorldToCell(point, out Vector2Int cell)
                     || !entrance.PathGrid.IsOpen(cell)) continue;
 
-                Vector3 bottom = point + Vector3.up * (groundHalfWidth + 0.02f);
+                float groundGap = IsFrontTunnelLane(point.x) && point.z < FrontTunnelRampTop &&
+                    point.z > FrontTunnelRampFoot ? .05f : .02f;
+                Vector3 bottom = point + Vector3.up * (groundHalfWidth + groundGap);
                 Vector3 top = point + Vector3.up * (Mathf.Max(groundHalfWidth, 1.8f - groundHalfWidth) + 0.02f);
                 Collider[] blockers = Physics.OverlapCapsule(bottom, top, groundHalfWidth,
                     ~0, QueryTriggerInteraction.Ignore);
@@ -938,6 +943,7 @@ public static partial class DoubleLayerFacilityAuthoring
     {
         var slab = instances["ground-slab"].GetComponentInChildren<Renderer>().bounds;
         Bounds worldBounds = FacilityCentralGridBounds(instances);
+        worldBounds.Encapsulate(new Vector3(0f, FrontTunnelFloor, FrontTunnelGrate));
         foreach (string side in new[] { "left", "right" })
             worldBounds.Encapsulate(instances["wing-" + side + "-slab"].GetComponentInChildren<Renderer>().bounds);
         foreach (string id in new[] { PumpSpawnId, WorkshopSpawnId })
@@ -954,6 +960,15 @@ public static partial class DoubleLayerFacilityAuthoring
         serialized.FindProperty("pathHeight").floatValue = 0f;
         serialized.ApplyModifiedPropertiesWithoutUndo();
         lanes.EnsureCellData();
+        Vector3 origin = go.transform.position;
+        lanes.ConfigureSurfaceStrips(new[] { -1, 1 }.Select(side =>
+        {
+            float x = side * FrontTunnelLaneCenter - origin.x;
+            return new MonsterPathGrid.SurfaceStrip(
+                new Vector2(x - FrontTunnelLaneHalfWidth, x + FrontTunnelLaneHalfWidth),
+                FrontTunnelGrate - origin.z, FrontTunnelRampFoot - origin.z, FrontTunnelRampTop - origin.z,
+                FrontTunnelFloorStations.Skip(1).Select(FrontTunnelRoadHeight).ToArray());
+        }).ToArray());
         float entranceZ = instances["front-wall-0"].transform.position.z;
         var rearApproaches = new[] { "left", "right" }.Select(side =>
             instances["route-cargo-upper-" + side + "-ramp-toe"].transform.position).ToArray();
@@ -967,7 +982,7 @@ public static partial class DoubleLayerFacilityAuthoring
         {
             var cell = new Vector2Int(x, y);
             Vector3 center = lanes.CellToWorld(cell);
-            bool frontLane = center.z <= entranceZ && InsideFrontRoadWidth(center.x) && SupportedRoad(center);
+            bool frontLane = center.z <= entranceZ && InsideFrontRoadWidth(center.x) && SupportedFrontRoad(center);
             bool rearLane = rearApproaches.Any(toe => center.z >= toe.z && Mathf.Abs(center.x - toe.x) < 6f);
             bool wingLane = (center.x < slab.min.x && InSideApproach(center, westApproach)) ||
                 (center.x > slab.max.x && InSideApproach(center, eastApproach));

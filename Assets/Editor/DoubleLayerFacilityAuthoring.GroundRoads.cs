@@ -160,13 +160,13 @@ public static partial class DoubleLayerFacilityAuthoring
     }
 
     // Indices use the combat grid so shared segments have exactly one owner per elevation.
-    private static Dictionary<EnemySpawnPoint, Dictionary<Vector2Int, int>> FlatCorridors(
+    private static Dictionary<EnemySpawnPoint, Dictionary<Vector2Int, float>> FlatCorridors(
         GameObject world, MonsterPathGrid lanes, Bounds interior)
     {
-        var result = new Dictionary<EnemySpawnPoint, Dictionary<Vector2Int, int>>();
+        var result = new Dictionary<EnemySpawnPoint, Dictionary<Vector2Int, float>>();
         foreach (var spawn in world.GetComponentsInChildren<EnemySpawnPoint>().Where(s => !s.IsFlyingEntrance))
         {
-            var cells = new Dictionary<Vector2Int, int>();
+            var cells = new Dictionary<Vector2Int, float>();
             result.Add(spawn, cells);
             var route = spawn.GetComponent<AuthoredMonsterRoute>();
             string id = spawn.GetComponent<MapForgeObjectProperties>().objectId;
@@ -176,6 +176,9 @@ public static partial class DoubleLayerFacilityAuthoring
             {
                 Vector3 a = branch.points[i-1].position, b = branch.points[i].position;
                 if (a.y > .05f || Mathf.Abs(a.y - b.y) > .01f) continue;
+                float midZ = (a.z + b.z) * .5f;
+                bool tunnelApproach = IsFrontTunnelEntrance(id) && midZ < FrontTunnelRampTop;
+                if (tunnelApproach && midZ > FrontTunnelRampFoot) continue;
                 Vector3 step = b - a;
                 if (step.sqrMagnitude < .01f) continue;
                 bool parallelFrontRoad = Mathf.Abs(step.x) < .01f && Mathf.Abs(a.x) >= 12f && Mathf.Abs(b.x) >= 12f
@@ -213,7 +216,7 @@ public static partial class DoubleLayerFacilityAuthoring
                         if (t < 0 || t > 1 || (delta - t * step).sqrMagnitude > width * width) continue;
                     }
                     if (!lanes.IsInside(cell)) throw new InvalidOperationException("Route outside combat lattice: " + id);
-                    cells[cell] = Mathf.RoundToInt(a.y);
+                    cells[cell] = tunnelApproach ? FrontTunnelFloor : Mathf.RoundToInt(a.y);
                 }
             }
         }
@@ -293,7 +296,7 @@ public static partial class DoubleLayerFacilityAuthoring
                 lanes.SetPermission(cell, GridPermission.TrapPlacement, true);
                 mask[cell.x + cell.y * lanes.Columns] = true;
             }
-            string gridName = "Ground Road " + floor.Key;
+            string gridName = FormattableString.Invariant($"Ground Road {floor.Key}");
             if (!existingGrids.Remove(gridName, out var grid))
             {
                 grid = new GameObject(gridName).AddComponent<TrapPlacementGrid>();
@@ -423,15 +426,16 @@ public static partial class DoubleLayerFacilityAuthoring
     private static void ValidateGroundRoads(GameObject world, MonsterPathGrid lanes)
     {
         var roads = world.GetComponentsInChildren<TrapPlacementGrid>().Where(g => g.IsInterceptionRoad)
-            .ToDictionary(g => Mathf.RoundToInt(g.PlacementHeight));
-        ValidateUpperGroundRoad(world, lanes, roads[Mathf.RoundToInt(UpperFloorHeight)]);
+            .ToDictionary(g => Mathf.Abs(g.PlacementHeight - TrapGridAuthoring.SurfaceOffset - FrontTunnelFloor) < .01f
+                ? FrontTunnelFloor : Mathf.Round(g.PlacementHeight));
+        ValidateUpperGroundRoad(world, lanes, roads[Mathf.Round(UpperFloorHeight)]);
         ValidateFacilitySideLaneRoutes(world, lanes, roads[0]);
         Bounds interior = InteriorGroundRoadBounds(world.GetComponentsInChildren<MapForgeObjectProperties>(true)
             .ToDictionary(p => p.objectId));
-        ValidateFrontGroundRoadWidths(lanes, roads[0], interior);
+        ValidateFrontGroundRoadWidths(lanes, roads[0], roads[FrontTunnelFloor], interior);
         ValidateInteriorGroundRoads(world, lanes, roads[0], interior);
-        var seen = new HashSet<Vector2Int>();
-        var open = new HashSet<Vector2Int>();
+        var seen = new HashSet<(Vector2Int cell, float height)>();
+        var open = new HashSet<(Vector2Int cell, float height)>();
         var report = new List<string> { "entrance,flat_cells,buildable_cells,coverage" };
         var corridors = FlatCorridors(world, lanes, interior);
         foreach (var route in corridors)
@@ -439,10 +443,10 @@ public static partial class DoubleLayerFacilityAuthoring
             int available = 0;
             foreach (var entry in route.Value)
             {
-                seen.Add(entry.Key);
+                seen.Add((entry.Key, entry.Value));
                 if (!roads[entry.Value].IsOpen(entry.Key)) continue;
                 if (!lanes.IsOpen(entry.Key)) throw new InvalidOperationException("Unreachable road cell: " + entry.Key);
-                open.Add(entry.Key);
+                open.Add((entry.Key, entry.Value));
                 available++;
             }
             var name = route.Key.GetComponent<MapForgeObjectProperties>().objectId;
@@ -457,7 +461,7 @@ public static partial class DoubleLayerFacilityAuthoring
         try
         {
             var pixels = Enumerable.Repeat(new Color32(24,31,40,255), lanes.Columns * lanes.Rows).ToArray();
-            foreach (var cell in seen) pixels[cell.y * lanes.Columns + cell.x] = open.Contains(cell)
+            foreach (var entry in seen) pixels[entry.cell.y * lanes.Columns + entry.cell.x] = open.Contains(entry)
                 ? new Color32(58,209,153,255) : new Color32(233,155,71,255);
             texture.SetPixels32(pixels);
             texture.Apply();
@@ -467,7 +471,8 @@ public static partial class DoubleLayerFacilityAuthoring
         Debug.Log("FACILITY_GROUND_ROADS_PASS " + string.Join(" | ", report.Skip(1)));
     }
 
-    private static void ValidateFrontGroundRoadWidths(MonsterPathGrid lanes, TrapPlacementGrid road, Bounds interior)
+    private static void ValidateFrontGroundRoadWidths(MonsterPathGrid lanes, TrapPlacementGrid road,
+        TrapPlacementGrid tunnelRoad, Bounds interior)
     {
         lanes.TryWorldToCell(interior.min, out Vector2Int min);
         lanes.TryWorldToCell(interior.max, out Vector2Int max);
@@ -477,8 +482,11 @@ public static partial class DoubleLayerFacilityAuthoring
             var cell = new Vector2Int(x, y);
             Vector3 point = lanes.CellToWorld(cell);
             if (point.z > interior.min.z || point.x < interior.min.x || point.x >= interior.max.x) continue;
-            bool walkable = InsideFrontRoadWidth(point.x) && SupportedRoad(point);
-            if (lanes.IsOpen(cell) != walkable || (road.IsOpen(cell) && !walkable))
+            bool walkable = InsideFrontRoadWidth(point.x) && SupportedFrontRoad(point);
+            bool lowered = IsFrontTunnelLane(point.x) && point.z < FrontTunnelRampTop;
+            bool lowBuildable = tunnelRoad.IsOpen(cell);
+            if (lanes.IsOpen(cell) != walkable || (road.IsOpen(cell) && (!walkable || lowered)) ||
+                (lowBuildable && (!walkable || !lowered || point.z > FrontTunnelRampFoot)))
                 throw new InvalidOperationException($"Front road width or clearance mismatch at {point}.");
         }
         Debug.Log("FACILITY_FRONT_ROAD_WIDTHS_PASS");
