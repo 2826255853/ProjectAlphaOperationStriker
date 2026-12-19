@@ -31,7 +31,9 @@ public sealed class GameFlowManager : MonoBehaviour
 
     public bool CanSkipToBossPreparationForDevelopment => Application.isPlaying
         && CurrentResult == Result.Playing && core != null && !core.IsDestroyed
-        && WaveManager.Instance != null && WaveManager.Instance.TotalWaves == 10
+        && SceneManager.GetActiveScene().path == MapSceneCatalog.ThunderFactoryPath
+        && WaveManager.Instance != null && WaveManager.Instance.TotalWaves == 15
+        && WaveManager.Instance.gameObject.scene == SceneManager.GetActiveScene()
         && WaveManager.Instance.Phase == WaveManager.BossPhase.RegularWaves;
 
     public bool TrySkipToBossPreparationForDevelopment()

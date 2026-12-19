@@ -153,14 +153,15 @@ public sealed class WaveStatusUI : MonoBehaviour
         var ground = new SortedSet<string>(StringComparer.Ordinal);
         var upper = new SortedSet<string>(StringComparer.Ordinal);
         var ascending = new SortedSet<string>(StringComparer.Ordinal);
-        var air = new SortedSet<string>(StringComparer.Ordinal);
+        var air = new SortedDictionary<string, int>(StringComparer.Ordinal);
         foreach (EnemySpawnPoint point in spawnPoints)
         {
             if (point == null || !point.IsForecastEntrance(wave)) continue;
             string direction = GetEntranceDirection(point);
             if (point.GetMonsterTypeForWave(wave) == MonsterType.Flying)
             {
-                air.Add(direction);
+                air.TryGetValue(direction, out int count);
+                air[direction] = count + point.GetEnemiesPerWave(wave);
                 continue;
             }
 
@@ -176,7 +177,10 @@ public sealed class WaveStatusUI : MonoBehaviour
         if (ascending.Count > 0) lines.Add($"一层 → 二层  ·  {string.Join("、", ascending)}");
         groundForecast = string.Join("\n", lines);
         hasAirRaid = air.Count > 0;
-        airForecast = hasAirRaid ? $"空袭  ·  {string.Join("、", air)}" : "本波无空袭";
+        var airLabels = new List<string>(air.Count);
+        foreach (var route in air)
+            airLabels.Add($"{route.Key} ×{route.Value}");
+        airForecast = hasAirRaid ? $"空袭  ·  {string.Join("、", airLabels)}" : "本波无空袭";
     }
 
     private static void GetRouteFloors(EnemySpawnPoint point, out bool ground, out bool upper)

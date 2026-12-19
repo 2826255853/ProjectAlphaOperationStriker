@@ -522,8 +522,8 @@ public static partial class DoubleLayerFacilityAuthoring
         var waveManager = UnityEngine.Object.FindAnyObjectByType<WaveManager>();
         if (!waveManager) throw new MissingReferenceException("Formal scene WaveManager missing.");
         var data = new SerializedObject(waveManager);
-        if (data.FindProperty("totalWaves").intValue != 10)
-            throw new InvalidOperationException("Formal scene must keep ten waves.");
+        if (data.FindProperty("totalWaves").intValue != FacilityWaveCount)
+            throw new InvalidOperationException($"Formal scene must have {FacilityWaveCount} waves.");
         if (Mathf.Abs(data.FindProperty("bossPreparationSeconds").floatValue - 20f) > .0001f)
             throw new InvalidOperationException("Formal scene must keep its 20 second boss preparation.");
         var groups = data.FindProperty("bossGroups");
@@ -536,7 +536,7 @@ public static partial class DoubleLayerFacilityAuthoring
         for (int i = 0; i < groups.arraySize; i++)
             if (groups.GetArrayElementAtIndex(i).FindPropertyRelative("bossPrefab").objectReferenceValue != expected)
                 throw new InvalidOperationException("Formal scene boss group " + i + " no longer uses the TF-04 prefab.");
-        Debug.Log("AFTER_THUNDER_OLD_ENTRANCE_OK waves=10 preparation=20 bossGroups=" + groups.arraySize + " cinematic=" + cinematic.name);
+        Debug.Log($"AFTER_THUNDER_OLD_ENTRANCE_OK waves={FacilityWaveCount} preparation=20 bossGroups={groups.arraySize} cinematic={cinematic.name}");
     }
 
     static void VerifyAfterThunderSwitch(AfterThunderBindings bindings, AfterThunderBindings.VersionChoice expected, string label)

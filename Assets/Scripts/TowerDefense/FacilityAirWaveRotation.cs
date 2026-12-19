@@ -1,9 +1,11 @@
 using UnityEngine;
 
-/// <summary>Alternates the extra front flier in the facility's second wave between matches.</summary>
+/// <summary>Alternates the front entrance for the facility's first air raid between matches.</summary>
 [DisallowMultipleComponent]
 public sealed class FacilityAirWaveRotation : MonoBehaviour
 {
+    public const int FirstAirWave = 7;
+
     private const string NextSideKey = "DoubleLayerFacility.WaveTwoAirFrontRight";
 
     [SerializeField] private EnemySpawnPoint frontLeft;
@@ -23,8 +25,8 @@ public sealed class FacilityAirWaveRotation : MonoBehaviour
         if (frontLeft == null || frontRight == null) return;
 
         bool useRight = PlayerPrefs.GetInt(NextSideKey) != 0;
-        frontLeft.SetWaveEnabled(2, !useRight);
-        frontRight.SetWaveEnabled(2, useRight);
+        frontLeft.SetWaveEnabled(FirstAirWave, !useRight);
+        frontRight.SetWaveEnabled(FirstAirWave, useRight);
         PlayerPrefs.SetInt(NextSideKey, useRight ? 0 : 1);
         PlayerPrefs.Save();
     }

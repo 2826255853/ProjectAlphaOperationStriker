@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 internal static class FacilityDevelopmentMenu
 {
-    private const string SkipWavesMenu = "Tools/Alpha Striker/开发者工具/跳过前 10 波，进入 Boss 等待";
+    private const string SkipWavesMenu = "Tools/Alpha Striker/开发者工具/跳过常规波，进入 Boss 等待";
 
     [MenuItem(SkipWavesMenu, true)]
     private static bool CanSkipWaves()
