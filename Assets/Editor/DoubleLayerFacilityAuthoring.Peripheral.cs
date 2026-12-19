@@ -333,28 +333,30 @@ public static partial class DoubleLayerFacilityAuthoring
         {
             float far = stations[i - 1], near = stations[i];
             float farY = FrontTunnelDistanceHeight(far), nearY = FrontTunnelDistanceHeight(near);
+            float farRoof = FrontTunnelDistanceRoofHeight(far), nearRoof = FrontTunnelDistanceRoofHeight(near);
             float a = x - FrontTunnelOuterHalfWidth, b = x + FrontTunnelOuterHalfWidth;
             Vector3 P(float px, float y, float z) => new Vector3(px, y, z);
             g.Surface(Finish.Asphalt, P(a, farY, far), P(b, farY, far), P(b, nearY, near), P(a, nearY, near),
                 "Freight tunnel extensions floor");
-            g.Surface(Finish.ConcreteDark, P(a, farY + 5f, far), P(a, nearY + 5f, near),
-                P(b, nearY + 5f, near), P(b, farY + 5f, far), "Freight tunnel extensions ceiling");
-            g.Surface(Finish.Concrete, P(a, farY + 5f + roof, far), P(b, farY + 5f + roof, far),
-                P(b, nearY + 5f + roof, near), P(a, nearY + 5f + roof, near), "Freight tunnel extensions roof");
+            g.Surface(Finish.ConcreteDark, P(a, farRoof, far), P(a, nearRoof, near),
+                P(b, nearRoof, near), P(b, farRoof, far), "Freight tunnel extensions ceiling");
+            g.Surface(Finish.Concrete, P(a, farRoof + roof, far), P(b, farRoof + roof, far),
+                P(b, nearRoof + roof, near), P(a, nearRoof + roof, near), "Freight tunnel extensions roof");
             foreach (int side in new[] { -1, 1 })
             {
                 float inner = x + side * FrontTunnelClearHalfWidth;
                 float outer = x + side * FrontTunnelOuterHalfWidth;
                 float sideY = side > 0 ? nearY : farY, endY = side > 0 ? farY : nearY;
                 float sideZ = side > 0 ? near : far, endZ = side > 0 ? far : near;
+                float sideRoof = side > 0 ? nearRoof : farRoof, endRoof = side > 0 ? farRoof : nearRoof;
                 g.Surface(Finish.ConcreteDark, P(inner, sideY, sideZ), P(inner, endY, endZ),
-                    P(inner, endY + 5f, endZ), P(inner, sideY + 5f, sideZ), "Freight tunnel extensions lining");
+                    P(inner, endRoof, endZ), P(inner, sideRoof, sideZ), "Freight tunnel extensions lining");
                 g.Surface(Finish.Concrete, P(outer, endY, endZ), P(outer, sideY, sideZ),
-                    P(outer, sideY + 5f + roof, sideZ), P(outer, endY + 5f + roof, endZ), "Freight tunnel extensions shell");
+                    P(outer, sideRoof + roof, sideZ), P(outer, endRoof + roof, endZ), "Freight tunnel extensions shell");
             }
         }
         for (int z = -117; z >= -145; z -= 4)
-            g.Box(Finish.White, x, FrontTunnelDistanceHeight(z) + 4.97f, z, 1.65f, .03f, .18f);
+            g.Box(Finish.White, x, FrontTunnelDistanceRoofHeight(z) - .03f, z, 1.65f, .03f, .18f);
         g.Box(Finish.Steel, x, FrontTunnelDistanceHeight(FrontTunnelReserveEnd) + 2.5f,
             FrontTunnelReserveEnd, 9.6f, 5f, .12f);
     }

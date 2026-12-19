@@ -3,17 +3,19 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 public static partial class DoubleLayerFacilityAuthoring
 {
     private const float FrontTunnelRampTop = -86f;
-    private const float FrontTunnelRampFoot = -95f;
+    private const float FrontTunnelRampFoot = FrontTunnelPortal;
     private const float FrontTunnelPortal = -104f;
     private const float FrontTunnelSpawn = -107f;
     private const float FrontTunnelGrate = -114f;
-    private const float FrontTunnelFloor = -1.5f;
+    private const float FrontTunnelGrade = 3f / 16f;
+    private const float FrontTunnelFloor = -(FrontTunnelRampTop - FrontTunnelRampFoot - 1f) * FrontTunnelGrade;
     private const float FrontTunnelRoadNear = -125f;
     private const float FrontTunnelReserveEnd = -148f;
     private const float FrontTunnelDeepFloor = -6.6f;
@@ -26,16 +28,63 @@ public static partial class DoubleLayerFacilityAuthoring
     private const string FrontTunnelYard = "Slotted Yard Slab";
     private const string FrontTunnelAssetPrefix = "Front tunnel - ";
 
+    [MenuItem("MapForge/Update Facility Front Tunnel Slopes")]
+    public static void UpdateFacilityFrontTunnels()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new InvalidOperationException("Stop Play Mode before updating the tunnel slopes.");
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        if (world == null) throw new InvalidOperationException("Missing facility root.");
+        string backup = Path.Combine(OutputDirectory, "front-tunnels", "backup", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+        Directory.CreateDirectory(backup);
+        foreach (string path in new[] { ScenePath, ScenePath + ".meta", PeripheralAssetPath, PeripheralAssetPath + ".meta" })
+            if (File.Exists(path)) File.Copy(path, Path.Combine(backup, Path.GetFileName(path)));
+
+        var objects = world.GetComponentsInChildren<MapForgeObjectProperties>(true).ToDictionary(item => item.objectId);
+        foreach (var node in MapForgeSceneOrganization.Parse(File.ReadAllText(SourcePath)).objects.Where(node =>
+                     IsFrontTunnelEntrance(node.id) || node.id == "route-cargo-left-start" || node.id == "route-cargo-right-start" ||
+                     node.id.StartsWith("route-cargo-left-tunnel-", StringComparison.Ordinal) ||
+                     node.id.StartsWith("route-cargo-right-tunnel-", StringComparison.Ordinal)))
+        {
+            float[] p = node.transform.position;
+            objects[node.id].transform.localPosition = new Vector3(p[0], p[1], p[2]);
+        }
+        Transform previous = world.transform.Find(FrontTunnelRoot);
+        if (previous != null) Object.DestroyImmediate(previous.gameObject);
+        Transform tunnels = CreateFrontTunnels(world);
+        CreatePeripheralScenery(world.transform);
+        StoreFrontTunnelMeshes(tunnels);
+        Physics.SyncTransforms();
+        var lanes = world.GetComponentInChildren<MonsterPathGrid>();
+        var updated = CreateFacilityLaneGrid(lanes.transform.parent, objects);
+        EditorUtility.CopySerialized(updated, lanes);
+        lanes.transform.position = updated.transform.position;
+        Object.DestroyImmediate(updated.gameObject);
+        ConfigureGroundRoads(world, lanes);
+        RebindApprovedAfterThunder(scene);
+        ValidateExterior();
+        ValidateCargoRoutes();
+        ValidateFacilityGameplay(world);
+        if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Could not save tunnel slopes.");
+        AssetDatabase.SaveAssets();
+        ValidateSavedScene();
+        Debug.Log("FACILITY_FRONT_TUNNEL_UPDATE_PASS");
+    }
+
     private static readonly float[] FrontTunnelFloorStations = Enumerable.Range(0, FrontTunnelRampSteps + 1)
         .Select(i => Mathf.Lerp(FrontTunnelRampTop, FrontTunnelRampFoot, i / (float)FrontTunnelRampSteps))
         .Reverse().Prepend(FrontTunnelGrate).ToArray();
 
     private static float FrontTunnelRoadHeight(float z)
     {
-        float s = Mathf.Clamp(FrontTunnelRampTop - z, 0f, 9f);
-        if (s <= 1f) return -3f * s * s / 32f;
-        if (s <= 8f) return -3f * (s - .5f) / 16f;
-        return FrontTunnelFloor + 3f * (9f - s) * (9f - s) / 32f;
+        float length = FrontTunnelRampTop - FrontTunnelRampFoot;
+        float s = Mathf.Clamp(FrontTunnelRampTop - z, 0f, length);
+        // Preserve the original 3/16 grade and one-metre eased joins at both ends.
+        if (s <= 1f) return -FrontTunnelGrade * s * s * .5f;
+        if (s <= length - 1f) return -FrontTunnelGrade * (s - .5f);
+        return FrontTunnelFloor + FrontTunnelGrade * (length - s) * (length - s) * .5f;
     }
 
     private static float FrontTunnelRoofHeight(float z) =>
@@ -43,6 +92,10 @@ public static partial class DoubleLayerFacilityAuthoring
 
     private static float FrontTunnelDistanceHeight(float z) =>
         Mathf.Lerp(FrontTunnelDeepFloor, FrontTunnelFloor, Mathf.InverseLerp(FrontTunnelRoadNear, FrontTunnelGrate, z));
+
+    private static float FrontTunnelDistanceRoofHeight(float z) =>
+        Mathf.Lerp(FrontTunnelDeepFloor + 5f, FrontTunnelRoofHeight(FrontTunnelGrate),
+            Mathf.InverseLerp(FrontTunnelRoadNear, FrontTunnelGrate, z));
 
     private static bool IsFrontTunnelLane(float x) =>
         Mathf.Abs(Mathf.Abs(x) - FrontTunnelLaneCenter) < FrontTunnelLaneHalfWidth;
@@ -158,8 +211,14 @@ public static partial class DoubleLayerFacilityAuthoring
         {
             float wallX = x + edge * (FrontTunnelOuterHalfWidth + FrontTunnelClearHalfWidth) * .5f;
             float wallWidth = FrontTunnelOuterHalfWidth - FrontTunnelClearHalfWidth;
-            TunnelBox(tunnel, "Cut retaining wall", concrete, wallX, -.9f, -95f, wallWidth, 1.8f, 18f);
-            TunnelBox(tunnel, "Freight tunnel sidewall", concrete, wallX, 1.12f, -109f, wallWidth, 5.96f, 10f);
+            AddTunnelStrip(tunnel, label + " cut retaining wall " + edge, concrete, wallX, wallWidth,
+                FrontTunnelFloorStations.Skip(1).ToArray(), _ => 0f, .35f, true,
+                z => FrontTunnelRoadHeight(z) - .35f);
+            float wallBottom = FrontTunnelFloor - .35f;
+            float wallTop = FrontTunnelRoofHeight(FrontTunnelPortal) + .18f;
+            TunnelBox(tunnel, "Freight tunnel sidewall", concrete, wallX, (wallBottom + wallTop) * .5f,
+                (FrontTunnelGrate + FrontTunnelPortal) * .5f, wallWidth, wallTop - wallBottom,
+                FrontTunnelPortal - FrontTunnelGrate);
             TunnelBox(tunnel, "Cut guard rail", steel, wallX, .95f, -95f, wallWidth, .12f, 18f);
             for (int z = -86; z >= -104; z -= 2)
                 TunnelBox(tunnel, "Guard rail post", steel, wallX, .49f, z, .1f, .98f, .1f);
@@ -188,9 +247,11 @@ public static partial class DoubleLayerFacilityAuthoring
         AddTunnelNumber(tunnel, x, side, palette["White"], steel);
 
         const float spacing = .25f;
+        float grateTop = FrontTunnelRoofHeight(FrontTunnelGrate);
         for (int i = -17; i <= 17; i++)
-            TunnelBox(tunnel, "Grate bar", steel, x + i * spacing, 1f, FrontTunnelGrate - .06f, .06f, 5f, .12f);
-        foreach (float y in new[] { -1.28f, .5f, 2.5f, 3.38f })
+            TunnelBox(tunnel, "Grate bar", steel, x + i * spacing, (FrontTunnelFloor + grateTop) * .5f,
+                FrontTunnelGrate - .06f, .06f, grateTop - FrontTunnelFloor, .12f);
+        foreach (float y in new[] { FrontTunnelFloor + .22f, FrontTunnelFloor + 2f, grateTop - 1f, grateTop - .12f })
             TunnelBox(tunnel, "Grate crossbar", steel, x, y, FrontTunnelGrate - .06f, 9f, .12f, .12f);
         foreach (float z in new[] { -105.2f, -109.6f, -113.3f })
         {
@@ -251,7 +312,7 @@ public static partial class DoubleLayerFacilityAuthoring
     }
 
     private static void AddTunnelStrip(Transform parent, string name, Material material, float x, float width,
-        float[] stations, Func<float, float> top, float thickness, bool collision)
+        float[] stations, Func<float, float> top, float thickness, bool collision, Func<float, float> bottom = null)
     {
         var vertices = new List<Vector3>();
         var triangles = new List<int>();
@@ -260,8 +321,9 @@ public static partial class DoubleLayerFacilityAuthoring
             float y = top(z);
             vertices.Add(new Vector3(x - width * .5f, y, z));
             vertices.Add(new Vector3(x + width * .5f, y, z));
-            vertices.Add(new Vector3(x - width * .5f, y - thickness, z));
-            vertices.Add(new Vector3(x + width * .5f, y - thickness, z));
+            float baseY = bottom != null ? bottom(z) : y - thickness;
+            vertices.Add(new Vector3(x - width * .5f, baseY, z));
+            vertices.Add(new Vector3(x + width * .5f, baseY, z));
         }
         for (int i = 0; i < vertices.Count - 4; i += 4)
         {
@@ -311,6 +373,8 @@ public static partial class DoubleLayerFacilityAuthoring
 
     private static void ValidateFrontTunnelGeometry(Dictionary<string, MapForgeObjectProperties> objects)
     {
+        if (FrontTunnelRampFoot != FrontTunnelPortal || Mathf.Abs(FrontTunnelRoadHeight(FrontTunnelPortal) - FrontTunnelFloor) > .001f)
+            throw new InvalidOperationException("The extended grade must meet the existing portal threshold.");
         foreach (int side in new[] { -1, 1 })
         {
             string label = side < 0 ? "left" : "right";
@@ -321,7 +385,12 @@ public static partial class DoubleLayerFacilityAuthoring
                 Vector3 expected = new Vector3(x, FrontTunnelRoadHeight(z), z);
                 if (Vector3.Distance(expected, objects[$"route-cargo-{label}-tunnel-{i:00}"].transform.position) > .002f)
                     throw new InvalidOperationException("The cargo route differs from the constructed tunnel grade at " + expected);
+                foreach (float dx in new[] { -4.4f, -2f, 0f, 2f, 4.4f })
+                    RequireExteriorSupport(expected + Vector3.right * dx);
             }
+            foreach (float join in new[] { FrontTunnelRampTop, FrontTunnelPortal })
+            foreach (float offset in new[] { -.05f, 0f, .05f })
+                RequireExteriorSupport(new Vector3(x, FrontTunnelRoadHeight(join + offset), join + offset));
             Vector3 spawn = new Vector3(x, FrontTunnelFloor, FrontTunnelSpawn);
             if (Vector3.Distance(objects["enemy-spawn-" + label].transform.position, spawn + Vector3.up * .08f) > .002f ||
                 Vector3.Distance(objects["route-cargo-" + label + "-start"].transform.position, spawn) > .002f)
@@ -331,7 +400,8 @@ public static partial class DoubleLayerFacilityAuthoring
             {
                 var point = new Vector3(x + dx, FrontTunnelFloor, z);
                 RequireExteriorSupport(point);
-                if (!Physics.Raycast(point + Vector3.up * .1f, Vector3.up, out var roof, 5.5f, ~0,
+                if (!Physics.Raycast(point + Vector3.up * .1f, Vector3.up, out var roof,
+                        FrontTunnelRoofHeight(z) - FrontTunnelFloor + .1f, ~0,
                         QueryTriggerInteraction.Ignore) || Mathf.Abs(roof.point.y - FrontTunnelRoofHeight(z)) > .02f)
                     throw new InvalidOperationException("Missing or obstructed freight tunnel clearance at " + point);
             }
@@ -339,7 +409,16 @@ public static partial class DoubleLayerFacilityAuthoring
                     9f, ~0, QueryTriggerInteraction.Ignore))
                 throw new InvalidOperationException("The tunnel extension beneath the public road must remain scenery.");
         }
-        Debug.Log("FACILITY_FRONT_TUNNEL_GEOMETRY_PASS: two 9 m welded slopes, 5.4 m portal clearance, 5 m freight tunnel clearance.");
+        Debug.Log(FormattableString.Invariant($"FACILITY_FRONT_TUNNEL_GEOMETRY_PASS: two {FrontTunnelRampTop - FrontTunnelRampFoot:F1} m slopes, grade={FrontTunnelGrade:P2}, floor={FrontTunnelFloor:F4} m, original portal and roof positions preserved. Five-width support and eased joins passed."));
+    }
+
+    [MenuItem("MapForge/Preview Facility Front Tunnel Slopes")]
+    public static void RenderFacilityFrontTunnelPreview()
+    {
+        ValidateSavedScene();
+        string output = Path.Combine(OutputDirectory, "front-tunnels");
+        RenderFrontTunnelViews(output);
+        Debug.Log("FACILITY_FRONT_TUNNEL_PREVIEW_PASS " + output);
     }
 
     private static void RenderFrontTunnelViews(string output)
@@ -366,8 +445,10 @@ public static partial class DoubleLayerFacilityAuthoring
             camera.fieldOfView = 55f;
             RenderShot(camera, target, new Vector3(-24f, 1.7f, -33f), new Vector3(-24f, 1f, -104f), "02-west-door.png", outputDirectory: output);
             RenderShot(camera, target, new Vector3(-14f, 8f, -81f), new Vector3(-24f, 0f, -103f), "03-cut-and-portal.png", outputDirectory: output);
-            RenderShot(camera, target, new Vector3(-24f, .2f, -112.5f), new Vector3(-24f, 1f, -95f), "04-tunnel-outlook.png", outputDirectory: output);
-            RenderShot(camera, target, new Vector3(-24f, -.25f, -111f), new Vector3(-24f, -2.7f, -122f), "05-grate.png", outputDirectory: output);
+            RenderShot(camera, target, new Vector3(-24f, FrontTunnelFloor + 1.65f, -112.5f), new Vector3(-24f, .3f, -90f), "04-tunnel-outlook.png", outputDirectory: output);
+            RenderShot(camera, target, new Vector3(-24f, FrontTunnelFloor + 1.65f, -111f), new Vector3(-24f, -3.2f, -122f), "05-grate.png", outputDirectory: output);
+            RenderShot(camera, target, new Vector3(14f, 8f, -81f), new Vector3(24f, -1f, -103f), "07-east-cut-and-portal.png", outputDirectory: output);
+            RenderShot(camera, target, new Vector3(-24f, 1.7f, -86f), new Vector3(-24f, FrontTunnelFloor + 1f, -104f), "08-slope-player-view.png", outputDirectory: output);
             RenderFrontTunnelSection(camera, target, output);
         }
         finally

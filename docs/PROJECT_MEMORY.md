@@ -1,3 +1,11 @@
+## 雷鸣工厂洞口斜坡延长（2026-12-19，v000028）
+
+- 本节更新下方 v000027 正面双隧道的坡面参数。按原有左右对称布局，将 X=±24 的两段下坡由 Z=-86…-95 延长到现有洞口 Z=-104，水平长度从 9 米变为 18 米。保留 18.75% 主坡度、原坡向、坡顶与坡脚各 1 米的缓和段。前 8 米沿用原高度关系，洞内地坪由 -1.5 米降为 -3.1875 米，洞口和屋面位置保持原样。
+- `DoubleLayerFacilityAuthoring.FrontTunnels.cs` 用同一纵断面生成道路、边线、挡土墙和通行高度。挡土墙底沿坡面加深，洞内侧墙、格栅及横杆接至新地坪。`.Peripheral.cs` 分别插值远景箱涵的地面和顶面，在格栅处接回原屋面高度，公路下方和远端保持原高度。院坪边界、栏杆、周边平台和未受影响的装饰沿用原布局。
+- 两份 `double-layer-facility.json` 同步更新 186 个位置，包括 182 个坡面路线节点、两个路线起点、两个出怪点，其他字段不变。定向入口 `DoubleLayerFacilityAuthoring.UpdateFacilityFrontTunnels` 就地更新源图对象、重建双隧道与外围几何、刷新原怪物网格和道路布防格，并重绑演出。全量生成使用相同参数。
+- Unity 正式编译、定向更新、场景保存后重载、坡面五线采样及两端接缝、正式 FPS 胶囊双向通行和格栅阻挡、大型货运代理扫掠、61 套布防网格校验均通过。坡面继续禁放陷阱，低处平段缩短后总可布防道路格从 4440 减为 4296，覆盖率为 4296/4608（93.2%）。洞口和出怪口的 Z 坐标保持原值。
+- `DoubleLayerFacilityAuthoring.RenderFacilityFrontTunnelPreview` 生成两侧近景、坡顶视角、洞内回望和箱涵剖面，已目视复核。备份、源码副本、预览与本轮日志归档于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000028/`。本轮未进行人工 Play Mode 试玩或 Player 构建，未引入临时测试源码。
+
 ## 大厅音乐
 
 - `LobbyMusicLibrary` 启动时创建并扫描 `Application.persistentDataPath/LobbyMusic` 的顶层目录，支持 MP3、OGG Vorbis、WAV。Windows 当前项目路径为 `C:/Users/ASUS/AppData/LocalLow/DefaultCompany/ProjectAlphaOperationStriker/LobbyMusic`，也可以从设置页复制实际路径。
