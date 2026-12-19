@@ -289,6 +289,7 @@ public static partial class DoubleLayerFacilityAuthoring
                     (!lanes.TryWorldToCell(new Vector3(-point.x, point.y, point.z), out var mirror) || !supported.Contains(mirror)))
                     continue;
                 lanes.SetOpen(cell, true);
+                if (floor.Key == FrontTunnelFloor && point.z < FrontTunnelRampFoot - FrontTunnelTrapRows) continue;
                 if (spawns.Any(p => (point-p).sqrMagnitude < 2.5f*2.5f)) continue;
                 bool doorSeam = thresholds.Any(p => Mathf.Abs(point.x - p.x) < 1f && Mathf.Abs(point.z - p.z) <= 4f)
                     || (Mathf.Abs(point.z - frontDoorZ) < 1f && Mathf.Abs(point.x) < 31f);
@@ -433,6 +434,7 @@ public static partial class DoubleLayerFacilityAuthoring
         Bounds interior = InteriorGroundRoadBounds(world.GetComponentsInChildren<MapForgeObjectProperties>(true)
             .ToDictionary(p => p.objectId));
         ValidateFrontGroundRoadWidths(lanes, roads[0], roads[FrontTunnelFloor], interior);
+        ValidateFrontTunnelTrapArea(lanes, roads[FrontTunnelFloor]);
         ValidateInteriorGroundRoads(world, lanes, roads[0], interior);
         var seen = new HashSet<(Vector2Int cell, float height)>();
         var open = new HashSet<(Vector2Int cell, float height)>();

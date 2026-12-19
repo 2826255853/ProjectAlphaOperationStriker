@@ -943,7 +943,7 @@ public static partial class DoubleLayerFacilityAuthoring
     {
         var slab = instances["ground-slab"].GetComponentInChildren<Renderer>().bounds;
         Bounds worldBounds = FacilityCentralGridBounds(instances);
-        worldBounds.Encapsulate(new Vector3(0f, FrontTunnelFloor, FrontTunnelGrate));
+        worldBounds.Encapsulate(new Vector3(0f, FrontTunnelFloor, FrontTunnelReserveEnd));
         foreach (string side in new[] { "left", "right" })
             worldBounds.Encapsulate(instances["wing-" + side + "-slab"].GetComponentInChildren<Renderer>().bounds);
         foreach (string id in new[] { PumpSpawnId, WorkshopSpawnId })
@@ -966,7 +966,7 @@ public static partial class DoubleLayerFacilityAuthoring
             float x = side * FrontTunnelLaneCenter - origin.x;
             return new MonsterPathGrid.SurfaceStrip(
                 new Vector2(x - FrontTunnelLaneHalfWidth, x + FrontTunnelLaneHalfWidth),
-                FrontTunnelGrate - origin.z, FrontTunnelRampFoot - origin.z, FrontTunnelRampTop - origin.z,
+                FrontTunnelReserveEnd - origin.z, FrontTunnelRampFoot - origin.z, FrontTunnelRampTop - origin.z,
                 FrontTunnelFloorStations.Skip(1).Select(FrontTunnelRoadHeight).ToArray());
         }).ToArray());
         float entranceZ = instances["front-wall-0"].transform.position.z;

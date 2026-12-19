@@ -164,7 +164,7 @@ public static partial class DoubleLayerFacilityAuthoring
         Vector3 Ground(float x, float z) => new Vector3(x, PeripheralElevation(x, z), z);
 
         // The distributor connects the two side roads to the front gates and rear freight bays.
-        g.Box(Finish.Asphalt, 0f, -1.2f, -131f, 324f, .4f, 12f, batch: "Front distributor");
+        BuildFrontDistributor(g);
         PeripheralPavement(g, Finish.Asphalt, -170f, 170f, 140f, 152f, -1f);
         foreach (int side in new[] { -1, 1 })
         {
@@ -242,7 +242,6 @@ public static partial class DoubleLayerFacilityAuthoring
         foreach (int side in new[] { -1, 1 })
         {
             float x = side * 42f;
-            BuildFrontTunnelDistance(g, side * FrontTunnelLaneCenter);
             g.Box(Finish.Concrete, x, -.93f, -111f, 17f, .24f, 10.5f);
             Fence(g, new Vector3(side * 28.8f, 0, -104.24f), new Vector3(side * 47.9f, 0, -104.24f), -.45f);
             Fence(g, new Vector3(side * 6f, 0, -104.24f), new Vector3(side * 19.2f, 0, -104.24f), -.45f);
@@ -304,7 +303,7 @@ public static partial class DoubleLayerFacilityAuthoring
 
     private static IEnumerable<Rect> OutsideFrontTunnelCuts(float x0, float x1, float z0, float z1, float nearZ)
     {
-        const float farZ = FrontTunnelRoadNear;
+        const float farZ = FrontTunnelRoofLowStart;
         if (z1 <= farZ || z0 >= nearZ)
         {
             yield return Rect.MinMaxRect(x0, z0, x1, z1);
@@ -325,40 +324,40 @@ public static partial class DoubleLayerFacilityAuthoring
         if (left < x1) yield return Rect.MinMaxRect(left, bottom, x1, top);
     }
 
-    private static void BuildFrontTunnelDistance(PeripheralGeometry g, float x)
+    // Keep the middle feeder and both district junctions level. Lift only the two underpass spans.
+    private const float FrontBridgeRoadTop = FrontTunnelHaunch + .18f + .4f;
+    private static void BuildFrontDistributor(PeripheralGeometry g)
     {
-        const float roof = .18f;
-        float[] stations = { FrontTunnelReserveEnd, FrontTunnelRoadNear, FrontTunnelGrate };
-        for (int i = 1; i < stations.Length; i++)
+        const string batch = "Front distributor";
+        const float far = -137f, near = FrontTunnelRoadNear;
+        g.Box(Finish.Asphalt, 0f, -1.2f, -131f, 12f, .4f, 12f, batch: batch);
+        foreach (int side in new[] { -1, 1 })
         {
-            float far = stations[i - 1], near = stations[i];
-            float farY = FrontTunnelDistanceHeight(far), nearY = FrontTunnelDistanceHeight(near);
-            float farRoof = FrontTunnelDistanceRoofHeight(far), nearRoof = FrontTunnelDistanceRoofHeight(near);
-            float a = x - FrontTunnelOuterHalfWidth, b = x + FrontTunnelOuterHalfWidth;
-            Vector3 P(float px, float y, float z) => new Vector3(px, y, z);
-            g.Surface(Finish.Asphalt, P(a, farY, far), P(b, farY, far), P(b, nearY, near), P(a, nearY, near),
-                "Freight tunnel extensions floor");
-            g.Surface(Finish.ConcreteDark, P(a, farRoof, far), P(a, nearRoof, near),
-                P(b, nearRoof, near), P(b, farRoof, far), "Freight tunnel extensions ceiling");
-            g.Surface(Finish.Concrete, P(a, farRoof + roof, far), P(b, farRoof + roof, far),
-                P(b, nearRoof + roof, near), P(a, nearRoof + roof, near), "Freight tunnel extensions roof");
-            foreach (int side in new[] { -1, 1 })
-            {
-                float inner = x + side * FrontTunnelClearHalfWidth;
-                float outer = x + side * FrontTunnelOuterHalfWidth;
-                float sideY = side > 0 ? nearY : farY, endY = side > 0 ? farY : nearY;
-                float sideZ = side > 0 ? near : far, endZ = side > 0 ? far : near;
-                float sideRoof = side > 0 ? nearRoof : farRoof, endRoof = side > 0 ? farRoof : nearRoof;
-                g.Surface(Finish.ConcreteDark, P(inner, sideY, sideZ), P(inner, endY, endZ),
-                    P(inner, endRoof, endZ), P(inner, sideRoof, sideZ), "Freight tunnel extensions lining");
-                g.Surface(Finish.Concrete, P(outer, endY, endZ), P(outer, sideY, sideZ),
-                    P(outer, sideRoof + roof, sideZ), P(outer, endRoof + roof, endZ), "Freight tunnel extensions shell");
-            }
+            float inner = FrontTunnelLaneCenter - FrontTunnelOuterHalfWidth;
+            float outer = FrontTunnelLaneCenter + FrontTunnelOuterHalfWidth;
+            g.Box(Finish.Asphalt, side * FrontTunnelLaneCenter, FrontBridgeRoadTop - .2f, -131f,
+                2f * FrontTunnelOuterHalfWidth, .4f, 12f, batch: batch);
+            // Close the exposed far shoulder above the buried section of the bore.
+            float underside = FrontBridgeRoadTop - .4f;
+            g.Box(Finish.ConcreteDark, side * FrontTunnelLaneCenter, (underside - 1.4f) * .5f, far + .18f,
+                2f * FrontTunnelOuterHalfWidth, underside + 1.4f, .36f, batch: "Front distributor abutments");
+            g.Box(Finish.Asphalt, side * 99f, -1.2f, -131f, 126f, .4f, 12f, batch: batch);
+            Ramp(side * 6f, side * inner);
+            Ramp(side * 36f, side * outer);
         }
-        for (int z = -117; z >= -145; z -= 4)
-            g.Box(Finish.White, x, FrontTunnelDistanceRoofHeight(z) - .03f, z, 1.65f, .03f, .18f);
-        g.Box(Finish.Steel, x, FrontTunnelDistanceHeight(FrontTunnelReserveEnd) + 2.5f,
-            FrontTunnelReserveEnd, 9.6f, 5f, .12f);
+
+        void Ramp(float low, float high)
+        {
+            float a = Mathf.Min(low, high), b = Mathf.Max(low, high);
+            float ya = a == low ? -1f : FrontBridgeRoadTop, yb = b == low ? -1f : FrontBridgeRoadTop;
+            var p = new Vector3(a, ya, far);
+            var q = new Vector3(b, yb, far);
+            var r = new Vector3(b, yb, near);
+            var t = new Vector3(a, ya, near);
+            g.Surface(Finish.Asphalt, p, q, r, t, batch);
+            g.Surface(Finish.Asphalt, p, new Vector3(a, -1.4f, far), new Vector3(b, -1.4f, far), q, batch);
+            g.Surface(Finish.Asphalt, r, new Vector3(b, -1.4f, near), new Vector3(a, -1.4f, near), t, batch);
+        }
     }
 
     private static void BuildRearFreightDepot(PeripheralGeometry g)

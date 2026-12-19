@@ -10,15 +10,15 @@ using Object = UnityEngine.Object;
 public static partial class DoubleLayerFacilityAuthoring
 {
     private const float FrontTunnelRampTop = -86f;
-    private const float FrontTunnelRampFoot = FrontTunnelPortal;
     private const float FrontTunnelPortal = -104f;
-    private const float FrontTunnelSpawn = -107f;
-    private const float FrontTunnelGrate = -114f;
+    private const float FrontTunnelRampFoot = -122f;
+    private const float FrontTunnelFloor = -6.6f;
     private const float FrontTunnelGrade = 3f / 16f;
-    private const float FrontTunnelFloor = -(FrontTunnelRampTop - FrontTunnelRampFoot - 1f) * FrontTunnelGrade;
+    private const float FrontTunnelEase = FrontTunnelRampTop - FrontTunnelRampFoot + FrontTunnelFloor / FrontTunnelGrade;
+    private const int FrontTunnelTrapRows = 16;
+    private const float FrontTunnelSpawn = FrontTunnelRampFoot - FrontTunnelTrapRows - 3f;
     private const float FrontTunnelRoadNear = -125f;
     private const float FrontTunnelReserveEnd = -148f;
-    private const float FrontTunnelDeepFloor = -6.6f;
     private const float FrontTunnelLaneCenter = 24f;
     private const float FrontTunnelLaneHalfWidth = 4f;
     private const float FrontTunnelClearHalfWidth = 4.5f;
@@ -62,6 +62,12 @@ public static partial class DoubleLayerFacilityAuthoring
         EditorUtility.CopySerialized(updated, lanes);
         lanes.transform.position = updated.transform.position;
         Object.DestroyImmediate(updated.gameObject);
+        // The extended combat lattice starts farther south. Keep the full-size masks on that lattice.
+        var grids = world.GetComponentsInChildren<TrapPlacementGrid>().ToDictionary(grid => grid.name);
+        foreach (var pad in objects.Values.Where(item => item.tags != null && item.tags.Contains("defense-reservation") &&
+                     (item.objectId.StartsWith(WingDefensePrefix, StringComparison.Ordinal) || FrontInteriorDefensePadIds.Contains(item.objectId))))
+            CreateFacilityDefenseGrid(lanes.transform.parent, lanes, pad, grids["TrapPlacementGrid_" + pad.objectId]);
+        ConfigureFrontBridgePlatformGrids(world.transform, FrontBridge(world.transform).Find("Footway").GetComponent<Renderer>().bounds);
         ConfigureGroundRoads(world, lanes);
         RebindApprovedAfterThunder(scene);
         ValidateExterior();
@@ -75,27 +81,32 @@ public static partial class DoubleLayerFacilityAuthoring
 
     private static readonly float[] FrontTunnelFloorStations = Enumerable.Range(0, FrontTunnelRampSteps + 1)
         .Select(i => Mathf.Lerp(FrontTunnelRampTop, FrontTunnelRampFoot, i / (float)FrontTunnelRampSteps))
-        .Reverse().Prepend(FrontTunnelGrate).ToArray();
+        .Reverse().Prepend(FrontTunnelReserveEnd).ToArray();
 
     private static float FrontTunnelRoadHeight(float z)
     {
         float length = FrontTunnelRampTop - FrontTunnelRampFoot;
         float s = Mathf.Clamp(FrontTunnelRampTop - z, 0f, length);
-        // Preserve the original 3/16 grade and one-metre eased joins at both ends.
-        if (s <= 1f) return -FrontTunnelGrade * s * s * .5f;
-        if (s <= length - 1f) return -FrontTunnelGrade * (s - .5f);
-        return FrontTunnelFloor + FrontTunnelGrade * (length - s) * (length - s) * .5f;
+        // Equal easing at each end preserves the 3/16 grade and the existing underpass elevation.
+        if (s <= FrontTunnelEase) return -FrontTunnelGrade * s * s / (2f * FrontTunnelEase);
+        if (s <= length - FrontTunnelEase) return -FrontTunnelGrade * (s - FrontTunnelEase * .5f);
+        return FrontTunnelFloor + FrontTunnelGrade * (length - s) * (length - s) / (2f * FrontTunnelEase);
     }
 
-    private static float FrontTunnelRoofHeight(float z) =>
-        Mathf.Lerp(3.5f, 3.9f, Mathf.InverseLerp(-106f, FrontTunnelPortal, z));
+    // The long freight body bridges the toe before the rear wheels reach the flat.
+    private const float FrontTunnelHaunch = -.4f;
+    private const float FrontTunnelLowRoof = FrontTunnelFloor + 5f;
+    private const float FrontTunnelRoofLowStart = -135f;
+    private const float FrontTunnelRoofHighEnd = -129f;
+    private static readonly float[] FrontTunnelRoofStations =
+        { FrontTunnelReserveEnd, FrontTunnelRoofLowStart, FrontTunnelRoofHighEnd, FrontTunnelRoadNear, -114f, -106f, FrontTunnelPortal };
 
-    private static float FrontTunnelDistanceHeight(float z) =>
-        Mathf.Lerp(FrontTunnelDeepFloor, FrontTunnelFloor, Mathf.InverseLerp(FrontTunnelRoadNear, FrontTunnelGrate, z));
-
-    private static float FrontTunnelDistanceRoofHeight(float z) =>
-        Mathf.Lerp(FrontTunnelDeepFloor + 5f, FrontTunnelRoofHeight(FrontTunnelGrate),
-            Mathf.InverseLerp(FrontTunnelRoadNear, FrontTunnelGrate, z));
+    private static float FrontTunnelRoofHeight(float z)
+    {
+        if (z >= -114f) return Mathf.Lerp(3.5f, 3.9f, Mathf.InverseLerp(-106f, FrontTunnelPortal, z));
+        if (z >= FrontTunnelRoadNear) return Mathf.Lerp(FrontTunnelHaunch, 3.5f, Mathf.InverseLerp(FrontTunnelRoadNear, -114f, z));
+        return Mathf.Lerp(FrontTunnelLowRoof, FrontTunnelHaunch, Mathf.InverseLerp(FrontTunnelRoofLowStart, FrontTunnelRoofHighEnd, z));
+    }
 
     private static bool IsFrontTunnelLane(float x) =>
         Mathf.Abs(Mathf.Abs(x) - FrontTunnelLaneCenter) < FrontTunnelLaneHalfWidth;
@@ -204,21 +215,32 @@ public static partial class DoubleLayerFacilityAuthoring
         tunnel.SetParent(root, false);
         AddTunnelStrip(tunnel, label + " road", road, x, FrontTunnelClearHalfWidth * 2,
             FrontTunnelFloorStations, FrontTunnelRoadHeight, .35f, true);
-        float[] roofStations = { FrontTunnelGrate, -106f, FrontTunnelPortal };
         AddTunnelStrip(tunnel, label + " roof", concrete, x, FrontTunnelOuterHalfWidth * 2,
-            roofStations, z => FrontTunnelRoofHeight(z) + .18f, .18f, true);
+            FrontTunnelRoofStations, z => FrontTunnelRoofHeight(z) + .18f, .18f, true);
         foreach (int edge in new[] { -1, 1 })
         {
             float wallX = x + edge * (FrontTunnelOuterHalfWidth + FrontTunnelClearHalfWidth) * .5f;
             float wallWidth = FrontTunnelOuterHalfWidth - FrontTunnelClearHalfWidth;
             AddTunnelStrip(tunnel, label + " cut retaining wall " + edge, concrete, wallX, wallWidth,
-                FrontTunnelFloorStations.Skip(1).ToArray(), _ => 0f, .35f, true,
+                FrontTunnelFloorStations.Where(z => z >= FrontTunnelPortal).ToArray(), _ => 0f, .35f, true,
                 z => FrontTunnelRoadHeight(z) - .35f);
-            float wallBottom = FrontTunnelFloor - .35f;
-            float wallTop = FrontTunnelRoofHeight(FrontTunnelPortal) + .18f;
-            TunnelBox(tunnel, "Freight tunnel sidewall", concrete, wallX, (wallBottom + wallTop) * .5f,
-                (FrontTunnelGrate + FrontTunnelPortal) * .5f, wallWidth, wallTop - wallBottom,
-                FrontTunnelPortal - FrontTunnelGrate);
+            AddTunnelStrip(tunnel, label + " lining " + edge, concrete, wallX, wallWidth,
+                FrontTunnelRoofStations.Concat(FrontTunnelFloorStations.Where(z => z <= FrontTunnelPortal))
+                    .Distinct().OrderBy(z => z).ToArray(), FrontTunnelRoofHeight, .35f, true,
+                z => FrontTunnelRoadHeight(z) - .35f);
+            // Mark the buildable bays on the wall, leaving the full eight-metre lane clear.
+            float inside = x + edge * FrontTunnelClearHalfWidth;
+            TunnelBox(tunnel, "Bay rub rail", steel, inside - edge * .035f, FrontTunnelFloor + .74f,
+                FrontTunnelRampFoot - FrontTunnelTrapRows * .5f, .07f, .24f, FrontTunnelTrapRows, false);
+            for (int row = 0; row <= FrontTunnelTrapRows; row += 4)
+            {
+                bool end = row == 0 || row == FrontTunnelTrapRows;
+                float z = FrontTunnelRampFoot - row;
+                TunnelBox(tunnel, "Bay marker", end ? yellow : palette["White"], inside - edge * .012f,
+                    FrontTunnelFloor + 1.22f, z, .024f, end ? .72f : .32f, .14f, false);
+                TunnelBox(tunnel, "Rail reflector", yellow, inside - edge * .08f,
+                    FrontTunnelFloor + .74f, z, .02f, .12f, .34f, false);
+            }
             TunnelBox(tunnel, "Cut guard rail", steel, wallX, .95f, -95f, wallWidth, .12f, 18f);
             for (int z = -86; z >= -104; z -= 2)
                 TunnelBox(tunnel, "Guard rail post", steel, wallX, .49f, z, .1f, .98f, .1f);
@@ -236,7 +258,7 @@ public static partial class DoubleLayerFacilityAuthoring
 
         var centerline = objects[$"exterior-centerline-{label}--92"].GetComponentInChildren<Renderer>();
         centerline.enabled = false;
-        foreach (int z in new[] { -92, -101, -110 })
+        for (int z = -92; z - 1.5f > FrontTunnelReserveEnd; z -= 9)
         {
             var stations = FrontTunnelFloorStations.Where(value => value > z - 1.5f && value < z + 1.5f)
                 .Prepend(z - 1.5f).Append(z + 1.5f).ToArray();
@@ -246,23 +268,30 @@ public static partial class DoubleLayerFacilityAuthoring
         TrimFrontTunnelMarker(objects[$"lane-guide-{label}-0"], -33f);
         AddTunnelNumber(tunnel, x, side, palette["White"], steel);
 
-        const float spacing = .25f;
-        float grateTop = FrontTunnelRoofHeight(FrontTunnelGrate);
-        for (int i = -17; i <= 17; i++)
-            TunnelBox(tunnel, "Grate bar", steel, x + i * spacing, (FrontTunnelFloor + grateTop) * .5f,
-                FrontTunnelGrate - .06f, .06f, grateTop - FrontTunnelFloor, .12f);
-        foreach (float y in new[] { FrontTunnelFloor + .22f, FrontTunnelFloor + 2f, grateTop - 1f, grateTop - .12f })
-            TunnelBox(tunnel, "Grate crossbar", steel, x, y, FrontTunnelGrate - .06f, 9f, .12f, .12f);
-        foreach (float z in new[] { -105.2f, -109.6f, -113.3f })
+        TunnelBox(tunnel, "Freight tunnel end wall", steel, x, FrontTunnelFloor + 2.5f,
+            FrontTunnelReserveEnd - .06f, 9.6f, 5f, .12f);
+        foreach (int sign in new[] { -1, 1 })
         {
-            TunnelBox(tunnel, "Recessed utility light", palette["White"], x, FrontTunnelRoofHeight(z),
-                z, 1.75f, .015f, .17f, false);
+            float jamb = x + sign * 3.8f;
+            TunnelBox(tunnel, "End frame", concrete, jamb, FrontTunnelFloor + 2.5f,
+                FrontTunnelReserveEnd + .06f, .46f, 5f, .12f, false);
+            for (int band = 0; band < 6; band++)
+                TunnelBox(tunnel, "End warning stripe", yellow, jamb, FrontTunnelFloor + .42f + band * .36f,
+                    FrontTunnelReserveEnd + .13f, .42f, .14f, .02f, false).transform.localRotation =
+                    Quaternion.Euler(0f, 0f, sign * 32f);
+        }
+        for (float z = FrontTunnelPortal - 2f; z > FrontTunnelReserveEnd; z -= 5f)
+        {
+            var fixture = TunnelBox(tunnel, "Recessed utility light", palette["White"], x, FrontTunnelRoofHeight(z) - .025f,
+                z, 1.75f, .035f, .17f, false);
+            fixture.transform.rotation = Quaternion.LookRotation(new Vector3(0f,
+                FrontTunnelRoofHeight(z + .085f) - FrontTunnelRoofHeight(z - .085f), .17f));
             var light = new GameObject("Freight tunnel light").AddComponent<Light>();
             light.transform.SetParent(tunnel, false);
-            light.transform.position = new Vector3(x, FrontTunnelRoofHeight(z) - .18f, z);
+            light.transform.position = new Vector3(x, FrontTunnelRoofHeight(z) - .45f, z);
             light.type = LightType.Point;
-            light.range = 10f;
-            light.intensity = 2.2f;
+            light.range = 12f;
+            light.intensity = 3.2f;
             light.color = new Color(.91f, .91f, .82f);
             light.shadows = LightShadows.None;
         }
@@ -361,20 +390,50 @@ public static partial class DoubleLayerFacilityAuthoring
     {
         WalkWingRoute(controller, "front freight tunnel " + x, new Vector3(x, 0f, -32f),
             new Vector3(x, 0f, FrontTunnelRampTop), new Vector3(x, FrontTunnelFloor, FrontTunnelRampFoot),
-            new Vector3(x, FrontTunnelFloor, FrontTunnelGrate + .5f));
+            new Vector3(x, FrontTunnelFloor, FrontTunnelSpawn), new Vector3(x, FrontTunnelFloor, FrontTunnelReserveEnd + .5f));
         controller.enabled = false;
-        controller.transform.position = new Vector3(x, FrontTunnelFloor + .05f, FrontTunnelGrate + 1f);
+        controller.transform.position = new Vector3(x, FrontTunnelFloor + .05f, FrontTunnelReserveEnd + 1f);
         controller.enabled = true;
         Physics.SyncTransforms();
         for (int i = 0; i < 60; i++) controller.Move(new Vector3(0f, -.03f, -.05f));
-        if (controller.transform.position.z < FrontTunnelGrate)
-            throw new InvalidOperationException("FPS capsule passed the freight tunnel grate at " + x);
+        if (controller.transform.position.z < FrontTunnelReserveEnd)
+            throw new InvalidOperationException("FPS capsule passed the freight tunnel end wall at " + x);
+    }
+
+    private static void ValidateFrontTunnelTrapArea(MonsterPathGrid lanes, TrapPlacementGrid road)
+    {
+        var spike = AssetDatabase.LoadAssetAtPath<TrapDefinition>(GroundSpikeTrapAuthoring.DefinitionPath);
+        int width = Mathf.RoundToInt(2f * FrontTunnelLaneHalfWidth);
+        if (FrontTunnelTrapRows < 16 || FrontTunnelSpawn + 2f > FrontTunnelRampFoot - FrontTunnelTrapRows ||
+            spike == null || !road.TryGetFootprint(spike, out var size) || size.x > width || size.y > FrontTunnelTrapRows)
+            throw new InvalidOperationException("Missing tunnel trap area or spawn clearance.");
+        foreach (int side in new[] { -1, 1 })
+        {
+            int placements = 0;
+            float left = side * FrontTunnelLaneCenter - FrontTunnelLaneHalfWidth;
+            for (int col = 0; col < width; col++)
+            for (float z = FrontTunnelReserveEnd + .5f; z < FrontTunnelRampTop; z += 1f)
+            {
+                Vector3 p = new Vector3(left + col + .5f, FrontTunnelRoadHeight(z), z);
+                bool expected = z < FrontTunnelRampFoot && z > FrontTunnelRampFoot - FrontTunnelTrapRows;
+                if (!lanes.TryWorldToCell(p, out var cell) || !lanes.IsOpen(cell) ||
+                    !road.TryWorldToCell(p, out var tile) || road.IsOpen(tile) != expected ||
+                    lanes.Allows(cell, GridPermission.TrapPlacement) != expected ||
+                    Mathf.Abs(lanes.CellToWorld(cell).y - p.y) > .01f)
+                    throw new InvalidOperationException("Tunnel traversal or placement mask mismatch at " + p);
+                if (!expected || col + size.x > width || z + size.y - .5f > FrontTunnelRampFoot) continue;
+                if (!road.CanPlaceTrap(tile, spike, out string failure))
+                    throw new InvalidOperationException($"Tunnel spike placement failed at {p}: {failure}");
+                placements++;
+            }
+            Debug.Log($"FACILITY_TUNNEL_TRAPS_PASS side={side} grid={width}x{FrontTunnelTrapRows} spikeOrigins={placements} spawnZ={FrontTunnelSpawn}");
+        }
     }
 
     private static void ValidateFrontTunnelGeometry(Dictionary<string, MapForgeObjectProperties> objects)
     {
-        if (FrontTunnelRampFoot != FrontTunnelPortal || Mathf.Abs(FrontTunnelRoadHeight(FrontTunnelPortal) - FrontTunnelFloor) > .001f)
-            throw new InvalidOperationException("The extended grade must meet the existing portal threshold.");
+        if (Mathf.Abs(FrontTunnelRoadHeight(FrontTunnelRampFoot) - FrontTunnelFloor) > .001f)
+            throw new InvalidOperationException("The grade must meet the underpass floor.");
         foreach (int side in new[] { -1, 1 })
         {
             string label = side < 0 ? "left" : "right";
@@ -388,28 +447,25 @@ public static partial class DoubleLayerFacilityAuthoring
                 foreach (float dx in new[] { -4.4f, -2f, 0f, 2f, 4.4f })
                     RequireExteriorSupport(expected + Vector3.right * dx);
             }
-            foreach (float join in new[] { FrontTunnelRampTop, FrontTunnelPortal })
+            foreach (float join in new[] { FrontTunnelRampTop, FrontTunnelPortal, FrontTunnelRampFoot })
             foreach (float offset in new[] { -.05f, 0f, .05f })
                 RequireExteriorSupport(new Vector3(x, FrontTunnelRoadHeight(join + offset), join + offset));
             Vector3 spawn = new Vector3(x, FrontTunnelFloor, FrontTunnelSpawn);
             if (Vector3.Distance(objects["enemy-spawn-" + label].transform.position, spawn + Vector3.up * .08f) > .002f ||
                 Vector3.Distance(objects["route-cargo-" + label + "-start"].transform.position, spawn) > .002f)
                 throw new InvalidOperationException("Front ground spawn must begin inside the freight tunnel: " + label);
-            foreach (float z in new[] { FrontTunnelPortal - .01f, FrontTunnelSpawn, FrontTunnelGrate + .1f })
+            for (float z = FrontTunnelPortal - .01f; z > FrontTunnelReserveEnd; z -= .5f)
             foreach (float dx in new[] { -FrontTunnelLaneHalfWidth, 0f, FrontTunnelLaneHalfWidth })
             {
-                var point = new Vector3(x + dx, FrontTunnelFloor, z);
+                var point = new Vector3(x + dx, FrontTunnelRoadHeight(z), z);
                 RequireExteriorSupport(point);
                 if (!Physics.Raycast(point + Vector3.up * .1f, Vector3.up, out var roof,
                         FrontTunnelRoofHeight(z) - FrontTunnelFloor + .1f, ~0,
                         QueryTriggerInteraction.Ignore) || Mathf.Abs(roof.point.y - FrontTunnelRoofHeight(z)) > .02f)
                     throw new InvalidOperationException("Missing or obstructed freight tunnel clearance at " + point);
             }
-            if (Physics.Raycast(new Vector3(x, FrontTunnelDeepFloor + .5f, -131f), Vector3.up,
-                    9f, ~0, QueryTriggerInteraction.Ignore))
-                throw new InvalidOperationException("The tunnel extension beneath the public road must remain scenery.");
         }
-        Debug.Log(FormattableString.Invariant($"FACILITY_FRONT_TUNNEL_GEOMETRY_PASS: two {FrontTunnelRampTop - FrontTunnelRampFoot:F1} m slopes, grade={FrontTunnelGrade:P2}, floor={FrontTunnelFloor:F4} m, original portal and roof positions preserved. Five-width support and eased joins passed."));
+        Debug.Log(FormattableString.Invariant($"FACILITY_FRONT_TUNNEL_GEOMETRY_PASS: two {FrontTunnelRampTop - FrontTunnelRampFoot:F1} m slopes, grade={FrontTunnelGrade:P2}, floor={FrontTunnelFloor:F4} m, five-width support and eased joins passed."));
     }
 
     [MenuItem("MapForge/Preview Facility Front Tunnel Slopes")]
@@ -445,10 +501,15 @@ public static partial class DoubleLayerFacilityAuthoring
             camera.fieldOfView = 55f;
             RenderShot(camera, target, new Vector3(-24f, 1.7f, -33f), new Vector3(-24f, 1f, -104f), "02-west-door.png", outputDirectory: output);
             RenderShot(camera, target, new Vector3(-14f, 8f, -81f), new Vector3(-24f, 0f, -103f), "03-cut-and-portal.png", outputDirectory: output);
-            RenderShot(camera, target, new Vector3(-24f, FrontTunnelFloor + 1.65f, -112.5f), new Vector3(-24f, .3f, -90f), "04-tunnel-outlook.png", outputDirectory: output);
-            RenderShot(camera, target, new Vector3(-24f, FrontTunnelFloor + 1.65f, -111f), new Vector3(-24f, -3.2f, -122f), "05-grate.png", outputDirectory: output);
+            RenderShot(camera, target, new Vector3(-24f, FrontTunnelFloor + 1.65f, -131f), new Vector3(-24f, -2.5f, -104f), "04-tunnel-outlook.png", outputDirectory: output);
+            RenderShot(camera, target, new Vector3(-24f, FrontTunnelRoadHeight(-112f) + 1.65f, -112f),
+                new Vector3(-24f, FrontTunnelFloor + .6f, FrontTunnelSpawn), "05-tunnel-interior.png", outputDirectory: output);
             RenderShot(camera, target, new Vector3(14f, 8f, -81f), new Vector3(24f, -1f, -103f), "07-east-cut-and-portal.png", outputDirectory: output);
-            RenderShot(camera, target, new Vector3(-24f, 1.7f, -86f), new Vector3(-24f, FrontTunnelFloor + 1f, -104f), "08-slope-player-view.png", outputDirectory: output);
+            RenderShot(camera, target, new Vector3(-24f, 1.7f, -86f), new Vector3(-24f, FrontTunnelRoadHeight(-104f) + 1f, -104f), "08-slope-player-view.png", outputDirectory: output);
+            RenderShot(camera, target, new Vector3(24f, FrontTunnelFloor + 1.65f, FrontTunnelSpawn),
+                new Vector3(24f, FrontTunnelFloor + 1f, FrontTunnelRampFoot), "09-spawn-outlook.png", outputDirectory: output);
+            RenderShot(camera, target, new Vector3(-8f, 12f, -148f), new Vector3(-24f, 0f, -126f), "10-underpass.png", outputDirectory: output);
+            RenderFrontTunnelGrid(camera, target, output);
             RenderFrontTunnelSection(camera, target, output);
         }
         finally
@@ -464,39 +525,95 @@ public static partial class DoubleLayerFacilityAuthoring
         }
     }
 
+    private static void RenderFrontTunnelGrid(Camera camera, RenderTexture target, string output)
+    {
+        var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        var grid = world.GetComponentsInChildren<TrapPlacementGrid>().Single(item => item.IsInterceptionRoad &&
+            Mathf.Abs(item.PlacementHeight - TrapGridAuthoring.SurfaceOffset - FrontTunnelFloor) < .01f);
+        var spawn = world.GetComponentsInChildren<EnemySpawnPoint>().Single(item =>
+            item.GetComponent<MapForgeObjectProperties>().objectId == "enemy-spawn-left");
+        var overlay = new GameObject("Temporary tunnel grid preview");
+        var material = new Material(Shader.Find("Sprites/Default"));
+        try
+        {
+            // The overlay follows the saved mask, not the design rectangle.
+            for (int row = 0; row < grid.Rows; row++)
+            for (int col = 0; col < grid.Columns; col++)
+            {
+                var cell = new Vector2Int(col, row);
+                if (!grid.IsOpen(cell)) continue;
+                Vector3 center = grid.CellToWorld(cell);
+                if (center.x < 0f) Outline(center, Vector2.one * grid.CellSize, new Color(.12f, .92f, .76f));
+            }
+            Outline(spawn.transform.position, spawn.GroundSpawnAreaSize, new Color(1f, .52f, .1f));
+            camera.orthographic = true;
+            camera.orthographicSize = 6.8f;
+            // Clip through the ceiling for a true-scale plan, with the factory to the right.
+            camera.nearClipPlane = 7f;
+            RenderShot(camera, target, new Vector3(-24f, 4f, -132.5f), new Vector3(-24f, FrontTunnelFloor, -132.5f),
+                "11-trap-grid.png", Vector3.left, output);
+        }
+        finally
+        {
+            Object.DestroyImmediate(overlay);
+            Object.DestroyImmediate(material);
+        }
+
+        void Outline(Vector3 center, Vector2 size, Color color)
+        {
+            var line = new GameObject("Overlay").AddComponent<LineRenderer>();
+            line.transform.SetParent(overlay.transform, false);
+            line.sharedMaterial = material;
+            line.loop = true;
+            line.startColor = line.endColor = color;
+            line.startWidth = line.endWidth = .035f;
+            line.positionCount = 4;
+            Vector3 a = Vector3.right * (size.x * .5f), b = Vector3.forward * (size.y * .5f);
+            center.y = FrontTunnelFloor + .06f;
+            line.SetPositions(new[] { center - a - b, center + a - b, center + a + b, center - a + b });
+        }
+    }
+
     private static void RenderFrontTunnelSection(Camera camera, RenderTexture target, string output)
     {
         var world = GameObject.Find(MapForgeWorldImporter.RootName).transform;
         var scenery = world.Find(PeripheralSceneryName);
         var roads = scenery.Find("Terrain and district roads");
-        var hidden = scenery.GetComponentsInChildren<Renderer>().Where(renderer => renderer.enabled &&
-                (!renderer.name.StartsWith("Freight tunnel extensions", StringComparison.Ordinal) ||
-                 renderer.name.EndsWith("shell", StringComparison.Ordinal)))
-            .ToList();
+        var hidden = scenery.GetComponentsInChildren<Renderer>().Where(renderer => renderer.enabled).ToList();
         Transform tunnels = world.Find(FrontTunnelRoot);
         hidden.AddRange(tunnels.Find(FrontTunnelYard).GetComponentsInChildren<Renderer>());
+        hidden.AddRange(tunnels.GetComponentsInChildren<Renderer>().Where(r => r.enabled &&
+            (r.name.Contains(" lining ") || r.name.Contains(" cut retaining wall ") || r.name == "Bay rub rail" ||
+             r.name == "Bay marker" || r.name == "Rail reflector" || r.bounds.center.x > 0f)));
         CameraClearFlags clear = camera.clearFlags;
         Color background = camera.backgroundColor;
-        GameObject roadSection = null;
+        var section = new GameObject("Temporary underpass section");
         try
         {
             foreach (Renderer renderer in hidden) renderer.enabled = false;
             var road = roads.Find("Front distributor").GetComponent<Renderer>();
             Bounds bounds = road.bounds;
             // The pavement is viewed along its length. Show its exposed cut face at the clip plane.
-            roadSection = TunnelBox(tunnels, "Temporary highway section", road.sharedMaterial,
-                -24.1f, bounds.center.y, bounds.center.z, .15f, bounds.size.y, bounds.size.z, false);
+            TunnelBox(section.transform, "Temporary highway section", road.sharedMaterial,
+                -24.1f, FrontBridgeRoadTop - .2f, bounds.center.z, .15f, .4f, bounds.size.z, false);
+            var palette = AssetDatabase.LoadAllAssetsAtPath(PeripheralAssetPath).OfType<Material>()
+                .ToDictionary(material => material.name);
+            TunnelBox(section.transform, "Trap footprint", palette["Green"], -24.1f, FrontTunnelFloor + .12f,
+                FrontTunnelRampFoot - FrontTunnelTrapRows * .5f, .15f, .24f, FrontTunnelTrapRows, false);
+            TunnelBox(section.transform, "Spawn footprint", palette["Yellow"], -24.1f, FrontTunnelFloor + .12f,
+                FrontTunnelSpawn, .15f, .24f, 4f, false);
             camera.orthographic = true;
-            camera.orthographicSize = 20f;
-            camera.nearClipPlane = 10f;
+            camera.orthographicSize = 21f;
+            // Expose the side faces of the actual road and roof meshes after hiding the lining.
+            camera.nearClipPlane = 5f;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(.17f, .19f, .22f);
-            RenderShot(camera, target, new Vector3(-14f, 1f, -117f), new Vector3(-24f, 1f, -117f),
+            camera.backgroundColor = new Color(.75f, .79f, .81f);
+            RenderShot(camera, target, new Vector3(-14f, -1f, -117f), new Vector3(-24f, -1f, -117f),
                 "06-highway-section.png", outputDirectory: output);
         }
         finally
         {
-            if (roadSection != null) Object.DestroyImmediate(roadSection);
+            Object.DestroyImmediate(section);
             camera.clearFlags = clear;
             camera.backgroundColor = background;
             foreach (Renderer renderer in hidden) renderer.enabled = true;

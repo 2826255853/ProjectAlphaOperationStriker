@@ -40,8 +40,12 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         float shortest = reports.Min(route => route.lengthMeters);
         float longest = reports.Max(route => route.lengthMeters);
-        if ((longest - shortest) / shortest > .15f)
-            throw new InvalidOperationException($"Cargo entrance routes differ by more than 15%: {shortest:F2}..{longest:F2} m.");
+        // The new playable tunnel is a separate lead-in. Still sweep and report the entire route.
+        float minYard = reports.Min(route => route.lengthMeters - route.tunnelMeters);
+        float maxYard = reports.Max(route => route.lengthMeters - route.tunnelMeters);
+        if ((maxYard - minYard) / minYard > .15f)
+            throw new InvalidOperationException($"Cargo routes outside the tunnels differ by more than 15%: {minYard:F2}..{maxYard:F2} m.");
+        Debug.Log($"FACILITY_CARGO_YARD_PASS: {minYard:F2}..{maxYard:F2} m outside tunnels, full spread {(longest - shortest) / shortest:P1}.");
         if (writeReport)
         {
             Directory.CreateDirectory(OutputDirectory);
@@ -104,9 +108,21 @@ public static partial class DoubleLayerFacilityAuthoring
                 throw new InvalidOperationException("Cargo route must end explicitly: " + id);
             var points = route.Select(key => instances[key].transform.position).ToArray();
             ValidateCargoPolyline(points, route[0] + " -> " + id);
-            float length = 0f;
-            for (int i = 1; i < points.Length; i++) length += Vector3.Distance(points[i - 1], points[i]);
-            reports.Add(new CargoRouteReport { id = route[0] + " -> " + id, lengthMeters = length, nodeIds = route.ToArray() });
+            float length = 0f, tunnel = 0f;
+            bool underground = route[0] == "route-cargo-left-start" || route[0] == "route-cargo-right-start";
+            for (int i = 1; i < points.Length; i++)
+            {
+                float span = Vector3.Distance(points[i - 1], points[i]);
+                length += span;
+                if (!underground) continue;
+                if (points[i].z < FrontTunnelPortal) tunnel += span;
+                else
+                {
+                    tunnel += span * Mathf.InverseLerp(points[i - 1].z, points[i].z, FrontTunnelPortal);
+                    underground = false;
+                }
+            }
+            reports.Add(new CargoRouteReport { id = route[0] + " -> " + id, lengthMeters = length, tunnelMeters = tunnel, nodeIds = route.ToArray() });
         }
         else
             foreach (string link in links) VisitCargoRoute(link, route, authored, instances, reports);
@@ -179,6 +195,7 @@ public static partial class DoubleLayerFacilityAuthoring
     {
         public string id;
         public float lengthMeters;
+        public float tunnelMeters;
         public string[] nodeIds;
     }
 
