@@ -13,7 +13,7 @@ public static class ShortSpearDroneAuthoring
     private const string ModelPath = ModelDirectory + "/ShortSpear.fbx";
     private const string ControllerPath = ModelDirectory + "/ShortSpear.controller";
     private const string TrailMaterialPath = ModelDirectory + "/ShortSpearTrail.mat";
-    private const float TrailLength = 4f;
+    private const float TrailLength = 10f;
 
     [MenuItem("Tools/塔防/生成短矛无人机怪物预制体")]
     public static void Build()
