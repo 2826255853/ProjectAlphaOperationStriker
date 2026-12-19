@@ -16,6 +16,7 @@ public sealed class GameStartMenuView : MonoBehaviour
     public const string TrapBranchLockedLabel = "未解锁";
     public const string TrapBranchUnlockedLabel = "已解锁";
     public const string TrapShopRuntimeLabels = "购买资源不足" + TrapBranchLockedLabel + TrapBranchUnlockedLabel;
+    public const string TrapPurchaseQuestion = "是否使用 {0:N0} 战略资源购买\n「{1}」？";
     public const string MapPrompt = "点击地图进入游戏";
     public const string MapLoadingMessage = "正在加载地图...";
     public const string EmptyMapMessage = "没有可用地图";
@@ -79,9 +80,15 @@ public sealed class GameStartMenuView : MonoBehaviour
     [SerializeField] private TextMeshProUGUI trapShopBalance;
     [SerializeField] private TextMeshProUGUI trapShopEmptyLabel;
     [SerializeField] private Transform trapShopGrid;
+    [SerializeField] private CanvasGroup trapShopInput;
+    [SerializeField] private GameObject trapPurchaseOverlay;
+    [SerializeField] private TextMeshProUGUI trapPurchasePrompt;
+    [SerializeField] private Button trapPurchaseCancelButton;
+    [SerializeField] private Button trapPurchaseConfirmButton;
     private readonly List<(string TrapId, string BranchId, Image Icon, GameObject LockedBadge)> codexBranches = new();
     private readonly List<(string TrapId, string BranchId, Button Button, TextMeshProUGUI Label)> shopBranches = new();
-    private Action<string, string> purchaseTrapBranch;
+    private Action<string, TrapUpgradeCatalog.Branch> requestTrapPurchase;
+    private GameObject selectionBeforeTrapPurchase;
     private bool shopEntriesBuilt;
     private readonly List<Button> mapButtons = new List<Button>();
     private bool initialized;
@@ -134,6 +141,7 @@ public sealed class GameStartMenuView : MonoBehaviour
         view.trapCodexPanel = PanelObject(root.transform, "Trap Codex Panel");
         BuildTrapCodex(view, view.trapCodexPanel.transform);
         view.BuildTrapShop();
+        view.BuildTrapPurchaseConfirmation();
         view.loadoutPanel.SetActive(false);
         view.trapCodexPanel.SetActive(false);
         view.settingsPanel.SetActive(false);
@@ -157,6 +165,7 @@ public sealed class GameStartMenuView : MonoBehaviour
             BuildLayout(gameObject, backdrop != null ? backdrop.sprite : LoadRuntimeBackground());
         }
         if (trapShopPanel == null) BuildTrapShop();
+        if (trapPurchaseOverlay == null) BuildTrapPurchaseConfirmation();
 
         EnsureEventSystem();
         TMP_FontAsset font = LoadMenuFont();
@@ -178,7 +187,9 @@ public sealed class GameStartMenuView : MonoBehaviour
         trapCodexBackButton.onClick.AddListener(owner.CloseTrapCodex);
         trapShopButton.onClick.AddListener(owner.OpenTrapShop);
         trapShopBackButton.onClick.AddListener(owner.CloseTrapShop);
-        purchaseTrapBranch = owner.PurchaseTrapBranch;
+        requestTrapPurchase = owner.RequestTrapBranchPurchase;
+        trapPurchaseCancelButton.onClick.AddListener(owner.CancelTrapBranchPurchase);
+        trapPurchaseConfirmButton.onClick.AddListener(owner.ConfirmTrapBranchPurchase);
         for (int i = 0; i < weaponNames.Length; i++)
         {
             int slot = i;
@@ -591,7 +602,7 @@ public sealed class GameStartMenuView : MonoBehaviour
                         TextMeshProUGUI label = buy.GetComponentInChildren<TextMeshProUGUI>();
                         label.alignment = TextAlignmentOptions.Center;
                         label.fontSize = 21;
-                        buy.onClick.AddListener(() => purchaseTrapBranch?.Invoke(definition.TrapId, branch.branchId));
+                        buy.onClick.AddListener(() => requestTrapPurchase?.Invoke(definition.TrapId, branch));
                         shopBranches.Add((definition.TrapId, branch.branchId, buy, label));
                     }
             trapShopEmptyLabel.gameObject.SetActive(shopBranches.Count == 0);
@@ -608,6 +619,58 @@ public sealed class GameStartMenuView : MonoBehaviour
                 : $"{(affordable ? "购买" : "资源不足")} · {GameSaveSystem.TrapBranchPrice:N0}";
             item.Label.color = unlocked ? Cyan : affordable ? Amber : Body;
         }
+    }
+
+    private void BuildTrapPurchaseConfirmation()
+    {
+        trapShopInput = Add<CanvasGroup>(trapShopPanel);
+        Image overlay = Image(transform, "Trap Purchase Confirmation", Vector2.zero, Vector2.one,
+            Vector2.zero, Vector2.zero, null, new Color(.01f, .025f, .035f, .76f));
+        overlay.raycastTarget = true;
+        trapPurchaseOverlay = overlay.gameObject;
+
+        Transform dialog = Image(overlay.transform, "Dialog", new Vector2(.5f, .5f), new Vector2(.5f, .5f),
+            new Vector2(-342, -170), new Vector2(342, 170), null, new Color32(18, 25, 29, 255)).transform;
+        Image(dialog, "Accent", Vector2.up, Vector2.up, new Vector2(0, -4), new Vector2(92, 0), null, Amber);
+        Text(dialog, "确认购买", new Vector2(40, -96), new Vector2(-40, -26), 42, Color.white).fontStyle = FontStyles.Bold;
+        trapPurchasePrompt = Text(dialog, string.Empty, new Vector2(40, -215), new Vector2(-40, -100), 30, Body);
+        trapPurchasePrompt.gameObject.name = "Purchase Prompt";
+        trapPurchasePrompt.enableAutoSizing = true;
+        trapPurchasePrompt.fontSizeMin = 22;
+        trapPurchasePrompt.fontSizeMax = 30;
+        trapPurchaseCancelButton = Button(dialog, "Cancel Purchase", new Vector2(40, -232), "取消", Body, 288);
+        trapPurchaseCancelButton.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 76);
+        trapPurchaseConfirmButton = Button(dialog, "Confirm Purchase", new Vector2(344, -232), "确定", Amber, 300, true);
+        trapPurchaseCancelButton.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = trapPurchaseConfirmButton };
+        trapPurchaseConfirmButton.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = trapPurchaseCancelButton };
+        trapPurchaseOverlay.SetActive(false);
+    }
+
+    public void ShowTrapPurchaseConfirmation(string branchName)
+    {
+        EventSystem eventSystem = EventSystem.current;
+        selectionBeforeTrapPurchase = eventSystem != null ? eventSystem.currentSelectedGameObject : null;
+        trapPurchasePrompt.text = string.Format(TrapPurchaseQuestion, GameSaveSystem.TrapBranchPrice, branchName);
+        trapShopInput.interactable = false;
+        trapShopInput.blocksRaycasts = false;
+        trapPurchaseOverlay.SetActive(true);
+        if (eventSystem != null) eventSystem.SetSelectedGameObject(trapPurchaseCancelButton.gameObject);
+    }
+
+    public void HideTrapPurchaseConfirmation()
+    {
+        if (!trapPurchaseOverlay.activeSelf) return;
+        trapPurchaseOverlay.SetActive(false);
+        trapShopInput.interactable = true;
+        trapShopInput.blocksRaycasts = true;
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem != null && trapShopPanel.activeInHierarchy)
+        {
+            Selectable selected = selectionBeforeTrapPurchase != null ? selectionBeforeTrapPurchase.GetComponent<Selectable>() : null;
+            eventSystem.SetSelectedGameObject(selected != null && selected.IsActive() && selected.IsInteractable()
+                ? selected.gameObject : trapShopBackButton.gameObject);
+        }
+        selectionBeforeTrapPurchase = null;
     }
 
     private static TextMeshProUGUI BuildStatValue(Transform parent, string value, Vector2 bottomLeft, Vector2 topRight, Color color)

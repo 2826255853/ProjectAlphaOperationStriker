@@ -19,7 +19,7 @@ public static class GameStartMenuAuthoring
     private const string RuntimeLabels = "继续游戏0123456789,.%" + GameStartMenuView.MapLoadingMessage
         + GameStartMenuView.EmptyMapMessage + GameStartMenuView.PauseTitle + GameStartMenuView.PauseDescription
         + GameStartMenuView.PauseQuitLabel + GameStartMenuView.PauseFooter + GameStartMenuView.TrapShopRuntimeLabels
-        + " · 设置大厅地图选择雷鸣工厂双层设施地空防守陷阱图鉴返回大厅返回主陷阱";
+        + GameStartMenuView.TrapPurchaseQuestion + " · 设置大厅地图选择雷鸣工厂双层设施地空防守陷阱图鉴返回大厅返回主陷阱";
 
     [MenuItem("Tools/行动打击/生成战术主菜单")]
     public static void Generate()
@@ -35,7 +35,7 @@ public static class GameStartMenuAuthoring
         {
             GameStartMenuView.BuildLayout(root, background);
             string characters = string.Concat(root.GetComponentsInChildren<TextMeshProUGUI>(true).Select(t => t.text)) + RuntimeLabels;
-            if (!font.TryAddCharacters(characters, out string missing))
+            if (!font.TryAddCharacters(characters.Replace("\n", string.Empty), out string missing))
                 throw new InvalidOperationException("Chinese menu font is missing characters: " + missing);
             SaveFontSubAssets(font);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
@@ -79,6 +79,12 @@ public static class GameStartMenuAuthoring
         if (prefab.transform.Find("Main Panel/Trap Shop") == null || shop == null || shop.gameObject.activeSelf
             || shop.Find("Trap Shop Back") == null || shopGrid == null || shopGrid.childCount != 0)
             throw new InvalidOperationException("Menu prefab must contain the empty trap shop layout.");
+        Transform confirmation = prefab.transform.Find("Trap Purchase Confirmation");
+        if (confirmation == null || confirmation.gameObject.activeSelf || confirmation.GetComponent<Image>()?.raycastTarget != true
+            || confirmation.Find("Dialog/Cancel Purchase")?.GetComponent<Button>() == null
+            || confirmation.Find("Dialog/Confirm Purchase")?.GetComponent<Button>() == null
+            || shop.GetComponent<CanvasGroup>() == null)
+            throw new InvalidOperationException("Menu prefab must contain the modal purchase confirmation.");
 
         var resourcesValue = new SerializedObject(prefab.GetComponent<GameStartMenuView>())
             .FindProperty("strategicResourcesValue").objectReferenceValue as TextMeshProUGUI;
@@ -168,6 +174,9 @@ public static class GameStartMenuAuthoring
             Transform shopGrid = root.transform.Find("Trap Shop Panel/Trap Codex Viewport/Trap Shop Grid");
             if (shopGrid.childCount != branchCount)
                 throw new InvalidOperationException("Trap shop does not match the implemented branches.");
+            Transform confirmation = root.transform.Find("Trap Purchase Confirmation");
+            var prompt = confirmation.Find("Dialog/Purchase Prompt").GetComponent<TextMeshProUGUI>();
+            CanvasGroup shopInput = root.transform.Find("Trap Shop Panel").GetComponent<CanvasGroup>();
             bool affordable = GameSaveSystem.Current.StrategicResources >= GameSaveSystem.TrapBranchPrice;
             foreach (var group in branches)
                 foreach (TrapUpgradeCatalog.Branch branch in group)
@@ -177,6 +186,14 @@ public static class GameStartMenuAuthoring
                     if (buy == null || buy.interactable != (!unlocked && affordable))
                         throw new InvalidOperationException("Trap shop has the wrong purchase state for " + branch.branchId);
                     ValidateCharacters(font, buy.GetComponentInChildren<TextMeshProUGUI>().text);
+                    view.ShowTrapPurchaseConfirmation(branch.displayName);
+                    if (!confirmation.gameObject.activeInHierarchy || shopInput.interactable || shopInput.blocksRaycasts
+                        || !prompt.text.Contains(branch.displayName) || !prompt.text.Contains(GameSaveSystem.TrapBranchPrice.ToString("N0")))
+                        throw new InvalidOperationException("Trap purchase confirmation is incomplete for " + branch.branchId);
+                    ValidateCharacters(font, prompt.text);
+                    view.HideTrapPurchaseConfirmation();
+                    if (confirmation.gameObject.activeSelf || !shopInput.interactable || !shopInput.blocksRaycasts)
+                        throw new InvalidOperationException("Trap shop did not restore input after dismissing confirmation.");
                 }
             Debug.Log($"TRAP_SHOP_LAYOUT_VALIDATION_PASS: {branchCount} branches.");
         }
@@ -224,14 +241,21 @@ public static class GameStartMenuAuthoring
             Directory.CreateDirectory(directory);
             string[] names = { "font-main-menu.png", "font-settings.png", "font-map-selection.png",
                 "pause-menu.png", "pause-settings.png", "font-statistics.png", "weapon-loadout.png",
-                "trap-codex.png", "trap-codex-xm777.png", "trap-codex-sentry.png", "trap-shop.png" };
+                "trap-codex.png", "trap-codex-xm777.png", "trap-codex-sentry.png", "trap-shop.png", "trap-shop-confirmation.png" };
             for (int page = 0; page < names.Length; page++)
             {
                 bool paused = page == 3 || page == 4;
                 bool showCodex = page >= 7 && page <= 9;
                 camera.backgroundColor = paused ? new Color(.25f, .32f, .38f) : Color.black;
                 view.SetState(paused, page == 1 || page == 4, page == 2, 1f, true, false,
-                    MapSceneCatalog.GetMaps(), page == 5, page == 6, showCodex, page == 10);
+                    MapSceneCatalog.GetMaps(), page == 5, page == 6, showCodex, page >= 10);
+                if (page == 11)
+                {
+                    TrapUpgradeCatalog catalog = Resources.Load<TrapUpgradeCatalog>(TrapUpgradeCatalog.ResourcePath);
+                    TrapUpgradeCatalog.Branch branch = catalog.Entries.SelectMany(entry => entry.branches
+                        .Where(candidate => TrapUpgradeRuntime.IsImplementedBranch(entry.trapId, candidate))).FirstOrDefault();
+                    if (branch != null) view.ShowTrapPurchaseConfirmation(branch.displayName);
+                }
                 if (showCodex)
                 {
                     view.ShowTrapCodexList();

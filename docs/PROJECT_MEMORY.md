@@ -7,6 +7,7 @@
 ## 主菜单四级分支商城
 
 - `GameStartMenu` 管理大厅的商城入口、返回按钮与 Esc，`GameStartMenuView` 用正式升级目录和已接入的效果适配器生成商品。当前为 RG777 雷锤电磁炮和密集阵近防炮，每条分支 1,000 战略资源。已购和余额不足时禁用购买，正式扣款入口仍单独重验。
+- 点击购买先显示分支名称和价格，确认才调用原扣款入口，取消或 Esc 关闭弹窗并留在商城。弹窗期间屏蔽列表输入，确认时仍重验余额和购买资格。Play Mode 覆盖取消、单次扣款、重复确认、待确认期间余额变化以及恢复列表输入。预览和报告位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/GameStartMenu/purchase-confirmation/`。
 - `GameSaveSystem` 沿用原战略资源 PlayerPrefs 键。旧版纯数字余额可直接读取，首次购买后用同一条记录保存余额和已解锁的 `(TrapId, BranchId)`。之后的对局奖励继续更新这条记录。
 - 图鉴打开时读取解锁状态，未购分支保留名称和图标并显示「未解锁」。`TrapUpgradeRuntime` 把正式存档的解锁检查传给 `TrapUpgradeService`，局内仍须满足原有等级要求和金币费用。主菜单预制体由 `GameStartMenuAuthoring` 生成，验证入口同时检查商品和图鉴条目。
 - Unity Play Mode 验收覆盖从旧余额存档购买、重复购买和余额不足拦截、购买后读档与战绩奖励、图鉴状态切换、普通升级与局内分支门槛。测试使用正式菜单预制体和升级目录。Esc 实体按键未验收，返回大厅按钮已通过。报告及预览位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/GameStartMenu/trap-shop/`。

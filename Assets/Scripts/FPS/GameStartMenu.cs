@@ -15,6 +15,7 @@ public sealed class GameStartMenu : MonoBehaviour
     private bool configuringWeapons;
     private bool trapCodex;
     private bool trapShop;
+    private (string TrapId, string BranchId)? pendingTrapPurchase;
     private PlayerWeaponCategorySwitcher weaponSwitcher;
     private bool started;
     private bool loading;
@@ -85,6 +86,7 @@ public sealed class GameStartMenu : MonoBehaviour
             else if (statistics) CloseStatistics();
             else if (configuringWeapons) CloseWeaponLoadout();
             else if (trapCodex) CloseTrapCodex();
+            else if (pendingTrapPurchase.HasValue) CancelTrapBranchPurchase();
             else if (trapShop) CloseTrapShop();
             else if (started) Close();
         }
@@ -188,15 +190,43 @@ public sealed class GameStartMenu : MonoBehaviour
     public void CloseTrapShop()
     {
         if (!trapShop) return;
+        CancelTrapBranchPurchase();
         trapShop = false;
         RefreshView();
     }
 
-    internal void PurchaseTrapBranch(string trapId, string branchId)
+    internal void RequestTrapBranchPurchase(string trapId, TrapUpgradeCatalog.Branch branch)
     {
-        if (!open || started || loading || !trapShop) return;
-        GameSaveSystem.TryPurchaseTrapBranch(trapId, branchId);
-        RefreshView();
+        if (!open || started || loading || !trapShop || pendingTrapPurchase.HasValue
+            || !TrapUpgradeRuntime.IsImplementedBranch(trapId, branch)
+            || GameSaveSystem.Current.StrategicResources < GameSaveSystem.TrapBranchPrice
+            || GameSaveSystem.IsTrapBranchUnlocked(trapId, branch.branchId)) return;
+
+        pendingTrapPurchase = (trapId, branch.branchId);
+        view.ShowTrapPurchaseConfirmation(branch.displayName);
+    }
+
+    internal void CancelTrapBranchPurchase()
+    {
+        if (!pendingTrapPurchase.HasValue) return;
+        pendingTrapPurchase = null;
+        view.HideTrapPurchaseConfirmation();
+    }
+
+    internal void ConfirmTrapBranchPurchase()
+    {
+        if (!open || started || loading || !trapShop || !pendingTrapPurchase.HasValue) return;
+        var purchase = pendingTrapPurchase.Value;
+        pendingTrapPurchase = null;
+        try
+        {
+            GameSaveSystem.TryPurchaseTrapBranch(purchase.TrapId, purchase.BranchId);
+            RefreshView();
+        }
+        finally
+        {
+            view.HideTrapPurchaseConfirmation();
+        }
     }
 
     public void CycleWeapon(int slot, int direction)
@@ -282,6 +312,7 @@ public sealed class GameStartMenu : MonoBehaviour
     private void Close()
     {
         if (!open) return;
+        CancelTrapBranchPurchase();
         open = false;
         settings = false;
         mapSelection = false;
