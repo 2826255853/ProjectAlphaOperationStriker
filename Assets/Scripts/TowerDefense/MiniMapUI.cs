@@ -361,9 +361,10 @@ public sealed class MiniMapUI : MonoBehaviour
         float worldDepth = Mathf.Max(1f, worldBounds.size.z);
         float scale = Mathf.Min(mapArea.width / worldWidth, mapArea.height / worldDepth);
         Vector2 center = mapArea.center;
+        // The factory front is toward negative Z, which maps to smaller GUI Y values.
         return new Vector2(
             center.x + (worldPosition.x - worldBounds.center.x) * scale,
-            center.y - (worldPosition.z - worldBounds.center.z) * scale);
+            center.y + (worldPosition.z - worldBounds.center.z) * scale);
     }
 
     private void DrawCircle(Vector2 center, float size, Color color)
