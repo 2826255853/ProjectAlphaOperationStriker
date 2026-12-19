@@ -23,9 +23,7 @@ public static partial class DoubleLayerFacilityAuthoring
     private const float FrontBridgeFlareWidth = 2.1213203f;
     private const float FrontBridgeNarrowStart = 11f;
     private const float FrontBridgeNarrowEnd = 17f;
-    private const float FrontBridgeStairShift = 1.2f;
-    private const float FrontBridgeLandingInset = .01f;
-    private const float FrontBridgeApronLength = FrontBridgeStairShift - FrontBridgeLandingInset;
+    private const float FrontBridgeApronLength = 1.19f;
     private const float FrontBridgeApronWidth = 8f;
     private const float FrontBridgeApronEndInset = .11f;
     private const float FrontBridgeMinStairClearance = 1f;
@@ -477,15 +475,11 @@ public static partial class DoubleLayerFacilityAuthoring
             }
         }
 
-        // Two landing aprons bridge the platform outer edge (x=+-28) to the stair landings
-        // that are shifted 1.2 m outward, keeping the trap grids fixed. The aprons grew only
-        // in front-to-back width (2 m -> 8 m): same 1.19 m length, same height, no extra
-        // outward extension and no stair movement.
+        // Full-width bypass between the fixed trap grids and the upper stair landings.
         var apronDecks = parts.Where(part => part.name == "Landing Apron Deck").ToArray();
         if (apronDecks.Length != 2)
             throw new InvalidOperationException("Front bridge expects two landing aprons, found " + apronDecks.Length);
         float apronOuterOffset = 28f + FrontBridgeApronLength;
-        float apronGuardEnd = apronOuterOffset - FrontBridgeApronEndInset;
         foreach (int xSide in new[] { -1, 1 })
         {
             float sign = xSide;
@@ -516,7 +510,14 @@ public static partial class DoubleLayerFacilityAuthoring
         RequireMirrored("Apron End Stringer", 4);
         RequireMirrored("Apron End Channel", 4);
         RequireMirrored("Apron End Rail", 4);
+        RequireMirrored("Apron Middle Rail", 4);
+        RequireMirrored("Apron Lattice", 4);
+        RequireMirrored("Apron End Lattice", 8);
+        RequireMirrored("Apron Header", 2);
+        RequireMirrored("Apron Return Guard", 4);
+        RequireMirrored("Apron Return Stringer", 4);
         RequireMirrored("Apron Outrigger", 6);
+        ValidateApronJoints(parts, footway);
         if (parts.Any(part => IsLandingApronPart(part.name) &&
                 (part.bounds.max.x - cx > apronOuterOffset + tolerance || cx - part.bounds.min.x > apronOuterOffset + tolerance)))
             throw new InvalidOperationException("Front bridge landing apron extends beyond its stair landing.");
@@ -555,7 +556,7 @@ public static partial class DoubleLayerFacilityAuthoring
             }
         }
 
-        // The shifted stair landings must meet the aprons and clear the fixed side grids.
+        // The stair landings must meet the aprons and clear the fixed side grids.
         var markers = world.GetComponentsInChildren<MapForgeObjectProperties>(true)
             .Where(marker => marker.objectId != null).ToDictionary(marker => marker.objectId);
         foreach (string side in new[] { "left", "right" })
@@ -604,7 +605,7 @@ public static partial class DoubleLayerFacilityAuthoring
         RequireMirrored("Wing Stringer", 6);
         RequireMirrored("Wing Channel", 6);
         RequireMirrored("Wing Rail", 46);
-        RequireMirrored("Wing Lattice", 46);
+        RequireMirrored("Wing Lattice", 42);
         RequireMirrored("Wing Outrigger", 22);
         RequireMirrored("Flare Guard", 8);
         RequireMirrored("Flare Stringer", 8);
@@ -764,6 +765,40 @@ public static partial class DoubleLayerFacilityAuthoring
         }
     }
 
+    private static void ValidateApronJoints(Renderer[] parts, Bounds footway)
+    {
+        const float tolerance = .002f;
+        foreach (int sx in new[] { -1, 1 })
+        foreach (int sz in new[] { -1, 1 })
+        {
+            Renderer Part(string name) => parts.Single(p => p.name == name &&
+                (p.bounds.center.x - footway.center.x) * sx > 19f && (p.bounds.center.z - footway.center.z) * sz > 0f);
+            Vector3 End(Renderer p, int direction) => p.transform.TransformPoint(Vector3.right * (.5f * sx * direction));
+            foreach (string member in new[] { "Guard", "Stringer", "Channel" })
+            {
+                var wing = Part("Wing " + member);
+                var apron = Part("Apron " + member);
+                var corner = Part("Apron End " + member);
+                var target = corner.bounds.center;
+                target.z = apron.bounds.center.z;
+                if (member == "Channel") target.x -= sx * corner.bounds.extents.x;
+                if (Vector3.Distance(End(wing, 1), End(apron, -1)) > tolerance ||
+                    Vector3.Distance(End(apron, 1), target) > tolerance ||
+                    Mathf.Abs(wing.bounds.size.y - apron.bounds.size.y) > tolerance ||
+                    Mathf.Abs(wing.bounds.size.z - apron.bounds.size.z) > tolerance ||
+                    Mathf.Abs(corner.bounds.size.x - apron.bounds.size.z) > tolerance)
+                    throw new InvalidOperationException($"Open bridge {member} joint at X{sx}, Z{sz}.");
+            }
+            var diagonal = Part("Apron Lattice").transform;
+            Vector3 lower = End(Part("Wing Channel"), 1);
+            Vector3 upper = new Vector3(Part("Apron End Channel").bounds.center.x, footway.min.y + .02f, lower.z);
+            if (Vector3.Distance(diagonal.TransformPoint(Vector3.left * .5f), lower) > tolerance ||
+                Vector3.Distance(diagonal.TransformPoint(Vector3.right * .5f), upper) > tolerance)
+                throw new InvalidOperationException($"Misaligned apron brace at X{sx}, Z{sz}.");
+        }
+        Debug.Log("FACILITY_FRONT_BRIDGE_JOINTS_PASS: all four apron seams and corner braces within 2 mm.");
+    }
+
     private static void ValidateFrontBridgePlatformWalks(CharacterController controller)
     {
         var world = GameObject.Find(MapForgeWorldImporter.RootName)?.transform;
@@ -771,9 +806,14 @@ public static partial class DoubleLayerFacilityAuthoring
         Transform bridge = FrontBridge(world);
         Bounds footway = bridge.Find("Footway").GetComponent<Renderer>().bounds;
         float top = footway.max.y, platformTop = top + FrontBridgePlatformRise, cz = footway.center.z;
+        var landings = world.GetComponentsInChildren<MapForgeObjectProperties>(true)
+            .Where(marker => marker.objectId is "exterior-flank-access-left-landing" or "exterior-flank-access-right-landing")
+            .ToDictionary(marker => marker.objectId, marker => marker.GetComponentInChildren<BoxCollider>().bounds);
         foreach (float side in new[] { -1f, 1f })
         {
             string label = side < 0f ? "left" : "right";
+            var landing = landings[FlankAccessPrefix + label + "-landing"];
+            Vector3 landingTop = new Vector3(landing.center.x, landing.max.y, landing.center.z);
             foreach (float zSide in new[] { -1f, 1f })
             {
                 string end = zSide < 0f ? "front" : "rear";
@@ -800,12 +840,12 @@ public static partial class DoubleLayerFacilityAuthoring
                 new Vector3(side * 24f, platformTop, cz),
                 new Vector3(side * 27.2f, platformTop, cz),
                 new Vector3(side * 28.5f, top, cz),
-                new Vector3(side * (28.57f + FrontBridgeStairShift), top, cz));
+                landingTop);
             foreach (float zSide in new[] { -1f, 1f })
             {
                 // Stair landing -> widened apron -> sideways past the fixed grid band -> 2 m walkway.
                 WalkWingRoute(controller, $"front bridge {label} apron {(zSide < 0f ? "front" : "rear")} side-step",
-                    new Vector3(side * (28.57f + FrontBridgeStairShift), top, cz),
+                    landingTop,
                     new Vector3(side * 28.6f, top, cz),
                     new Vector3(side * 28.6f, top, cz + zSide * 3f),
                     new Vector3(side * 24f, top, cz + zSide * 3f),
@@ -823,7 +863,7 @@ public static partial class DoubleLayerFacilityAuthoring
             new Vector3(0f, top, cz + 3f));
         Debug.Log("FACILITY_FRONT_BRIDGE_PLATFORM_WALK_PASS: actual FPS capsule walked all three platforms, " +
             "their front and rear 2 m walkways, all flares, both widened landing aprons (including side-step detours " +
-            "around the fixed trap grids) and the shifted stair landings in both directions.");
+            "around the fixed trap grids) and the stair landings in both directions.");
     }
 
     [MenuItem("MapForge/Update Facility Front Bridge")]

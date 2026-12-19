@@ -39,7 +39,7 @@ public static partial class DoubleLayerFacilityAuthoring
         Directory.CreateDirectory(backup);
         File.Copy(ScenePath, Path.Combine(backup, Path.GetFileName(ScenePath)));
         File.Copy(ScenePath + ".meta", Path.Combine(backup, Path.GetFileName(ScenePath) + ".meta"));
-        // The shared bridge prefab carries the landing aprons added with the shifted stair tops.
+        // Rebuild the apron frame before fitting the access geometry to the saved scene.
         AfterThunderSetAuthoring.UpdateFrontBridgePrefab(scene);
 
         foreach (var node in document.objects.Where(node => IsFrontDefenseGeometry(node.id)))
@@ -122,16 +122,11 @@ public static partial class DoubleLayerFacilityAuthoring
             float edgeX = side == "left" ? footway.min.x : footway.max.x;
             float apronEdgeX = side == "left" ? edgeX - FrontBridgeApronLength : edgeX + FrontBridgeApronLength;
             float landingEdgeX = side == "left" ? landing.max.x : landing.min.x;
-            float overlapX = Mathf.Min(passage.max.x, outer.max.x) - Mathf.Max(passage.min.x, outer.min.x);
-            const float tolerance = .02f;
-            // The stair assembly (crosswalk, flight and landing) is shifted outward as one
-            // unit; the bottom crosswalk may overhang the flank platform edge by the shift,
-            // but must retain at least a 1 m walkable overlap with both flank platforms.
-            bool passageOverhangInvalid = side == "left"
-                ? passage.min.x < outer.min.x - FrontBridgeStairShift - tolerance || passage.max.x > outer.max.x + tolerance
-                : passage.max.x > outer.max.x + FrontBridgeStairShift + tolerance || passage.min.x < outer.min.x - tolerance;
-            if (passage.min.z > outer.max.z || passage.max.z < inner.min.z ||
-                passageOverhangInvalid || overlapX < 1f - tolerance ||
+            const float tolerance = .002f;
+            float FarEdge(Bounds b) => side == "left" ? b.min.x : b.max.x;
+            if (Mathf.Abs(passage.min.z - outer.max.z) > tolerance || Mathf.Abs(passage.max.z - inner.min.z) > tolerance ||
+                Mathf.Abs(FarEdge(passage) - FarEdge(outer)) > tolerance ||
+                Mathf.Abs(FarEdge(passage) - FarEdge(inner)) > tolerance || passage.size.x < 2f - tolerance ||
                 Mathf.Abs(passage.max.y - outer.max.y) > tolerance ||
                 Mathf.Abs(passage.max.y - inner.max.y) > tolerance ||
                 Mathf.Abs(landingEdgeX - apronEdgeX) > tolerance ||
@@ -139,6 +134,7 @@ public static partial class DoubleLayerFacilityAuthoring
                 Mathf.Abs(landing.center.z - footway.center.z) > tolerance)
                 throw new InvalidOperationException("Disconnected front bridge access on the " + side + ".");
 
+            ValidateFlankFlight(objects, side, landing, passage, controller.slopeLimit);
             Vector3 junction = new Vector3(passage.center.x, passage.max.y, passage.center.z);
             Vector3 front = new Vector3(junction.x, outer.max.y, outer.max.z - 1f);
             Vector3 rear = new Vector3(junction.x, inner.max.y, inner.min.z + 1f);
@@ -153,6 +149,74 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         WalkWingRoute(controller, "full front bridge crossing", throughRoute.ToArray());
         Debug.Log("FACILITY_FRONT_BRIDGE_CROSSING_PASS: FPS capsule crossed the full bridge and used both stairs in both directions.");
+    }
+
+    private static void ValidateFlankFlight(Dictionary<string, MapForgeObjectProperties> objects,
+        string side, Bounds landing, Bounds passage, float slopeLimit)
+    {
+        string prefix = FlankAccessPrefix + side + "-";
+        float sign = side == "left" ? -1f : 1f;
+        float z = landing.center.z;
+        var top = new Vector3(landing.center.x + sign * landing.extents.x, landing.max.y, z);
+        var foot = new Vector3(passage.center.x - sign * passage.extents.x, passage.max.y, z);
+        float run = (foot.x - top.x) * sign, rise = top.y - foot.y;
+        float pitch = Mathf.Atan2(rise, run) * Mathf.Rad2Deg;
+        if (pitch <= 0f || pitch >= slopeLimit || Mathf.Abs(landing.size.z - 2f) > .002f)
+            throw new InvalidOperationException($"Invalid {side} bridge stair run or width, pitch={pitch}.");
+
+        // Check oriented endpoints, including the upper face of the invisible walk collider.
+        void Span(string id, Vector3 a, Vector3 b, bool walk = false)
+        {
+            var part = objects[prefix + id];
+            Transform t = part.transform;
+            Vector3 end = Vector3.right * (sign * .5f);
+            Vector3 offset = walk ? Vector3.up * .5f : Vector3.zero;
+            if (Vector3.Distance(t.TransformPoint(offset - end), a) > .002f ||
+                Vector3.Distance(t.TransformPoint(offset + end), b) > .002f ||
+                (walk && (part.GetComponentInChildren<BoxCollider>() is not { enabled: true, isTrigger: false } ||
+                    Mathf.Abs(t.lossyScale.z - landing.size.z) > .002f)))
+                throw new InvalidOperationException("Misaligned bridge stair span: " + part.objectId);
+        }
+        Span("walk-surface", top, foot, true);
+        const int count = 30;
+        for (int i = 1; i <= count; i++)
+        {
+            var tread = objects[$"{prefix}tread-{i:00}"].GetComponentInChildren<Renderer>();
+            var center = Vector3.Lerp(foot, top, (i - .5f) / count);
+            center.y = foot.y + rise * i / (count + 1) - tread.bounds.extents.y;
+            if (!tread.enabled || Vector3.Distance(tread.bounds.center, center) > .002f ||
+                Mathf.Abs(tread.bounds.size.x - run / count) > .002f ||
+                Mathf.Abs(tread.bounds.size.z - landing.size.z) > .002f)
+                throw new InvalidOperationException($"Disconnected {side} bridge tread {i}.");
+        }
+        foreach (int direction in new[] { -1, 1 })
+        {
+            string edge = direction < 0 ? "front-" : "rear-";
+            Vector3 rail = Vector3.forward * (direction * .89f);
+            // The horizontal beam seats against the apron header, 13 cm inside the deck edge.
+            var seat = top + rail - Vector3.up * .63f;
+            Span(edge + "landing-beam", seat - Vector3.right * (sign * (landing.size.x + .13f)), seat);
+            var stringer = objects[prefix + edge + "stringer"].transform;
+            Span(edge + "stringer", top + rail - Vector3.up * .44f, foot + rail - Vector3.up * .44f);
+            // At the high edge of each tread the inclined upper face comes closest to the
+            // walking surface. It must meet the tread's underside without piercing its top.
+            var beamPlane = new Plane(stringer.up, stringer.TransformPoint(Vector3.up * .5f));
+            for (int i = 1; i <= count; i++)
+            {
+                Bounds tread = objects[$"{prefix}tread-{i:00}"].GetComponentInChildren<Renderer>().bounds;
+                var highEdge = new Vector3(tread.center.x - sign * tread.extents.x, tread.max.y, stringer.position.z);
+                if (!beamPlane.Raycast(new Ray(highEdge, Vector3.down), out float depth) ||
+                    depth > tread.size.y + .002f)
+                    throw new InvalidOperationException($"Invalid {side} {edge}stringer contact under tread {i}.");
+            }
+            foreach (var (name, height) in new[] { ("handrail", 1.1f), ("midrail", .59f) })
+            {
+                Vector3 offset = rail + Vector3.up * height;
+                Span(edge + "landing-" + name, top + offset - Vector3.right * (sign * landing.size.x), top + offset);
+                Span(edge + name, top + offset, foot + offset);
+            }
+        }
+        Debug.Log($"FACILITY_FLANK_FLIGHT_PASS {side} rise={rise:F3} run={run:F3} pitch={pitch:F2} treads={count}");
     }
 
     private static void ValidateDefenseAccess(CharacterController controller,

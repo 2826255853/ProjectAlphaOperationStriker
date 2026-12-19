@@ -714,6 +714,13 @@ namespace AlphaStriker.Cinematics
                     }
                 }
 
+                void Brace(string name, Vector3 a, Vector3 b)
+                {
+                    Vector3 span = b - a;
+                    Shape(beam, name, (a + b) * .5f, new Vector3(span.magnitude, .096f, .13f), steel)
+                        .localRotation = Quaternion.FromToRotation(Vector3.right, span);
+                }
+
                 void AddSection(float centerX, float sectionWidth, bool outerEnd, int outerSign)
                 {
                     Shape(beam, "Platform Deck", new Vector3(centerX, .24f, 0f),
@@ -742,9 +749,16 @@ namespace AlphaStriker.Cinematics
                                 : Mathf.Lerp(centerX - sectionWidth * .5f, centerX + sectionWidth * .5f, t);
                             Shape(beam, "Wing Rail", new Vector3(x, .66f, z * 3.89f),
                                 new Vector3(.08f, 1.3f, .08f), steel);
-                            // Keep the brace at the outer end post inside the 56 m bridge projection.
-                            float latticeX = outerEnd && i == 0 ? x - outerSign * .855f : x;
-                            Shape(beam, "Wing Lattice", new Vector3(latticeX, -.38f, z * 3.76f),
+                            if (outerEnd)
+                            {
+                                // One diagonal per bay. The outermost node is shared with the apron.
+                                if (i == 0) continue;
+                                float previous = Mathf.Lerp(lastX, firstX, (i - 1f) / (railCount - 1));
+                                Brace("Wing Lattice", new Vector3(previous, i % 2 == 1 ? -.64f : -.16f, z * 3.76f),
+                                    new Vector3(x, i % 2 == 1 ? -.16f : -.64f, z * 3.76f));
+                                continue;
+                            }
+                            Shape(beam, "Wing Lattice", new Vector3(x, -.38f, z * 3.76f),
                                 new Vector3(1.71f, .096f, .13f), steel).localRotation =
                                 Quaternion.Euler(0f, 0f, i % 2 == 0 ? 18f : -18f);
                         }
@@ -808,12 +822,8 @@ namespace AlphaStriker.Cinematics
                             .localRotation = Quaternion.FromToRotation(Vector3.right, span);
                     }
                 }
-                // 1.19 m x 8 m landing aprons bridge each side platform edge (x=+-28) to the
-                // stair landings, which are shifted 1.2 m outward so each stair top keeps a
-                // clear setback from the fixed trap grids. Only the front-to-back width grows
-                // (2 m -> 8 m, flush with the bridge outer edges): the apron length and the
-                // grids stay fixed, and players can step sideways on the apron past the
-                // 4 m grid band into the 2 m front/rear walkways.
+                // Keep the full-width bypass outside the trap grids. The upper rails and
+                // lower channels turn at different insets, just as on the wing sides.
                 const float apronLength = 1.19f;
                 const float apronWidth = 8f;
                 const float apronCenter = 28f + apronLength * .5f;
@@ -823,6 +833,8 @@ namespace AlphaStriker.Cinematics
                 const float apronGuardLength = apronGuardEnd - apronGuardStart;
                 const float apronGuardCenter = (apronGuardStart + apronGuardEnd) * .5f;
                 const float apronEndChannel = apronOuter - .24f;
+                // Butt the longitudinal channel against the inside face of the transverse beam.
+                const float channelStop = apronEndChannel - .11f;
                 foreach (int xSide in new[] { -1, 1 })
                 {
                     float sign = xSide;
@@ -835,22 +847,37 @@ namespace AlphaStriker.Cinematics
                             new Vector3(apronGuardLength, .07f, .07f), enamel);
                         Shape(beam, "Apron Stringer", new Vector3(sign * apronGuardCenter, .77f, z * 3.89f),
                             new Vector3(apronGuardLength, .05f, .05f), steel);
-                        Shape(beam, "Apron Channel", new Vector3(sign * apronCenter, -.64f, z * 3.76f),
-                            new Vector3(apronLength, .16f, .22f), steel);
+                        Shape(beam, "Apron Channel", new Vector3(sign * (apronGuardStart + channelStop) * .5f, -.64f, z * 3.76f),
+                            new Vector3(channelStop - apronGuardStart, .16f, .22f), steel);
                         Shape(beam, "Apron Rail", new Vector3(sign * apronGuardEnd, .66f, z * 3.89f),
                             new Vector3(.08f, 1.3f, .08f), steel);
                         Shape(beam, "Apron End Guard", new Vector3(sign * apronGuardEnd, 1.28f, z * 2.39f),
                             new Vector3(.07f, .07f, 3f), enamel);
                         Shape(beam, "Apron End Stringer", new Vector3(sign * apronGuardEnd, .77f, z * 2.39f),
                             new Vector3(.05f, .05f, 3f), steel);
-                        Shape(beam, "Apron End Channel", new Vector3(sign * apronEndChannel, -.64f, z * 2.39f),
-                            new Vector3(.22f, .16f, 3f), steel);
+                        Shape(beam, "Apron End Channel", new Vector3(sign * apronEndChannel, -.64f, z * 2.38f),
+                            new Vector3(.22f, .16f, 2.98f), steel);
+                        Brace("Apron Lattice", new Vector3(sign * apronGuardStart, -.64f, z * 3.76f),
+                            new Vector3(sign * apronEndChannel, -.16f, z * 3.76f));
+                        var knee = new Vector3(sign * apronEndChannel, -.64f, z * 2.39f);
+                        Brace("Apron End Lattice", new Vector3(knee.x, -.16f, z * 3.76f), knee);
+                        Brace("Apron End Lattice", knee, new Vector3(knee.x, -.16f, z * .89f));
+                        Shape(beam, "Apron Middle Rail", new Vector3(sign * apronGuardEnd, .66f, z * 2.39f),
+                            new Vector3(.08f, 1.3f, .08f), steel);
                         Shape(beam, "Apron End Rail", new Vector3(sign * apronGuardEnd, .66f, z * .89f),
                             new Vector3(.08f, 1.3f, .08f), steel);
+                        // Return both rails to the landing face, past the inset corner post.
+                        float returnX = sign * (apronGuardEnd + apronOuter) * .5f;
+                        Shape(beam, "Apron Return Guard", new Vector3(returnX, 1.28f, z * .89f),
+                            new Vector3(endInset, .07f, .07f), enamel);
+                        Shape(beam, "Apron Return Stringer", new Vector3(returnX, .77f, z * .89f),
+                            new Vector3(endInset, .05f, .05f), steel);
                     }
-                    foreach (float z in new[] { -2.36f, 0f, 2.36f })
-                        Shape(beam, "Apron Outrigger", new Vector3(sign * 28.45f, -.28f, z),
-                            new Vector3(1.1f, .2f, .18f), steel);
+                    Shape(beam, "Apron Header", new Vector3(sign * apronEndChannel, -.64f, 0f),
+                        new Vector3(.22f, .16f, 1.78f), steel);
+                    foreach (float z in new[] { -2.39f, 0f, 2.39f })
+                        Shape(beam, "Apron Outrigger", new Vector3(sign * apronGuardCenter, -.37f, z),
+                            new Vector3(apronGuardLength, .38f, .18f), steel);
                 }
                 return beam;
             }

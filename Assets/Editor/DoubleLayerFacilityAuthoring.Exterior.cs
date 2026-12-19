@@ -210,6 +210,18 @@ public static partial class DoubleLayerFacilityAuthoring
         RenderShot(camera, target, new Vector3(42f, 14.5f, -73f), new Vector3(27.2f, 7.9f, -60.5f), "35-front-bridge-apron-widened.png");
         camera.fieldOfView = 60f;
         RenderShot(camera, target, new Vector3(0f, 26f, -96f), new Vector3(0f, 7.8f, -59.5f), "36-front-bridge-aprons-overview.png");
+        foreach (int side in new[] { -1, 1 })
+        {
+            string label = side < 0 ? "left" : "right";
+            camera.fieldOfView = 47f;
+            RenderShot(camera, target, new Vector3(side * 35f, 6.6f, -72f),
+                new Vector3(side * 33f, 5.45f, -60f), $"37-bridge-flight-{label}.png");
+            camera.fieldOfView = 54f;
+            RenderShot(camera, target, new Vector3(side * 31f, 5.9f, -67f),
+                new Vector3(side * 28.5f, 7.82f, -62.1f), $"38-bridge-frame-{label}.png");
+            RenderShot(camera, target, new Vector3(side * 33.5f, 11f, -55f),
+                new Vector3(side * 29f, 8.1f, -60f), $"39-bridge-landing-{label}.png");
+        }
     }
 
     private static void RenderRearPreviews(Camera camera, RenderTexture target)
