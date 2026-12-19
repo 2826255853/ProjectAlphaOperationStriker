@@ -93,6 +93,7 @@ public static class MonsterSpeciesCatalog
     public const string CinderCyborgLichenPrefabName = "CinderCyborgLichen";
     public const string RedMantlePrefabName = "RedMantle";
     public const string EmpCrawlerPrefabName = "EmpCrawler";
+    public const string BombHoundPrefabName = "BombHound";
 
     /// <summary>
     /// 轻装追击兵：攻击 8、血量 40、移速快、光属性易伤（关卡设计文档“怪物详细介绍·普通怪·地面”）。
@@ -138,10 +139,16 @@ public static class MonsterSpeciesCatalog
         "emp_crawler", "定向EMP无人履带车", maxHealth: 250f, attackDamage: 0f,
         attackInterval: 10f, moveSpeed: 2.13f, modelScale: 1f, traitSummary: "行进时发射 EMP，停用落点附近的陷阱");
 
+    // TODO(确认): 机器狗默认 60 生命、9 m/s，无近战，攻击间隔占位不参与起爆。
+    public static readonly MonsterSpecies BombHound = new MonsterSpecies(
+        "bomb_hound", "爆破机器狗", maxHealth: 60f, attackDamage: 0f,
+        attackInterval: 1f, moveSpeed: 9f, modelScale: 1f,
+        traitSummary: "高速直奔核心，距玩家或可攻击地面陷阱 2 米立即自爆，5 米内伤害由 100 线性衰减至 0");
+
     /// <summary>全部已定义种类；顺序稳定，便于测试与图鉴遍历。</summary>
     public static readonly IReadOnlyList<MonsterSpecies> All = new[]
     {
-        FastRunner, CinderCyborgEmber, CinderCyborgLichen, CrimsonRiftback, RedMantle, EmpCrawler
+        FastRunner, CinderCyborgEmber, CinderCyborgLichen, CrimsonRiftback, RedMantle, EmpCrawler, BombHound
     };
 
     // 根据原始预制体名识别兵种，旧版预制体也能显示现行名称。
@@ -155,6 +162,7 @@ public static class MonsterSpeciesCatalog
         CinderCyborgLichenPrefabName => (CinderCyborgLichen.DisplayName, "Cinder Cyborg Lichen"),
         RedMantlePrefabName => (RedMantle.DisplayName, "Red Mantle"),
         EmpCrawlerPrefabName => (EmpCrawler.DisplayName, "EM-07 Directional EMP Crawler"),
+        BombHoundPrefabName => (BombHound.DisplayName, "Bomb Hound"),
         _ => default
     };
 

@@ -164,9 +164,15 @@ public static partial class DoubleLayerFacilityAuthoring
         var spider = RequiredEnemy(MechanicalSpiderAuthoring.ArtilleryPrefabPath);
         var beast = RequiredEnemy(RiftbackAuthoring.PrefabPath);
         var redMantle = RequiredEnemy(RedMantleAuthoring.PrefabPath);
+        var bombHound = RequiredEnemy(BombHoundAuthoring.PrefabPath);
 
         void Set(int number, int count, GameObject primary, GameObject alternate = null, int mixed = 0)
         {
+            if (IsBombHoundWave(id, number))
+            {
+                alternate = bombHound;
+                mixed = 1;
+            }
             var wave = waves.GetArrayElementAtIndex(number - 1);
             wave.FindPropertyRelative("enabled").boolValue = count > 0;
             wave.FindPropertyRelative("enemyCount").intValue = count;
@@ -176,6 +182,7 @@ public static partial class DoubleLayerFacilityAuthoring
             wave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue = alternate;
             wave.FindPropertyRelative("alternateShare").floatValue = mixed == 0 ? 0f : (float)mixed / count;
             wave.FindPropertyRelative("alternateMoveSpeed").floatValue =
+                alternate == bombHound ? MonsterSpeciesCatalog.BombHound.MoveSpeed :
                 alternate == runner ? MonsterSpeciesCatalog.FastRunner.MoveSpeed :
                 alternate == hound ? 4f : alternate == beast ? RiftbackAnimation.WalkReferenceSpeed :
                 alternate == redMantle ? MonsterSpeciesCatalog.RedMantle.MoveSpeed : 0f;
@@ -271,6 +278,10 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         data.ApplyModifiedPropertiesWithoutUndo();
     }
+
+    // TODO(确认): 三条地面路线各替换一名普通兵，保持各波总数和已有特殊怪数量。
+    private static bool IsBombHoundWave(string id, int wave) => (id, wave) is
+        ("enemy-spawn-left", 7) or ("enemy-spawn-right", 12) or ("enemy-spawn-upper-left", 15);
 
     public static void UpdateFacilityWaves()
     {
@@ -615,6 +626,13 @@ public static partial class DoubleLayerFacilityAuthoring
                 var alternate = wave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue;
                 float share = wave.FindPropertyRelative("alternateShare").floatValue;
                 float speed = wave.FindPropertyRelative("alternateMoveSpeed").floatValue;
+                if (IsBombHoundWave(id, i + 1))
+                {
+                    mixed[i] = 1;
+                    if (alternate != RequiredEnemy(BombHoundAuthoring.PrefabPath) ||
+                        !Mathf.Approximately(speed, MonsterSpeciesCatalog.BombHound.MoveSpeed))
+                        throw new InvalidOperationException($"Invalid Bomb Hound: {id}, wave {i + 1}.");
+                }
                 if (count != counts[i] || wave.FindPropertyRelative("enabled").boolValue != (count > 0) ||
                     wave.FindPropertyRelative("enemyPrefab").objectReferenceValue != soldier ||
                     EnemySpawnPoint.GetAlternateCount(count, share) != mixed[i] ||

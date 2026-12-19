@@ -40,6 +40,8 @@ public sealed class MonsterPathFollower : MonoBehaviour
     public bool HasCoreTarget => targetCore != null || finalCore != null;
     public bool IsTravellingToRequiredWaypoint => travellingToRequiredWaypoint;
     public event Action<MonsterPathFollower> Arrived;
+    // A proximity fuse may consume a partial step before arrival, even on a multi-waypoint frame.
+    internal Func<Vector3, bool> InterceptGroundStep { get; set; }
     public IReadOnlyList<Vector3> Waypoints => waypoints;
     public float MoveSpeed { get => moveSpeed; set => moveSpeed = Mathf.Max(0f, value); }
     public bool IsFlying => flying;
@@ -333,6 +335,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
     {
         if (!initialized || HasArrived) return;
         if (cinematicActive) return;
+        if (!flying && InterceptGroundStep?.Invoke(Vector3.zero) == true) return;
         float attackRate = health ? health.AttackSpeedMultiplier : 1f;
         shutterHitCooldown = Mathf.Max(0f, shutterHitCooldown - deltaTime * attackRate);
         if (followingCombatPath && CombatMovementPaused) return;
@@ -374,7 +377,9 @@ public sealed class MonsterPathFollower : MonoBehaviour
                 bool reachedWaypoint = step >= distance;
                 if (step > 0f)
                 {
-                    transform.position = reachedWaypoint ? target : position + toTarget * (step / distance);
+                    Vector3 next = reachedWaypoint ? target : position + toTarget * (step / distance);
+                    if (!flying && InterceptGroundStep?.Invoke(next - position) == true) return;
+                    transform.position = next;
                     lastMovementFrame = Time.frameCount;
                 }
 

@@ -529,6 +529,8 @@ public sealed class EnemySpawnPoint : MonoBehaviour
             ? settings.alternateMoveSpeed
             : moveSpeed;
         if (bossMovement != null) selectedSpeed = bossMovement.WalkSpeed;
+        bool bombHound = selectedType == MonsterType.Ground && enemy.TryGetComponent<BombHoundEnemy>(out _);
+        if (bombHound) selectedSpeed = MonsterSpeciesCatalog.BombHound.MoveSpeed;
         Transform destinationPoint = core != null ? core.transform : targetPoint;
         Vector3 destination = destinationPoint != null ? destinationPoint.position : targetPosition;
         if (selectedType == MonsterType.Flying)
@@ -554,6 +556,7 @@ public sealed class EnemySpawnPoint : MonoBehaviour
             && selectedType == MonsterType.Ground && enemy.GetComponent<GroundEnemyCombat>() == null
             // 自爆机器人自带索敌/挥臂/自爆逻辑，再套 GroundEnemyCombat 会两边抢 follower 的路径与移动暂停。
             && enemy.GetComponent<SelfDestructBotEnemy>() == null
+            && !bombHound
             && enemy.GetComponent<CrackjawHound>() == null
             // RedMantle 自带完整状态机，再挂 GroundEnemyCombat 会抢同一份路径与移动暂停。
             && enemy.GetComponent<RedMantleStateMachine>() == null

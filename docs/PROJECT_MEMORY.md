@@ -1,3 +1,9 @@
+## 爆破机器狗 Bomb Hound（2026-12-19）
+
+- 玩法和数值见 [BombHound.md](BombHound.md)。`MonsterSpeciesCatalog.BombHound` 默认 60 生命、9 m/s。用 `BombHoundAuthoring.Build` 生成 `Assets/Resources/BombHound.prefab`，模型、调色贴图与材质在 `Assets/Models/BombHound/`。独立双弹筒、机身和四组三段腿由 `BombHoundGait` 按实际位移驱动。
+- `EnemySpawnPoint.CreateEnemy` 为机器狗采用兵种速度并排除通用近战。`MonsterPathFollower.InterceptGroundStep` 在每帧起点与每段实际移动前调用 `BombHoundEnemy`，在首次接近到 2 m 时立即引爆。按根节点到玩家脚底或可攻击地面陷阱最近接触点的三维距离计伤，5 m 内由 100 线性递减至 0。自爆按 Despawned 结算，提前击杀不爆，抵达核心沿用地面漏怪规则。
+- 雷鸣工厂 `IsBombHoundWave` 规定第 7 波左路、第 12 波右路和第 15 波左上路各替换 1 名普通兵。用 `UpdateFacilityWaves` 写入场景，保持 15 波 1000 只。Play Mode 通过 33 项战斗与预制体检查、9 项正式出怪口与路线检查。探针位于工程外，未人工打完整局。源文件、预览与验证记录归档于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/BombHound/versions/v000001/`。
+
 ## 雷鸣工厂常规怪物扩波（2026-12-19）
 
 - 正式入口仅雷鸣工厂。改前场景 10 波共 271 只，改后为 15 波共 1000 只（地面 908、空中 92）。总数逐波为 24、34、32、48、42、56、60、54、78、92、76、96、106、88、114。前 6 波共 236 只地面怪，第 7 波前空单侧依次刷 2 只飓风，沿用存档记录逐局轮换。第 8 波前空双侧启用，第 9 波加入后方短矛。
