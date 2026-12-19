@@ -92,6 +92,7 @@ public static class MonsterSpeciesCatalog
     public const string CinderCyborgEmberPrefabName = "CinderCyborgEmber";
     public const string CinderCyborgLichenPrefabName = "CinderCyborgLichen";
     public const string RedMantlePrefabName = "RedMantle";
+    public const string EmpCrawlerPrefabName = "EmpCrawler";
 
     /// <summary>
     /// 轻装追击兵：攻击 8、血量 40、移速快、光属性易伤（关卡设计文档“怪物详细介绍·普通怪·地面”）。
@@ -132,10 +133,15 @@ public static class MonsterSpeciesCatalog
         attackInterval: 1.2f, moveSpeed: 2.5f, modelScale: 1f,
         traitSummary: "小跑巡逻；贴身左右挥刀；前方扇形持续锁定后双刀前摇、双倍速度跳斩追击");
 
+    // TODO(确认): 履带车暂定 250 生命，移动速度匹配现有履带动画。
+    public static readonly MonsterSpecies EmpCrawler = new MonsterSpecies(
+        "emp_crawler", "定向EMP无人履带车", maxHealth: 250f, attackDamage: 0f,
+        attackInterval: 10f, moveSpeed: 2.13f, modelScale: 1f, traitSummary: "行进时发射 EMP，停用落点附近的陷阱");
+
     /// <summary>全部已定义种类；顺序稳定，便于测试与图鉴遍历。</summary>
     public static readonly IReadOnlyList<MonsterSpecies> All = new[]
     {
-        FastRunner, CinderCyborgEmber, CinderCyborgLichen, CrimsonRiftback, RedMantle
+        FastRunner, CinderCyborgEmber, CinderCyborgLichen, CrimsonRiftback, RedMantle, EmpCrawler
     };
 
     // 根据原始预制体名识别兵种，旧版预制体也能显示现行名称。
@@ -148,6 +154,7 @@ public static class MonsterSpeciesCatalog
         CinderCyborgEmberPrefabName => (CinderCyborgEmber.DisplayName, "Cinder Cyborg Ember"),
         CinderCyborgLichenPrefabName => (CinderCyborgLichen.DisplayName, "Cinder Cyborg Lichen"),
         RedMantlePrefabName => (RedMantle.DisplayName, "Red Mantle"),
+        EmpCrawlerPrefabName => (EmpCrawler.DisplayName, "EM-07 Directional EMP Crawler"),
         _ => default
     };
 

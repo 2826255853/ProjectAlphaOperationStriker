@@ -101666,9 +101666,9 @@ MonoBehaviour:
     enemyPrefab: {fileID: 1678100092283374829, guid: 52b05e18024d4ba42bf28ff6c31a27dd, type: 3}
     monsterType: 0
     flightHeight: 3
-    alternateEnemyPrefab: {fileID: 7974010483756885265, guid: 30b4dd23ec993f044a8cca9e1e5ddbef, type: 3}
-    alternateShare: 0.4
-    alternateMoveSpeed: 2.5
+    alternateEnemyPrefab: {fileID: 1469988926168104926, guid: 006ef5c17352f8d4d9adf43a72fb14d7, type: 3}
+    alternateShare: 0.2
+    alternateMoveSpeed: 2.13
   - enabled: 1
     enemyCount: 5
     enemyPrefab: {fileID: 3558190849603725095, guid: 915aed9d6c505004dac3fac7ff141344, type: 3}

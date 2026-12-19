@@ -12,6 +12,8 @@ public static partial class DoubleLayerFacilityAuthoring
     private const string WorkshopSpawnId = "enemy-spawn-workshop";
     private const string MiddleSpawnId = "enemy-spawn-middle";
     private const int RiftbackWave = 3;
+    // TODO(确认): 第 8 波中路混入一辆 EM-07，按试玩反馈调整出现时机。
+    private const int EmpCrawlerWave = 8;
     private const string FrontLeftAirSpawnId = "enemy-spawn-flying-front-left";
     private const string FrontRightAirSpawnId = "enemy-spawn-flying-front-right";
     private const string RearLeftAirSpawnId = "enemy-spawn-flying-rear-left";
@@ -80,7 +82,8 @@ public static partial class DoubleLayerFacilityAuthoring
         if (bossPrefab == null)
             throw new InvalidOperationException("Build the Thunder Foundry boss prefab before building the facility.");
         float groundHalfWidth = GetMaximumGroundEnemyHalfWidth(groundPrefab, houndPrefab);
-        float middleHalfWidth = GetMaximumGroundEnemyHalfWidth(groundPrefab, riftbackPrefab);
+        float middleHalfWidth = GetMaximumGroundEnemyHalfWidth(groundPrefab, riftbackPrefab,
+            RequiredEnemy(EmpCrawlerAuthoring.PrefabPath));
         var authored = document.objects.Where(node => node.id.StartsWith("route-cargo-", StringComparison.Ordinal))
             .ToDictionary(node => node.id);
 
@@ -213,7 +216,9 @@ public static partial class DoubleLayerFacilityAuthoring
                 Set(5, 4, soldier, bot, 1);
                 Set(6, 4, soldier, beast, 1);
                 Set(7, 3, soldier, spider, 1);
-                Set(8, 5, ember, beast, 2);
+                Set(EmpCrawlerWave, 5, ember);
+                ConfigureEmpCrawlerWave(waves.GetArrayElementAtIndex(EmpCrawlerWave - 1),
+                    RequiredEnemy(EmpCrawlerAuthoring.PrefabPath));
                 Set(9, 5, lichen, spider, 2);
                 Set(10, 6, spider, beast, 3);
                 // RedMantle 先接入第 7 波中路混刷：每波 3 只中 1 只，避免改变既有波次总量与测试断言。
@@ -302,6 +307,33 @@ public static partial class DoubleLayerFacilityAuthoring
             throw new IOException("Could not save the RedMantle wave.");
         ValidateSavedScene();
         Debug.Log("FACILITY_REDMANTLE_WAVE_UPDATED");
+    }
+
+    private static void ConfigureEmpCrawlerWave(SerializedProperty wave, GameObject prefab)
+    {
+        int count = wave.FindPropertyRelative("enemyCount").intValue;
+        if (count < 2) throw new InvalidOperationException("The EM-07 wave requires at least two enemies.");
+        wave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue = prefab;
+        wave.FindPropertyRelative("alternateShare").floatValue = 1f / count;
+        wave.FindPropertyRelative("alternateMoveSpeed").floatValue = MonsterSpeciesCatalog.EmpCrawler.MoveSpeed;
+    }
+
+    public static void UpdateFacilityEmpCrawlerWave()
+    {
+        var prefab = RequiredEnemy(EmpCrawlerAuthoring.PrefabPath);
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var world = GameObject.Find(MapForgeWorldImporter.RootName);
+        var middle = world.GetComponentsInChildren<EnemySpawnPoint>(true)
+            .Single(item => item.GetComponent<MapForgeObjectProperties>().objectId == MiddleSpawnId);
+        var data = new SerializedObject(middle);
+        ConfigureEmpCrawlerWave(data.FindProperty("waveSpawnSettings").GetArrayElementAtIndex(EmpCrawlerWave - 1), prefab);
+        data.ApplyModifiedPropertiesWithoutUndo();
+        Physics.SyncTransforms();
+        ValidateFacilityGameplay(world);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save the EM-07 wave.");
+        ValidateSavedScene();
+        Debug.Log("FACILITY_EM07_WAVE_UPDATED");
     }
 
     private static void ConfigureRiftbackWave(SerializedProperty wave, GameObject prefab)
@@ -509,14 +541,23 @@ public static partial class DoubleLayerFacilityAuthoring
             if (id == MiddleSpawnId)
             {
                 var riftback = AssetDatabase.LoadAssetAtPath<GameObject>(RiftbackAuthoring.PrefabPath);
-                var wave = new SerializedObject(entrance).FindProperty("waveSpawnSettings")
-                    .GetArrayElementAtIndex(RiftbackWave - 1);
+                var crawler = RequiredEnemy(EmpCrawlerAuthoring.PrefabPath);
+                var waves = new SerializedObject(entrance).FindProperty("waveSpawnSettings");
+                var wave = waves.GetArrayElementAtIndex(RiftbackWave - 1);
                 float share = wave.FindPropertyRelative("alternateShare").floatValue;
                 if (riftback == null || !entrance.IsWaveEnabled(RiftbackWave) ||
                     wave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue != riftback ||
                     EnemySpawnPoint.GetAlternateCount(entrance.GetEnemiesPerWave(RiftbackWave), share) != 1)
                     throw new InvalidOperationException("The third middle-lane wave must spawn one Riftback.");
-                enemyHalfWidth = GetMaximumGroundEnemyHalfWidth(entrance.EnemyPrefab, riftback);
+                var empWave = waves.GetArrayElementAtIndex(EmpCrawlerWave - 1);
+                if (!entrance.IsWaveEnabled(EmpCrawlerWave) ||
+                    empWave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue != crawler ||
+                    !Mathf.Approximately(empWave.FindPropertyRelative("alternateMoveSpeed").floatValue,
+                        MonsterSpeciesCatalog.EmpCrawler.MoveSpeed) ||
+                    EnemySpawnPoint.GetAlternateCount(entrance.GetEnemiesPerWave(EmpCrawlerWave),
+                        empWave.FindPropertyRelative("alternateShare").floatValue) != 1)
+                    throw new InvalidOperationException("The eighth middle-lane wave must spawn one EM-07.");
+                enemyHalfWidth = GetMaximumGroundEnemyHalfWidth(entrance.EnemyPrefab, riftback, crawler);
             }
             ValidateGroundSpawnAndRouteDistribution(entrance, cores[0], enemyHalfWidth);
             if (rear && (entrance.TravelDirection != Vector3.back || entrance.IsWaveEnabled(1) ||

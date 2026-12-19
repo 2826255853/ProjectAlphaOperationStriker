@@ -95,10 +95,12 @@
 
 ## EM-07 定向 EMP 无人履带车
 
-- 表现预制体在 `Assets/Resources/EmpCrawler.prefab`。车头朝本地 +Z，原点在履带接地面中心。Unity 待机首帧实测长 6.005 米、宽 3.018 米、高 3.896 米。未绑定生命、寻路、攻击判定或出怪波次。
-- 在子对象上取 Animator。`Moving` 为布尔量，切换 4 秒的 Idle 扫描和 6 秒的 Drive 原地行驶。履带一周约 12.8 米，原速对应约 2.13 米/秒。`Fire` 为触发器，播放 3.2 秒 EMP，约第 1.53 秒释放脉冲，完成后按 Moving 恢复。发射点为 `Azimuth/Elevation/PulseHead/EmitterSocket`，方向可用从 PulseHead 指向 EmitterSocket 的向量。
-- `Assets/Models/EmpCrawler/` 保存 FBX、三张贴图、URP 材质和控制器。运行 `EmpCrawlerAuthoring.Build` 或「Tools > 塔防 > 重建 EM-07 定向 EMP 履带车」可重新生成。控制器和预制体由生成器维护。`EmpCrawlerAuthoring.Validate` 检查模型尺寸、朝向、接地、扫描、履带循环和发射复位。
+- 游戏预制体在 `Assets/Resources/EmpCrawler.prefab`，含 250 生命、命中盒、地面寻路和 `EmpCrawlerCombat`。车头朝本地 +Z，原点在履带接地面中心，待机首帧长 6.005 米、宽 3.018 米、高 3.896 米。雷鸣工厂第 8 波中路混刷 1 辆，移速 2.13 米/秒，出怪口跳过通用近战控制。
+- `MonsterPathFollower` 记录真正发生位移的帧。`EmpCrawlerCombat` 只在行进时从朝向前方 180°、直线距离 10 米内锁定最近陷阱。子对象 Animator 的 `Moving` 控制扫描和行驶，`Fire` 触发 3.2 秒发射动作。约第 1.53 秒从 `EmitterSocket` 向锁定落点释放游戏投射特效，冷却自释放起计 10 秒。
+- `EmpTrapField` 命中后生成半径暂定 4 米的蓝色透明球与动画电流，持续 5 秒。使用陷阱登记表判定球内落位，影响持续期间进入范围的陷阱。`TrapInstance.IsOperational` 统一停用陷阱，`TrapEmpTint` 临时替换模型材质，重叠场全部离开后还原原材质和原工作判定。
+- 运行 `EmpCrawlerAuthoring.Build` 或「Tools > 塔防 > 重建 EM-07 定向 EMP 履带车」重建预制体、材质和控制器。`EmpCrawlerAuthoring.BuildAndIntegrate` 同步雷鸣工厂波次。`EmpCrawlerAuthoring.Validate` 检查战斗绑定、模型尺寸、朝向、接地、扫描、履带循环和发射复位。`DOUBLE_LAYER_FACILITY_VALIDATION_PASS` 和 `FACILITY_EM07_WAVE_UPDATED` 已通过。
 - Blender 源、生成脚本、预览视频、Unity 关键帧和验证日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\EmpCrawler\versions\v000001\`。Unity 编辑器离屏采样已验证 Idle → Drive → EMP → Drive → Idle，临时预览脚本已移出工程。单个蒙皮网格约 10.36 万三角面，尚未做批量同屏性能验证。
+- 隔离 Play Mode 的 15 项 EMP 断言通过，覆盖索敌距离和半圆边界、静止门槛、发射动画、命中与球内判定、5 秒计时、重叠恢复和连发冷却。临时探针已移出工程。命中、持续电流和恢复预览及日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\EmpCrawler\gameplay-20261219-131310\`。
 
 ## TF-04 A-8 防空导弹
 

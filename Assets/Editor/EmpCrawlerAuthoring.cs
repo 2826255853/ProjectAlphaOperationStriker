@@ -3,15 +3,22 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-/// <summary>重建 EM-07 表现预制体。模型朝 +Z，原点在履带接地面中心。</summary>
+/// <summary>重建 EM-07 敌人预制体。模型朝 +Z，原点在履带接地面中心。</summary>
 public static class EmpCrawlerAuthoring
 {
     const string Folder = "Assets/Models/EmpCrawler/";
     const string Model = Folder + "EmpCrawler.fbx";
     const string Controller = Folder + "EmpCrawler.controller";
-    const string Prefab = "Assets/Resources/EmpCrawler.prefab";
+    public const string PrefabPath = "Assets/Resources/EmpCrawler.prefab";
+
+    public static void BuildAndIntegrate()
+    {
+        Build();
+        DoubleLayerFacilityAuthoring.UpdateFacilityEmpCrawlerWave();
+    }
 
     [MenuItem("Tools/塔防/重建 EM-07 定向 EMP 履带车")]
     public static void Build()
@@ -44,7 +51,7 @@ public static class EmpCrawlerAuthoring
         importer.SaveAndReimport();
 
         var controller = MakeController();
-        var root = new GameObject("EmpCrawler");
+        var root = new GameObject(MonsterSpeciesCatalog.EmpCrawlerPrefabName);
         try
         {
             var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Model));
@@ -64,12 +71,61 @@ public static class EmpCrawlerAuthoring
                 foreach (float y in new[] { 1f, 5.5f })
                     bounds.Encapsulate(reference.InverseTransformPoint(new Vector3(x, y, 7f)));
             skin.localBounds = bounds;
-            if (!PrefabUtility.SaveAsPrefabAsset(root, Prefab))
-                throw new InvalidOperationException(Prefab);
+            AttachCombat(root, animator, socket);
+            if (!PrefabUtility.SaveAsPrefabAsset(root, PrefabPath))
+                throw new InvalidOperationException(PrefabPath);
         }
         finally { Object.DestroyImmediate(root); }
         AssetDatabase.SaveAssets();
         Validate();
+    }
+
+    static void AttachCombat(GameObject root, Animator animator, Transform socket)
+    {
+        var species = MonsterSpeciesCatalog.EmpCrawler;
+        var body = root.AddComponent<BoxCollider>();
+        body.center = new Vector3(0f, 1.45f, 0f);
+        body.size = new Vector3(2.9f, 2.9f, 5.7f);
+
+        var health = new SerializedObject(root.AddComponent<EnemyHealth>());
+        health.FindProperty("maxHealth").floatValue = species.MaxHealth;
+        health.FindProperty("hitEffectType").enumValueIndex = (int)EnemyHitEffectType.ElectricSparks;
+        health.ApplyModifiedPropertiesWithoutUndo();
+
+        var follower = root.AddComponent<MonsterPathFollower>();
+        follower.MoveSpeed = species.MoveSpeed;
+        var combat = new SerializedObject(root.AddComponent<EmpCrawlerCombat>());
+        combat.FindProperty("animator").objectReferenceValue = animator;
+        combat.FindProperty("emitter").objectReferenceValue = socket;
+        combat.FindProperty("fieldMaterial").objectReferenceValue = MakeEmpMaterial("EMP_Field", true,
+            new Color(0.04f, 0.36f, 1f, 0.32f));
+        combat.FindProperty("disabledTrapMaterial").objectReferenceValue = MakeEmpMaterial("EMP_DisabledTrap", false,
+            new Color(1f, 0.035f, 0.015f, 1f));
+        combat.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static Material MakeEmpMaterial(string name, bool field, Color color)
+    {
+        string path = Folder + name + ".mat";
+        var shader = AssetDatabase.LoadAssetAtPath<Shader>(Folder + "EmpVisual.shader");
+        if (!shader || ShaderUtil.ShaderHasError(shader)) throw new InvalidOperationException("EMP visual shader");
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!material)
+        {
+            material = new Material(shader);
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.shader = shader;
+        material.SetColor("_EmpColor", color);
+        material.SetFloat("_Field", field ? 1f : 0f);
+        material.SetFloat("_SrcBlend", (float)(field ? BlendMode.SrcAlpha : BlendMode.One));
+        material.SetFloat("_DstBlend", (float)(field ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));
+        material.SetFloat("_ZWrite", field ? 0f : 1f);
+        material.SetFloat("_Cull", (float)(field ? CullMode.Off : CullMode.Back));
+        material.renderQueue = (int)(field ? RenderQueue.Transparent : RenderQueue.Geometry);
+        material.SetOverrideTag("RenderType", field ? "Transparent" : "Opaque");
+        EditorUtility.SetDirty(material);
+        return material;
     }
 
     static Material MakeMaterial()
@@ -147,11 +203,20 @@ public static class EmpCrawlerAuthoring
 
     public static void Validate()
     {
-        var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Prefab));
+        var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));
         var mesh = new Mesh();
         try
         {
             var animator = root.GetComponentInChildren<Animator>();
+            var combat = new SerializedObject(root.GetComponent<EmpCrawlerCombat>());
+            if (combat.FindProperty("animator").objectReferenceValue != animator ||
+                !combat.FindProperty("emitter").objectReferenceValue ||
+                !combat.FindProperty("fieldMaterial").objectReferenceValue ||
+                !combat.FindProperty("disabledTrapMaterial").objectReferenceValue ||
+                !root.GetComponent<BoxCollider>() || root.GetComponent<GroundEnemyCombat>() ||
+                !Mathf.Approximately(root.GetComponent<EnemyHealth>().MaxHealth, MonsterSpeciesCatalog.EmpCrawler.MaxHealth) ||
+                !Mathf.Approximately(root.GetComponent<MonsterPathFollower>().MoveSpeed, MonsterSpeciesCatalog.EmpCrawler.MoveSpeed))
+                throw new InvalidOperationException("EM07 战斗组件或初始配置异常");
             var skin = root.GetComponentInChildren<SkinnedMeshRenderer>();
             var bones = animator.GetComponentsInChildren<Transform>().ToDictionary(t => t.name);
             var clips = animator.runtimeAnimatorController.animationClips.ToDictionary(c => c.name);

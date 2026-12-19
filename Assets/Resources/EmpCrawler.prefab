@@ -9,6 +9,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3248029751685535457}
+  - component: {fileID: 539468162401848875}
+  - component: {fileID: 6390842565776310}
+  - component: {fileID: 2267211308034567295}
+  - component: {fileID: 1415908298416414649}
   m_Layer: 0
   m_Name: EmpCrawler
   m_TagString: Untagged
@@ -32,6 +36,84 @@ Transform:
   - {fileID: 3637579114672397999}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &539468162401848875
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1469988926168104926}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.9, y: 2.9, z: 5.7}
+  m_Center: {x: 0, y: 1.45, z: 0}
+--- !u!114 &6390842565776310
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1469988926168104926}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79d9f4f8d7f64a7db6b5a1eb9e5f0f12, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
+  maxHealth: 250
+  hitEffectType: 2
+  fireResistancePercent: 0
+  electricResistancePercent: 0
+  frostResistancePercent: 0
+  lightResistancePercent: 0
+  rangedPhysicalResistancePercent: 0
+  meleePhysicalResistancePercent: 0
+  explosiveResistancePercent: 0
+--- !u!114 &2267211308034567295
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1469988926168104926}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d8c6b4e3f1a4b2ca9e7d6f801234567, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterPathFollower
+  moveSpeed: 2.13
+  turnSpeed: 720
+  turnBeforeMoving: 0
+  stoppingDistance: 0.05
+  flying: 0
+  flightHeight: 3
+--- !u!114 &1415908298416414649
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1469988926168104926}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03964e19d1e3a504a857256ca9ecde9d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EmpCrawlerCombat
+  animator: {fileID: 7249504822944089301}
+  emitter: {fileID: 6584104547014379881}
+  fieldMaterial: {fileID: 2100000, guid: 04407dbecd1146948b88bd01f3db7731, type: 2}
+  disabledTrapMaterial: {fileID: 2100000, guid: 91576d9593d36be47b6dd36b9369905c, type: 2}
+  fieldRadius: 4
+  animationReleaseSeconds: 1.5333333
 --- !u!1001 &3887168964028070212
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -116,5 +198,15 @@ PrefabInstance:
 --- !u!4 &3637579114672397999 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ae87b13c1f695644a943d3a4e550afcc, type: 3}
+  m_PrefabInstance: {fileID: 3887168964028070212}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6584104547014379881 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -1247902127464681427, guid: ae87b13c1f695644a943d3a4e550afcc, type: 3}
+  m_PrefabInstance: {fileID: 3887168964028070212}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &7249504822944089301 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: ae87b13c1f695644a943d3a4e550afcc, type: 3}
   m_PrefabInstance: {fileID: 3887168964028070212}
   m_PrefabAsset: {fileID: 0}

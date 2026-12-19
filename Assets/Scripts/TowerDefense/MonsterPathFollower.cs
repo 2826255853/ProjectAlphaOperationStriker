@@ -49,6 +49,8 @@ public sealed class MonsterPathFollower : MonoBehaviour
     internal float CombatSpeedMultiplier { get; set; } = 1f;
     public bool MissionMovementBlocked { get; set; }
     public bool IsCinematicActive => cinematicActive;
+    private int lastMovementFrame = -1;
+    internal bool MovedThisFrame => lastMovementFrame == Time.frameCount;
     internal Vector3 MissionStep
     {
         get
@@ -371,7 +373,10 @@ public sealed class MonsterPathFollower : MonoBehaviour
                 }
                 bool reachedWaypoint = step >= distance;
                 if (step > 0f)
+                {
                     transform.position = reachedWaypoint ? target : position + toTarget * (step / distance);
+                    lastMovementFrame = Time.frameCount;
+                }
 
                 float turnTime = effectiveSpeed > 0f ? step / effectiveSpeed : deltaTime;
                 if (!turnOnGround) TurnTowards(toTarget, turnTime);

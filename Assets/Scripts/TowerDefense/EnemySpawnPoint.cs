@@ -556,7 +556,8 @@ public sealed class EnemySpawnPoint : MonoBehaviour
             && enemy.GetComponent<SelfDestructBotEnemy>() == null
             && enemy.GetComponent<CrackjawHound>() == null
             // RedMantle 自带完整状态机，再挂 GroundEnemyCombat 会抢同一份路径与移动暂停。
-            && enemy.GetComponent<RedMantleStateMachine>() == null)
+            && enemy.GetComponent<RedMantleStateMachine>() == null
+            && enemy.GetComponent<EmpCrawlerCombat>() == null)
             enemy.AddComponent<GroundEnemyCombat>();
         return instance;
     }

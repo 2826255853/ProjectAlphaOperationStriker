@@ -15,6 +15,8 @@ public sealed class TrapInstance : MonoBehaviour
     private TrapUpgradeMultipliers upgradeMultipliers = TrapUpgradeCatalog.DefaultMultipliers(1);
     private bool healthInitialized;
     private float operationalAt;
+    private readonly HashSet<EmpTrapField> empFields = new HashSet<EmpTrapField>();
+    private TrapEmpTint empTint;
 
     private static readonly HashSet<TrapInstance> activeTraps = new HashSet<TrapInstance>();
     public static IReadOnlyCollection<TrapInstance> ActiveTraps => activeTraps;
@@ -30,7 +32,8 @@ public sealed class TrapInstance : MonoBehaviour
         && (definition.TrapId is "repair-station" or "dual_missile_launcher_loaded" or "auto_sentry_turret" or "xm777"
             or MagneticSelfRepairTrap.TrapId or BarrierGeneratorTrap.TrapId);
     internal bool CanTakeSelfDestructBlastDamage => !ignoreEnemyTargeting;
-    public bool IsOperational => !IsDestroyed && Time.time >= operationalAt;
+    public bool IsEmpDisabled => empFields.Count > 0;
+    public bool IsOperational => !IsDestroyed && !IsEmpDisabled && Time.time >= operationalAt;
     public float DeploymentProgress => Mathf.Clamp01(1f - (operationalAt - Time.time) / DeploymentCooldownSeconds);
     public TrapUpgradeState UpgradeState => upgradeState;
     public int UpgradeLevel => upgradeState.Level;
@@ -72,6 +75,20 @@ public sealed class TrapInstance : MonoBehaviour
         DeploymentStarted?.Invoke();
     }
 
+    internal void EnterEmpField(EmpTrapField field)
+    {
+        if (empFields.Add(field) && empFields.Count == 1)
+            empTint = new TrapEmpTint(field.DisabledTrapMaterial);
+        empTint?.Apply(this);
+    }
+
+    internal void ExitEmpField(EmpTrapField field)
+    {
+        if (!empFields.Remove(field) || empFields.Count != 0) return;
+        empTint?.Restore();
+        empTint = null;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => activeTraps.Clear();
 
@@ -90,7 +107,11 @@ public sealed class TrapInstance : MonoBehaviour
         activeTraps.Add(this);
         SynchronizeUpgradeState(false);
     }
-    private void OnDisable() => activeTraps.Remove(this);
+    private void OnDisable()
+    {
+        activeTraps.Remove(this);
+        empTint?.Restore();
+    }
     private void OnDestroy()
     {
         if (OwnerGrid != null) OwnerGrid.ForgetTrap(this);
