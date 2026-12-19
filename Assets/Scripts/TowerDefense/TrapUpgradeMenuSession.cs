@@ -103,6 +103,7 @@ public sealed class TrapUpgradeMenuSession
             case TrapUpgradeFailure.Busy: return "升级处理中，请稍后重试。";
             case TrapUpgradeFailure.RunUnavailable: return "本局尚未就绪。";
             case TrapUpgradeFailure.BranchUnavailable: return "该方向尚未接入。";
+            case TrapUpgradeFailure.BranchLocked: return "请先在主菜单商城解锁该分支。";
             default: return $"升级失败（{failure}），未扣款。";
         }
     }

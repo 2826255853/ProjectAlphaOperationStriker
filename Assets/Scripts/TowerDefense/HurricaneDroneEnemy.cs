@@ -45,6 +45,12 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
     [SerializeField, Min(1f), Tooltip("机炮弹的飞行速度（米/秒）。")]
     private float projectileSpeed = 30f;
 
+    [SerializeField, Min(0f), Tooltip("命中爆炸半径。0 保持飓风机炮的单体伤害。")]
+    private float explosionRadius;
+
+    [SerializeField] private Material projectileTrailMaterial;
+    [SerializeField] private Color projectileTrailColor = new Color(0.42f, 0.58f, 0.72f, 1f);
+
     [SerializeField, Min(0.1f), Tooltip("两轮扫射之间的间隔（秒）。")]
     private float burstCooldown = 3.2f;
 
@@ -223,7 +229,9 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
 
         TrapInstance aimedTrap = targetIsPlayer ? null : target.GetComponent<TrapInstance>();
         HurricaneDroneRound.Launch(this, origin, aimPoint, projectileSpeed, damagePerShot,
-            allowAttackPlayer, aimedTrap, droneUnit != null ? droneUnit.TracerMaterial : null);
+            allowAttackPlayer, aimedTrap,
+            projectileTrailMaterial != null ? projectileTrailMaterial : droneUnit != null ? droneUnit.TracerMaterial : null,
+            explosionRadius, projectileTrailColor);
     }
 
     /// <summary>当前目标的世界瞄准点（陷阱中心 / 玩家胸口）。</summary>

@@ -12,6 +12,10 @@ public sealed class GameStartMenuView : MonoBehaviour
     private const string ColoredLobbyTitle = "<color=#BF2947>阿尔法项目</color>：<color=#A8DFFF>强袭行动</color>";
     public const string StatisticsTitle = "统计数据";
     public const string LoadoutTitle = "武器配置";
+    public const string TrapShopTitle = "商城";
+    public const string TrapBranchLockedLabel = "未解锁";
+    public const string TrapBranchUnlockedLabel = "已解锁";
+    public const string TrapShopRuntimeLabels = "购买资源不足" + TrapBranchLockedLabel + TrapBranchUnlockedLabel;
     public const string MapPrompt = "点击地图进入游戏";
     public const string MapLoadingMessage = "正在加载地图...";
     public const string EmptyMapMessage = "没有可用地图";
@@ -69,6 +73,16 @@ public sealed class GameStartMenuView : MonoBehaviour
     private GameObject[] trapCodexDetailsPages;
     [SerializeField] private Button trapCodexButton;
     [SerializeField] private Button trapCodexBackButton;
+    [SerializeField] private GameObject trapShopPanel;
+    [SerializeField] private Button trapShopButton;
+    [SerializeField] private Button trapShopBackButton;
+    [SerializeField] private TextMeshProUGUI trapShopBalance;
+    [SerializeField] private TextMeshProUGUI trapShopEmptyLabel;
+    [SerializeField] private Transform trapShopGrid;
+    private readonly List<(string TrapId, string BranchId, Image Icon, GameObject LockedBadge)> codexBranches = new();
+    private readonly List<(string TrapId, string BranchId, Button Button, TextMeshProUGUI Label)> shopBranches = new();
+    private Action<string, string> purchaseTrapBranch;
+    private bool shopEntriesBuilt;
     private readonly List<Button> mapButtons = new List<Button>();
     private bool initialized;
 
@@ -119,6 +133,7 @@ public sealed class GameStartMenuView : MonoBehaviour
         BuildWeaponLoadout(view, view.loadoutPanel.transform);
         view.trapCodexPanel = PanelObject(root.transform, "Trap Codex Panel");
         BuildTrapCodex(view, view.trapCodexPanel.transform);
+        view.BuildTrapShop();
         view.loadoutPanel.SetActive(false);
         view.trapCodexPanel.SetActive(false);
         view.settingsPanel.SetActive(false);
@@ -141,6 +156,7 @@ public sealed class GameStartMenuView : MonoBehaviour
             }
             BuildLayout(gameObject, backdrop != null ? backdrop.sprite : LoadRuntimeBackground());
         }
+        if (trapShopPanel == null) BuildTrapShop();
 
         EnsureEventSystem();
         TMP_FontAsset font = LoadMenuFont();
@@ -160,6 +176,9 @@ public sealed class GameStartMenuView : MonoBehaviour
         loadoutBackButton.onClick.AddListener(owner.CloseWeaponLoadout);
         trapCodexButton.onClick.AddListener(owner.OpenTrapCodex);
         trapCodexBackButton.onClick.AddListener(owner.CloseTrapCodex);
+        trapShopButton.onClick.AddListener(owner.OpenTrapShop);
+        trapShopBackButton.onClick.AddListener(owner.CloseTrapShop);
+        purchaseTrapBranch = owner.PurchaseTrapBranch;
         for (int i = 0; i < weaponNames.Length; i++)
         {
             int slot = i;
@@ -177,6 +196,12 @@ public sealed class GameStartMenuView : MonoBehaviour
     public void ShowTrapCodexList()
     {
         EnsureTrapCodexEntries();
+        foreach (var branch in codexBranches)
+        {
+            bool locked = !GameSaveSystem.IsTrapBranchUnlocked(branch.TrapId, branch.BranchId);
+            branch.Icon.color = locked ? new Color(.47f, .52f, .56f) : Color.white;
+            branch.LockedBadge.SetActive(locked);
+        }
         trapCodexListPanel.SetActive(true);
         foreach (GameObject page in trapCodexDetailsPages)
             page.SetActive(false);
@@ -196,7 +221,7 @@ public sealed class GameStartMenuView : MonoBehaviour
 
     public void SetState(bool started, bool showSettings, bool showMaps, float volume, bool fullscreen,
         bool loading, IReadOnlyList<MapSceneCatalog.Entry> maps, bool showStatistics = false, bool showLoadout = false,
-        bool showTrapCodex = false)
+        bool showTrapCodex = false, bool showTrapShop = false)
     {
         primaryLabel.text = started ? "继续游戏" : "开始游戏";
         primaryButton.interactable = !loading;
@@ -208,6 +233,8 @@ public sealed class GameStartMenuView : MonoBehaviour
         loadoutButton.interactable = !loading;
         trapCodexButton.gameObject.SetActive(!started);
         trapCodexButton.interactable = !loading;
+        trapShopButton.gameObject.SetActive(!started);
+        trapShopButton.interactable = !loading;
         quitLabel.text = started ? PauseQuitLabel : "退出游戏";
         mainTitle.text = started ? PauseTitle : ColoredLobbyTitle;
         mainTitle.fontSize = started ? 69 : 80;
@@ -216,7 +243,7 @@ public sealed class GameStartMenuView : MonoBehaviour
         mainFooter.gameObject.SetActive(started);
         pageLabel.text = showMaps ? "大厅   /   地图选择" : showSettings ? "大厅   /   设置"
             : showStatistics ? "大厅   /   " + StatisticsTitle : showLoadout ? "大厅   /   " + LoadoutTitle
-            : showTrapCodex ? "大厅   /   陷阱图鉴" : "作战大厅";
+            : showTrapCodex ? "大厅   /   陷阱图鉴" : showTrapShop ? "大厅   /   " + TrapShopTitle : "作战大厅";
         settingsTitle.text = started ? PauseTitle + " · 设置" : "设置";
         settingsTitle.fontSize = started ? 46 : 65;
         backdrop.gameObject.SetActive(!started);
@@ -225,12 +252,14 @@ public sealed class GameStartMenuView : MonoBehaviour
         Color panelColor = new Color(Panel.r, Panel.g, Panel.b, started ? .72f : Panel.a);
         mainPanel.GetComponent<Image>().color = started ? panelColor : Color.clear;
         settingsPanel.GetComponent<Image>().color = panelColor;
-        mainPanel.SetActive(!showSettings && !showMaps && !showStatistics && !showLoadout && !showTrapCodex);
+        mainPanel.SetActive(!showSettings && !showMaps && !showStatistics && !showLoadout && !showTrapCodex && !showTrapShop);
         settingsPanel.SetActive(showSettings);
         mapPanel.SetActive(showMaps);
         statisticsPanel.SetActive(showStatistics);
         loadoutPanel.SetActive(showLoadout);
         trapCodexPanel.SetActive(showTrapCodex);
+        trapShopPanel.SetActive(showTrapShop);
+        if (showTrapShop) RefreshTrapShop();
         bool showResources = !started && mainPanel.activeSelf;
         strategicResourcesValue.transform.parent.gameObject.SetActive(showResources);
         volumeSlider.SetValueWithoutNotify(Mathf.Clamp01(volume));
@@ -407,19 +436,25 @@ public sealed class GameStartMenuView : MonoBehaviour
         {
             TrapDefinition definition = definitions[i];
             int page = i;
-            BuildTrapCodexCard(trapCodexMainGrid, definition, clickable: true).onClick.AddListener(() => ShowTrapCodexDetails(page));
+            BuildTrapCard(trapCodexMainGrid, definition, clickable: true).GetComponent<Button>()
+                .onClick.AddListener(() => ShowTrapCodexDetails(page));
             GameObject details = Obj(trapCodexDetailPagesRoot, "Trap Codex Details " + definition.TrapId);
             StretchToParent(details.GetComponent<RectTransform>());
             trapCodexDetailsPages[i] = details;
             Text(details.transform, definition.DisplayName, new Vector2(40, -106), new Vector2(-40, -28), 56, Color.white)
                 .fontStyle = FontStyles.Bold;
             BuildCodexGrid(details.transform, "Trap Codex Entries " + definition.TrapId, out Transform entryGrid);
-            BuildTrapCodexCard(entryGrid, definition);
+            BuildTrapCard(entryGrid, definition);
             if (catalog != null)
                 foreach (TrapUpgradeCatalog.Branch branch in catalog.GetBranches(definition.TrapId))
                 {
-                    if (!branch.integrated || !TrapUpgradeRuntime.IsIntegratedBranchAvailable(definition.TrapId, branch.branchId)) continue;
-                    BuildTrapCodexCard(entryGrid, definition, branch);
+                    if (!TrapUpgradeRuntime.IsImplementedBranch(definition.TrapId, branch)) continue;
+                    Transform card = BuildTrapCard(entryGrid, definition, branch);
+                    Image badge = Image(card, "Branch Locked Badge", Vector2.up, Vector2.up,
+                        new Vector2(60, -150), new Vector2(204, -116), null, Panel);
+                    Text(badge.transform, TrapBranchLockedLabel, Vector2.zero, Vector2.zero, 20, Amber,
+                        TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+                    codexBranches.Add((definition.TrapId, branch.branchId, card.Find("Trap Icon").GetComponent<Image>(), badge.gameObject));
                 }
             Button(details.transform, "Trap Codex Back To List", new Vector2(300, -770), "返回主陷阱", Amber, 220)
                 .onClick.AddListener(ShowTrapCodexList);
@@ -435,7 +470,7 @@ public sealed class GameStartMenuView : MonoBehaviour
         rect.offsetMax = Vector2.zero;
     }
 
-    private static void BuildCodexGrid(Transform parent, string name, out Transform gridTransform)
+    private static void BuildCodexGrid(Transform parent, string name, out Transform gridTransform, float cardHeight = 218)
     {
         GameObject viewport = Obj(parent, "Trap Codex Viewport");
         RectTransform viewportRect = viewport.GetComponent<RectTransform>();
@@ -459,7 +494,7 @@ public sealed class GameStartMenuView : MonoBehaviour
         scroll.viewport = viewportRect;
         grid.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         GridLayoutGroup layout = grid.AddComponent<GridLayoutGroup>();
-        layout.cellSize = new Vector2(264, 218);
+        layout.cellSize = new Vector2(264, cardHeight);
         layout.spacing = new Vector2(12, 12);
         layout.padding = new RectOffset(2, 2, 2, 2);
         layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
@@ -484,12 +519,12 @@ public sealed class GameStartMenuView : MonoBehaviour
         if (catalog == null) return branchIds;
         foreach (TrapUpgradeCatalog.Entry entry in catalog.Entries)
             foreach (TrapUpgradeCatalog.Branch branch in entry.branches)
-                if (branch.integrated && TrapUpgradeRuntime.IsIntegratedBranchAvailable(entry.trapId, branch.branchId))
+                if (TrapUpgradeRuntime.IsImplementedBranch(entry.trapId, branch))
                     branchIds.Add(branch.branchId);
         return branchIds;
     }
 
-    private static Button BuildTrapCodexCard(Transform parent, TrapDefinition definition,
+    private static Transform BuildTrapCard(Transform parent, TrapDefinition definition,
         TrapUpgradeCatalog.Branch branch = null, bool clickable = false)
     {
         string displayName = branch != null ? branch.displayName : definition.DisplayName;
@@ -497,15 +532,11 @@ public sealed class GameStartMenuView : MonoBehaviour
         GameObject card = Obj(parent, branch != null ? "Trap Branch Card " + branch.branchId : "Trap Card " + definition.TrapId);
         Image background = card.AddComponent<Image>();
         background.color = ButtonColor;
-        Button button = null;
         if (clickable)
         {
-            button = card.AddComponent<Button>();
+            Button button = card.AddComponent<Button>();
             button.targetGraphic = background;
         }
-        LayoutElement element = card.AddComponent<LayoutElement>();
-        element.preferredWidth = 264;
-        element.preferredHeight = 218;
         Image icon = Image(card.transform, "Trap Icon", Vector2.up, Vector2.up,
             new Vector2(18, -156), new Vector2(246, -14), sprite, Color.white);
         icon.preserveAspect = true;
@@ -517,7 +548,66 @@ public sealed class GameStartMenuView : MonoBehaviour
         label.enableAutoSizing = true;
         label.fontSizeMin = 15;
         label.fontSizeMax = 22;
-        return button;
+        return card.transform;
+    }
+
+    private void BuildTrapShop()
+    {
+        trapCodexButton.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 244);
+        trapShopButton = Button(mainPanel.transform, "Trap Shop", new Vector2(300, -633), TrapShopTitle, Cyan, 246);
+        trapShopPanel = PanelObject(transform, "Trap Shop Panel");
+        Transform panel = trapShopPanel.transform;
+        panel.GetComponent<RectTransform>().sizeDelta = new Vector2(1500, 850);
+        Text(panel, TrapShopTitle, new Vector2(40, -106), new Vector2(-360, -28), 56, Color.white).fontStyle = FontStyles.Bold;
+        Text(panel, "战略资源", new Vector2(40, -63), new Vector2(-40, -27), 23, Body, TextAlignmentOptions.Right);
+        trapShopBalance = BuildStatValue(panel, "0", new Vector2(650, -110), new Vector2(-40, -65), Amber);
+        trapShopBalance.alignment = TextAlignmentOptions.Right;
+        BuildCodexGrid(panel, "Trap Shop Grid", out trapShopGrid, 316);
+        trapShopEmptyLabel = Text(panel, "暂无可购买的四级分支", new Vector2(40, -224), new Vector2(-40, -136), 28, Body,
+            TextAlignmentOptions.Center);
+        trapShopBackButton = Button(panel, "Trap Shop Back", new Vector2(40, -770), "返回大厅", Amber, 220);
+        trapShopPanel.SetActive(false);
+    }
+
+    private void RefreshTrapShop()
+    {
+        if (!shopEntriesBuilt)
+        {
+            shopEntriesBuilt = true;
+            TrapUpgradeCatalog catalog = Resources.Load<TrapUpgradeCatalog>(TrapUpgradeCatalog.ResourcePath);
+            if (catalog != null)
+                foreach (TrapDefinition definition in LoadTrapCodexDefinitions())
+                    foreach (TrapUpgradeCatalog.Branch branch in catalog.GetBranches(definition.TrapId))
+                    {
+                        if (!TrapUpgradeRuntime.IsImplementedBranch(definition.TrapId, branch)) continue;
+                        Transform card = BuildTrapCard(trapShopGrid, definition, branch);
+                        Text(card, definition.DisplayName, new Vector2(14, -231), new Vector2(-14, -205),
+                            17, Body, TextAlignmentOptions.Center);
+                        Button buy = Button(card, "Purchase Branch", new Vector2(16, -239), string.Empty, Amber, 232);
+                        ColorBlock colors = buy.colors;
+                        colors.normalColor = new Color32(32, 43, 50, 255);
+                        colors.disabledColor = new Color32(39, 49, 55, 255);
+                        buy.colors = colors;
+                        TextMeshProUGUI label = buy.GetComponentInChildren<TextMeshProUGUI>();
+                        label.alignment = TextAlignmentOptions.Center;
+                        label.fontSize = 21;
+                        buy.onClick.AddListener(() => purchaseTrapBranch?.Invoke(definition.TrapId, branch.branchId));
+                        shopBranches.Add((definition.TrapId, branch.branchId, buy, label));
+                    }
+            trapShopEmptyLabel.gameObject.SetActive(shopBranches.Count == 0);
+        }
+
+        long balance = GameSaveSystem.Current.StrategicResources;
+        trapShopBalance.text = balance.ToString("N0");
+        bool affordable = balance >= GameSaveSystem.TrapBranchPrice;
+        foreach (var item in shopBranches)
+        {
+            bool unlocked = GameSaveSystem.IsTrapBranchUnlocked(item.TrapId, item.BranchId);
+            item.Button.interactable = !unlocked && affordable;
+            item.Label.text = unlocked ? TrapBranchUnlockedLabel
+                : $"{(affordable ? "购买" : "资源不足")} · {GameSaveSystem.TrapBranchPrice:N0}";
+            item.Label.color = unlocked ? Cyan : affordable ? Amber : Body;
+        }
     }
 
     private static TextMeshProUGUI BuildStatValue(Transform parent, string value, Vector2 bottomLeft, Vector2 topRight, Color color)

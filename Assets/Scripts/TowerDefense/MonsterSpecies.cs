@@ -94,6 +94,14 @@ public static class MonsterSpeciesCatalog
     public const string RedMantlePrefabName = "RedMantle";
     public const string EmpCrawlerPrefabName = "EmpCrawler";
     public const string BombHoundPrefabName = "BombHound";
+    public const string TyphoonDronePrefabName = "TyphoonDroneEnemy";
+    public const float TyphoonProjectileSpeed = 50f;
+    public const float TyphoonExplosionRadius = 2f;
+
+    public static readonly MonsterSpecies TyphoonDrone = new MonsterSpecies(
+        "typhoon_drone", "台风无人机", maxHealth: 1000f, attackDamage: 80f,
+        attackInterval: 3.2f, moveSpeed: 3.4f, modelScale: 1f,
+        traitSummary: "灰蓝数码迷彩装甲飞行单位，60mm 电磁炮，弹速 50 m/s，2 米范围最大伤害 80");
 
     /// <summary>
     /// 轻装追击兵：攻击 8、血量 40、移速快、光属性易伤（关卡设计文档“怪物详细介绍·普通怪·地面”）。
@@ -148,7 +156,7 @@ public static class MonsterSpeciesCatalog
     /// <summary>全部已定义种类；顺序稳定，便于测试与图鉴遍历。</summary>
     public static readonly IReadOnlyList<MonsterSpecies> All = new[]
     {
-        FastRunner, CinderCyborgEmber, CinderCyborgLichen, CrimsonRiftback, RedMantle, EmpCrawler, BombHound
+        FastRunner, CinderCyborgEmber, CinderCyborgLichen, CrimsonRiftback, RedMantle, EmpCrawler, BombHound, TyphoonDrone
     };
 
     // 根据原始预制体名识别兵种，旧版预制体也能显示现行名称。
@@ -163,6 +171,7 @@ public static class MonsterSpeciesCatalog
         RedMantlePrefabName => (RedMantle.DisplayName, "Red Mantle"),
         EmpCrawlerPrefabName => (EmpCrawler.DisplayName, "EM-07 Directional EMP Crawler"),
         BombHoundPrefabName => (BombHound.DisplayName, "Bomb Hound"),
+        TyphoonDronePrefabName => (TyphoonDrone.DisplayName, "Typhoon Drone"),
         _ => default
     };
 

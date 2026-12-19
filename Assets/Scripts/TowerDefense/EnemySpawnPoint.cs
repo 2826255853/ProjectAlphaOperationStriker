@@ -461,10 +461,12 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         // Reject invalid configuration before creating a partially initialized enemy.
         GetKillReward(selectedType);
         spawnSequence++;
-        // 混刷只作用于地面波次；飞行波次的怪物种类由飞行出怪口决定，不混地面怪。
-        bool useAlternate = selectedType == MonsterType.Ground
-            && settings != null
+        // 空中混刷只接受已配置为飞行的预制体，旧波次留空时行为保持不变。
+        bool useAlternate = settings != null
             && settings.alternateEnemyPrefab != null
+            && (selectedType == MonsterType.Ground ||
+                (settings.alternateEnemyPrefab.TryGetComponent<MonsterPathFollower>(out var alternateFollower)
+                    && alternateFollower.IsFlying))
             && UseAlternatePrefab(indexInWave, settings.alternateShare);
         GameObject selectedPrefab = invasionSize > 0 ? invasionPrefab :
             useAlternate ? settings.alternateEnemyPrefab : settings?.enemyPrefab;

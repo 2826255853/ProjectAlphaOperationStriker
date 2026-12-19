@@ -16,7 +16,8 @@ public enum TrapUpgradeFailure
     Busy,
     InsufficientFunds,
     ReservationUnavailable,
-    ServiceDisposed
+    ServiceDisposed,
+    BranchLocked
 }
 
 /// <summary>An immutable snapshot; the originating service revalidates it before changing state.</summary>
@@ -67,6 +68,7 @@ public sealed class TrapUpgradeService : IDisposable
     private readonly Func<Guid> getRunId;
     private readonly TrapUpgradeCatalog catalog;
     private readonly Func<string, string, bool> branchEffectAvailable;
+    private readonly Func<string, string, bool> branchUnlocked;
     private readonly Dictionary<string, TrapUpgradeState> states = new Dictionary<string, TrapUpgradeState>(StringComparer.Ordinal);
     private readonly Dictionary<string, long> versions = new Dictionary<string, long>(StringComparer.Ordinal);
     private readonly Dictionary<string, int> basePrices = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -89,9 +91,11 @@ public sealed class TrapUpgradeService : IDisposable
     }
 
     private TrapUpgradeService(EconomyManager wallet, TrapUpgradeCatalog catalog,
-        Func<string, string, bool> branchEffectAvailable) : this(() => wallet.RunId, catalog, branchEffectAvailable)
+        Func<string, string, bool> branchEffectAvailable, Func<string, string, bool> branchUnlocked)
+        : this(() => wallet.RunId, catalog, branchEffectAvailable)
     {
         this.wallet = wallet;
+        this.branchUnlocked = branchUnlocked;
         runId = wallet.RunId;
         wallet.RunStarted += HandleRunStarted;
         wallet.WalletDestroyed += Dispose;
@@ -99,16 +103,17 @@ public sealed class TrapUpgradeService : IDisposable
 
     /// <summary>One paid state owner per wallet; never create independent paid levels for the same run.</summary>
     public static TrapUpgradeService ForWallet(EconomyManager wallet, TrapUpgradeCatalog catalog = null,
-        Func<string, string, bool> branchEffectAvailable = null)
+        Func<string, string, bool> branchEffectAvailable = null, Func<string, string, bool> branchUnlocked = null)
     {
         if (wallet == null) throw new ArgumentNullException(nameof(wallet));
         if (wallet.UpgradeService != null && !wallet.UpgradeService.IsDisposed)
         {
-            if (wallet.UpgradeService.catalog != catalog || wallet.UpgradeService.branchEffectAvailable != branchEffectAvailable)
+            if (wallet.UpgradeService.catalog != catalog || wallet.UpgradeService.branchEffectAvailable != branchEffectAvailable
+                || wallet.UpgradeService.branchUnlocked != branchUnlocked)
                 throw new InvalidOperationException("This wallet already owns an upgrade service with different configuration.");
             return wallet.UpgradeService;
         }
-        return wallet.UpgradeService = new TrapUpgradeService(wallet, catalog, branchEffectAvailable);
+        return wallet.UpgradeService = new TrapUpgradeService(wallet, catalog, branchEffectAvailable, branchUnlocked);
     }
 
     private void SynchronizeRun()
@@ -247,6 +252,9 @@ public sealed class TrapUpgradeService : IDisposable
                 return new TrapUpgradeQuote(this, definition, runId, current, target, currentMultipliers,
                     targetMultipliers, cost, version, TrapUpgradeFailure.BranchUnavailable,
                     !branch.integrated ? "该四级分支尚未接入。" : "该四级分支的效果适配尚未接入。");
+            if (branch != null && branchUnlocked != null && !branchUnlocked(id, branchId))
+                return new TrapUpgradeQuote(this, definition, runId, current, target, currentMultipliers,
+                    targetMultipliers, cost, version, TrapUpgradeFailure.BranchLocked, "请先在主菜单商城解锁该分支。");
             return new TrapUpgradeQuote(this, definition, runId, current, target,
                 currentMultipliers, targetMultipliers, cost, version);
         }

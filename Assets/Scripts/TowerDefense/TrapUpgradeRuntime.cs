@@ -27,9 +27,12 @@ public static class TrapUpgradeRuntime
         wallet = current;
         service = TrapUpgradeService.ForWallet(current,
             Resources.Load<TrapUpgradeCatalog>(TrapUpgradeCatalog.ResourcePath),
-            IsIntegratedBranchAvailable);
+            IsIntegratedBranchAvailable, GameSaveSystem.IsTrapBranchUnlocked);
         return service;
     }
+
+    public static bool IsImplementedBranch(string trapId, TrapUpgradeCatalog.Branch branch) =>
+        branch != null && branch.integrated && IsIntegratedBranchAvailable(trapId, branch.branchId);
 
     public static bool IsIntegratedBranchAvailable(string trapId, string branchId) =>
         SentryPhalanxBranchAdapter.IsAvailable(trapId, branchId)

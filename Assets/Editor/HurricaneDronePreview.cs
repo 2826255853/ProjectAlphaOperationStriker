@@ -24,16 +24,18 @@ public static class HurricaneDronePreview
     [MenuItem("Tools/塔防/预览飓风无人机")]
     public static void RenderPreview() => RenderPreviewBatch();
 
-    public static void RenderPreviewBatch()
+    public static void RenderPreviewBatch() => RenderPrefab(HurricaneDroneAuthoring.PrefabPath, OutputDir);
+
+    internal static void RenderPrefab(string prefabPath, string outputDirectory)
     {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HurricaneDroneAuthoring.PrefabPath);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
         if (prefab == null)
         {
-            Debug.LogError($"[HurricaneDrone] 预制体不存在，请先运行 HurricaneDroneAuthoring.CreateAll：{HurricaneDroneAuthoring.PrefabPath}");
+            Debug.LogError($"[HurricaneDrone] 预制体不存在：{prefabPath}");
             return;
         }
 
-        Directory.CreateDirectory(OutputDir);
+        Directory.CreateDirectory(outputDirectory);
 
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         instance.transform.position = Vector3.zero;
@@ -102,16 +104,16 @@ public static class HurricaneDronePreview
         foreach (var view in views)
         {
             Pose(animator, HurricaneDroneUnit.StateHover, 0.6f);
-            Render(cam, view.position, view.lookAt, view.fov, $"{OutputDir}/{view.name}.png");
+            Render(cam, view.position, view.lookAt, view.fov, $"{outputDirectory}/{view.name}.png");
         }
 
         // 攻击动画的两个关键帧（含后坐）
         Pose(animator, HurricaneDroneUnit.StateAttack, 0.9f);
         Render(cam, new Vector3(-3.4f, -2.0f, 4.9f), new Vector3(0f, -1f, 0.8f), 34f,
-               $"{OutputDir}/attack_aim.png");
+               $"{outputDirectory}/attack_aim.png");
         Pose(animator, HurricaneDroneUnit.StateAttack, 1.5f);
         Render(cam, new Vector3(-3.4f, -2.0f, 4.9f), new Vector3(0f, -1f, 0.8f), 34f,
-               $"{OutputDir}/attack_recoil.png");
+               $"{outputDirectory}/attack_recoil.png");
 
         ReportClips();
 
@@ -121,7 +123,7 @@ public static class HurricaneDronePreview
         Object.DestroyImmediate(camGo);
         Object.DestroyImmediate(keyGo);
         Object.DestroyImmediate(fillGo);
-        Debug.Log($"[HurricaneDrone] 预览图输出目录：{OutputDir}");
+        Debug.Log($"[HurricaneDrone] 预览图输出目录：{outputDirectory}");
     }
 
     static void Pose(Animator animator, string stateName, float seconds)

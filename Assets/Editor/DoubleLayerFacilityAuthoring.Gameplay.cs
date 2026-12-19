@@ -268,7 +268,12 @@ public static partial class DoubleLayerFacilityAuthoring
                     ? new[] { 0, 0, 0, 2, 2, 2, 3, 2, 3, 4, 3, 5 }
                     : new[] { 0, 0, 0, 0, 0, 2, 3, 2, 3, 4, 3, 4 };
                 for (int i = 0; i < counts.Length; i++)
-                    Set(i + 4, counts[i], entrance.EnemyPrefab);
+                {
+                    // TODO(确认): 第 15 波正面左侧以 1 只台风替换飓风，总数不变。
+                    bool typhoon = id == FrontLeftAirSpawnId && i + 4 == 15;
+                    Set(i + 4, counts[i], entrance.EnemyPrefab,
+                        typhoon ? RequiredEnemy(TyphoonDroneAuthoring.PrefabPath) : null, typhoon ? 1 : 0);
+                }
                 if (id == FrontRightAirSpawnId)
                     waves.GetArrayElementAtIndex(FacilityAirWaveRotation.FirstAirWave - 1)
                         .FindPropertyRelative("enabled").boolValue = false;
@@ -841,11 +846,13 @@ public static partial class DoubleLayerFacilityAuthoring
             {
                 var wave = waves.GetArrayElementAtIndex(i);
                 bool rotating = !rear && i + 1 == firstAirWave;
+                bool typhoon = id == FrontLeftAirSpawnId && i + 1 == 15;
                 if (wave.FindPropertyRelative("enemyCount").intValue != counts[i] ||
                     (!rotating && wave.FindPropertyRelative("enabled").boolValue != (counts[i] > 0)) ||
                     wave.FindPropertyRelative("enemyPrefab").objectReferenceValue != prefab ||
-                    wave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue != null ||
-                    wave.FindPropertyRelative("alternateShare").floatValue != 0f ||
+                    wave.FindPropertyRelative("alternateEnemyPrefab").objectReferenceValue !=
+                        (typhoon ? RequiredEnemy(TyphoonDroneAuthoring.PrefabPath) : null) ||
+                    !Mathf.Approximately(wave.FindPropertyRelative("alternateShare").floatValue, typhoon ? 1f / counts[i] : 0f) ||
                     wave.FindPropertyRelative("alternateMoveSpeed").floatValue != 0f)
                     throw new InvalidOperationException($"Invalid facility air roster: {id}, wave {i + 1}.");
             }

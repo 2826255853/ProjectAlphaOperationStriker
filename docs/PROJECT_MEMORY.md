@@ -1,3 +1,16 @@
+## 关卡加载界面
+
+- `GameStartMenu.SelectMap` 从 `MapSceneCatalog` 取得地图名，显示 `LevelLoadingScreen` 后进入关卡。已驻留的地图沿用当前场景，其他地图用 `SceneManager.LoadSceneAsync` 单场景加载。加载期间维持菜单暂停，等场景激活并走过一帧初始化后才恢复操作。返回大厅仍走原场景重载入口。
+- 加载页复用主菜单中文字体，在相对屏幕留白内显示工厂实景，左右标注模式和地图名。图片资源为 `Assets/Resources/UI/LevelLoading/ThunderFactory.jpg`，取自雷鸣工厂第 25 版的左侧天桥机位 `37-bridge-flight-left.png`。
+- 加载页至少停留 0.7 秒。Play Mode 已验证当前场景直接开局、从独立场景异步进入雷鸣工厂、返回大厅后再次开局。16:9、4:3、9:16 的截图与校验记录保存在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/GameStartMenu/level-loading/`。
+
+## 主菜单四级分支商城
+
+- `GameStartMenu` 管理大厅的商城入口、返回按钮与 Esc，`GameStartMenuView` 用正式升级目录和已接入的效果适配器生成商品。当前为 RG777 雷锤电磁炮和密集阵近防炮，每条分支 1,000 战略资源。已购和余额不足时禁用购买，正式扣款入口仍单独重验。
+- `GameSaveSystem` 沿用原战略资源 PlayerPrefs 键。旧版纯数字余额可直接读取，首次购买后用同一条记录保存余额和已解锁的 `(TrapId, BranchId)`。之后的对局奖励继续更新这条记录。
+- 图鉴打开时读取解锁状态，未购分支保留名称和图标并显示「未解锁」。`TrapUpgradeRuntime` 把正式存档的解锁检查传给 `TrapUpgradeService`，局内仍须满足原有等级要求和金币费用。主菜单预制体由 `GameStartMenuAuthoring` 生成，验证入口同时检查商品和图鉴条目。
+- Unity Play Mode 验收覆盖从旧余额存档购买、重复购买和余额不足拦截、购买后读档与战绩奖励、图鉴状态切换、普通升级与局内分支门槛。测试使用正式菜单预制体和升级目录。Esc 实体按键未验收，返回大厅按钮已通过。报告及预览位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/GameStartMenu/trap-shop/`。
+
 ## 飓风无人机机炮飞行弹道
 
 - `HurricaneDroneEnemy.OnShotFired` 从正式预制体的 `Muzzle` 逐发放出 `HurricaneDroneRound`。默认速度 30 m/s，可在敌人组件的 `Projectile Speed` 调整。每发锁定开火时的方向，已有的机炮动画事件和每发伤害用于驱动该流程。
@@ -2268,3 +2281,10 @@
 - 新增 `Assets/Scripts/TowerDefense/RedMantleStateMachine.cs`：小跑（默认）→ 贴身左右挥刀（自动交替）→ 玩家进入前方 10m / 60° 半角扇形累计 2s 后停步双刀前摇 2s → 以 2 倍小跑速度沿 `MonsterPathFollower.PathGrid` 追击并跳斩，追击超过 10s 或玩家离开通行网格/死亡时回小跑并进入 5s 锁定冷却。动作通过 `Animator` / `Animation` 触发器和 `StateChanged`、`AnimationRequested`、`MeleeSwingStarted`、`MeleeHit`、`JumpSlashStarted`、`JumpSlashImpact` 预留，未制作实际动作资源。
 - `MonsterSpeciesCatalog.RedMantle` 当前暂定生命 180、攻击 18、间隔 1.2s、小跑 2.5m/s；`Assets/Editor/RedMantleAuthoring.cs` 生成 `Assets/Resources/RedMantle.prefab`（复用 `Assets/Models/RedMantle/RM_Alloy.mat`）。`EnemySpawnPoint` 不再给 RedMantle 额外挂 `GroundEnemyCombat`。
 - 雷鸣工厂 `DoubleLayerFacilityAuthoring.Gameplay.cs` 第 7 波中路混刷 1 只 RedMantle，并新增 `DoubleLayerFacilityAuthoring.UpdateFacilityRedMantleWave` 定向更新场景。Unity 6000.6.12f1 生成与校验通过，`RedMantleStateMachineTests` 5/5 通过（`C:\Users\ASUS\Desktop\陷阱素材文件夹\RedMantle\test-results\20261215-173451-701\editmode-results.xml`）。尚未人工 Play Mode 战斗与动作资源验收。
+
+## 台风无人机 Typhoon Drone（2026-12-19）
+
+- 新增 `Assets/Editor/TyphoonDroneAuthoring.cs`，从 `HurricaneDroneEnemy` 预制体复制飞行、动画、索敌与生成接线，替换为 `Assets/Resources/TyphoonDroneEnemy.prefab`。`MonsterSpeciesCatalog.TyphoonDrone` 注册生命 1000、移速 3.4 m/s、攻击冷却 3.2 s；第 15 波雷鸣工厂正面左侧入口混刷 1 只台风，替换原有 1 只飓风，总数不变。
+- `HurricaneDroneEnemy` / `HurricaneDroneRound` 增加可选范围弹体参数。台风 60mm 电磁炮使用 50 m/s、2 m 半径、命中点最大 80，距离线性衰减，灰蓝色 TrailRenderer 独立于来源无人机。飓风参数与行为保持 30 m/s、6 点单体伤害、无范围伤害。
+- 外观源文件、贴图、Blender 脚本、预览与验证日志归档到 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TyphoonDrone/versions/v000001/`。模型沿用飓风骨架与动画，增加灰蓝数字迷彩、分层装甲、每个升力风扇 16 片叶片及双导轨电磁炮。
+- Unity 6000.6.12f1 通过 `TYPHOON_PREFAB_PASS`、`DOUBLE_LAYER_FACILITY_VALIDATION_PASS`、`TYPHOON_FACILITY_INTEGRATION_PASS`。隔离 Play Mode 29 项检查通过，覆盖第 15 波实际混刷、飞行移动、索敌开火、50 m/s 实测速率、80/40/0 范围伤害、玩家受击、死亡与尾迹回收。未进行完整人工通关或打包验收。

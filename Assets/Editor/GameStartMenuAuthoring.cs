@@ -18,7 +18,8 @@ public static class GameStartMenuAuthoring
         "陷阱素材文件夹", "GameStartMenu", "command-lobby");
     private const string RuntimeLabels = "继续游戏0123456789,.%" + GameStartMenuView.MapLoadingMessage
         + GameStartMenuView.EmptyMapMessage + GameStartMenuView.PauseTitle + GameStartMenuView.PauseDescription
-        + GameStartMenuView.PauseQuitLabel + GameStartMenuView.PauseFooter + " · 设置大厅地图选择雷鸣工厂双层设施地空防守陷阱图鉴返回大厅返回主陷阱";
+        + GameStartMenuView.PauseQuitLabel + GameStartMenuView.PauseFooter + GameStartMenuView.TrapShopRuntimeLabels
+        + " · 设置大厅地图选择雷鸣工厂双层设施地空防守陷阱图鉴返回大厅返回主陷阱";
 
     [MenuItem("Tools/行动打击/生成战术主菜单")]
     public static void Generate()
@@ -73,6 +74,11 @@ public static class GameStartMenuAuthoring
             || codex.Find("Trap Codex Back") == null || codexGrid == null || codexGrid.childCount != 0
             || codexPages == null || codexPages.childCount != 0)
             throw new InvalidOperationException("Menu prefab must contain the empty trap codex layout.");
+        Transform shop = prefab.transform.Find("Trap Shop Panel");
+        Transform shopGrid = shop?.Find("Trap Codex Viewport/Trap Shop Grid");
+        if (prefab.transform.Find("Main Panel/Trap Shop") == null || shop == null || shop.gameObject.activeSelf
+            || shop.Find("Trap Shop Back") == null || shopGrid == null || shopGrid.childCount != 0)
+            throw new InvalidOperationException("Menu prefab must contain the empty trap shop layout.");
 
         var resourcesValue = new SerializedObject(prefab.GetComponent<GameStartMenuView>())
             .FindProperty("strategicResourcesValue").objectReferenceValue as TextMeshProUGUI;
@@ -96,19 +102,20 @@ public static class GameStartMenuAuthoring
             ValidateCharacters(font, label.text);
         }
         ValidateCharacters(font, RuntimeLabels);
-        ValidateTrapCodex(prefab, font);
+        ValidateTrapPages(prefab, font);
         string output = Path.Combine(PreviewDirectory, "font-validation.txt");
         Directory.CreateDirectory(Path.GetDirectoryName(output));
         File.WriteAllText(output, "PASS: bundled Chinese font covers all " + labels.Length + " menu labels, including inactive settings and resume text.\nFont: " + font.name + "\n" + string.Join("\n", labels.Select(t => t.text)) + "\n继续游戏\n");
         Debug.Log("Tactical menu Chinese font validation passed. " + output);
     }
 
-    private static void ValidateTrapCodex(GameObject prefab, TMP_FontAsset font)
+    private static void ValidateTrapPages(GameObject prefab, TMP_FontAsset font)
     {
         GameObject root = Object.Instantiate(prefab);
         try
         {
-            root.GetComponent<GameStartMenuView>().ShowTrapCodexList();
+            GameStartMenuView view = root.GetComponent<GameStartMenuView>();
+            view.ShowTrapCodexList();
             Transform codex = root.transform.Find("Trap Codex Panel");
             Transform list = codex.Find("Trap Codex Main List");
             Transform grid = list.Find("Trap Codex Viewport/Trap Codex Main Grid");
@@ -116,7 +123,7 @@ public static class GameStartMenuAuthoring
             var catalog = Resources.Load<TrapUpgradeCatalog>(TrapUpgradeCatalog.ResourcePath);
             if (catalog == null) throw new InvalidOperationException("Trap upgrade catalog is missing.");
             var branches = catalog.Entries.SelectMany(entry => entry.branches
-                .Where(branch => branch.integrated && TrapUpgradeRuntime.IsIntegratedBranchAvailable(entry.trapId, branch.branchId))
+                .Where(branch => TrapUpgradeRuntime.IsImplementedBranch(entry.trapId, branch))
                 .Select(branch => new { entry.trapId, Branch = branch })).ToLookup(item => item.trapId, item => item.Branch);
             var branchIds = branches.SelectMany(group => group).Select(branch => branch.branchId).ToHashSet();
             var definitions = Resources.LoadAll<TrapDefinition>(string.Empty)
@@ -140,7 +147,11 @@ public static class GameStartMenuAuthoring
                 ValidateCodexIcon(entries, "Trap Card " + id, definition.MenuIcon);
                 foreach (TrapUpgradeCatalog.Branch branch in branches[id])
                 {
-                    ValidateCodexIcon(entries, "Trap Branch Card " + branch.branchId, branch.menuIcon);
+                    string cardName = "Trap Branch Card " + branch.branchId;
+                    ValidateCodexIcon(entries, cardName, branch.menuIcon);
+                    Transform badge = entries.Find(cardName + "/Branch Locked Badge");
+                    if (badge == null || badge.gameObject.activeSelf == GameSaveSystem.IsTrapBranchUnlocked(id, branch.branchId))
+                        throw new InvalidOperationException("Trap codex has the wrong unlock state for " + branch.branchId);
                     branchCount++;
                 }
                 details.Find("Trap Codex Back To List").GetComponent<Button>().onClick.Invoke();
@@ -152,6 +163,22 @@ public static class GameStartMenuAuthoring
             foreach (TextMeshProUGUI label in codex.GetComponentsInChildren<TextMeshProUGUI>(true))
                 ValidateCharacters(font, label.text);
             Debug.Log($"TRAP_CODEX_ICON_VALIDATION_PASS: {definitions.Length} traps, {branchCount} branches.");
+
+            view.SetState(false, false, false, 1f, true, false, MapSceneCatalog.GetMaps(), showTrapShop: true);
+            Transform shopGrid = root.transform.Find("Trap Shop Panel/Trap Codex Viewport/Trap Shop Grid");
+            if (shopGrid.childCount != branchCount)
+                throw new InvalidOperationException("Trap shop does not match the implemented branches.");
+            bool affordable = GameSaveSystem.Current.StrategicResources >= GameSaveSystem.TrapBranchPrice;
+            foreach (var group in branches)
+                foreach (TrapUpgradeCatalog.Branch branch in group)
+                {
+                    Button buy = shopGrid.Find("Trap Branch Card " + branch.branchId + "/Purchase Branch")?.GetComponent<Button>();
+                    bool unlocked = GameSaveSystem.IsTrapBranchUnlocked(group.Key, branch.branchId);
+                    if (buy == null || buy.interactable != (!unlocked && affordable))
+                        throw new InvalidOperationException("Trap shop has the wrong purchase state for " + branch.branchId);
+                    ValidateCharacters(font, buy.GetComponentInChildren<TextMeshProUGUI>().text);
+                }
+            Debug.Log($"TRAP_SHOP_LAYOUT_VALIDATION_PASS: {branchCount} branches.");
         }
         finally { Object.DestroyImmediate(root); }
     }
@@ -197,14 +224,15 @@ public static class GameStartMenuAuthoring
             Directory.CreateDirectory(directory);
             string[] names = { "font-main-menu.png", "font-settings.png", "font-map-selection.png",
                 "pause-menu.png", "pause-settings.png", "font-statistics.png", "weapon-loadout.png",
-                "trap-codex.png", "trap-codex-xm777.png", "trap-codex-sentry.png" };
+                "trap-codex.png", "trap-codex-xm777.png", "trap-codex-sentry.png", "trap-shop.png" };
             for (int page = 0; page < names.Length; page++)
             {
                 bool paused = page == 3 || page == 4;
+                bool showCodex = page >= 7 && page <= 9;
                 camera.backgroundColor = paused ? new Color(.25f, .32f, .38f) : Color.black;
                 view.SetState(paused, page == 1 || page == 4, page == 2, 1f, true, false,
-                    MapSceneCatalog.GetMaps(), page == 5, page == 6, page >= 7);
-                if (page >= 7)
+                    MapSceneCatalog.GetMaps(), page == 5, page == 6, showCodex, page == 10);
+                if (showCodex)
                 {
                     view.ShowTrapCodexList();
                     string trapId = page == 8 ? "xm777" : page == 9 ? "auto_sentry_turret" : null;

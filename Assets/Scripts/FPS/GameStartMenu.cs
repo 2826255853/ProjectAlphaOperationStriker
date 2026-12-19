@@ -14,6 +14,7 @@ public sealed class GameStartMenu : MonoBehaviour
     private bool statistics;
     private bool configuringWeapons;
     private bool trapCodex;
+    private bool trapShop;
     private PlayerWeaponCategorySwitcher weaponSwitcher;
     private bool started;
     private bool loading;
@@ -23,7 +24,6 @@ public sealed class GameStartMenu : MonoBehaviour
     private CursorLockMode previousCursorLock;
     private float previousTimeScale = 1f;
     private static int cursorReleasedFrame = -1;
-    private static bool skipMenuOnNextSceneLoad;
     private static string entryScenePath;
 
     public static bool CursorOwned { get; private set; }
@@ -51,14 +51,12 @@ public sealed class GameStartMenu : MonoBehaviour
 
     private void Awake()
     {
-        bool skipMenu = skipMenuOnNextSceneLoad;
-        skipMenuOnNextSceneLoad = false;
-        started = skipMenu;
+        loading = LevelLoadingScreen.IsLoading;
         GameObject prefab = Resources.Load<GameObject>(ViewPrefabPath);
         view = prefab != null ? Instantiate(prefab).GetComponent<GameStartMenuView>() : GameStartMenuView.CreateFallback();
         view.Initialize(this);
         view.SetVisible(false);
-        if (!skipMenu) Open();
+        Open();
     }
 
     private void Update()
@@ -87,6 +85,7 @@ public sealed class GameStartMenu : MonoBehaviour
             else if (statistics) CloseStatistics();
             else if (configuringWeapons) CloseWeaponLoadout();
             else if (trapCodex) CloseTrapCodex();
+            else if (trapShop) CloseTrapShop();
             else if (started) Close();
         }
         else if (!TrapSelectionMenu.CursorOwned) Open();
@@ -102,7 +101,7 @@ public sealed class GameStartMenu : MonoBehaviour
 
     public void BeginOrResume()
     {
-        if (!open || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex) return;
+        if (!open || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop) return;
         if (started) Close();
         else OpenMapSelection();
     }
@@ -128,19 +127,14 @@ public sealed class GameStartMenu : MonoBehaviour
             return;
 
         entryScenePath = SceneManager.GetActiveScene().path;
-        if (buildIndex == MapSceneCatalog.GetCurrentBuildIndex())
-        {
-            weaponSwitcher?.ApplyLoadout();
-            Close();
-        }
-        else LoadMap(map);
+        LoadMap(map);
     }
 
     public void OpenSettings() => ShowSettings(true);
     public void CloseSettings() => ShowSettings(false);
     public void OpenStatistics()
     {
-        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex) return;
+        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop) return;
         statistics = true;
         RefreshView();
     }
@@ -156,7 +150,7 @@ public sealed class GameStartMenu : MonoBehaviour
 
     public void OpenWeaponLoadout()
     {
-        if (!open || started || loading || settings || mapSelection || statistics || trapCodex) return;
+        if (!open || started || loading || settings || mapSelection || statistics || trapCodex || trapShop) return;
         weaponSwitcher = FindAnyObjectByType<PlayerWeaponCategorySwitcher>();
         configuringWeapons = true;
         RefreshView();
@@ -171,7 +165,7 @@ public sealed class GameStartMenu : MonoBehaviour
 
     public void OpenTrapCodex()
     {
-        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex) return;
+        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop) return;
         trapCodex = true;
         view.ShowTrapCodexList();
         RefreshView();
@@ -181,6 +175,27 @@ public sealed class GameStartMenu : MonoBehaviour
     {
         if (!trapCodex) return;
         trapCodex = false;
+        RefreshView();
+    }
+
+    public void OpenTrapShop()
+    {
+        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop) return;
+        trapShop = true;
+        RefreshView();
+    }
+
+    public void CloseTrapShop()
+    {
+        if (!trapShop) return;
+        trapShop = false;
+        RefreshView();
+    }
+
+    internal void PurchaseTrapBranch(string trapId, string branchId)
+    {
+        if (!open || started || loading || !trapShop) return;
+        GameSaveSystem.TryPurchaseTrapBranch(trapId, branchId);
         RefreshView();
     }
 
@@ -211,7 +226,6 @@ public sealed class GameStartMenu : MonoBehaviour
     private void ReturnToMainMenu()
     {
         loading = true;
-        skipMenuOnNextSceneLoad = false;
         RefreshView();
         try
         {
@@ -274,6 +288,7 @@ public sealed class GameStartMenu : MonoBehaviour
         statistics = false;
         configuringWeapons = false;
         trapCodex = false;
+        trapShop = false;
         started = true;
         CursorOwned = false;
         cursorReleasedFrame = Time.frameCount;
@@ -287,7 +302,7 @@ public sealed class GameStartMenu : MonoBehaviour
 
     private void ShowSettings(bool show)
     {
-        if (!open || loading || configuringWeapons || trapCodex || settings == show) return;
+        if (!open || loading || configuringWeapons || trapCodex || trapShop || settings == show) return;
         settings = show;
         if (show)
         {
@@ -300,25 +315,25 @@ public sealed class GameStartMenu : MonoBehaviour
     private void LoadMap(MapSceneCatalog.Entry map)
     {
         loading = true;
-        skipMenuOnNextSceneLoad = true;
         RefreshView();
-        try
+        System.Func<AsyncOperation> loadScene = SceneManager.GetActiveScene().path == map.Path
+            ? null
+            : () => SceneManager.LoadSceneAsync(map.BuildIndex, LoadSceneMode.Single);
+        LevelLoadingScreen.Show(map, loadScene, FinishMapLoad);
+    }
+
+    private static void FinishMapLoad(bool succeeded)
+    {
+        GameStartMenu menu = FindAnyObjectByType<GameStartMenu>();
+        if (menu == null) return;
+
+        menu.loading = false;
+        if (succeeded)
         {
-            AsyncOperation operation = SceneManager.LoadSceneAsync(map.BuildIndex, LoadSceneMode.Single);
-            if (operation == null)
-            {
-                loading = false;
-                skipMenuOnNextSceneLoad = false;
-                RefreshView();
-            }
+            menu.weaponSwitcher?.ApplyLoadout();
+            menu.Close();
         }
-        catch (System.Exception exception)
-        {
-            loading = false;
-            skipMenuOnNextSceneLoad = false;
-            Debug.LogException(exception);
-            RefreshView();
-        }
+        else menu.RefreshView();
     }
 
     private void RefreshView()
@@ -327,7 +342,7 @@ public sealed class GameStartMenu : MonoBehaviour
         view.SetVisible(open);
         if (open)
             view.SetState(started, settings, mapSelection, AudioListener.volume, Screen.fullScreen,
-                loading, MapSceneCatalog.GetMaps(), statistics, configuringWeapons, trapCodex);
+                loading, MapSceneCatalog.GetMaps(), statistics, configuringWeapons, trapCodex, trapShop);
         if (configuringWeapons) view.ShowWeapons(weaponSwitcher != null ? weaponSwitcher.Loadout : null);
     }
 
