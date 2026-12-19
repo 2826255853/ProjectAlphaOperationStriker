@@ -1,3 +1,9 @@
+## 飓风无人机机炮飞行弹道
+
+- `HurricaneDroneEnemy.OnShotFired` 从正式预制体的 `Muzzle` 逐发放出 `HurricaneDroneRound`。默认速度 30 m/s，可在敌人组件的 `Projectile Speed` 调整。每发锁定开火时的方向，已有的机炮动画事件和每发伤害用于驱动该流程。
+- 炮弹逐帧检测到实际接触点，可被场景遮挡。玩家离开弹道即可躲开，静态陷阱的瞄准点兼容缺少实体碰撞体的模型。弹道尾迹使用正式开火特效的加法火星材质，与无人机脱离后独立飞行和回收。
+- 隔离 Play Mode 使用正式敌人预制体验证了动画开火、站定命中、开火后横移闪避、掩体中途拦截、无实体碰撞体的陷阱受击，以及无人机销毁后已发炮弹继续飞行。预览和测试记录位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/HurricaneDrone/CannonFlight/final/`。
+
 ## 爆破机器狗 Bomb Hound（2026-12-19）
 
 - 玩法和数值见 [BombHound.md](BombHound.md)。`MonsterSpeciesCatalog.BombHound` 默认 60 生命、9 m/s。用 `BombHoundAuthoring.Build` 生成 `Assets/Resources/BombHound.prefab`，模型、调色贴图与材质在 `Assets/Models/BombHound/`。独立双弹筒、机身和四组三段腿由 `BombHoundGait` 按实际位移驱动。

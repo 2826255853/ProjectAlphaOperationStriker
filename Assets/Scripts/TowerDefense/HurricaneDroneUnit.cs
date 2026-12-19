@@ -94,6 +94,8 @@ public class HurricaneDroneUnit : MonoBehaviour
     /// <summary>炮口当前位置，供子弹/曳光/火光的生成点使用。</summary>
     public Vector3 MuzzlePosition => muzzle != null ? muzzle.position : transform.position;
 
+    internal Material TracerMaterial => gunEffectsPrefab != null ? gunEffectsPrefab.TracerMaterial : null;
+
     /// <summary>炮口朝向（模型炮管指向 +Z）。</summary>
     public Quaternion MuzzleRotation => muzzle != null ? muzzle.rotation : transform.rotation;
 

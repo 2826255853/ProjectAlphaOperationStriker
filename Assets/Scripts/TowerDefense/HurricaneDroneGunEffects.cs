@@ -18,6 +18,8 @@ public sealed class HurricaneDroneGunEffects : MonoBehaviour
 
     public float RemainingLifetime => Mathf.Max(0f, particlesUntil - Time.time);
 
+    internal Material TracerMaterial => sparks != null ? sparks.GetComponent<ParticleSystemRenderer>().sharedMaterial : null;
+
     void Awake()
     {
         longestParticleLife = Mathf.Max(core.main.startLifetime.constantMax,

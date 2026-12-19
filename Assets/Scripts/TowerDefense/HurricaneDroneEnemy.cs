@@ -12,10 +12,7 @@ using UnityEngine;
 ///   * 血量与死亡走 <see cref="EnemyHealth"/>；死亡后的销毁由 EnemyInstance / EnemyHealth 既有流程处理，
 ///     这里只在 Died 时停火停机，避免"死了还在打"。
 ///
-/// 机炮结算方式（从 HANDOFF 文档列出的三个选项里选了第 1 种）：
-///   动画事件 OnGunFire → ShotFired → 本组件对当前目标做视线检测后直接扣血。
-///   陷阱目标用 <see cref="TrapInstance.TakeDamage(float)"/>，玩家目标用 PlayerHealth.TakeDamage，
-///   不再另造弹丸对象，也不套 MissileAimSolver 的拦截点预测（40 mm 机炮没有追踪能力）。
+/// 机炮由动画事件逐发生成炮弹，炮弹沿开火方向飞行并在命中时结算伤害。
 ///
 /// 预制体由 <c>HurricaneDroneAuthoring.CreateAll</c> 生成（Assets/Resources/HurricaneDroneEnemy.prefab），
 /// 手改预制体会在下次重建时丢失。
@@ -45,10 +42,13 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("每一发命中的伤害。HD_Attack 一轮有 6 发动画事件。")]
     private float damagePerShot = 6f;
 
+    [SerializeField, Min(1f), Tooltip("机炮弹的飞行速度（米/秒）。")]
+    private float projectileSpeed = 30f;
+
     [SerializeField, Min(0.1f), Tooltip("两轮扫射之间的间隔（秒）。")]
     private float burstCooldown = 3.2f;
 
-    [SerializeField, Min(0f), Tooltip("视线检测的起点相对机体的抬高量，避免打到自己的模型。")]
+    [SerializeField, Min(0f), Tooltip("炮口挂点缺失时，开火起点相对机体的抬高量。")]
     private float muzzleHeightOffset = 0f;
 
     [Header("动画驱动")]
@@ -125,6 +125,7 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
         attackRange = Mathf.Max(0f, attackRange);
         targetRefreshInterval = Mathf.Max(0.05f, targetRefreshInterval);
         damagePerShot = Mathf.Max(0f, damagePerShot);
+        projectileSpeed = Mathf.Max(1f, projectileSpeed);
         burstCooldown = Mathf.Max(0.1f, burstCooldown);
         forwardSpeedThreshold = Mathf.Max(0f, forwardSpeedThreshold);
         bankTurnDegreesPerSecond = Mathf.Max(0f, bankTurnDegreesPerSecond);
@@ -184,7 +185,7 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
             return;
         }
 
-        // 进入攻击姿态：悬停 + 播攻击动画；动画事件负责逐发结算。
+        // 进入攻击姿态：悬停 + 播攻击动画；动画事件负责逐发开火。
         PauseMovement();
         unit.SetAimPoint(targetPoint);
         FaceTarget(targetPoint);
@@ -200,6 +201,9 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
     /// <summary>由 HurricaneDroneUnit 的动画事件经 ShotFired 转发，或由测试直接调用。</summary>
     public void OnShotFired(HurricaneDroneUnit droneUnit)
     {
+        if (!Application.isPlaying)
+            return;
+
         if (health != null && health.IsDead)
         {
             return;
@@ -210,12 +214,16 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
         }
 
         ShotsFired++;
-        if (!IsInsideAimCone(TargetAimPoint()) || !HasLineOfSight(TargetAimPoint()))
+        Vector3 aimPoint = TargetAimPoint();
+        Vector3 origin = MuzzlePosition;
+        if (!IsInsideAimCone(aimPoint) || !HasLineOfSight(origin, aimPoint))
         {
             return;
         }
 
-        ApplyDamage(TargetAimPoint());
+        TrapInstance aimedTrap = targetIsPlayer ? null : target.GetComponent<TrapInstance>();
+        HurricaneDroneRound.Launch(this, origin, aimPoint, projectileSpeed, damagePerShot,
+            allowAttackPlayer, aimedTrap, droneUnit != null ? droneUnit.TracerMaterial : null);
     }
 
     /// <summary>当前目标的世界瞄准点（陷阱中心 / 玩家胸口）。</summary>
@@ -230,8 +238,10 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
         {
             return player.FeetPosition + Vector3.up * 1.1f;
         }
-        return target.position + Vector3.up * 0.6f;
+        return TrapAimPoint(target);
     }
+
+    internal static Vector3 TrapAimPoint(Transform trap) => trap.position + Vector3.up * 0.6f;
 
     // ------------------------------------------------------------------ 选靶
 
@@ -293,7 +303,7 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
         targetIsPlayer = bestIsPlayer;
     }
 
-    private static bool CanTargetTrap(TrapInstance trap)
+    internal static bool CanTargetTrap(TrapInstance trap)
     {
         return trap != null && trap.isActiveAndEnabled && !trap.IsDestroyed && trap.CanBeTargetedByEnemies;
     }
@@ -322,30 +332,15 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
 
     // ------------------------------------------------------------------ 结算
 
-    private void ApplyDamage(Vector3 aimPoint)
+    internal void RecordHit(Transform hitTarget, float damage)
     {
-        if (targetIsPlayer)
-        {
-            PlayerHealth player = target.GetComponent<PlayerHealth>();
-            if (player == null || player.IsDead)
-            {
-                return;
-            }
-            player.TakeDamage(damagePerShot, transform.position);
-        }
-        else
-        {
-            TrapInstance trap = target.GetComponent<TrapInstance>();
-            if (!CanTargetTrap(trap))
-            {
-                return;
-            }
-            trap.TakeDamageFrom(damagePerShot, transform.position);
-        }
-
-        TotalDamageDealt += damagePerShot;
-        HitTarget?.Invoke(this, target, damagePerShot);
+        TotalDamageDealt += damage;
+        HitTarget?.Invoke(this, hitTarget, damage);
     }
+
+    private Vector3 MuzzlePosition => unit != null && unit.muzzle != null
+        ? unit.muzzle.position
+        : transform.position + Vector3.up * muzzleHeightOffset;
 
     /// <summary>机头正前方的夹角判定（只看水平方向，机体俯仰不参与）。</summary>
     public bool IsInsideAimCone(Vector3 worldPoint)
@@ -366,10 +361,11 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
         return angle <= Mathf.Max(0f, aimConeDegrees);
     }
 
-    /// <summary>视线检测：从机体上方打到目标点，跳过自己与目标自身的碰撞体。</summary>
-    public bool HasLineOfSight(Vector3 worldPoint)
+    /// <summary>视线检测：从炮口打到目标点，跳过自己与目标自身的碰撞体。</summary>
+    public bool HasLineOfSight(Vector3 worldPoint) => HasLineOfSight(MuzzlePosition, worldPoint);
+
+    private bool HasLineOfSight(Vector3 origin, Vector3 worldPoint)
     {
-        Vector3 origin = transform.position + Vector3.up * muzzleHeightOffset;
         Vector3 delta = worldPoint - origin;
         float distance = delta.magnitude;
         if (distance <= 0.001f)
