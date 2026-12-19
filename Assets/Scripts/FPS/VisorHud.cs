@@ -94,7 +94,7 @@ internal static class VisorHud
     // Approximate the curved surface by its local tangent at each readout. A quadratic
     // inset and its slope keep adjacent readouts on one arc without bending glyphs.
     private static Vector2 Offset(Vector2 p) =>
-        new Vector2(-5f * p.x * p.y * p.y, Motion - 15f * p.y * p.x * p.x);
+        new Vector2(5f * p.x * p.y * p.y, Motion + 15f * p.y * p.x * p.x);
 
     private static Vector3 Scale(Vector2 p) =>
         new Vector3(1f - .032f * p.x * p.x, 1f - .014f * p.y * p.y, 1f);

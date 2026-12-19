@@ -118,7 +118,7 @@ public sealed class GrappleHUD : MonoBehaviour
             UpdateBadge(fill, active);
             Color tint = GUI.color;
             float scale = Mathf.Clamp(Screen.height / 1080f, .70f, 2f);
-            Vector2 center = new Vector2((55f + offset) * scale, Screen.height - 60f * scale);
+            Vector2 center = new Vector2((55f + offset) * scale, Screen.height - 142f * scale);
             using var projection = VisorHud.Project(new Rect(center - Vector2.one * (32f * scale), Vector2.one * (64f * scale)));
             GUI.matrix *= Matrix4x4.TRS(center, Quaternion.identity, new Vector3(scale, scale, 1));
             GUI.color = Color.white;

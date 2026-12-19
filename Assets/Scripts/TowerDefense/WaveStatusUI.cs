@@ -299,7 +299,65 @@ public sealed class WaveStatusUI : MonoBehaviour
             DrawVital("核心", 98f, core.CurrentHealth, core.MaxHealth, VisorHud.Blue);
         PlayerHealth player = PlayerHealth.Instance;
         if (player != null)
-            DrawVital("玩家", 132f, player.CurrentHealth, player.MaxHealth, AccentColor);
+            DrawPlayerVital(player);
+    }
+
+    private void DrawPlayerVital(PlayerHealth player)
+    {
+        float scale = Mathf.Clamp(Screen.height / 900f, .68f, 1.45f);
+        float size = 48f * scale;
+        float left = 22f * scale;
+        float bottom = 18f * scale;
+        float y = Screen.height - bottom - size;
+        float barX = left + size + 12f * scale;
+        float barWidth = Mathf.Max(86f, Mathf.Min(230f * scale, Screen.width - barX - 18f * scale));
+        Rect group = new Rect(left, y, size + 12f * scale + barWidth, size);
+        using var projection = VisorHud.Project(group);
+
+        DrawHexAvatar(new Rect(left, y, size, size));
+        float fraction = Mathf.Clamp01(player.CurrentHealth / Mathf.Max(1f, player.MaxHealth));
+        Color color = fraction <= .25f ? AlertColor : AccentColor;
+        valueStyle.normal.textColor = fraction <= .25f ? AlertColor : VisorHud.Ice;
+        VisorHud.Label(new Rect(barX, y + 1f * scale, barWidth, 19f * scale),
+            $"{player.CurrentHealth:0.#} / {player.MaxHealth:0.#}", valueStyle);
+        DrawGauge(new Rect(barX, y + 27f * scale, barWidth, 7f * scale), fraction, color);
+        VisorHud.Label(new Rect(barX, y + 34f * scale, barWidth, 14f * scale), "玩家", accentStyle);
+    }
+
+    private static void DrawHexAvatar(Rect rect)
+    {
+        float scale = rect.width / 48f;
+        Vector2 center = rect.center;
+        Vector2[] points =
+        {
+            new Vector2(center.x, rect.y), new Vector2(rect.xMax, rect.y + rect.height * .25f),
+            new Vector2(rect.xMax, rect.y + rect.height * .75f), new Vector2(center.x, rect.yMax),
+            new Vector2(rect.x, rect.y + rect.height * .75f), new Vector2(rect.x, rect.y + rect.height * .25f)
+        };
+        for (int i = 0; i < points.Length; i++)
+            DrawHudStroke(points[i], points[(i + 1) % points.Length], VisorHud.Cyan, 2f * scale);
+
+        // Compact helmet-and-shoulders mark remains legible at small resolutions.
+        DrawHudStroke(center + new Vector2(-8f, -2f) * scale, center + new Vector2(-5f, -9f) * scale, VisorHud.Ice, 2f * scale);
+        DrawHudStroke(center + new Vector2(-5f, -9f) * scale, center + new Vector2(5f, -9f) * scale, VisorHud.Ice, 2f * scale);
+        DrawHudStroke(center + new Vector2(5f, -9f) * scale, center + new Vector2(8f, -2f) * scale, VisorHud.Ice, 2f * scale);
+        DrawHudStroke(center + new Vector2(-8f, -2f) * scale, center + new Vector2(8f, -2f) * scale, VisorHud.Ice, 2f * scale);
+        DrawHudStroke(center + new Vector2(0f, 2f) * scale, center + new Vector2(0f, 7f) * scale, VisorHud.Ice, 2f * scale);
+        DrawHudStroke(center + new Vector2(-12f, 14f) * scale, center + new Vector2(-8f, 8f) * scale, VisorHud.Ice, 2f * scale);
+        DrawHudStroke(center + new Vector2(-8f, 8f) * scale, center + new Vector2(8f, 8f) * scale, VisorHud.Ice, 2f * scale);
+        DrawHudStroke(center + new Vector2(8f, 8f) * scale, center + new Vector2(12f, 14f) * scale, VisorHud.Ice, 2f * scale);
+    }
+
+    private static void DrawHudStroke(Vector2 from, Vector2 to, Color color, float thickness)
+    {
+        Vector2 delta = to - from;
+        Matrix4x4 oldMatrix = GUI.matrix;
+        Color oldColor = GUI.color;
+        GUI.color = color;
+        GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, from);
+        GUI.DrawTexture(new Rect(from.x, from.y - thickness * .5f, delta.magnitude, thickness), Texture2D.whiteTexture);
+        GUI.matrix = oldMatrix;
+        GUI.color = oldColor;
     }
 
     private void DrawVital(string title, float y, float value, float max, Color color)
