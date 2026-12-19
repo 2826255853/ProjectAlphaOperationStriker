@@ -53,6 +53,7 @@ public sealed class GameStartMenu : MonoBehaviour
     private void Awake()
     {
         loading = LevelLoadingScreen.IsLoading;
+        if (!loading) LobbyMusic.Instance?.SetLobbyActive(true);
         GameObject prefab = Resources.Load<GameObject>(ViewPrefabPath);
         view = prefab != null ? Instantiate(prefab).GetComponent<GameStartMenuView>() : GameStartMenuView.CreateFallback();
         view.Initialize(this);
@@ -346,6 +347,7 @@ public sealed class GameStartMenu : MonoBehaviour
     private void LoadMap(MapSceneCatalog.Entry map)
     {
         loading = true;
+        LobbyMusic.Instance?.SetLobbyActive(false);
         RefreshView();
         System.Func<AsyncOperation> loadScene = SceneManager.GetActiveScene().path == map.Path
             ? null
@@ -364,7 +366,11 @@ public sealed class GameStartMenu : MonoBehaviour
             menu.weaponSwitcher?.ApplyLoadout();
             menu.Close();
         }
-        else menu.RefreshView();
+        else
+        {
+            LobbyMusic.Instance?.SetLobbyActive(true);
+            menu.RefreshView();
+        }
     }
 
     private void RefreshView()

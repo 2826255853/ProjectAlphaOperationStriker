@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
-public sealed class GameStartMenuView : MonoBehaviour
+public sealed partial class GameStartMenuView : MonoBehaviour
 {
     public const string MenuFontResourcePath = "UI/Fonts/MenuChinese SDF";
     private const string ColoredLobbyTitle = "<color=#BF2947>阿尔法项目</color>：<color=#A8DFFF>强袭行动</color>";
@@ -200,6 +200,7 @@ public sealed class GameStartMenuView : MonoBehaviour
         volumeSlider.onValueChanged.AddListener(UpdateVolumeLabel);
         fullscreenToggle.onValueChanged.AddListener(owner.SetFullscreen);
         MapSelectionRequested += owner.SelectMap;
+        InitializeMusic();
     }
 
     public void SetVisible(bool visible) => gameObject.SetActive(visible);
@@ -292,6 +293,7 @@ public sealed class GameStartMenuView : MonoBehaviour
             }
         }
         if (showMaps) RefreshMaps(maps, loading);
+        ShowMusicPanels(!started && !loading && (mainPanel.activeSelf || showMaps), showSettings);
     }
 
     private static GameObject BuildMasthead(Transform parent, out TextMeshProUGUI page)

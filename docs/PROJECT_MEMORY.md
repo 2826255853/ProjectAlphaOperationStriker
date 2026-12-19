@@ -1,3 +1,10 @@
+## 大厅音乐
+
+- `LobbyMusicLibrary` 启动时创建并扫描 `Application.persistentDataPath/LobbyMusic` 的顶层目录，支持 MP3、OGG Vorbis、WAV。Windows 当前项目路径为 `C:/Users/ASUS/AppData/LocalLow/DefaultCompany/ProjectAlphaOperationStriker/LobbyMusic`，也可以从设置页复制实际路径。
+- `GameStartMenuView.Music.cs` 在大厅与地图选择页提供上一首、暂停／继续、下一首。设置页可重新扫描、勾选曲目和调整顺序，按「保存列表」写入 `LobbyMusic.Playlist.v1`。初次扫描按文件名排序，新文件追加到已保存列表，缺失文件保留原顺序但播放时跳过。
+- `LobbyMusic` 跨场景保留曲目和播放位置，只解码当前曲目。每次启动保持暂停。开始加载关卡时暂停，返回大厅恢复原来的播放或暂停状态。播放中自动顺序切换曲目，播完列表后停下，再按播放从头开始。手动切歌可循环，解码失败的文件会被跳过。
+- Unity Play Mode 通过 22 项检查，覆盖三种音频格式、中文及特殊字符文件名、空目录、缺失与损坏文件、存档、暂停位置、雷鸣工厂往返和播完重开。预览和检查记录位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/GameStartMenu/lobby-music/`。
+
 ## 关卡加载界面
 
 - `GameStartMenu.SelectMap` 从 `MapSceneCatalog` 取得地图名，显示 `LevelLoadingScreen` 后进入关卡。已驻留的地图沿用当前场景，其他地图用 `SceneManager.LoadSceneAsync` 单场景加载。加载期间维持菜单暂停，等场景激活并走过一帧初始化后才恢复操作。返回大厅仍走原场景重载入口。
