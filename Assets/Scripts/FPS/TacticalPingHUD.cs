@@ -9,8 +9,8 @@ public sealed class TacticalPingHUD : MonoBehaviour
     // TODO(确认): Keep one ping per source for 20 seconds by default.
     private const float PingLifetime = 20f;
     private static readonly Color PlayerColor = new Color32(255, 219, 66, 255);
-    private static readonly Color DroneColor = new Color32(74, 181, 255, 255);
-    private static readonly Color OutlineColor = new Color(0f, 0f, 0f, 0.9f);
+    private static readonly Color DroneColor = VisorHud.Cyan;
+    private static readonly Color OutlineColor = VisorHud.Ink;
 
     private struct Ping
     {
@@ -163,10 +163,8 @@ public sealed class TacticalPingHUD : MonoBehaviour
         string label = $"{Mathf.RoundToInt(meters)} m";
         Rect rect = new Rect(point.x - 32f * scale, point.y + 13f * scale, 64f * scale, 25f * scale);
         GUI.color = Color.white;
-        GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
-            OutlineColor, 0f, 4f * scale);
         distanceStyle.normal.textColor = color;
-        GUI.Label(rect, label, distanceStyle);
+        VisorHud.Label(rect, label, distanceStyle);
     }
 
     private static void DrawDroneReticle(Vector2 center, float scale)

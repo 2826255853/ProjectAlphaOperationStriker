@@ -2,17 +2,15 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-[DisallowMultipleComponent]
+[DisallowMultipleComponent, DefaultExecutionOrder(1050)]
 public sealed class TrapSlotHUD : MonoBehaviour
 {
-    private static readonly Color PanelColor = new Color(.025f, .04f, .055f, .92f);
-    private static readonly Color BorderColor = new Color(.24f, .34f, .42f, .85f);
-    private static readonly Color SelectedColor = new Color(1f, .76f, .31f);
-    private static readonly Color EmptyColor = new Color(.51f, .61f, .67f);
+    private const float SlotPitch = 90f;
 
     private TrapPlacementController placement;
     private Canvas canvas;
-    private readonly Image[] borders = new Image[TrapPlacementProjectionGunController.SlotCount];
+    private readonly RectTransform[] slots = new RectTransform[TrapPlacementProjectionGunController.SlotCount];
+    private readonly Image[] underlines = new Image[TrapPlacementProjectionGunController.SlotCount];
     private readonly Image[] icons = new Image[TrapPlacementProjectionGunController.SlotCount];
     private readonly TMP_Text[] fallbackLabels = new TMP_Text[TrapPlacementProjectionGunController.SlotCount];
     private readonly TMP_Text[] keys = new TMP_Text[TrapPlacementProjectionGunController.SlotCount];
@@ -37,8 +35,14 @@ public sealed class TrapSlotHUD : MonoBehaviour
             TrapDefinition trap = placement.GetTrapSlot(i);
             Sprite icon = upgrades != null ? upgrades.GetMenuIcon(trap) : TrapDefinition.ResolveMenuIcon(trap);
             bool selected = placement.PlacementMode && placement.SelectedSlot == i;
-            borders[i].color = selected ? SelectedColor : BorderColor;
-            keys[i].color = selected ? SelectedColor : Color.white;
+            float x = (i - (icons.Length - 1) * .5f) * SlotPitch;
+            // Curve the five slots around the player's centre line as one strip.
+            float arc = x / (SlotPitch * icons.Length * .75f);
+            VisorHud.Project(slots[i], new Vector2(x, selected ? 10f : 0f), new Vector2(arc, -.88f));
+            underlines[i].color = selected ? VisorHud.Cyan : trap != null ? VisorHud.Blue : VisorHud.Muted;
+            underlines[i].rectTransform.sizeDelta = selected ? new Vector2(66f, 4f) : new Vector2(20f, 2f);
+            keys[i].color = selected ? VisorHud.Cyan : VisorHud.Ice;
+            fallbackLabels[i].color = selected ? VisorHud.Cyan : trap != null ? VisorHud.Ice : VisorHud.Muted;
             icons[i].sprite = icon;
             icons[i].enabled = icon != null;
             fallbackLabels[i].enabled = icon == null;
@@ -70,30 +74,27 @@ public sealed class TrapSlotHUD : MonoBehaviour
         var center = new Vector2(.5f, .5f);
         var bottomCenter = new Vector2(.5f, 0f);
         var slotSize = new Vector2(82f, 88f);
-        const float gap = 8f;
-        float rowWidth = slotSize.x * icons.Length + gap * (icons.Length - 1);
+        float rowWidth = slotSize.x + SlotPitch * (icons.Length - 1);
         RectTransform row = TrapUpgradeMenuUI.Rect(root.transform, "Slots", bottomCenter, bottomCenter,
             new Vector2(0f, 24f), new Vector2(rowWidth, slotSize.y));
         for (int i = 0; i < icons.Length; i++)
         {
             string key = TrapPlacementProjectionGunController.GetSlotKeyLabel(i);
-            float x = (i - (icons.Length - 1) * .5f) * (slotSize.x + gap);
             RectTransform slot = TrapUpgradeMenuUI.Rect(row, "Slot " + key, center, center,
-                new Vector2(x, 0f), slotSize);
-            borders[i] = AddImage(slot, BorderColor);
-            RectTransform panel = TrapUpgradeMenuUI.Rect(slot, "Panel", center, center, Vector2.zero,
-                slotSize - new Vector2(4f, 4f));
-            AddImage(panel, PanelColor);
+                Vector2.zero, slotSize);
+            slots[i] = slot;
+            RectTransform mark = TrapUpgradeMenuUI.Rect(slot, "Selection", center, center,
+                new Vector2(0f, -45f), new Vector2(20f, 2f));
+            underlines[i] = AddImage(mark, VisorHud.Blue);
 
-            var iconPosition = new Vector2(0f, 11f);
-            var iconSize = new Vector2(76f, 60f);
-            RectTransform icon = TrapUpgradeMenuUI.Rect(panel, "Trap Icon", center, center, iconPosition, iconSize);
+            var iconPosition = new Vector2(0f, 15f);
+            var iconSize = new Vector2(82f, 68f);
+            RectTransform icon = TrapUpgradeMenuUI.Rect(slot, "Trap Icon", center, center, iconPosition, iconSize);
             icons[i] = AddImage(icon, Color.white);
             icons[i].preserveAspect = true;
-            fallbackLabels[i] = AddLabel(panel, "Trap Fallback", font, iconPosition, iconSize, "—", 15f);
-            fallbackLabels[i].color = EmptyColor;
-            keys[i] = AddLabel(panel, "Shortcut", font, new Vector2(0f, -29f),
-                new Vector2(34f, 28f), key, 18f);
+            fallbackLabels[i] = AddLabel(slot, "Trap Fallback", font, iconPosition, iconSize, "—", 17f);
+            keys[i] = AddLabel(slot, "Shortcut", font, new Vector2(0f, -29f),
+                new Vector2(34f, 28f), key, 21f);
             keys[i].fontStyle = FontStyles.Bold;
             keys[i].textWrappingMode = TextWrappingModes.NoWrap;
             keys[i].overflowMode = TextOverflowModes.Overflow;
@@ -105,6 +106,7 @@ public sealed class TrapSlotHUD : MonoBehaviour
         Image image = rect.gameObject.AddComponent<Image>();
         image.raycastTarget = false;
         image.color = color;
+        VisorHud.Shadow(image);
         return image;
     }
 
@@ -116,6 +118,7 @@ public sealed class TrapSlotHUD : MonoBehaviour
         if (font != null) text.font = font;
         text.alignment = TextAlignmentOptions.Center;
         text.overflowMode = TextOverflowModes.Ellipsis;
+        VisorHud.Shadow(text);
         return text;
     }
 }

@@ -9,24 +9,26 @@ using KINEMATION.FPSAnimationPack.Scripts.Weapon;
 /// The weapon package owns firing and reloading; this component only presents
 /// the current magazine count. Reserve ammunition is intentionally infinite.
 /// </summary>
+[DefaultExecutionOrder(1050)]
 public sealed class AmmoDisplayUI : MonoBehaviour
 {
     private const string InfiniteReserve = "∞";
 
     [Header("Layout")]
-    [SerializeField, Min(12f)] private float ammoFontSize = 32f;
-    [SerializeField, Min(10f)] private float hintFontSize = 14f;
-    [SerializeField] private Vector2 panelSize = new Vector2(220f, 88f);
+    [SerializeField, Min(12f)] private float ammoFontSize = 48f;
+    [SerializeField, Min(10f)] private float hintFontSize = 18f;
+    [SerializeField] private Vector2 panelSize = new Vector2(340f, 108f);
     [SerializeField] private Vector2 panelMargin = new Vector2(28f, 24f);
 
     [Header("Colors")]
-    [SerializeField] private Color panelColor = new Color(0.02f, 0.025f, 0.04f, 0.78f);
-    [SerializeField] private Color normalAmmoColor = Color.white;
+    [SerializeField] private Color normalAmmoColor = VisorHud.Ice;
     [SerializeField] private Color lowAmmoColor = new Color(1f, 0.28f, 0.2f, 1f);
-    [SerializeField] private Color hintColor = new Color(0.75f, 0.8f, 0.88f, 1f);
+    [SerializeField] private Color hintColor = VisorHud.Ice;
 
     private FPSPlayer player;
     private FPSHitscanShooter shooter;
+    private RectTransform readout;
+    private Image magazineLine;
     private TMP_Text ammoText;
     private TMP_Text hintText;
     private int lastAmmo = -1;
@@ -51,9 +53,13 @@ public sealed class AmmoDisplayUI : MonoBehaviour
         RefreshHud(true);
     }
 
-    private void Update()
+    private void LateUpdate()
     {
+        bool visible = !BossEntranceCinematicState.IsPlaying && !GameStartMenu.CursorOwned && !TrapSelectionMenu.IsOpen;
+        if (readout.gameObject.activeSelf != visible) readout.gameObject.SetActive(visible);
+        if (!visible) return;
         RefreshHud(false);
+        VisorHud.Project(readout, new Vector2(-panelMargin.x, panelMargin.y), new Vector2(.88f, -.86f));
     }
 
     private void CreateHud()
@@ -68,73 +74,44 @@ public sealed class AmmoDisplayUI : MonoBehaviour
         CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = 0.5f;
-        canvasObject.AddComponent<GraphicRaycaster>();
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
-        GameObject panelObject = new GameObject("Ammo Panel");
-        panelObject.transform.SetParent(canvasObject.transform, false);
-        RectTransform panelRect = panelObject.AddComponent<RectTransform>();
-        panelRect.anchorMin = new Vector2(1f, 0f);
-        panelRect.anchorMax = new Vector2(1f, 0f);
-        panelRect.pivot = new Vector2(1f, 0f);
-        // With a bottom-right pivot, a negative X margin keeps the panel on-screen.
-        panelRect.anchoredPosition = new Vector2(-panelMargin.x, panelMargin.y);
-        panelRect.sizeDelta = panelSize;
-        Image panelImage = panelObject.AddComponent<Image>();
-        panelImage.color = panelColor;
-
-        ammoText = CreateText(
-            panelObject.transform,
-            "Magazine Text",
-            new Vector2(0f, 0.25f),
-            new Vector2(1f, 1f),
-            new Vector2(0f, -2f),
-            new Vector2(0f, -2f),
-            ammoFontSize,
-            TextAlignmentOptions.Center,
-            normalAmmoColor);
-
-        hintText = CreateText(
-            panelObject.transform,
-            "Reload Hint",
-            new Vector2(0f, 0f),
-            new Vector2(1f, 0.35f),
-            Vector2.zero,
-            Vector2.zero,
-            hintFontSize,
-            TextAlignmentOptions.Center,
-            hintColor);
+        var bottomRight = new Vector2(1f, 0f);
+        readout = TrapUpgradeMenuUI.Rect(canvasObject.transform, "Ammo Readout", bottomRight, bottomRight,
+            new Vector2(-panelMargin.x, panelMargin.y), panelSize);
+        ammoText = CreateText("Magazine Text", .50f, 1f, ammoFontSize, normalAmmoColor);
+        ammoText.fontStyle = FontStyles.Bold;
+        hintText = CreateText("Reload Hint", 0f, .43f, hintFontSize, hintColor);
         hintText.text = "R  RELOAD   |   RESERVE: ∞";
+
+        var right = new Vector2(1f, .47f);
+        RectTransform line = TrapUpgradeMenuUI.Rect(readout, "Magazine Level", right, right, Vector2.zero, Vector2.zero);
+        magazineLine = line.gameObject.AddComponent<Image>();
+        magazineLine.raycastTarget = false;
+        VisorHud.Shadow(magazineLine);
     }
 
-    private TMP_Text CreateText(
-        Transform parent,
-        string objectName,
-        Vector2 anchorMin,
-        Vector2 anchorMax,
-        Vector2 offsetMin,
-        Vector2 offsetMax,
-        float fontSize,
-        TextAlignmentOptions alignment,
-        Color color)
+    private TMP_Text CreateText(string objectName, float bottom, float top, float fontSize, Color color)
     {
         GameObject textObject = new GameObject(objectName);
-        textObject.transform.SetParent(parent, false);
+        textObject.transform.SetParent(readout, false);
 
         RectTransform rect = textObject.AddComponent<RectTransform>();
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.offsetMin = offsetMin;
-        rect.offsetMax = offsetMax;
+        rect.anchorMin = new Vector2(0f, bottom);
+        rect.anchorMax = new Vector2(1f, top);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
 
         TextMeshProUGUI text = textObject.AddComponent<TextMeshProUGUI>();
         text.font = TMP_Settings.defaultFontAsset;
         text.fontSize = fontSize;
         text.color = color;
-        text.alignment = alignment;
-        text.enableAutoSizing = false;
+        text.alignment = TextAlignmentOptions.Right;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.enableAutoSizing = true;
+        text.fontSizeMin = fontSize * .82f;
+        text.fontSizeMax = fontSize;
         text.raycastTarget = false;
+        VisorHud.Shadow(text);
         return text;
     }
 
@@ -172,10 +149,12 @@ public sealed class AmmoDisplayUI : MonoBehaviour
         lastAmmo = ammo;
         lastMaxAmmo = maxAmmo;
         lastWeaponLabel = weaponLabel;
-        ammoText.text = $"{ammo} / {InfiniteReserve}";
-        ammoText.color = ammo <= Mathf.Max(1, Mathf.CeilToInt(maxAmmo * 0.2f))
-            ? lowAmmoColor
-            : normalAmmoColor;
+        bool low = ammo <= Mathf.Max(1, Mathf.CeilToInt(maxAmmo * .2f));
+        ammoText.text = $"{ammo}<size=65%> / {InfiniteReserve}</size>";
+        ammoText.color = low ? lowAmmoColor : normalAmmoColor;
+        magazineLine.color = low ? lowAmmoColor : VisorHud.Cyan;
+        float fraction = Mathf.Clamp01(ammo / (float)Mathf.Max(1, maxAmmo));
+        magazineLine.rectTransform.sizeDelta = new Vector2(172f * fraction, 3f);
 
         // Surface the per-weapon damage so switching guns is visibly different.
         hintText.text = weaponLabel;
@@ -192,6 +171,7 @@ public sealed class AmmoDisplayUI : MonoBehaviour
         // with the damage actually applied on hit (including the opt-out toggle).
         WeaponDamageStats stats = FPSHitscanShooter.ResolveStatsFor(weapon, 25f, shooter.UsesPerWeaponDamage);
 
-        return $"{weapon.gameObject.name}   |   伤害 {stats.BaseDamage:0.#}   弱点 x{stats.WeakPointMultiplier:0.##}   |   R  RELOAD";
+        string weaponName = weapon.gameObject.name.Replace("(Clone)", string.Empty).Trim();
+        return $"{weaponName}    |    R  RELOAD\n伤害 {stats.BaseDamage:0.#}    弱点 x{stats.WeakPointMultiplier:0.##}";
     }
 }

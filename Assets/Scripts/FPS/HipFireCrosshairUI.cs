@@ -13,12 +13,12 @@ public sealed class HipFireCrosshairUI : MonoBehaviour
     private const float KillSoundInterval = 0.12f;
 
     [Header("Appearance")]
-    [SerializeField] private Color color = Color.white;
+    [SerializeField] private Color color = VisorHud.Ice;
     [SerializeField, Min(1f)] private float lineLength = 7f;
     [SerializeField, Min(1f)] private float lineThickness = 2f;
     [SerializeField, Min(0f)] private float centerGap = 4f;
     [SerializeField, Min(0f)] private float outlineThickness = 1f;
-    [SerializeField] private Color outlineColor = Color.black;
+    [SerializeField] private Color outlineColor = VisorHud.Ink;
 
     [Header("Weapon Hit")]
     [SerializeField] private Color weakPointMarkerColor = new Color(1f, 0.78f, 0.24f);

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Persistent runtime balance display, below the wave/core panel.</summary>
+/// <summary>Persistent runtime balance display below the wave and health readouts.</summary>
 public sealed class EconomyHUD : MonoBehaviour
 {
     private readonly EconomyUIState economy = new EconomyUIState();
@@ -23,7 +23,7 @@ public sealed class EconomyHUD : MonoBehaviour
 
     private void OnGUI()
     {
-        if (BossEntranceCinematicState.IsPlaying) return;
+        if (Event.current.type != EventType.Repaint || BossEntranceCinematicState.IsPlaying) return;
         if (GameStartMenu.CursorOwned || TrapSelectionMenu.IsOpen) return;
         economy.Refresh();
         if (balanceStyle == null)
@@ -32,13 +32,13 @@ public sealed class EconomyHUD : MonoBehaviour
                 fontSize = 20,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleLeft,
-                normal = { textColor = new Color(1f, 0.82f, 0.28f) }
+                padding = new RectOffset(),
+                normal = { textColor = VisorHud.Ice }
             };
-        Rect panel = new Rect(18f, 164f, 260f, 42f);
-        Color previous = GUI.color;
-        GUI.color = new Color(0f, 0f, 0f, 0.78f);
-        GUI.DrawTexture(panel, Texture2D.whiteTexture);
-        GUI.color = previous;
-        GUI.Label(new Rect(panel.x + 14f, panel.y + 5f, panel.width - 28f, 32f), BalanceText, balanceStyle);
+        var bounds = new Rect(22f, 168f, 244f, 30f);
+        using var projection = VisorHud.Project(bounds);
+        for (int i = 0; i < 3; i++)
+            VisorHud.Line(new Rect(25f, 176f + 5f * i, 12f, 3f), i == 0 ? VisorHud.Ice : VisorHud.Cyan);
+        VisorHud.Label(new Rect(46f, bounds.y, 220f, bounds.height), BalanceText, balanceStyle);
     }
 }

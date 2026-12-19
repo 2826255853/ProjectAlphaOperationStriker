@@ -3,9 +3,9 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class GrappleHUD : MonoBehaviour
 {
-    private static readonly Color Cyan = new Color32(88, 252, 247, 255);
-    private static readonly Color Ink = new Color32(5, 21, 30, 232);
-    private static readonly Color Cooling = new Color32(185, 198, 204, 255);
+    private static readonly Color Cyan = VisorHud.Cyan;
+    private static readonly Color Ink = VisorHud.Ink;
+    private static readonly Color Cooling = VisorHud.Muted;
     private GUIStyle label;
     private Vector2 position;
     private bool visible;
@@ -79,17 +79,13 @@ public sealed class GrappleHUD : MonoBehaviour
         {
             Ring(hook, 15, 40, progress, color);
             Rect timer = new Rect(5, 18, 39, 21);
-            Box(timer, Ink);
             GUI.color = color;
-            GUI.Label(timer, (Mathf.Ceil(remaining * 10) / 10).ToString("0.0") + "s", label);
+            VisorHud.Label(timer, (Mathf.Ceil(remaining * 10) / 10).ToString("0.0") + "s", label);
         }
         else
         {
-            Box(new Rect(0, 16, 25, 24), Ink);
-            Box(new Rect(1, 17, 23, 22), color);
-            Box(new Rect(2, 18, 21, 20), Ink);
-            GUI.color = Color.white;
-            GUI.Label(new Rect(1, 16, 23, 23), "Q", label);
+            GUI.color = VisorHud.Ice;
+            VisorHud.Label(new Rect(1, 16, 23, 23), "Q", label);
         }
         GUI.color = previousColor;
         GUI.matrix = previous;
@@ -120,33 +116,30 @@ public sealed class GrappleHUD : MonoBehaviour
             bool active = activeProgress >= 0;
             if (active) fill = activeProgress;
             UpdateBadge(fill, active);
-            Matrix4x4 matrix = GUI.matrix;
             Color tint = GUI.color;
-            float scale = Mathf.Clamp(Screen.height / 1080f, .75f, 2f);
-            GUI.matrix = Matrix4x4.TRS(new Vector3(72 * scale, Screen.height * .56f + offset * scale, 0),
-                Quaternion.identity, new Vector3(scale, scale, 1));
+            float scale = Mathf.Clamp(Screen.height / 1080f, .70f, 2f);
+            Vector2 center = new Vector2((55f + offset) * scale, Screen.height - 60f * scale);
+            using var projection = VisorHud.Project(new Rect(center - Vector2.one * (32f * scale), Vector2.one * (64f * scale)));
+            GUI.matrix *= Matrix4x4.TRS(center, Quaternion.identity, new Vector3(scale, scale, 1));
             GUI.color = Color.white;
-            GUI.DrawTexture(new Rect(-40, -40, 80, 80), badge);
+            GUI.DrawTexture(new Rect(-32, -32, 64, 64), badge);
             if (active || seconds > 0)
             {
                 float angle = fill * 2 * Mathf.PI;
                 Vector2 direction = new Vector2(Mathf.Sin(angle), -Mathf.Cos(angle));
-                Stroke(Vector2.zero, direction * (38 / HexRadius(direction)), Color.white);
+                Stroke(Vector2.zero, direction * (30 / HexRadius(direction)), VisorHud.Ice);
             }
-            if (seconds > 0 || runner)
+            if (countdown == null)
             {
-                countdown ??= new GUIStyle(GUI.skin.label)
+                countdown = new GUIStyle(GUI.skin.label)
                 {
-                    fontSize = 22, fontStyle = FontStyle.Bold, padding = new RectOffset(),
-                    alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white }
+                    fontSize = 19, fontStyle = FontStyle.Bold, padding = new RectOffset(),
+                    alignment = TextAnchor.MiddleCenter, normal = { textColor = VisorHud.Ice }
                 };
-                string digits = seconds > 0 ? Mathf.CeilToInt(seconds).ToString() : "F";
-                Rect timer = new Rect(30, 25, Mathf.Max(26, countdown.CalcSize(new GUIContent(digits)).x + 8), 26);
-                Box(timer, Color.black);
-                GUI.color = Color.white;
-                GUI.Label(timer, digits, countdown);
             }
-            GUI.matrix = matrix;
+            string digits = seconds > 0 ? Mathf.CeilToInt(seconds).ToString() : runner ? "F" : "Q";
+            GUI.color = Color.white;
+            VisorHud.Label(new Rect(21f, 10f, 36f, 26f), digits, countdown);
             GUI.color = tint;
         }
 
@@ -194,23 +187,25 @@ public sealed class GrappleHUD : MonoBehaviour
         {
             float radius = HexRadius(p);
             if (radius > 1) return Color.clear;
-            if (radius > .95f || radius > .82f && radius < .87f) return Ink;
-            if (radius >= .87f) return runner ? new Color32(255, 199, 65, 255) : Cyan;
-            if (runner)
-            {
-                if (IsRunner(p)) return new Color32(255, 250, 219, 255);
-                return Color.Lerp(new Color32(80, 29, 12, 255), new Color32(225, 109, 17, 255), (p.y + 1) * .5f);
-            }
+            if (radius > .95f || radius > .84f && radius < .89f) return Ink;
+            if (radius >= .89f) return Cyan;
+            if (Glyph(p)) return VisorHud.Ice;
+            const float edge = .05f;
+            if (Glyph(p + Vector2.right * edge) || Glyph(p - Vector2.right * edge)
+                || Glyph(p + Vector2.up * edge) || Glyph(p - Vector2.up * edge)) return Ink;
+            return Color.clear;
+        }
 
+        private bool Glyph(Vector2 p)
+        {
+            if (runner) return IsRunner(p);
             // Eye, shank, curved lower jaw and inward-facing barb.
             float eye = Vector2.Distance(p, new Vector2(.12f, .44f));
             Vector2 bend = p - new Vector2(-.09f, -.2f);
-            bool hook = Mathf.Abs(eye - .13f) < .052f ||
+            return Mathf.Abs(eye - .13f) < .052f ||
                 (Mathf.Abs(p.x - .12f) < .066f && p.y >= -.2f && p.y < .34f) ||
                 (bend.y <= 0 && Mathf.Abs(bend.magnitude - .21f) < .066f) ||
                 (p.y > -.21f && p.y < .095f && p.x >= -.366f && p.x < -.27f - p.y * .85f);
-            if (hook) return new Color32(184, 255, 247, 255);
-            return Color.Lerp(new Color32(6, 38, 58, 255), new Color32(0, 143, 157, 255), (p.y + 1) * .5f);
         }
 
         private static bool IsRunner(Vector2 p)

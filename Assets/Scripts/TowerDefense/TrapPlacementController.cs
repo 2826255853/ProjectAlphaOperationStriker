@@ -49,6 +49,8 @@ public sealed class TrapPlacementController : MonoBehaviour
     private readonly List<Material> previewMaterials = new List<Material>();
     private float failureVisibleUntil;
     private GUIStyle placementHintStyle;
+    private GUIStyle placementDetailStyle;
+    private GUIStyle placementWarningStyle;
 #if ENABLE_DRONE_CODE
     private Camera playerPlacementCamera;
     private bool droneControlSubscribed;
@@ -600,7 +602,7 @@ public sealed class TrapPlacementController : MonoBehaviour
 
     private void ApplyPreviewColor(bool valid)
     {
-        Color color = valid ? new Color(0.2f, 1f, 0.3f, 0.45f)
+        Color color = valid ? VisorHud.WithAlpha(VisorHud.Cyan, .55f)
             : new Color(1f, 0.18f, 0.12f, 0.6f);
         foreach (Material material in previewMaterials)
             if (material != null) material.color = color;
@@ -851,11 +853,11 @@ public sealed class TrapPlacementController : MonoBehaviour
         if (!placementMode || grids.Count == 0) return;
         if (overlayMaterials == null)
             overlayMaterials = new[] {
-                CreateOverlayMaterial(new Color(.1f, 1f, .25f, .75f)),
+                CreateOverlayMaterial(VisorHud.WithAlpha(VisorHud.Blue, .34f)),
                 CreateOverlayMaterial(new Color(1f, .15f, .1f, .12f)),
-                CreateOverlayMaterial(new Color(1f, .85f, .1f, .45f)),
+                CreateOverlayMaterial(VisorHud.WithAlpha(VisorHud.Cyan, .68f)),
                 CreateOverlayMaterial(new Color(1f, .05f, .05f, .5f)),
-                CreateOverlayMaterial(new Color(.15f, .9f, 1f, .75f))
+                CreateOverlayMaterial(VisorHud.WithAlpha(VisorHud.Ice, .85f))
             };
         RectInt highlight = default;
         if (hasHoveredCell && activeGrid != null && activeGrid.TryGetFootprint(selectedTrap, out var size))
@@ -895,6 +897,10 @@ public sealed class TrapPlacementController : MonoBehaviour
         Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
         Material material = new Material(shader) { color = color };
         material.SetFloat("_Surface", 1f);
+        // Runtime materials do not pass through URP's inspector. Without this keyword
+        // the unlit pass writes alpha 1 and the grid hides the road markings.
+        material.SetOverrideTag("RenderType", "Transparent");
+        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
         material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
         material.SetInt("_ZWrite", 0);
@@ -905,46 +911,72 @@ public sealed class TrapPlacementController : MonoBehaviour
 
     private void OnGUI()
     {
-        if (BossEntranceCinematicState.IsPlaying) return;
-        if (TrapSelectionMenu.IsOpen) return;
-        economy.Refresh();
-        // Keep placement hints below the wave and economy HUDs.
-        const float hintTop = 218f;
-        if (!placementMode)
+        if (Event.current.type != EventType.Repaint || BossEntranceCinematicState.IsPlaying
+            || GameStartMenu.CursorOwned || TrapSelectionMenu.CursorOwned) return;
+        if (!placementMode && (nearbyShutter || aimedShutter))
         {
-            if (nearbyShutter || aimedShutter)
-            {
-                DrawShutterHint(nearbyShutter ? nearbyShutter : aimedShutter);
-                return;
-            }
-            // Freeroam hint: name the trap the E key would dismantle right now.
-            if (aimedTrap != null)
-                GUI.Label(new Rect(18f, hintTop, 620f, 24f),
-                    $"按 E 拆除：{DescribeTrap(aimedTrap)}　Shift+E 出售（回收 ~{TrapSaleService.RefundFor(aimedTrap)} 金币）");
+            DrawShutterHint(nearbyShutter ? nearbyShutter : aimedShutter);
             return;
         }
-        GUI.Label(new Rect(18f, hintTop, 760f, 24f), CanRotateSelectedTrap
-            ? "陷阱放置模式：左键放置　E 旋转预览　Esc 退出"
-            : "陷阱放置模式：左键放置　Esc 退出");
+        if (!placementMode && aimedTrap == null) return;
         if (placementHintStyle == null)
-            placementHintStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true,
-                normal = { textColor = new Color(1f, 0.82f, 0.28f) } };
-        string hint = selectedTrap == null ? "当前槽位未配置陷阱，可按 N 分配"
-            : $"{selectedTrap.DisplayName}  花费 {selectedTrap.Cost}  "
-                + (selectedTrap.AllowsPlatformPlacement ? "可放置：地面 / 高台" : "仅限地面（含道路）")
-                + $"  {PurchaseHint}";
-        GUI.Label(new Rect(18f, hintTop + 24f, Screen.width - 36f, 48f), hint, placementHintStyle);
-        if (Time.unscaledTime < failureVisibleUntil && !string.IsNullOrEmpty(LastPlacementFailure))
-            GUI.Label(new Rect(18f, hintTop + 72f, Screen.width - 36f, 48f), LastPlacementFailure, placementHintStyle);
+        {
+            placementHintStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 16, fontStyle = FontStyle.Bold, wordWrap = true, padding = new RectOffset(),
+                normal = { textColor = VisorHud.Ice }
+            };
+            placementDetailStyle = new GUIStyle(placementHintStyle) { fontSize = 15 };
+            placementDetailStyle.normal.textColor = VisorHud.Cyan;
+            placementWarningStyle = new GUIStyle(placementDetailStyle);
+            placementWarningStyle.normal.textColor = new Color(1f, .55f, .38f);
+        }
+
+        // MiniMapUI makes room below the wallet during placement. In free roam use its right margin.
+        float left = placementMode ? 26f : 265f;
+        float width = Mathf.Clamp(Screen.width - left - 24f, 1f, placementMode ? 520f : 330f);
+        Rect hints = new Rect(left, 215f, width, placementMode ? 100f : 58f);
+        using (VisorHud.Project(hints))
+        {
+            float y = hints.y;
+            if (!placementMode)
+            {
+                DrawHint($"E  拆除  ·  {DescribeTrap(aimedTrap)}", placementHintStyle);
+                DrawHint($"Shift+E  出售  ·  回收约 {TrapSaleService.RefundFor(aimedTrap)} 金币", placementDetailStyle);
+                return;
+            }
+            economy.Refresh();
+            string failure = Time.unscaledTime < failureVisibleUntil ? LastPlacementFailure : null;
+            DrawHint(CanRotateSelectedTrap ? "陷阱放置  /  左键 放置　E 旋转预览　Esc 退出"
+                : "陷阱放置  /  左键 放置　Esc 退出", placementHintStyle);
+            if (selectedTrap == null)
+                DrawHint("当前槽位未配置陷阱，按 N 分配", placementDetailStyle);
+            else
+            {
+                string surface = selectedTrap.AllowsPlatformPlacement ? "地面 / 高台" : "仅限地面（含道路）";
+                DrawHint($"{selectedTrap.DisplayName}  ·  花费 {selectedTrap.Cost} 金币  ·  {surface}", placementDetailStyle);
+                string purchase = PurchaseHint;
+                if (!string.IsNullOrEmpty(purchase) && failure?.StartsWith(purchase, StringComparison.Ordinal) != true)
+                    DrawHint(purchase, placementWarningStyle);
+            }
+            DrawHint(failure, placementWarningStyle);
+
+            void DrawHint(string message, GUIStyle style)
+            {
+                if (string.IsNullOrEmpty(message)) return;
+                float height = Mathf.Ceil(style.CalcHeight(new GUIContent(message), width));
+                VisorHud.Label(new Rect(left, y, width, height), message, style);
+                y += height + 4f;
+            }
+        }
     }
 
     private void DrawShutterHint(FacilityShutter gate)
     {
-        if (GameStartMenu.CursorOwned || TrapSelectionMenu.CursorOwned) return;
         shutterStyle ??= new GUIStyle(GUI.skin.label)
         {
             fontSize = 18, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold,
-            normal = { textColor = Color.white }
+            normal = { textColor = VisorHud.Ice }
         };
         bool affordable = EconomyManager.Instance && EconomyManager.Instance.CanAfford(gate.Cost);
         string status = gate.Closed
@@ -952,16 +984,14 @@ public sealed class TrapPlacementController : MonoBehaviour
             : gate.CooldownRemaining > 0f ? $"卷帘门冷却中    {Mathf.CeilToInt(gate.CooldownRemaining)} 秒"
             : affordable ? $"[ E ]   关闭卷帘门   ·   {gate.Cost} 金币   /   {gate.Duration:0} 秒"
             : $"卷帘门   ·   金币不足，需 {gate.Cost} 金币";
-        Rect panel = new Rect(Screen.width * .5f - 195f, Screen.height * .65f, 390f, 44f);
-        Color previous = GUI.color;
-        GUI.color = new Color(.025f, .05f, .08f, .92f);
-        GUI.DrawTexture(panel, Texture2D.whiteTexture);
-        GUI.color = gate.Closed ? new Color(1f, .36f, .18f) : gate.CooldownRemaining > 0f || !affordable
-            ? new Color(1f, .7f, .18f) : new Color(.2f, 1f, .75f);
-        GUI.DrawTexture(new Rect(panel.x, panel.yMax - 4f, panel.width *
-            (gate.Closed ? gate.Health / gate.MaxHealth : 1f), 4f), Texture2D.whiteTexture);
-        GUI.color = previous;
-        GUI.Label(panel, status, shutterStyle);
+        float width = Mathf.Min(390f, Screen.width - 32f);
+        Rect hint = new Rect((Screen.width - width) * .5f, Screen.height * .65f, width, 44f);
+        Color tint = gate.Closed ? new Color(1f, .36f, .18f) : gate.CooldownRemaining > 0f || !affordable
+            ? new Color(1f, .7f, .18f) : VisorHud.Cyan;
+        VisorHud.Label(hint, status, shutterStyle);
+        VisorHud.Line(new Rect(hint.x, hint.yMax - 5f, width, 5f), VisorHud.Steel);
+        float ratio = gate.Closed ? Mathf.Clamp01(gate.Health / gate.MaxHealth) : 1f;
+        VisorHud.Line(new Rect(hint.x, hint.yMax - 4f, width * ratio, 3f), tint);
     }
 
     private static string DescribeTrap(TrapInstance trap)

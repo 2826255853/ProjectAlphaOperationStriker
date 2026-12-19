@@ -9,8 +9,7 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public sealed class WaveStatusUI : MonoBehaviour
 {
-    private static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.72f);
-    private static readonly Color AccentColor = new Color(1f, 0.78f, 0.22f, 1f);
+    private static readonly Color AccentColor = VisorHud.Cyan;
     private static readonly Color AlertColor = new Color(1f, 0.42f, 0.36f, 1f);
     private const string GuideSeenKey = "AlphaStriker.WaveHud.GuideSeen";
     private const float GuideCombatSeconds = 10f;
@@ -34,7 +33,8 @@ public sealed class WaveStatusUI : MonoBehaviour
     private string leakSummary;
     private bool showGuide;
     private float combatGuideTime;
-    private GUIStyle panelStyle;
+    private GUIStyle waveStyle;
+    private GUIStyle valueStyle;
     private GUIStyle labelStyle;
     private GUIStyle accentStyle;
     private GUIStyle resultStyle;
@@ -241,7 +241,7 @@ public sealed class WaveStatusUI : MonoBehaviour
 
     private void OnGUI()
     {
-        if (BossEntranceCinematicState.IsPlaying) return;
+        if (Event.current.type != EventType.Repaint || BossEntranceCinematicState.IsPlaying) return;
         // The start menu is a full-screen overlay; keep the gameplay HUD out of it.
         if (GameStartMenu.CursorOwned || TrapSelectionMenu.IsOpen) return;
         GameFlowManager flow = GameFlowManager.Instance;
@@ -250,102 +250,110 @@ public sealed class WaveStatusUI : MonoBehaviour
         {
             EnsureStyles();
             string message = flow.CurrentResult == GameFlowManager.Result.Victory ? "游戏胜利" : "游戏失败";
-            GUI.Label(new Rect(Screen.width * 0.5f - 180f, Screen.height * 0.5f - 40f, 360f, 80f), message, resultStyle);
+            VisorHud.Label(new Rect(Screen.width * 0.5f - 180f, Screen.height * 0.5f - 40f, 360f, 80f), message, resultStyle);
             double remaining = System.Math.Ceiling(flow.ReturnSecondsRemaining);
             string hint = remaining > 0 ? $"{remaining} 秒后返回主菜单 · 按 G 立即返回" : "按 G 返回主菜单";
-            GUI.Label(new Rect(Screen.width * 0.5f - 180f, Screen.height * 0.5f + 30f, 360f, 28f),
+            VisorHud.Label(new Rect(Screen.width * 0.5f - 180f, Screen.height * 0.5f + 30f, 360f, 28f),
                 hint, resultHintStyle);
         }
         bool showLeak = leakSummary != null && (Time.time - lastLeakTime < LeakHoldSeconds
             || (playing && forecastWave == 0 && !allCompleted && currentWave == leakWave));
-        if (showLeak || (playing && currentWave > 0 && !allCompleted && (showGuide || forecastWave > 0)))
-            DrawIntel(playing, showLeak);
-        if (currentWave <= 0 || totalWaves <= 0) return;
-        EnsureStyles();
         WaveManager waves = WaveManager.Instance;
         bool bossStage = playing && waves != null && waves.Phase != WaveManager.BossPhase.RegularWaves;
-        if (bossStage) DrawBossBars(waves.Bosses);
-        const float width = 260f;
-        const float height = 138f;
-        Rect panel = new Rect(18f, 18f, width, height);
-        GUI.Box(panel, GUIContent.none, panelStyle);
-        GUI.Label(new Rect(panel.x + 14f, panel.y + 9f, width - 28f, 28f),
-            bossStage ? "最终首领战" : $"波次  {Mathf.Max(1, currentWave)} / {totalWaves}", labelStyle);
+        float intelTop = 18f;
+        if (bossStage && currentWave > 0 && totalWaves > 0 && waves.Bosses.Count > 0)
+        {
+            EnsureStyles();
+            intelTop = DrawBossBars(waves.Bosses);
+        }
+        if (showLeak || (playing && currentWave > 0 && !allCompleted && (showGuide || forecastWave > 0)))
+            DrawIntel(playing, showLeak, intelTop);
+        if (currentWave <= 0 || totalWaves <= 0) return;
+        EnsureStyles();
+        using var projection = VisorHud.Project(new Rect(22f, 18f, 244f, 144f));
+        VisorHud.Line(new Rect(23f, 23f, 4f, 23f), AccentColor);
+        string title = bossStage ? "最终首领战" : $"波次  {Mathf.Max(1, currentWave):00} / {totalWaves:00}";
+        VisorHud.Label(new Rect(36f, 16f, 230f, 34f), title, waveStyle);
 
         if (bossStage)
         {
             string status = waves.Phase == WaveManager.BossPhase.Preparing
                 ? $"首领将在 {Mathf.CeilToInt(waves.BossWaitRemaining)} 秒后入侵"
                 : waves.Bosses.Count > 0 ? "阻止首领抵达核心" : "清除剩余敌人";
-            GUI.Label(new Rect(panel.x + 14f, panel.y + 39f, width - 28f, 22f), status, accentStyle);
+            VisorHud.Label(new Rect(24f, 49f, 246f, 24f), status, accentStyle);
             if (waves.Phase == WaveManager.BossPhase.Preparing)
-                GUI.Label(new Rect(panel.x + 14f, panel.y + 61f, width - 28f, 20f),
-                    "按 G 跳过等待", labelStyle);
+                VisorHud.Label(new Rect(24f, 73f, 246f, 21f), "按 G 跳过等待", guideStyle);
         }
         else if (playing && waitTime > 0f)
         {
-            GUI.Label(new Rect(panel.x + 14f, panel.y + 39f, width - 28f, 22f),
+            VisorHud.Label(new Rect(24f, 49f, 246f, 24f),
                 $"下一波将在 {Mathf.CeilToInt(waitTime)} 秒后开始", accentStyle);
-            GUI.Label(new Rect(panel.x + 14f, panel.y + 61f, width - 28f, 20f),
-                "按 G 跳过等待", labelStyle);
+            VisorHud.Label(new Rect(24f, 73f, 246f, 21f), "按 G 跳过等待", guideStyle);
         }
         else if (playing || allCompleted)
         {
-            GUI.Label(new Rect(panel.x + 14f, panel.y + 42f, width - 28f, 22f),
-                allCompleted ? "全部波次完成" : "本波进行中", labelStyle);
+            VisorHud.Label(new Rect(24f, 49f, 246f, 24f),
+                allCompleted ? "全部波次完成" : "本波进行中", accentStyle);
         }
         if (core != null)
-            GUI.Label(new Rect(panel.x + 14f, panel.y + 86f, width - 28f, 22f),
-                $"核心  {core.CurrentHealth:0.#} / {core.MaxHealth:0.#}", accentStyle);
+            DrawVital("核心", 98f, core.CurrentHealth, core.MaxHealth, VisorHud.Blue);
         PlayerHealth player = PlayerHealth.Instance;
         if (player != null)
-            GUI.Label(new Rect(panel.x + 14f, panel.y + 110f, width - 28f, 22f),
-                $"玩家  {player.CurrentHealth:0.#} / {player.MaxHealth:0.#}", accentStyle);
+            DrawVital("玩家", 132f, player.CurrentHealth, player.MaxHealth, AccentColor);
     }
 
-    private void DrawBossBars(IReadOnlyList<EnemyInstance> bosses)
+    private void DrawVital(string title, float y, float value, float max, Color color)
     {
-        if (bosses.Count == 0) return;
+        float fraction = Mathf.Clamp01(value / Mathf.Max(1f, max));
+        if (fraction <= .25f) color = AlertColor;
+        VisorHud.Label(new Rect(24f, y, 60f, 22f), title, labelStyle);
+        valueStyle.normal.textColor = fraction <= .25f ? AlertColor : VisorHud.Ice;
+        VisorHud.Label(new Rect(80f, y, 174f, 22f), $"{value:0.#} / {max:0.#}", valueStyle);
+        DrawGauge(new Rect(25f, y + 24f, 228f, 4f), fraction, color);
+    }
+
+    private static void DrawGauge(Rect bar, float fraction, Color color)
+    {
+        VisorHud.Line(new Rect(bar.x - 1f, bar.y - 1f, bar.width + 2f, bar.height + 2f), VisorHud.Ink);
+        VisorHud.Line(bar, VisorHud.Navy);
+        float pitch = bar.width * .1f;
+        Rect fill = new Rect(bar.x, bar.y, bar.width * fraction, bar.height);
+        if (fill.width > 0f) VisorHud.Line(fill, color);
+        for (int i = 1; i < 10; ++i)
+            VisorHud.Line(new Rect(bar.x + i * pitch - 1f, bar.y, 2f, bar.height), VisorHud.Ink);
+    }
+
+    private float DrawBossBars(IReadOnlyList<EnemyInstance> bosses)
+    {
         const float gap = 8f;
-        float available = Screen.width - 580f;
-        float top = 18f;
-        const float minBarWidth = 216f;
-        if (available < Mathf.Min(2, bosses.Count) * (minBarWidth + gap) - gap)
-        {
-            available = Mathf.Max(1f, Screen.width - 36f);
-            top = 164f;
-        }
+        const float minBarWidth = 236f;
+        // Keep the wave display and the kill feed clear, stacking bosses on smaller screens.
+        float available = Mathf.Max(minBarWidth, Screen.width - 580f);
         int columns = Mathf.Clamp(Mathf.FloorToInt((available + gap) / (minBarWidth + gap)), 1, bosses.Count);
         float width = Mathf.Min(340f, (available - gap * (columns - 1)) / columns);
         for (int i = 0; i < bosses.Count; i++)
         {
             int column = i % columns;
             int rowSize = Mathf.Min(columns, bosses.Count - i + column);
-            float left = (Screen.width - rowSize * width - (rowSize - 1) * gap) * 0.5f;
-            Rect panel = new Rect(left + column * (width + gap), top + (i / columns) * 52f, width, 46f);
+            float left = Mathf.Max(275f, (Screen.width - rowSize * width - (rowSize - 1) * gap) * 0.5f);
+            Rect panel = new Rect(left + column * (width + gap), 18f + (i / columns) * 52f, width, 46f);
             EnemyInstance boss = bosses[i];
             if (boss == null) continue;
             EnemyHealth health = boss.Health;
-            GUI.Box(panel, GUIContent.none, panelStyle);
+            using var projection = VisorHud.Project(panel);
             string hp = $"{Mathf.CeilToInt(health.CurrentHealth)} / {Mathf.CeilToInt(health.MaxHealth)}";
             float hpWidth = labelStyle.CalcSize(new GUIContent(hp)).x;
-            GUI.Label(new Rect(panel.xMax - 8f - hpWidth, panel.y + 2f, hpWidth, 26f), hp, labelStyle);
-            GUI.Label(new Rect(panel.x + 8f, panel.y + 2f, width - hpWidth - 20f, 26f), boss.DisplayName, labelStyle);
+            VisorHud.Label(new Rect(panel.xMax - 8f - hpWidth, panel.y + 2f, hpWidth, 26f), hp, labelStyle);
+            VisorHud.Label(new Rect(panel.x + 8f, panel.y + 2f, width - hpWidth - 20f, 26f), boss.DisplayName, labelStyle);
             Rect bar = new Rect(panel.x + 8f, panel.y + 31f, panel.width - 16f, 7f);
-            Color previous = GUI.color;
-            GUI.color = new Color(0.32f, 0.19f, 0.19f);
-            GUI.DrawTexture(bar, Texture2D.whiteTexture);
-            bar.width *= Mathf.Clamp01(health.CurrentHealth / health.MaxHealth);
-            GUI.color = AlertColor;
-            GUI.DrawTexture(bar, Texture2D.whiteTexture);
-            GUI.color = previous;
+            DrawGauge(bar, Mathf.Clamp01(health.CurrentHealth / Mathf.Max(1f, health.MaxHealth)), AlertColor);
         }
+        return 18f + Mathf.CeilToInt(bosses.Count / (float)columns) * 52f;
     }
 
-    private void DrawIntel(bool playing, bool showLeak)
+    private void DrawIntel(bool playing, bool showLeak, float top)
     {
         const float left = 290f;
-        const float top = 18f;
         const float padding = 12f;
         float width = Mathf.Min(440f, Screen.width - left - 18f);
         if (width < 100f) return;
@@ -365,12 +373,13 @@ public sealed class WaveStatusUI : MonoBehaviour
         float leakHeight = showLeak ? Measure(leakSummary, intelStyle, textWidth) : 0f;
         float guideHeight = showHint ? Measure(hint, guideStyle, textWidth) : 0f;
         float height = 2f * padding + groundHeight + airHeight + leakHeight + guideHeight;
-        GUI.Box(new Rect(left, top, width, height), GUIContent.none, panelStyle);
+        using var projection = VisorHud.Project(new Rect(left, top, width, height));
+        VisorHud.Line(new Rect(left, top + padding + 3f, 3f, 14f), showLeak ? AlertColor : VisorHud.Blue);
         float y = top + padding;
         DrawIntelLine(leakSummary, intelStyle, AlertColor, left + padding, ref y, textWidth, leakHeight);
-        DrawIntelLine(groundForecast, intelStyle, Color.white, left + padding, ref y, textWidth, groundHeight);
-        DrawIntelLine(airForecast, intelStyle, hasAirRaid ? AccentColor : Color.white, left + padding, ref y, textWidth, airHeight);
-        DrawIntelLine(hint, guideStyle, new Color(0.62f, 0.9f, 0.93f), left + padding, ref y, textWidth, guideHeight);
+        DrawIntelLine(groundForecast, intelStyle, VisorHud.Ice, left + padding, ref y, textWidth, groundHeight);
+        DrawIntelLine(airForecast, intelStyle, hasAirRaid ? AccentColor : VisorHud.Ice, left + padding, ref y, textWidth, airHeight);
+        DrawIntelLine(hint, guideStyle, VisorHud.Ice, left + padding, ref y, textWidth, guideHeight);
     }
 
     private static float Measure(string text, GUIStyle style, float width) =>
@@ -380,27 +389,26 @@ public sealed class WaveStatusUI : MonoBehaviour
     {
         if (height <= 0f) return;
         style.normal.textColor = color;
-        GUI.Label(new Rect(x, y, width, height), text, style);
+        VisorHud.Label(new Rect(x, y, width, height), text, style);
         y += height;
     }
 
     private void EnsureStyles()
     {
-        if (panelStyle != null) return;
-        panelStyle = new GUIStyle(GUI.skin.box)
-        {
-            normal = { background = MakeTexture(1, 1, PanelColor) },
-            border = new RectOffset(8, 8, 8, 8)
-        };
+        if (labelStyle != null) return;
         labelStyle = new GUIStyle(GUI.skin.label)
         {
-            fontSize = 18,
+            fontSize = 16,
             fontStyle = FontStyle.Bold,
-            normal = { textColor = Color.white }
+            padding = new RectOffset(),
+            alignment = TextAnchor.MiddleLeft,
+            normal = { textColor = VisorHud.Ice }
         };
+        waveStyle = new GUIStyle(labelStyle) { fontSize = 24 };
+        valueStyle = new GUIStyle(labelStyle) { alignment = TextAnchor.MiddleRight };
         accentStyle = new GUIStyle(labelStyle)
         {
-            fontSize = 15,
+            fontSize = 17,
             normal = { textColor = AccentColor }
         };
         intelStyle = new GUIStyle(labelStyle) { fontSize = 16, wordWrap = true };
@@ -410,16 +418,8 @@ public sealed class WaveStatusUI : MonoBehaviour
             alignment = TextAnchor.MiddleCenter,
             fontSize = 42,
             fontStyle = FontStyle.Bold,
-            normal = { textColor = Color.white }
+            normal = { textColor = VisorHud.Ice }
         };
         resultHintStyle = new GUIStyle(labelStyle) { alignment = TextAnchor.MiddleCenter };
-    }
-
-    private static Texture2D MakeTexture(int width, int height, Color color)
-    {
-        var texture = new Texture2D(width, height);
-        texture.SetPixel(0, 0, color);
-        texture.Apply();
-        return texture;
     }
 }

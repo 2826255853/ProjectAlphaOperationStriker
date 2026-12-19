@@ -8,12 +8,13 @@ public sealed class MiniMapUI : MonoBehaviour
     private const float RefreshInterval = 0.35f;
     private const float MapSide = 222f;
     private const int BossPreview = -2;
-    private static readonly Color PanelColor = new Color(0.025f, 0.04f, 0.045f, 0.88f);
-    private static readonly Color GridColor = new Color(0.35f, 0.48f, 0.49f, 0.28f);
-    private static readonly Color RouteColor = new Color(0.28f, 0.83f, 0.88f, 0.9f);
+    private static readonly Color GridColor = VisorHud.WithAlpha(VisorHud.Cyan, .40f);
+    private static readonly Color GridShadow = VisorHud.WithAlpha(VisorHud.Ink, .38f);
+    private static readonly Color Stroke = VisorHud.WithAlpha(VisorHud.Ink, .9f);
+    private static readonly Color RouteColor = VisorHud.Cyan;
     private static readonly Color GroundColor = new Color(1f, 0.25f, 0.24f, 1f);
     private static readonly Color FlyingColor = new Color(1f, 0.82f, 0.22f, 1f);
-    private static readonly Color EntranceColor = new Color(0.9f, 0.96f, 0.95f, 1f);
+    private static readonly Color EntranceColor = VisorHud.Ice;
 
     private readonly List<RoutePreview> routePreviews = new List<RoutePreview>();
     private EnemySpawnPoint[] spawnPoints = System.Array.Empty<EnemySpawnPoint>();
@@ -26,7 +27,6 @@ public sealed class MiniMapUI : MonoBehaviour
     private int previewWave;
     private int cachedRouteWave = -1;
     private int cachedRouteSceneHandle = -1;
-    private Texture2D pixelTexture;
     private Texture2D circleTexture;
     private GUIStyle titleStyle;
     private GUIStyle legendStyle;
@@ -264,53 +264,78 @@ public sealed class MiniMapUI : MonoBehaviour
 
     private void OnGUI()
     {
-        if (BossEntranceCinematicState.IsPlaying) return;
+        if (Event.current.type != EventType.Repaint || BossEntranceCinematicState.IsPlaying) return;
         if (GameStartMenu.CursorOwned || TrapSelectionMenu.IsOpen) return;
         EnsureTexturesAndStyles();
 
-        float top = TrapPlacementController.IsPlacementModeActive ? 368f : 244f;
-        float side = Mathf.Min(MapSide, Screen.width - 36f, Screen.height - top - 65f);
-        if (side < 164f) return;
-        Rect panel = new Rect(18f, top, side, side + 47f);
-        DrawRect(panel, PanelColor);
-        GUI.Label(new Rect(panel.x + 9f, panel.y + 5f, side - 18f, 20f),
-            previewWave == BossPreview ? "路线预览  ·  首领入侵" :
-            previewWave > 0 ? $"路线预览  ·  第 {previewWave} 波" : "小地图", titleStyle);
-
-        mapArea = new Rect(panel.x + 8f, panel.y + 27f, side - 16f, side - 16f);
-        DrawRect(mapArea, new Color(0.07f, 0.105f, 0.105f, 0.93f));
-        DrawGrid();
-        if (previewWave != 0)
+        float top = TrapPlacementController.IsPlacementModeActive ? 326f : 216f;
+        float skillSpace = 112f * Mathf.Clamp(Screen.height / 1080f, .70f, 2f);
+        float available = Screen.height - skillSpace - top;
+        // On short viewports keep the route visible by moving the legend beside it.
+        bool verticalLegend = available < 211f;
+        float side = Mathf.Min(MapSide, Screen.width - 36f);
+        float mapSize = Mathf.Min(side - (verticalLegend ? 66f : 16f), available - (verticalLegend ? 32f : 63f));
+        if (mapSize < 76f) return;
+        Rect bounds = new Rect(18f, top, side, mapSize + (verticalLegend ? 32f : 63f));
+        Color previousColor = GUI.color;
+        using (VisorHud.Project(bounds))
         {
-            DrawRoutes();
-            DrawSpawnPoints();
+            VisorHud.Label(new Rect(bounds.x + 8f, bounds.y + 2f, side - 16f, 20f),
+                previewWave == BossPreview ? "路线预览  ·  首领入侵" :
+                previewWave > 0 ? $"路线预览  ·  第 {previewWave} 波" : "小地图", titleStyle);
+
+            mapArea = new Rect(bounds.x + 8f, bounds.y + 27f, mapSize, mapSize);
+            DrawGrid();
+            if (previewWave != 0)
+            {
+                DrawRoutes();
+                DrawSpawnPoints();
+            }
+            DrawEnemies();
+            Rect legend = verticalLegend
+                ? new Rect(mapArea.xMax + 12f, mapArea.center.y - 36f, 40f, 72f)
+                : new Rect(mapArea.x, mapArea.yMax + 5f, mapArea.width, 18f);
+            DrawLegend(legend, verticalLegend);
         }
-        DrawEnemies();
-        DrawLegend(new Rect(panel.x + 8f, mapArea.yMax + 5f, side - 16f, 13f));
+        GUI.color = previousColor;
     }
 
     private void DrawGrid()
     {
+        // Open corners leave the playfield visible even with no routes to preview.
+        for (int i = 0; i < 4; i++)
+        {
+            float x = (i & 1) == 0 ? mapArea.xMin : mapArea.xMax;
+            float y = (i & 2) == 0 ? mapArea.yMin : mapArea.yMax;
+            Vector2 corner = new Vector2(x, y);
+            DrawLine(corner, corner + Vector2.right * ((i & 1) == 0 ? 12f : -12f), 2f, VisorHud.Cyan);
+            DrawLine(corner, corner + Vector2.up * ((i & 2) == 0 ? 12f : -12f), 2f, VisorHud.Cyan);
+        }
         for (int i = 1; i < 4; i++)
         {
             float x = Mathf.Lerp(mapArea.xMin, mapArea.xMax, i * 0.25f);
             float y = Mathf.Lerp(mapArea.yMin, mapArea.yMax, i * 0.25f);
-            DrawLine(new Vector2(x, mapArea.yMin), new Vector2(x, mapArea.yMax), 1f, GridColor);
-            DrawLine(new Vector2(mapArea.xMin, y), new Vector2(mapArea.xMax, y), 1f, GridColor);
+            DrawLine(new Vector2(x, mapArea.yMin), new Vector2(x, mapArea.yMax), 1f, GridColor, true);
+            DrawLine(new Vector2(mapArea.xMin, y), new Vector2(mapArea.xMax, y), 1f, GridColor, true);
         }
     }
 
     private void DrawRoutes()
     {
+        // Branches share long runs. Paint all outlines first so one route cannot
+        // overwrite the bright centre of its neighbour at a merge or a short step.
+        for (int pass = 0; pass < 2; pass++)
         for (int i = 0; i < routePreviews.Count; i++)
         {
             RoutePreview preview = routePreviews[i];
             for (int branchIndex = 0; branchIndex < preview.Branches.Count; branchIndex++)
             {
                 Vector3[] branch = preview.Branches[branchIndex];
+                float width = branchIndex == 0 ? 2.5f : 2f;
+                Color color = branchIndex == 0 ? RouteColor : VisorHud.Blue;
                 for (int pointIndex = 1; pointIndex < branch.Length; pointIndex++)
                     DrawLine(WorldToMap(branch[pointIndex - 1]), WorldToMap(branch[pointIndex]),
-                        branchIndex == 0 ? 2f : 1f, branchIndex == 0 ? RouteColor : new Color(RouteColor.r, RouteColor.g, RouteColor.b, 0.38f));
+                        pass == 0 ? width + 2f : width, pass == 0 ? Stroke : color, outline: false);
             }
         }
     }
@@ -320,9 +345,9 @@ public sealed class MiniMapUI : MonoBehaviour
         for (int i = 0; i < routePreviews.Count; i++)
         {
             RoutePreview preview = routePreviews[i];
+            if (preview.SpawnPoint == null) continue;
             Vector2 position = WorldToMap(preview.SpawnPoint.transform.position);
-            DrawCircle(position, 12f, EntranceColor);
-            DrawCircle(position, 7f, preview.MonsterType == MonsterType.Flying ? FlyingColor : RouteColor);
+            DrawEntrance(position, 12f, preview.MonsterType == MonsterType.Flying ? FlyingColor : RouteColor);
         }
     }
 
@@ -332,27 +357,30 @@ public sealed class MiniMapUI : MonoBehaviour
         {
             EnemyInstance enemy = enemies[i];
             if (enemy == null || enemy.Resolution != EnemyInstance.ResolutionState.Alive) continue;
-            Color color = enemy.MonsterType == MonsterType.Flying ? FlyingColor : GroundColor;
-            DrawCircle(WorldToMap(enemy.transform.position), 8f, color);
+            DrawEnemy(WorldToMap(enemy.transform.position), enemy.MonsterType == MonsterType.Flying);
         }
     }
 
-    private void DrawLegend(Rect rect)
+    private void DrawLegend(Rect rect, bool vertical)
     {
-        float column = rect.width / 4f;
-        var icon = new Vector2(rect.x + 5f, rect.center.y);
-        DrawCircle(icon, 7f, GroundColor);
-        GUI.Label(new Rect(icon.x + 6f, rect.y, column - 10f, rect.height), "地面", legendStyle);
-        icon.x += column;
-        DrawCircle(icon, 7f, FlyingColor);
-        GUI.Label(new Rect(icon.x + 6f, rect.y, column - 10f, rect.height), "空中", legendStyle);
-        icon.x += column;
+        float column = vertical ? rect.width : rect.width / 4f;
+        var icon = new Vector2(rect.x + 5f, rect.y + 9f);
+        Vector2 step = vertical ? new Vector2(0f, 18f) : new Vector2(column, 0f);
+        Rect label = new Rect(icon.x + 6f, rect.y, column - 10f, 18f);
+        DrawEnemy(icon, false);
+        VisorHud.Label(label, "地面", legendStyle);
+        icon += step;
+        label.position += step;
+        DrawEnemy(icon, true);
+        VisorHud.Label(label, "空中", legendStyle);
+        icon += step;
+        label.position += step;
         DrawLine(icon - Vector2.right * 4f, icon + Vector2.right * 4f, 2f, RouteColor);
-        GUI.Label(new Rect(icon.x + 6f, rect.y, column - 10f, rect.height), "路线", legendStyle);
-        icon.x += column;
-        DrawCircle(icon, 9f, EntranceColor);
-        DrawCircle(icon, 4f, RouteColor);
-        GUI.Label(new Rect(icon.x + 6f, rect.y, column - 10f, rect.height), "入口", legendStyle);
+        VisorHud.Label(label, "路线", legendStyle);
+        icon += step;
+        label.position += step;
+        DrawEntrance(icon, 9f, RouteColor);
+        VisorHud.Label(label, "入口", legendStyle);
     }
 
     private Vector2 WorldToMap(Vector3 worldPosition)
@@ -367,6 +395,33 @@ public sealed class MiniMapUI : MonoBehaviour
             center.y + (worldPosition.z - worldBounds.center.z) * scale);
     }
 
+    private void DrawEntrance(Vector2 center, float size, Color color)
+    {
+        DrawCircle(center, size + 3f, Stroke);
+        DrawCircle(center, size, EntranceColor);
+        DrawCircle(center, size - 4f, color);
+    }
+
+    private void DrawEnemy(Vector2 center, bool flying)
+    {
+        if (!flying)
+        {
+            DrawCircle(center, 10f, Stroke);
+            DrawCircle(center, 7f, GroundColor);
+            return;
+        }
+
+        // The silhouette also distinguishes airborne targets without relying on hue.
+        Matrix4x4 previous = GUI.matrix;
+        GUI.matrix = previous * Matrix4x4.TRS(center, Quaternion.Euler(0f, 0f, 45f), Vector3.one);
+        GUI.color = Stroke;
+        GUI.DrawTexture(new Rect(-4f, -4f, 8f, 8f), Texture2D.whiteTexture);
+        GUI.color = FlyingColor;
+        GUI.DrawTexture(new Rect(-2.75f, -2.75f, 5.5f, 5.5f), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.matrix = previous;
+    }
+
     private void DrawCircle(Vector2 center, float size, Color color)
     {
         GUI.color = color;
@@ -374,38 +429,28 @@ public sealed class MiniMapUI : MonoBehaviour
         GUI.color = Color.white;
     }
 
-    private void DrawLine(Vector2 start, Vector2 end, float width, Color color)
+    private static void DrawLine(Vector2 start, Vector2 end, float width, Color color, bool grid = false, bool outline = true)
     {
         Vector2 delta = end - start;
         if (delta.sqrMagnitude < 0.01f) return;
         Matrix4x4 oldMatrix = GUI.matrix;
-        GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, start);
+        // Construct each segment in map space before applying the visor projection.
+        float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
+        GUI.matrix = oldMatrix * Matrix4x4.TRS(start, Quaternion.Euler(0f, 0f, angle), Vector3.one);
+        float length = delta.magnitude;
+        if (outline)
+        {
+            GUI.color = grid ? GridShadow : Stroke;
+            GUI.DrawTexture(new Rect(0f, -width * 0.5f - 1f, length, width + 2f), Texture2D.whiteTexture);
+        }
         GUI.color = color;
-        GUI.DrawTexture(new Rect(start.x, start.y - width * 0.5f, delta.magnitude, width), pixelTexture);
+        GUI.DrawTexture(new Rect(-.5f, -width * 0.5f, length + 1f, width), Texture2D.whiteTexture);
         GUI.color = Color.white;
         GUI.matrix = oldMatrix;
     }
 
-    private void DrawRect(Rect rect, Color color)
-    {
-        GUI.color = color;
-        GUI.DrawTexture(rect, pixelTexture);
-        GUI.color = Color.white;
-    }
-
     private void EnsureTexturesAndStyles()
     {
-        if (pixelTexture == null)
-        {
-            pixelTexture = new Texture2D(1, 1, TextureFormat.RGBA32, false)
-            {
-                hideFlags = HideFlags.HideAndDontSave,
-                filterMode = FilterMode.Point
-            };
-            pixelTexture.SetPixel(0, 0, Color.white);
-            pixelTexture.Apply();
-        }
-
         if (circleTexture == null)
         {
             const int resolution = 32;
@@ -427,20 +472,23 @@ public sealed class MiniMapUI : MonoBehaviour
         if (titleStyle != null) return;
         titleStyle = new GUIStyle(GUI.skin.label)
         {
-            fontSize = 13,
+            fontSize = 14,
             fontStyle = FontStyle.Bold,
-            normal = { textColor = Color.white }
+            padding = new RectOffset(),
+            alignment = TextAnchor.MiddleLeft,
+            normal = { textColor = VisorHud.Cyan }
         };
         legendStyle = new GUIStyle(GUI.skin.label)
         {
-            fontSize = 10,
-            normal = { textColor = new Color(0.88f, 0.93f, 0.92f, 1f) }
+            fontSize = 12,
+            padding = new RectOffset(),
+            alignment = TextAnchor.MiddleLeft,
+            normal = { textColor = VisorHud.Ice }
         };
     }
 
     private void OnDestroy()
     {
-        if (pixelTexture != null) Destroy(pixelTexture);
         if (circleTexture != null) Destroy(circleTexture);
     }
 }

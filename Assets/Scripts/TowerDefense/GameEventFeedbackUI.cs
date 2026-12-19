@@ -10,7 +10,7 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
     private const float KillFeedDuration = 4f;
     private const float FeedbackRowWidth = 236f;
     private const float FeedbackRowHeight = 30f;
-    private static readonly Color KillTint = new Color(0.4f, 1f, 0.72f);
+    private static readonly Color KillTint = VisorHud.Cyan;
     private static GameEventFeedbackUI instance;
     private readonly HashSet<EnemyInstance> warnedEnemies = new HashSet<EnemyInstance>();
     private readonly Dictionary<int, int> countdownSeconds = new Dictionary<int, int>();
@@ -20,7 +20,6 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
     private readonly GUIContent killFeedContent = new GUIContent();
     private GUIStyle bannerStyle;
     private GUIStyle killFeedStyle;
-    private Texture2D pixel;
     private AudioSource audioSource;
     private string message;
     private Color tint;
@@ -53,9 +52,6 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         audioSource = sourceObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f;
-        pixel = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-        pixel.SetPixel(0, 0, Color.white);
-        pixel.Apply();
         EnemyInstance.Spawned += HandleSpawned;
         EnemyInstance.Resolved += HandleResolved;
         SceneManager.sceneLoaded += HandleSceneLoaded;
@@ -67,7 +63,6 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         EnemyInstance.Spawned -= HandleSpawned;
         EnemyInstance.Resolved -= HandleResolved;
         SceneManager.sceneLoaded -= HandleSceneLoaded;
-        if (pixel != null) Destroy(pixel);
     }
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -85,7 +80,7 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         if (enemy.WaveNumber > 0 && enemy.SpawnIndexInWave == 1)
         {
             countdownSeconds.Remove(enemy.WaveNumber);
-            Show($"第 {enemy.WaveNumber} 波开始", new Color(1f, 0.68f, 0.2f), 1.6f, 720f, 0.16f);
+            Show($"第 {enemy.WaveNumber} 波开始", VisorHud.Cyan, 1.6f, 720f, 0.16f);
         }
     }
 
@@ -148,7 +143,7 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
             int wave = point.CurrentWave;
             if (countdownSeconds.TryGetValue(wave, out int previous) && seconds >= previous) continue;
             countdownSeconds[wave] = seconds;
-            Show(seconds == 10 ? "敌军即将来袭" : seconds.ToString(), new Color(1f, 0.82f, 0.3f), 0.72f,
+            Show(seconds == 10 ? "敌军即将来袭" : seconds.ToString(), VisorHud.Ice, 0.72f,
                 420f + (10 - seconds) * 42f, 0.09f);
         }
     }
@@ -157,9 +152,9 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
     {
         if (instance == null) return;
         if (outage)
-            instance.Show("工厂停电　应急照明已启动", new Color(.86f, .24f, .08f), 2.4f, 180f, .2f);
+            instance.Show("工厂停电　应急照明已启动", new Color(1f, .52f, .29f), 2.4f, 180f, .2f);
         else
-            instance.Show("工厂供电已恢复", new Color(.08f, .53f, .39f), 1.6f, 680f, .14f);
+            instance.Show("工厂供电已恢复", VisorHud.Cyan, 1.6f, 680f, .14f);
     }
 
     private void Show(string text, Color color, float duration, float frequency, float volume)
@@ -195,24 +190,23 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
 
     private void OnGUI()
     {
-        if (BossEntranceCinematicState.IsPlaying) return;
-        Color previousColor = GUI.color;
+        if (Event.current.type != EventType.Repaint || BossEntranceCinematicState.IsPlaying
+            || GameStartMenu.CursorOwned || TrapSelectionMenu.IsOpen) return;
+        DrawBanner();
+        if (killFeed.Count == 0 && Time.unscaledTime >= flashUntil) return;
         float scale = Mathf.Clamp(Screen.height / 1080f, 0.75f, 1.5f);
         float margin = 24f * scale;
         float availableWidth = Mathf.Max(0f, Screen.width - 2f * margin);
         float width = Mathf.Min(FeedbackRowWidth * scale, availableWidth);
         var firstRow = new Rect(Screen.width - margin - width, margin, width, FeedbackRowHeight * scale);
+        using var projection = VisorHud.Project(firstRow);
         if (Time.unscaledTime < flashUntil)
         {
             Color flash = flashTint;
-            flash.a = 0.2f * (flashUntil - Time.unscaledTime) / 0.18f;
-            GUI.color = flash;
-            var flashRect = new Rect(firstRow.x, 6f * scale, firstRow.width, 12f * scale);
-            GUI.DrawTexture(flashRect, pixel);
+            flash.a = (flashUntil - Time.unscaledTime) / 0.18f;
+            VisorHud.Line(new Rect(firstRow.x, 15f * scale, firstRow.width, 3f * scale), flash);
         }
-        DrawBanner();
         DrawKillFeed(firstRow, scale, availableWidth);
-        GUI.color = previousColor;
     }
 
     private void DrawBanner()
@@ -237,10 +231,14 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
         if (textWidth > width - 32f && textWidth > 0f)
             bannerStyle.fontSize = Mathf.Max(1, Mathf.FloorToInt(30f * (width - 32f) / textWidth));
         var rect = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.17f, width, 58f);
-        GUI.color = new Color(tint.r, tint.g, tint.b, alpha * 0.86f);
-        GUI.DrawTexture(rect, pixel);
-        bannerStyle.normal.textColor = new Color(Color.white.r, Color.white.g, Color.white.b, alpha);
-        GUI.Label(rect, bannerContent, bannerStyle);
+        using var projection = VisorHud.Project(rect);
+        bannerStyle.normal.textColor = VisorHud.WithAlpha(tint, alpha);
+        VisorHud.Label(rect, message, bannerStyle);
+        float gap = bannerStyle.CalcSize(bannerContent).x * .5f + 12f;
+        float line = Mathf.Min(42f, rect.center.x - gap - 4f);
+        if (line <= 0f) return;
+        VisorHud.Line(new Rect(rect.center.x - gap - line, rect.center.y, line, 2f), bannerStyle.normal.textColor);
+        VisorHud.Line(new Rect(rect.center.x + gap, rect.center.y, line, 2f), bannerStyle.normal.textColor);
     }
 
     private void DrawKillFeed(Rect firstRow, float scale, float availableWidth)
@@ -265,12 +263,10 @@ public sealed class GameEventFeedbackUI : MonoBehaviour
             killFeedContent.text = entry.Text;
             float width = Mathf.Clamp(killFeedStyle.CalcSize(killFeedContent).x, firstRow.width, availableWidth);
             var row = new Rect(firstRow.xMax - width, firstRow.y + i * (firstRow.height + 4f * scale), width, firstRow.height);
-            GUI.color = new Color(0.06f, 0.09f, 0.11f, 0.88f * alpha);
-            GUI.DrawTexture(row, pixel);
-            GUI.color = new Color(KillTint.r, KillTint.g, KillTint.b, alpha);
-            GUI.DrawTexture(new Rect(row.xMax - 3f * scale, row.y, 3f * scale, row.height), pixel);
-            GUI.color = new Color(1f, 1f, 1f, alpha);
-            GUI.Label(row, killFeedContent, killFeedStyle);
+            var accent = VisorHud.WithAlpha(KillTint, alpha);
+            VisorHud.Line(new Rect(row.xMax - 3f * scale, row.y + 6f * scale, 3f * scale, row.height - 12f * scale), accent);
+            killFeedStyle.normal.textColor = VisorHud.WithAlpha(VisorHud.Ice, alpha);
+            VisorHud.Label(row, entry.Text, killFeedStyle);
         }
     }
 }

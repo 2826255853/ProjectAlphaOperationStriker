@@ -39,6 +39,7 @@ public sealed class FirstPersonController : MonoBehaviour
     private InputAction crouchAction;
     private InputAction jumpAction;
     private Vector3 horizontalVelocity;
+    private VisorHud.Flight visorFlight;
     private readonly Collider[] ceilingOverlaps = new Collider[8];
     private float verticalVelocity;
     private float pitch;
@@ -89,6 +90,7 @@ public sealed class FirstPersonController : MonoBehaviour
 
     private void OnDisable()
     {
+        visorFlight.Reset();
         moveAction.Disable();
         lookAction.Disable();
         sprintAction.Disable();
@@ -109,12 +111,21 @@ public sealed class FirstPersonController : MonoBehaviour
 
     private void Update()
     {
-        if (BossEntranceCinematicState.IsPlaying) return;
+        if (BossEntranceCinematicState.IsPlaying)
+        {
+            visorFlight.Reset();
+            return;
+        }
         UpdateCursor();
-        if (GameStartMenu.CursorOwned) return;
+        if (GameStartMenu.CursorOwned)
+        {
+            visorFlight.Reset();
+            return;
+        }
         UpdateView();
         if (TryGetComponent(out PlayerGrappleController grapple) && grapple.ControlsMotion)
         {
+            visorFlight.Reset();
             horizontalVelocity = Vector3.zero;
             verticalVelocity = forwardInput = 0f;
             return;
@@ -247,6 +258,7 @@ public sealed class FirstPersonController : MonoBehaviour
             verticalVelocity = -groundedForce;
         }
 
+        float launchSpeed = jumped ? verticalVelocity : 0f;
         float verticalDisplacement;
         if (!grounded || jumped)
         {
@@ -261,8 +273,10 @@ public sealed class FirstPersonController : MonoBehaviour
         }
 
         float multiplier = TryGetComponent(out PlayerSkills skills) ? skills.SpeedMultiplier : 1f;
+        float before = transform.position.y;
         CollisionFlags flags = characterController.Move(
             horizontalVelocity * (Time.deltaTime * multiplier) + Vector3.up * verticalDisplacement);
+        visorFlight.Moved(before, transform.position.y, (flags & CollisionFlags.Below) != 0, launchSpeed);
 
         if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
         {
@@ -344,6 +358,9 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
     private float standingCameraHeight;
     private float verticalVelocity;
     private bool jumpRequested;
+    private int lastFloorFrame = -2;
+    private float lastFloorHeight;
+    private VisorHud.Flight visorFlight;
 
     public bool IsCrouching { get; private set; }
 
@@ -372,6 +389,8 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
 
     private void OnDisable()
     {
+        lastFloorFrame = -2;
+        visorFlight.Reset();
         crouchAction?.Disable();
         IsCrouching = false;
         RestoreStandingDimensions();
@@ -406,17 +425,19 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
         {
             // Boss entrance owns movement: never apply vertical motion, and drop
             // any jump buffered just before the takeover so it cannot fire after release.
+            visorFlight.Reset();
             jumpRequested = false;
             return;
         }
-        if (GameStartMenu.CursorOwned) return;
-        if (characterController == null || !characterController.enabled)
+        if (GameStartMenu.CursorOwned || characterController == null || !characterController.enabled)
         {
+            visorFlight.Reset();
             return;
         }
 
         if (TryGetComponent(out PlayerGrappleController grapple) && grapple.ControlsMotion)
         {
+            visorFlight.Reset();
             verticalVelocity = 0f;
             jumpRequested = false;
             return;
@@ -425,24 +446,28 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
         LadderClimbing ladderClimbing = GetComponent<LadderClimbing>();
         if (ladderClimbing != null && ladderClimbing.IsClimbing)
         {
+            visorFlight.Reset();
             verticalVelocity = 0f;
             return;
         }
 
         UpdateStance();
 
-        // FPSPlayer also moves this CharacterController in Update(). Applying
-        // vertical motion in LateUpdate guarantees that the package movement
-        // pass cannot overwrite the jump displacement in the same frame.
-        bool grounded = characterController.isGrounded;
+        // FPSPlayer's horizontal Move in Update can erase Below even at rest.
+        // Keep the last vertical contact for one frame only, never across a warp.
+        float before = transform.position.y;
+        bool grounded = characterController.isGrounded || (lastFloorFrame == Time.frameCount - 1
+            && Mathf.Abs(before - lastFloorHeight) <= characterController.skinWidth);
         if (grounded && verticalVelocity < 0f)
         {
             verticalVelocity = -groundedForce;
         }
 
+        float launchSpeed = 0f;
         if (grounded && jumpRequested)
         {
             verticalVelocity = FirstPersonController.CalculateJumpSpeed(jumpHeight, gravity);
+            launchSpeed = verticalVelocity;
             ReleaseAimForSprintRule();
             fpsPlayer?.OnJump();
             jumpRequested = false;
@@ -451,7 +476,14 @@ public sealed class FPSPackagePlayerMotion : MonoBehaviour
         verticalVelocity -= gravity * Time.deltaTime;
         Vector3 movement = Vector3.up * (verticalVelocity * Time.deltaTime);
         if (TryGetComponent(out PlayerSkills skills)) movement += skills.ExtraPackageMovement();
-        characterController.Move(movement);
+        CollisionFlags flags = characterController.Move(movement);
+        bool supported = (flags & CollisionFlags.Below) != 0;
+        if (supported)
+        {
+            lastFloorFrame = Time.frameCount;
+            lastFloorHeight = transform.position.y;
+        }
+        visorFlight.Moved(before, transform.position.y, supported, launchSpeed);
     }
 
     private void UpdateStance()
