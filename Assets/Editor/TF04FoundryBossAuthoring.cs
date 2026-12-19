@@ -167,7 +167,7 @@ public static class TF04FoundryBossAuthoring
         group.FindPropertyRelative("bossName").stringValue = "雷鸣工厂守卫";
         group.FindPropertyRelative("bossPrefab").objectReferenceValue = prefab;
         group.FindPropertyRelative("bossCount").intValue = 1;
-        group.FindPropertyRelative("bossHealth").floatValue = 1000f;
+        group.FindPropertyRelative("bossHealth").floatValue = 50000f;
         group.FindPropertyRelative("coreDamage").floatValue = 15f;
         group.FindPropertyRelative("escortCount").intValue = 0;
         group.FindPropertyRelative("escortPrefab").objectReferenceValue = null;

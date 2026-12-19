@@ -10,6 +10,7 @@ public static class RG777BranchAuthoring
 {
     public const string VisualPrefabPath = "Assets/Resources/RG777Visual.prefab";
     public const string XM777PrefabPath = "Assets/Prefabs/XM777.prefab";
+    private const float RG777DamageMultiplier = XM777Trap.RG777ExplosionDamage / XM777Trap.BaseExplosionDamage;
     private const string CatalogPath = "Assets/Resources/TrapUpgradeCatalog.asset";
     private const float FootprintMeters = 4f;
 
@@ -61,8 +62,9 @@ public static class RG777BranchAuthoring
         if (adapter == null || weapon == null || !RG777BranchAdapter.IsAvailable("xm777", "rg777"))
             throw new InvalidOperationException("XM777 prefab or RG777 branch adapter is missing.");
         TrapUpgradeCatalog.Branch branch = catalog.GetBranch("xm777", XM777Trap.RG777BranchId);
-        if (branch == null || !branch.integrated || !branch.overrideDamage || !Mathf.Approximately(branch.damage, 5f))
-            throw new InvalidOperationException("RG777 upgrade branch is not integrated with the five-times damage definition.");
+        if (branch == null || !branch.integrated || !branch.overrideDamage
+            || !Mathf.Approximately(branch.damage, RG777DamageMultiplier))
+            throw new InvalidOperationException("RG777 upgrade branch damage multiplier does not match its runtime damage.");
         if (FindDeepChild(visual.transform, "Yaw Pivot") == null
             || FindDeepChild(visual.transform, "XM777_Pitch_Root") == null
             || FindDeepChild(visual.transform, "Muzzle") == null)
@@ -111,7 +113,7 @@ public static class RG777BranchAuthoring
                 || !Mathf.Approximately(weapon.EffectiveMaximumRange, 30f)
                 || !Mathf.Approximately(weapon.EffectiveShellSpeed, 1000f)
                 || !Mathf.Approximately(weapon.EffectiveFireInterval, 2f)
-                || !Mathf.Approximately(weapon.EffectiveExplosionDamage, XM777Trap.BaseExplosionDamage * 5f)
+                || !Mathf.Approximately(weapon.EffectiveExplosionDamage, XM777Trap.RG777ExplosionDamage)
                 || !Mathf.Approximately(weapon.EffectiveElevationForDistance(0f), 0f)
                 || !Mathf.Approximately(weapon.EffectiveElevationForDistance(15f), 15f)
                 || !Mathf.Approximately(weapon.EffectiveElevationForDistance(30f), 30f))
@@ -273,14 +275,14 @@ public static class RG777BranchAuthoring
         rgBranch.FindPropertyRelative("displayName").stringValue = "RG777 雷锤电磁炮";
         rgBranch.FindPropertyRelative("description").stringValue =
             $"射程 {XM777Trap.RG777MinimumRange}–{XM777Trap.RG777MaximumRange} 米，"
-            + "炮管仰角随敌距在线性 0°–30° 间调整；2 秒一发，伤害为 XM777 一级状态的 5 倍。";
+            + $"炮管仰角随敌距在线性 0°–30° 间调整；2 秒一发，最大伤害 {XM777Trap.RG777ExplosionDamage} 点。";
         rgBranch.FindPropertyRelative("integrated").boolValue = true;
         rgBranch.FindPropertyRelative("overrideCostMultiplier").boolValue = false;
         rgBranch.FindPropertyRelative("costMultiplier").doubleValue = 1.5d;
         rgBranch.FindPropertyRelative("overrideFixedCost").boolValue = false;
         rgBranch.FindPropertyRelative("fixedCost").intValue = 0;
         rgBranch.FindPropertyRelative("overrideDamage").boolValue = true;
-        rgBranch.FindPropertyRelative("damage").floatValue = 5f;
+        rgBranch.FindPropertyRelative("damage").floatValue = RG777DamageMultiplier;
         rgBranch.FindPropertyRelative("overrideRepair").boolValue = false;
         rgBranch.FindPropertyRelative("repair").floatValue = 2f;
         rgBranch.FindPropertyRelative("overrideMaxHealth").boolValue = false;

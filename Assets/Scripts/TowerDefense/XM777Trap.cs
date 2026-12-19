@@ -18,13 +18,13 @@ public sealed class XM777Trap : MonoBehaviour
     public const float MaximumFiringElevationDegrees = 30f;
     /// <summary>Seconds between the start of one shot and the next (3 s = one shell per 3 s).</summary>
     public const float FireInterval = 3f;
-    public const float BaseExplosionDamage = 45f;
+    public const float BaseExplosionDamage = 40f;
     public const float ExplosionRadius = 4f;
     public const string RG777BranchId = "rg777";
     public const float RG777MinimumRange = 0f;
     public const float RG777MaximumRange = 30f;
     public const float RG777FireInterval = 2f;
-    public const float RG777ExplosionDamage = BaseExplosionDamage * 5f;
+    public const float RG777ExplosionDamage = 100f;
 
     // TODO(确认): 在雷鸣工厂实测爆炸半径、全伤半径和外缘伤害比例。
     private const float FullDamageRadius = 1.5f;

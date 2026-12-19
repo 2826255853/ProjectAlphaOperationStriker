@@ -124,7 +124,7 @@ public sealed class XM777TrapTests
         wall.SetActive(true);
         Physics.SyncTransforms();
         trap.Tick(0.1f);
-        Assert.That(enemy.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(55f).Within(0.001f));
+        Assert.That(enemy.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(60f).Within(0.001f));
     }
 
     [Test]
@@ -191,11 +191,11 @@ public sealed class XM777TrapTests
     }
 
     [Test]
-    public void RG777UsesFiveTimesLevelOneDamageAndFiresEveryTwoSeconds()
+    public void RG777DealsUpTo100DamageAndFiresEveryTwoSeconds()
     {
         XM777Trap trap = CreateTrap(out _);
         ActivateRG777(trap);
-        Assert.That(trap.EffectiveExplosionDamage, Is.EqualTo(XM777Trap.BaseExplosionDamage * 5f));
+        Assert.That(trap.EffectiveExplosionDamage, Is.EqualTo(100f));
         Assert.That(trap.EffectiveFireInterval, Is.EqualTo(2f));
 
         EnemyInstance target = CreateGroundEnemy(new Vector3(0f, 0f, 20f));
@@ -205,20 +205,20 @@ public sealed class XM777TrapTests
         Assert.That(trap.ShotCount, Is.EqualTo(1));
         trap.Tick(1.99f);
         Assert.That(trap.ShotCount, Is.EqualTo(1));
-        Assert.That(target.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(9775f));
+        Assert.That(target.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(9900f));
         trap.Tick(0.01f);
         Assert.That(trap.ShotCount, Is.EqualTo(2));
     }
 
-    [TestCase(false, 0f, 45f)]
-    [TestCase(false, 1.5f, 45f)]
-    [TestCase(false, 2.75f, 30.375f)]
-    [TestCase(false, 4f, 15.75f)]
+    [TestCase(false, 0f, 40f)]
+    [TestCase(false, 1.5f, 40f)]
+    [TestCase(false, 2.75f, 27f)]
+    [TestCase(false, 4f, 14f)]
     [TestCase(false, 4.01f, 0f)]
-    [TestCase(true, 0f, 225f)]
-    [TestCase(true, 0.75f, 225f)]
-    [TestCase(true, 1.625f, 123.75f)]
-    [TestCase(true, 2.5f, 22.5f)]
+    [TestCase(true, 0f, 100f)]
+    [TestCase(true, 0.75f, 100f)]
+    [TestCase(true, 1.625f, 55f)]
+    [TestCase(true, 2.5f, 10f)]
     [TestCase(true, 2.51f, 0f)]
     public void ExplosionDamageFallsOffLinearlyWithDistanceFromImpact(bool useRG777, float distance, float expectedDamage)
     {
@@ -252,8 +252,8 @@ public sealed class XM777TrapTests
         trap.Tick(0.1f);
 
         Assert.That(trap.ExplosionCount, Is.EqualTo(1));
-        Assert.That(target.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(55f).Within(0.001f));
-        Assert.That(nearbyEnemy.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(72.55f).Within(0.001f));
+        Assert.That(target.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(60f).Within(0.001f));
+        Assert.That(nearbyEnemy.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(75.6f).Within(0.001f));
     }
 
     [Test]
@@ -297,7 +297,7 @@ public sealed class XM777TrapTests
         trap.Tick(0.1f);
         Assert.That(trap.ExplosionCount, Is.EqualTo(1));
         Assert.That(trap.PendingImpactCount, Is.Zero);
-        Assert.That(enemy.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(55f).Within(0.001f));
+        Assert.That(enemy.GetComponent<EnemyHealth>().CurrentHealth, Is.EqualTo(60f).Within(0.001f));
         XM777VfxPlayback impactFx = FindPlayback(
             Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None), "Test impact effect");
         Assert.That(impactFx, Is.Not.Null);

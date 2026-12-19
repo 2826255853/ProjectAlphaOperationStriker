@@ -472529,7 +472529,7 @@ MonoBehaviour:
     bossName: "\u96F7\u9E23\u5DE5\u5382\u5B88\u536B"
     bossPrefab: {fileID: 4107788210138162467, guid: 452e3d03e567aa3408469aa3b247a07d, type: 3}
     bossCount: 1
-    bossHealth: 1000
+    bossHealth: 50000
     coreDamage: 15
     escortCount: 0
     escortPrefab: {fileID: 0}
