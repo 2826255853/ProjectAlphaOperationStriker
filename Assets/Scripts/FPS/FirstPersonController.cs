@@ -859,6 +859,13 @@ public sealed class FPSHitscanShooter : MonoBehaviour
             return;
         }
 
+        // Allied traps still block pellets and show the surface impact.
+        if (hitCollider.GetComponentInParent<TrapInstance>() != null)
+        {
+            BulletImpactMark.Spawn(hit.point, hit.normal);
+            return;
+        }
+
         EnemyHealth enemyHealth = hitCollider.GetComponentInParent<EnemyHealth>();
         if (enemyHealth != null)
         {
@@ -891,9 +898,7 @@ public sealed class FPSHitscanShooter : MonoBehaviour
         // Preserve compatibility with TakeDamage(float) on non-enemy targets and their parents.
         BulletImpactMark.Spawn(hit.point, hit.normal);
         float impactDamage = observedStats.Evaluate(hit.distance, 1f, MonsterType.Ground, true) * damageShare;
-        TrapInstance hitTrap = hit.collider.GetComponentInParent<TrapInstance>();
-        if (hitTrap != null) hitTrap.TakeDamageFrom(impactDamage, playerCamera != null ? playerCamera.transform.position : transform.position);
-        else hit.transform.SendMessageUpwards("TakeDamage", impactDamage, SendMessageOptions.DontRequireReceiver);
+        hit.transform.SendMessageUpwards("TakeDamage", impactDamage, SendMessageOptions.DontRequireReceiver);
     }
 
     /// <summary>Ground / flying archetype of the target, used for weapon-specific scaling.</summary>

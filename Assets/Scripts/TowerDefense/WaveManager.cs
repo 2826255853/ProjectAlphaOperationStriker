@@ -33,6 +33,8 @@ public sealed class WaveManager : MonoBehaviour
         [Min(0)] public int escortCount;
         [Tooltip("随行普通怪预制体，留空使用入口默认怪物。")]
         public GameObject escortPrefab;
+        [Min(0.05f), Tooltip("首领组内相邻单位的刷新间隔。")]
+        public float spawnInterval = 0.35f;
     }
 
     [SerializeField, Tooltip("各组同时入场。空列表使用一名默认首领。")]
@@ -86,6 +88,11 @@ public sealed class WaveManager : MonoBehaviour
     {
         if (Phase != BossPhase.Preparing) return;
         Phase = BossPhase.Fighting;
+        StartCoroutine(SpawnBossInvasionRoutine());
+    }
+
+    private System.Collections.IEnumerator SpawnBossInvasionRoutine()
+    {
         foreach (var (point, group) in invasion)
         {
             if (point == null || !point.isActiveAndEnabled || point.Core == null) continue;
@@ -93,11 +100,12 @@ public sealed class WaveManager : MonoBehaviour
             int total = checked(count + Mathf.Max(0, group.escortCount));
             for (int i = 0; i < total; i++)
             {
-                if (point.Core.IsDestroyed) return;
+                if (point.Core.IsDestroyed) yield break;
                 bool isBoss = i < count;
                 var enemy = point.SpawnInvasionEnemy(i + 1, total, isBoss ? group.bossPrefab : group.escortPrefab,
                     isBoss ? group : null);
                 if (isBoss && enemy.Resolution == EnemyInstance.ResolutionState.Alive) bosses.Add(enemy);
+                if (i + 1 < total) yield return new WaitForSeconds(Mathf.Max(0.05f, group.spawnInterval));
             }
         }
     }
