@@ -173,10 +173,17 @@ public static partial class DoubleLayerFacilityAuthoring
         }
     }
 
+    private static void ConfigureFacilitySunClock(SunPositionController clock)
+    {
+        const float startHour = 12f;
+        clock.Configure(SunPositionController.ProgressSource.CompletedWaves, startHour, startHour + FacilityWaveCount, 600f,
+            FacilityWaveCount, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+        EditorUtility.SetDirty(clock);
+    }
+
     private static void ConfigureNightLighting(SunPositionController clock)
     {
-        clock.Configure(SunPositionController.ProgressSource.CompletedWaves, 9f, 22f, 600f,
-            FacilityWaveCount, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+        ConfigureFacilitySunClock(clock);
         // Keep the exponential fog variant in player builds even though the day starts clear.
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
@@ -194,6 +201,12 @@ public static partial class DoubleLayerFacilityAuthoring
         Bind("hazeShader", "Alpha Striker/Facility/Drift");
         Bind("glowShader", "Alpha Striker/Facility/Glow");
         Bind("litShader", "Universal Render Pipeline/Lit");
+        var outageWaves = data.FindProperty("outageWaves");
+        int[] scheduledOutages = { 8, 11, 14 };
+        outageWaves.arraySize = scheduledOutages.Length;
+        for (int i = 0; i < scheduledOutages.Length; i++)
+            outageWaves.GetArrayElementAtIndex(i).intValue = scheduledOutages[i];
+        data.FindProperty("outageWave").intValue = 0;
         data.ApplyModifiedPropertiesWithoutUndo();
         var lightning = clock.GetComponent<FacilityLightning>() ?? clock.gameObject.AddComponent<FacilityLightning>();
         var storm = new SerializedObject(lightning);
@@ -205,7 +218,6 @@ public static partial class DoubleLayerFacilityAuthoring
             if (clip.objectReferenceValue == null) throw new InvalidOperationException("Missing thunder " + path);
             storm.ApplyModifiedPropertiesWithoutUndo();
         }
-        EditorUtility.SetDirty(clock);
     }
 
     [MenuItem("MapForge/Update Facility Night Lighting")]
@@ -214,7 +226,17 @@ public static partial class DoubleLayerFacilityAuthoring
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play Mode first.");
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-        ConfigureNightLighting(RenderSettings.sun.GetComponent<SunPositionController>());
+        var sun = RenderSettings.sun;
+        if (sun == null)
+        {
+            sun = scene.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<Light>())
+                .SingleOrDefault(light => light.type == LightType.Directional && light.enabled);
+            if (sun == null) throw new InvalidOperationException("The facility has no active directional light.");
+        }
+        RenderSettings.sun = sun;
+        var clock = sun.GetComponent<SunPositionController>() ?? sun.gameObject.AddComponent<SunPositionController>();
+        ConfigureNightLighting(clock);
         RebindApprovedAfterThunder(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Could not save " + ScenePath);
         Debug.Log("FACILITY_NIGHT_SAVED");

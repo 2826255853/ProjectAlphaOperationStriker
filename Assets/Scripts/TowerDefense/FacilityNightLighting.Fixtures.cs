@@ -184,7 +184,7 @@ public sealed partial class FacilityNightLighting
     {
         if (!afterThunderWarning || afterThunderWarningOverride) return;
         afterThunderWarning.transform.localRotation = Quaternion.Euler(22f, 150f * Time.time, 0f);
-        SetAfterThunderWarningPower(49f * FixturePower(lastHour, 17f, Circuit.BatteryBacked));
+        SetAfterThunderWarningPower(49f * FixturePower(lastLightingHour, 17f, Circuit.BatteryBacked));
     }
 
     private void SetAfterThunderWarningPower(float intensity)

@@ -1,15 +1,17 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed partial class FacilityNightLighting
 {
     [Header("工厂停电")]
-    // TODO(确认): 默认在完整入夜后的第九波停电 30 个游戏秒。
-    [SerializeField, Min(0), InspectorName("触发波次（0 为仅手动）")] private int outageWave = 9;
+    [SerializeField, InspectorName("触发波次列表")] private int[] outageWaves;
+    [SerializeField, Min(0), InspectorName("列表为空时的触发波次（0 为仅手动）")] private int outageWave = 9;
     [SerializeField, Min(.1f), InspectorName("持续时间（游戏秒）")] private float outageDuration = 30f;
 
     private EconomyManager wallet;
     private Guid triggeredRun;
+    private readonly HashSet<int> triggeredWaves = new();
     private bool announceOutage;
     private double restoreAt;
     public bool PowerOutageActive { get; private set; }
@@ -21,12 +23,19 @@ public sealed partial class FacilityNightLighting
 
     private void HandleSpawned(EnemyInstance enemy)
     {
-        if (outageWave <= 0 || enemy.WaveNumber != outageWave || triggeredRun == enemy.RunId ||
+        int wave = enemy.WaveNumber;
+        if (wave <= 0 ||
             enemy.SpawnPoint == null || enemy.SpawnPoint.gameObject.scene != gameObject.scene) return;
+        if (outageWaves is { Length: > 0 } ? Array.IndexOf(outageWaves, wave) < 0 : wave != outageWave) return;
+
+        if (triggeredRun != enemy.RunId)
+        {
+            triggeredRun = enemy.RunId;
+            triggeredWaves.Clear();
+        }
 
         // Multiple entrances can start the same wave in different frames.
-        triggeredRun = enemy.RunId;
-        TriggerPowerOutage();
+        if (triggeredWaves.Add(wave)) TriggerPowerOutage();
     }
 
     [ContextMenu("触发工厂停电（运行时）")]
@@ -65,7 +74,7 @@ public sealed partial class FacilityNightLighting
     {
         if (PowerOutageActive == active) return;
         PowerOutageActive = active;
-        if (rig != null) ApplyLighting(lastHour);
+        if (rig != null) ApplyLighting(lastLightingHour);
     }
 
     private void UpdatePowerOutage()

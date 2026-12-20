@@ -37,7 +37,7 @@ RenderSettings:
   m_ReflectionBounces: 1
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
-  m_Sun: {fileID: 0}
+  m_Sun: {fileID: 803517412}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -210060,6 +210060,7 @@ MonoBehaviour:
     bossCount: 1
     bossHealth: 50000
     coreDamage: 15
+    hideBossHealthBar: 0
     escortCount: 0
     escortPrefab: {fileID: 0}
     spawnInterval: 0.35
@@ -210069,6 +210070,7 @@ MonoBehaviour:
     bossCount: 30
     bossHealth: 1000
     coreDamage: 1
+    hideBossHealthBar: 1
     escortCount: 0
     escortPrefab: {fileID: 0}
     spawnInterval: 0.45
@@ -210078,6 +210080,7 @@ MonoBehaviour:
     bossCount: 20
     bossHealth: 1000
     coreDamage: 1
+    hideBossHealthBar: 1
     escortCount: 0
     escortPrefab: {fileID: 0}
     spawnInterval: 0.55
@@ -210087,6 +210090,7 @@ MonoBehaviour:
     bossCount: 30
     bossHealth: 1000
     coreDamage: 1
+    hideBossHealthBar: 1
     escortCount: 0
     escortPrefab: {fileID: 0}
     spawnInterval: 0.45
@@ -210096,6 +210100,7 @@ MonoBehaviour:
     bossCount: 20
     bossHealth: 1000
     coreDamage: 1
+    hideBossHealthBar: 1
     escortCount: 0
     escortPrefab: {fileID: 0}
     spawnInterval: 0.55
@@ -243142,6 +243147,9 @@ GameObject:
   m_Component:
   - component: {fileID: 803517413}
   - component: {fileID: 803517412}
+  - component: {fileID: 803517416}
+  - component: {fileID: 803517415}
+  - component: {fileID: 803517414}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -243222,13 +243230,92 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 803517411}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.40821788, y: -0.23456968, z: 0.10938163, w: 0.8754261}
+  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!114 &803517414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803517411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecc14a03b1b0c444ba243064a30292fe, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FacilityLightning
+  minInterval: 12
+  maxInterval: 28
+  thunderDelay: 2
+  thunderVolume: 0.75
+  thunderClip: {fileID: 8300000, guid: d6c064a95e81ab1488ff9ca1914d8d3e, type: 3}
+--- !u!114 &803517415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803517411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3be4f4973f15a9e4398d18105f04e499, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FacilityNightLighting
+  outageWaves: 080000000b0000000e000000i
+  outageWave: 0
+  outageDuration: 30
+  skyShader: {fileID: 4800000, guid: 39127fc5b24b9864d93e62a826dc990b, type: 3}
+  beamShader: {fileID: 4800000, guid: 4337b8cbc00746c44abf592e0a099940, type: 3}
+  hazeShader: {fileID: 4800000, guid: 496f80d77ae4f844aa2f2a25517cdf84, type: 3}
+  glowShader: {fileID: 4800000, guid: c74de342fd1c181409195d568cd42436, type: 3}
+  litShader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+--- !u!114 &803517416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803517411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf2436db2a3ff77479eac8e3d06c96ac, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::SunPositionController
+  sun: {fileID: 803517412}
+  progressSource: 1
+  startHour: 12
+  endHour: 27
+  durationSeconds: 600
+  wavesToEnd: 15
+  progressCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 1
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &804364639
 GameObject:
   m_ObjectHideFlags: 0

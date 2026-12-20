@@ -39,7 +39,7 @@ public sealed partial class FacilityNightLighting : MonoBehaviour
     private Renderer skyRenderer, haloRenderer;
     private Transform motes;
     private float darkness;
-    private float lastHour = float.NaN;
+    private float lastLightingHour = float.NaN;
 
     private T Own<T>(T asset) where T : Object
     {
@@ -77,16 +77,19 @@ public sealed partial class FacilityNightLighting : MonoBehaviour
     public void SetHour(float hour)
     {
         if (rig == null) Initialize();
-        float previousHour = lastHour;
-        lastHour = hour;
+        float clockHour = Mathf.Repeat(hour, 24f);
+        // Mirror the evening fades for dawn, keeping their full night values across midnight.
+        float lightingHour = Mathf.Max(clockHour, 24f - clockHour);
+        float previousHour = lastLightingHour;
+        lastLightingHour = lightingHour;
         // Only the sun moves during the day. After moonrise the rig animates in LateUpdate.
-        if (hour <= 15.5f && previousHour <= 15.5f) return;
-        if (hour >= 19.4f && previousHour >= 19.4f)
+        if (lightingHour <= 15.5f && previousHour <= 15.5f) return;
+        if (lightingHour >= 19.4f && previousHour >= 19.4f)
         {
             sun.transform.rotation = Quaternion.LookRotation(-MoonDirection);
             return;
         }
-        ApplyLighting(hour);
+        ApplyLighting(lightingHour);
     }
 
     private void ApplyLighting(float hour)
@@ -158,7 +161,7 @@ public sealed partial class FacilityNightLighting : MonoBehaviour
     {
         lightning = strike;
         if (skyRenderer == null || sun == null) return;
-        skyRenderer.enabled = lastHour > 16.2f || strike.w > 0f;
+        skyRenderer.enabled = lastLightingHour > 16.2f || strike.w > 0f;
         sky.SetVector("_Lightning", strike);
         sun.color = Color.Lerp(baseSunColor, new Color(.74f, .84f, 1f), strike.w);
         sun.intensity = (PowerOutageActive ? 0f : baseSunIntensity) + 3.6f * strike.w;

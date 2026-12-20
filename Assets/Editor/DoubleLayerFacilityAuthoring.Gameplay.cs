@@ -148,6 +148,7 @@ public static partial class DoubleLayerFacilityAuthoring
             group.FindPropertyRelative("bossCount").intValue = count;
             group.FindPropertyRelative("bossHealth").floatValue = index == 0 ? 50000f : 1000f;
             group.FindPropertyRelative("coreDamage").floatValue = index == 0 ? 15f : 1f;
+            group.FindPropertyRelative("hideBossHealthBar").boolValue = index != 0;
             group.FindPropertyRelative("escortCount").intValue = 0;
             group.FindPropertyRelative("escortPrefab").objectReferenceValue = null;
             group.FindPropertyRelative("spawnInterval").floatValue = interval;
@@ -284,12 +285,7 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         ConfigureFacilityBossGroups(manager, instances, RequiredEnemy(TF04FoundryBossAuthoring.PrefabPath));
         var sunController = UnityEngine.Object.FindFirstObjectByType<SunPositionController>();
-        if (sunController != null)
-        {
-            var sun = new SerializedObject(sunController);
-            sun.FindProperty("wavesToEnd").intValue = FacilityWaveCount;
-            sun.ApplyModifiedPropertiesWithoutUndo();
-        }
+        if (sunController != null) ConfigureFacilitySunClock(sunController);
         ValidateFacilityGameplay(world);
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save facility waves.");
@@ -583,19 +579,22 @@ public static partial class DoubleLayerFacilityAuthoring
         var groups = data.FindProperty("bossGroups");
         if (groups.arraySize != 5)
             throw new InvalidOperationException("Facility Boss battle requires TF-04 plus four drone groups.");
+        if (groups.GetArrayElementAtIndex(0).FindPropertyRelative("hideBossHealthBar").boolValue)
+            throw new InvalidOperationException("TF-04 requires a dedicated Boss HUD health bar.");
         var hurricane = RequiredEnemy(HurricaneDroneAuthoring.EnemyPrefabPath);
         var typhoon = RequiredEnemy(TyphoonDroneAuthoring.PrefabPath);
         for (int i = 1; i < groups.arraySize; i++)
         {
             var group = groups.GetArrayElementAtIndex(i);
             bool isHurricane = i is 1 or 3;
-            if (group.FindPropertyRelative("bossCount").intValue != (isHurricane ? 30 : 20) ||
+            if (!group.FindPropertyRelative("hideBossHealthBar").boolValue ||
+                group.FindPropertyRelative("bossCount").intValue != (isHurricane ? 30 : 20) ||
                 !Mathf.Approximately(group.FindPropertyRelative("spawnInterval").floatValue,
                     isHurricane ? .45f : .55f) ||
                 group.FindPropertyRelative("bossPrefab").objectReferenceValue != (isHurricane ? hurricane : typhoon))
                 throw new InvalidOperationException("Facility drone Boss groups are inconsistent.");
         }
-        Debug.Log("FACILITY_BOSS_GROUPS_PASS: each route has 30 Hurricane / 20 Typhoon drones with interval spawning.");
+        Debug.Log("FACILITY_BOSS_GROUPS_PASS: only TF-04 has a Boss HUD health bar; each route has 30 Hurricane / 20 Typhoon drones with interval spawning.");
     }
 
     private static void ValidateFacilityWaveSchedule(GameObject world, EnemySpawnPoint[] entrances)

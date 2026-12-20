@@ -14,7 +14,8 @@ public sealed class SunPositionController : MonoBehaviour
     [SerializeField] private Light sun;
     [SerializeField] private ProgressSource progressSource = ProgressSource.InGameTime;
     [SerializeField, Range(0f, 24f)] private float startHour = 9f;
-    [SerializeField, Range(0f, 24f)] private float endHour = 17f;
+    [SerializeField, Min(0f), Tooltip("允许超过 24 点以跨越午夜。")]
+    private float endHour = 17f;
     [SerializeField, Min(0.01f)] private float durationSeconds = 600f;
     [SerializeField, Min(1)] private int wavesToEnd = 3;
     [SerializeField] private AnimationCurve progressCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
@@ -42,7 +43,7 @@ public sealed class SunPositionController : MonoBehaviour
         if (sun == null) sun = GetComponent<Light>();
         progressSource = source;
         startHour = Mathf.Clamp(fromHour, 0f, 24f);
-        endHour = Mathf.Clamp(toHour, 0f, 24f);
+        endHour = Mathf.Max(0f, toHour);
         durationSeconds = Mathf.Max(0.01f, seconds);
         wavesToEnd = Mathf.Max(1, waveCount);
         targetProgress = 0f;
@@ -97,7 +98,7 @@ public sealed class SunPositionController : MonoBehaviour
     private void OnValidate()
     {
         startHour = Mathf.Clamp(startHour, 0f, 24f);
-        endHour = Mathf.Clamp(endHour, 0f, 24f);
+        endHour = Mathf.Max(0f, endHour);
         durationSeconds = Mathf.Max(0.01f, durationSeconds);
         wavesToEnd = Mathf.Max(1, wavesToEnd);
         if (progressCurve == null || progressCurve.length == 0)

@@ -1,3 +1,13 @@
+## 雷鸣工厂波次昼夜
+
+- 雷鸣工厂的 `SunPositionController` 复用 `WaveManager.CompletedWavesChanged`，开局 12:00，全场每清完一波推进一小时，沿用约 24 个游戏秒的过渡。第 12 波清场后过渡至 00:00，第 15 波清场后过渡至 03:00，重开恢复 12:00。
+- `FacilityNightLighting.SetHour` 按 24 小时循环计算灯光，凌晨镜像复用黄昏渐变，午夜前后保持月光、夜雾和厂内灯具。`ConfigureFacilitySunClock` 同时用于全量生成、更新昼夜和更新波次，保证总波数与目标时段一致。
+- 正式场景 Play Mode 使用波次事件探针通过 34 项检查，覆盖逐波目标、第一波的实际过渡、跨午夜停复电及重开。12:00、17:00 和 00:00 的同机位预览与记录位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/sun-progression/wave-clock-1200/`。未人工打完 15 波。
+
+## 雷鸣工厂首领血条
+
+- `WaveManager.BossGroup.hideBossHealthBar` 控制该组是否加入 `WaveStatusUI` 的首领血条列表。正式场景和 `ConfigureFacilityBossGroups` 都只让 TF-04 显示专属血条。四组增援无人机沿用原有生成与结算，普通敌人没有血条显示入口。
+
 ## 局内左下角玩家血量 HUD（2026-12-19）
 
 - `VisorHud.Offset` 的水平/垂直曲面二次项反向，修正凹凸模拟方向；跳跃/落地的 `Motion` 脉冲未改。
@@ -428,7 +438,7 @@
 
 ## 2026-12-14 雷鸣工厂停电
 
-- 方向光上的 `FacilityNightLighting.PowerOutage.cs` 监听本场景 `EnemyInstance.Spawned`，按 RunId 去重。默认第 9 波首敌触发，持续 30 个游戏秒，Inspector 可调整，波次 0 为仅手动。运行时组件菜单可触发停电或恢复供电。暂停冻结计时，换局和禁用时复位，`GameEventFeedbackUI` 提示停电及定时复电。
+- 方向光上的 `FacilityNightLighting.PowerOutage.cs` 监听本场景 `EnemyInstance.Spawned`，按局和波次去重。雷鸣工厂由 `ConfigureNightLighting` 配置第 8、11、14 波首敌调用 `TriggerPowerOutage`，每次使用原 30 个游戏秒设置。波次列表为空时可沿用旧场景的单波设置，雷鸣工厂将该备用字段设为 0，清空列表后仅手动触发。运行时组件菜单可触发停电或恢复供电。暂停冻结计时，换局和禁用时复位，`GameEventFeedbackUI` 提示停电及定时复电。
 - 灯具与自发光材质共用 `Circuit` 分类。停电时启用 15 盏一层备用红灯，保留 12 盏旋转警示灯及道路、楼梯引导条和航空障碍灯。主光基础强度归零，`SetLightning` 同时驱动方向光和环境光，使有顶棚的下层在闪电时可见。复电按当前时刻重新计算。
 - Unity 渲染与 Play Mode 探针验证实际出怪口触发、重复出怪、闪光回落、暂停、提示、复电、跨时段和换局。移出探针后正式编译及 `ValidateSavedScene` 通过。外场、核心和一层三组对比图、源码和验证日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000004`。
 
@@ -436,6 +446,8 @@
 
 - 方向光 `Directional Light` 上的 `FacilityLightning` 按游戏时间随机间隔 12～28 秒触发，最短和最长设成相同值可固定间隔。雷声默认延迟 2 秒，设为 0 可同步播放。进入游戏后，组件菜单「预览闪电与雷声（运行时）」可立即触发。每次雷声独立计时，暂停时冻结，换局取消。
 - `DoubleLayerFacilityAuthoring.ConfigureNightLighting` 负责挂载组件并绑定 `Assets/Models/FacilityPeriphery/Thunder.wav`。昼夜共用 `FactoryNightSky.shader` 绘制分叉与云光，`FacilityNightLighting.SetLightning` 在对应时刻的日月光上叠加闪光。
+- 如果现有雷鸣工厂场景缺少太阳引用或昼夜组件，调用 `DoubleLayerFacilityAuthoring.UpdateNightLighting` 可从场景方向光恢复绑定、补齐昼夜与闪电组件并保存场景，无需全量重建地图。
+- 2026-12-20 从游戏菜单载入场景后，Play Mode 测到两次自动闪电间隔 18.980 秒、13.533 秒，第一声雷延迟 2.002 秒，闪光衰减后方向光强度恢复。预览图与日志位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/lightning/`。
 - Unity 昼夜渲染、Play Mode 间隔与延迟、重叠、暂停、禁用和复位探针通过，移出探针后 `ValidateSavedScene` 通过。预览、合成脚本、改前备份和验证日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000003`。
 
 ## 2026-12-14 雷鸣工厂夜景

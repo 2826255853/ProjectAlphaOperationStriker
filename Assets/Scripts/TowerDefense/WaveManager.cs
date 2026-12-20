@@ -30,6 +30,8 @@ public sealed class WaveManager : MonoBehaviour
         [Min(1)] public int bossCount = 1;
         [Min(1f)] public float bossHealth = 1000f;
         [Min(0f)] public float coreDamage = 15f;
+        [Tooltip("隐藏该组单位在玩家界面上的专属首领血条。")]
+        public bool hideBossHealthBar;
         [Min(0)] public int escortCount;
         [Tooltip("随行普通怪预制体，留空使用入口默认怪物。")]
         public GameObject escortPrefab;
@@ -104,7 +106,8 @@ public sealed class WaveManager : MonoBehaviour
                 bool isBoss = i < count;
                 var enemy = point.SpawnInvasionEnemy(i + 1, total, isBoss ? group.bossPrefab : group.escortPrefab,
                     isBoss ? group : null);
-                if (isBoss && enemy.Resolution == EnemyInstance.ResolutionState.Alive) bosses.Add(enemy);
+                if (isBoss && !group.hideBossHealthBar && enemy.Resolution == EnemyInstance.ResolutionState.Alive)
+                    bosses.Add(enemy);
                 if (i + 1 < total) yield return new WaitForSeconds(Mathf.Max(0.05f, group.spawnInterval));
             }
         }
