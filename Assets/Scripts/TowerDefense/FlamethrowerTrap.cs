@@ -35,8 +35,8 @@ public sealed class FlamethrowerTrap : MonoBehaviour
     private FlamethrowerFeedback feedback;
     private AttackState state;
     private double stateTime;
-    private readonly HashSet<EnemyHealth> hitThisBurst = new HashSet<EnemyHealth>();
-    private readonly List<EnemyHealth> attackTargets = new List<EnemyHealth>();
+    private readonly HashSet<(EnemyHealth Enemy, int LeaseVersion)> hitThisBurst = new();
+    private readonly List<(EnemyHealth Enemy, EnemyInstance Identity, int LeaseVersion)> attackTargets = new();
     private readonly List<Collider> bodyColliders = new List<Collider>();
     private readonly HashSet<Collider> overlaps = new HashSet<Collider>();
     private Collider[] overlapBuffer = new Collider[32];
@@ -167,21 +167,23 @@ public sealed class FlamethrowerTrap : MonoBehaviour
 
     private bool HasTargetInRange()
     {
-        return CollectAttackTargets(attackTargets) > 0;
+        return CollectAttackTargets(null, attackTargets) > 0;
     }
 
     private void ApplyBurstDamage()
     {
-        CollectAttackTargets(attackTargets);
+        CollectAttackTargets(null, attackTargets);
         for (int i = 0; i < attackTargets.Count; i++)
         {
-            EnemyHealth enemy = attackTargets[i];
-            if (!IsLivingTarget(enemy) || !hitThisBurst.Add(enemy)) continue;
+            var (enemy, identity, leaseVersion) = attackTargets[i];
+            if (!IsLivingTarget(enemy) || (identity != null && identity.LeaseVersion != leaseVersion)
+                || !hitThisBurst.Add((enemy, leaseVersion))) continue;
             // Sample on application; the independent burn retains this DPS after upgrades.
             float effectiveDirectDamage = trap.GetEffectiveDamage(directDamage);
             float effectiveBurnDps = trap.GetEffectiveDamage(burnDamagePerSecond);
             enemy.TakeDamage(effectiveDirectDamage, TrapDamageType.Fire);
-            FireStatusEffect.Ignite(enemy, burnDuration, effectiveBurnDps);
+            if (identity == null || identity.LeaseVersion == leaseVersion)
+                FireStatusEffect.Ignite(enemy, burnDuration, effectiveBurnDps);
         }
     }
 
@@ -189,25 +191,38 @@ public sealed class FlamethrowerTrap : MonoBehaviour
     public int CollectAttackTargets(List<EnemyHealth> results)
     {
         if (results == null) throw new System.ArgumentNullException(nameof(results));
-        results.Clear();
+        return CollectAttackTargets(results, null);
+    }
+
+    private int CollectAttackTargets(List<EnemyHealth> results,
+        List<(EnemyHealth Enemy, EnemyInstance Identity, int LeaseVersion)> targets)
+    {
+        results?.Clear();
+        targets?.Clear();
         var enemies = EnemyHealth.ActiveSnapshot;
         if (enemies.Length == 0) return 0;
         CollectBodyOverlaps();
         Matrix4x4 toLocal = AttackVolumeMatrix.inverse;
         for (int i = 0; i < enemies.Length; i++)
         {
-            if (IsLivingTarget(enemies[i]) && BodyTouchesSpray(enemies[i], toLocal)) results.Add(enemies[i]);
+            EnemyHealth enemy = enemies[i];
+            if (!IsLivingTarget(enemy)) continue;
+            EnemyInstance identity = enemy.GetComponentInParent<EnemyInstance>();
+            if (!BodyTouchesSpray(identity != null ? identity.transform : enemy.transform, toLocal)) continue;
+            results?.Add(enemy);
+            targets?.Add((enemy, identity, identity != null ? identity.LeaseVersion : 0));
         }
         overlaps.Clear();
-        return results.Count;
+        return results != null ? results.Count : targets.Count;
     }
 
     /// <summary>Check the enemy's body colliders, falling back to its root for collider-free targets.</summary>
     public bool IsInAttackVolume(EnemyHealth enemy)
     {
         if (!IsLivingTarget(enemy)) return false;
+        EnemyInstance identity = enemy.GetComponentInParent<EnemyInstance>();
         CollectBodyOverlaps();
-        bool touches = BodyTouchesSpray(enemy, AttackVolumeMatrix.inverse);
+        bool touches = BodyTouchesSpray(identity != null ? identity.transform : enemy.transform, AttackVolumeMatrix.inverse);
         overlaps.Clear();
         return touches;
     }
@@ -231,10 +246,8 @@ public sealed class FlamethrowerTrap : MonoBehaviour
         System.Array.Clear(overlapBuffer, 0, count);
     }
 
-    private bool BodyTouchesSpray(EnemyHealth enemy, Matrix4x4 toLocal)
+    private bool BodyTouchesSpray(Transform body, Matrix4x4 toLocal)
     {
-        EnemyInstance identity = enemy.GetComponentInParent<EnemyInstance>();
-        Transform body = identity != null ? identity.transform : enemy.transform;
         body.GetComponentsInChildren(false, bodyColliders);
         bool hasBodyCollider = false;
         foreach (Collider collider in bodyColliders)

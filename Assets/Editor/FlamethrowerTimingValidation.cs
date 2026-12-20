@@ -272,7 +272,7 @@ public static class FlamethrowerTimingValidation
         InvokeInEditMode(trap, "Awake");
     }
 
-    private static void InvokeInEditMode(MonoBehaviour behaviour, string method)
+    internal static void InvokeInEditMode(MonoBehaviour behaviour, string method)
     {
         if (Application.isPlaying) return;
         const System.Reflection.BindingFlags flags =
@@ -286,6 +286,8 @@ public static class FlamethrowerTimingValidation
         root.transform.position = position;
         EnemyHealth enemy = root.AddComponent<EnemyHealth>();
         enemy.ResetHealth();
+        // The attack scan uses the registry populated by EnemyHealth.OnEnable.
+        InvokeInEditMode(enemy, "OnEnable");
         return enemy;
     }
 
@@ -299,7 +301,12 @@ public static class FlamethrowerTimingValidation
     private static void Cleanup()
     {
         for (int i = owned.Count - 1; i >= 0; i--)
-            if (owned[i] != null) Object.DestroyImmediate(owned[i]);
+        {
+            GameObject root = owned[i];
+            if (root == null) continue;
+            if (root.TryGetComponent(out EnemyHealth enemy)) InvokeInEditMode(enemy, "OnDisable");
+            Object.DestroyImmediate(root);
+        }
         owned.Clear();
     }
 

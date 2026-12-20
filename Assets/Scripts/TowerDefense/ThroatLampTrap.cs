@@ -30,7 +30,10 @@ public sealed class ThroatLampTrap : MonoBehaviour
     private Vector3 deployedBearingPosition;
     private bool deploying;
     private TrapInstance trap;
-    public EnemyInstance CurrentTarget { get; private set; }
+    private EnemyInstance currentTarget;
+    private int currentTargetLease;
+    public EnemyInstance CurrentTarget => currentTarget != null && currentTarget.LeaseVersion == currentTargetLease
+        ? currentTarget : null;
     public Vector3 InterceptPoint { get; private set; }
     public ThroatLampState State { get; private set; }
     public int ShotCount { get; private set; }
@@ -96,10 +99,11 @@ public sealed class ThroatLampTrap : MonoBehaviour
         if (!isActiveAndEnabled || !HasBoundRig || deltaTime <= 0f
             || GetComponentInParent<TrapPlacementPreview>() != null) return;
         clock += deltaTime;
-        if (!CanTarget(CurrentTarget))
+        EnemyInstance target = CurrentTarget;
+        if (!CanTarget(target))
         {
             CancelCharge();
-            CurrentTarget = null;
+            target = null;
             float nearest = float.PositiveInfinity;
             foreach (EnemyInstance candidate in EnemyInstance.ActiveSnapshot)
             {
@@ -107,14 +111,16 @@ public sealed class ThroatLampTrap : MonoBehaviour
                 float distance = (PlasmaProjectile.AimPosition(candidate) - nozzle.position).sqrMagnitude;
                 if (distance >= nearest) continue;
                 nearest = distance;
-                CurrentTarget = candidate;
+                target = candidate;
             }
+            currentTarget = target;
+            currentTargetLease = target != null ? target.LeaseVersion : 0;
             velocityTracker.Reset();
         }
 
         HasInterceptPoint = false;
-        if (CurrentTarget == null) { State = ThroatLampState.Idle; return; }
-        Vector3 position = PlasmaProjectile.AimPosition(CurrentTarget);
+        if (target == null) { InterceptPoint = default; State = ThroatLampState.Idle; return; }
+        Vector3 position = PlasmaProjectile.AimPosition(target);
         Vector3 velocity = velocityTracker.Sample(position, clock, 0.12f);
         HasInterceptPoint = MissileAimSolver.TrySolveIntercept(nozzle.position, position, velocity,
             projectileSpeed, out Vector3 point, out _, detectionRange / projectileSpeed * 2f);
@@ -196,8 +202,9 @@ public sealed class ThroatLampTrap : MonoBehaviour
     {
         if (trap != null) trap.DeploymentStarted -= BeginDeployment;
         CancelCharge();
-        CurrentTarget = null;
+        currentTarget = null;
         HasInterceptPoint = false;
+        InterceptPoint = default;
         velocityTracker.Reset();
     }
 }

@@ -24,20 +24,22 @@ public sealed class GroundSpikeTrap : MonoBehaviour
     private struct Motion
     {
         internal EnemyHealth Enemy;
+        internal EnemyInstance Identity;
+        internal int LeaseVersion;
         internal Vector3 Previous;
         internal Vector3 Current;
     }
 
-    private static Dictionary<EnemyHealth, Vector3> framePositions = new Dictionary<EnemyHealth, Vector3>();
-    private static Dictionary<EnemyHealth, Vector3> priorFramePositions = new Dictionary<EnemyHealth, Vector3>();
+    private static Dictionary<(EnemyHealth Enemy, int LeaseVersion), Vector3> framePositions = new();
+    private static Dictionary<(EnemyHealth Enemy, int LeaseVersion), Vector3> priorFramePositions = new();
     private static readonly List<Motion> frameMotion = new List<Motion>();
     private static int sampledFrame = -1;
     private static int enabledSpikes;
 
-    private Dictionary<EnemyHealth, Vector3> tickPositions = new Dictionary<EnemyHealth, Vector3>();
-    private Dictionary<EnemyHealth, Vector3> priorTickPositions = new Dictionary<EnemyHealth, Vector3>();
+    private Dictionary<(EnemyHealth Enemy, int LeaseVersion), Vector3> tickPositions = new();
+    private Dictionary<(EnemyHealth Enemy, int LeaseVersion), Vector3> priorTickPositions = new();
     private readonly List<Motion> tickMotion = new List<Motion>();
-    private readonly HashSet<EnemyHealth> hitThisAttack = new HashSet<EnemyHealth>();
+    private readonly HashSet<(EnemyHealth Enemy, int LeaseVersion)> hitThisAttack = new();
     private int lastOperationalFrame = -2;
     private TrapInstance trap;
     private Vector3 restPosition;
@@ -167,22 +169,26 @@ public sealed class GroundSpikeTrap : MonoBehaviour
         return trap.IsOperational;
     }
 
-    private static void CollectMotion(ref Dictionary<EnemyHealth, Vector3> current,
-        ref Dictionary<EnemyHealth, Vector3> previous, List<Motion> motion)
+    private static void CollectMotion(ref Dictionary<(EnemyHealth Enemy, int LeaseVersion), Vector3> current,
+        ref Dictionary<(EnemyHealth Enemy, int LeaseVersion), Vector3> previous, List<Motion> motion)
     {
         (current, previous) = (previous, current);
         current.Clear();
         motion.Clear();
         foreach (EnemyHealth enemy in EnemyHealth.ActiveSnapshot)
         {
-            if (!IsGroundTarget(enemy)) continue;
+            if (!IsGroundTarget(enemy, out EnemyInstance identity)) continue;
+            int leaseVersion = identity != null ? identity.LeaseVersion : 0;
+            var lease = (enemy, leaseVersion);
             Vector3 feet = FeetPosition(enemy);
-            current.Add(enemy, feet);
+            current.Add(lease, feet);
             motion.Add(new Motion
             {
                 Enemy = enemy,
+                Identity = identity,
+                LeaseVersion = leaseVersion,
                 Current = feet,
-                Previous = previous.TryGetValue(enemy, out Vector3 last) ? last : feet
+                Previous = previous.TryGetValue(lease, out Vector3 last) ? last : feet
             });
         }
         previous.Clear();
@@ -234,7 +240,8 @@ public sealed class GroundSpikeTrap : MonoBehaviour
             if (!trap.IsOperational || !isActiveAndEnabled) break;
             Motion sample = motion[i];
             EnemyHealth enemy = sample.Enemy;
-            if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead || !enemy.IsTargetable) continue;
+            if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead || !enemy.IsTargetable
+                || (sample.Identity != null && sample.Identity.LeaseVersion != sample.LeaseVersion)) continue;
             Vector3 previous = usePrevious ? sample.Previous : sample.Current;
             Vector3 a = toLocal.MultiplyPoint3x4(Vector3.Lerp(previous, sample.Current, start));
             Vector3 b = toLocal.MultiplyPoint3x4(Vector3.Lerp(previous, sample.Current, end));
@@ -252,16 +259,17 @@ public sealed class GroundSpikeTrap : MonoBehaviour
             if (!contact) continue;
             found = true;
             delay = Mathf.Min(delay, fraction * step);
-            if (applyDamage && hitThisAttack.Add(enemy))
+            if (applyDamage && hitThisAttack.Add((enemy, sample.LeaseVersion)))
                 enemy.TakeDamage(trap.GetEffectiveDamage(damage), TrapDamageType.Melee);
         }
         return found;
     }
 
-    private static bool IsGroundTarget(EnemyHealth enemy)
+    private static bool IsGroundTarget(EnemyHealth enemy, out EnemyInstance identity)
     {
+        identity = null;
         if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead || !enemy.IsTargetable) return false;
-        EnemyInstance identity = enemy.GetComponentInParent<EnemyInstance>();
+        identity = enemy.GetComponentInParent<EnemyInstance>();
         MonsterPathFollower follower = enemy.GetComponentInParent<MonsterPathFollower>();
         return (identity != null || follower != null)
             && (identity == null || identity.MonsterType != MonsterType.Flying)

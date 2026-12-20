@@ -169,6 +169,7 @@ public static class FlamethrowerAttackVolumeValidation
         root.transform.position = position;
         EnemyHealth health = root.AddComponent<EnemyHealth>();
         health.ResetHealth();
+        FlamethrowerTimingValidation.InvokeInEditMode(health, "OnEnable");
         return health;
     }
 
@@ -182,7 +183,13 @@ public static class FlamethrowerAttackVolumeValidation
     private static void Cleanup()
     {
         for (int i = owned.Count - 1; i >= 0; i--)
-            if (owned[i] != null) Object.DestroyImmediate(owned[i]);
+        {
+            GameObject root = owned[i];
+            if (root == null) continue;
+            if (root.TryGetComponent(out EnemyHealth health))
+                FlamethrowerTimingValidation.InvokeInEditMode(health, "OnDisable");
+            Object.DestroyImmediate(root);
+        }
         owned.Clear();
     }
 

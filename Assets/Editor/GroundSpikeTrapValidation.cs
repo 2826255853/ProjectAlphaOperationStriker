@@ -92,8 +92,7 @@ public static class GroundSpikeTrapValidation
         EnemyHealth downstairs = Enemy(new Vector3(0f, -3f, 0f));
         EnemyHealth corpse = Enemy(Vector3.zero);
         typeof(EnemyHealth).GetProperty("CurrentHealth").SetValue(corpse, 0f);
-        EnemyHealth playerLike = New("Non-monster", Vector3.zero).AddComponent<EnemyHealth>();
-        playerLike.ResetHealth();
+        EnemyHealth playerLike = AddEnemyHealth(New("Non-monster", Vector3.zero));
         spikes.Tick(0.1f);
         Check(a.CurrentHealth == 60f && b.CurrentHealth == 60f, "multiple ground enemies hit once");
         Check(flying.CurrentHealth == 100f && upstairs.CurrentHealth == 100f && downstairs.CurrentHealth == 100f
@@ -216,7 +215,7 @@ public static class GroundSpikeTrapValidation
             AssetDatabase.LoadAssetAtPath<TrapDefinition>(GroundSpikeTrapAuthoring.DefinitionPath),
             out TrapInstance replacement, out _), "released footprint accepts replacement immediately");
         grid.RemoveTrap(replacement);
-        Object.DestroyImmediate(victim.gameObject);
+        DestroyFixture(victim.gameObject);
     }
 
     private static void ValidateCombatPermissions()
@@ -297,8 +296,15 @@ public static class GroundSpikeTrapValidation
     {
         GameObject root = New("Test ground enemy", position);
         root.AddComponent<MonsterPathFollower>();
+        return AddEnemyHealth(root);
+    }
+
+    private static EnemyHealth AddEnemyHealth(GameObject root)
+    {
         EnemyHealth health = root.AddComponent<EnemyHealth>();
         health.ResetHealth();
+        // Edit Mode does not register ordinary MonoBehaviours through OnEnable.
+        Invoke(health, "OnEnable");
         return health;
     }
 
@@ -328,7 +334,15 @@ public static class GroundSpikeTrapValidation
 
     private static void Cleanup()
     {
-        for (int i = owned.Count - 1; i >= 0; i--) if (owned[i] != null) Object.DestroyImmediate(owned[i]);
+        for (int i = owned.Count - 1; i >= 0; i--) DestroyFixture(owned[i]);
         owned.Clear();
+    }
+
+    private static void DestroyFixture(Object fixture)
+    {
+        if (fixture == null) return;
+        if (fixture is GameObject root && root.TryGetComponent(out EnemyHealth health))
+            Invoke(health, "OnDisable");
+        Object.DestroyImmediate(fixture);
     }
 }

@@ -62,6 +62,7 @@ public sealed class XM777Trap : MonoBehaviour
     private readonly List<PendingImpact> pendingImpacts = new List<PendingImpact>();
     private TrapInstance trap;
     private EnemyInstance currentTarget;
+    private int currentTargetLease;
     private bool selectTargetAfterShot;
     private MissileVelocityTracker velocityTracker = new MissileVelocityTracker();
     private Quaternion restYawRotation;
@@ -84,7 +85,8 @@ public sealed class XM777Trap : MonoBehaviour
     private float clock;
     [SerializeField] private float nextShotTime;
 
-    public EnemyInstance CurrentTarget => currentTarget;
+    public EnemyInstance CurrentTarget => currentTarget != null && currentTarget.LeaseVersion == currentTargetLease
+        ? currentTarget : null;
     public Vector3 InterceptPoint { get; private set; }
     public bool HasInterceptPoint { get; private set; }
     public float TimeToImpact { get; private set; }
@@ -256,23 +258,26 @@ public sealed class XM777Trap : MonoBehaviour
         // Keep one living target through aiming and cooldown. A closer enemy
         // must not restart aim before this shot, but a target inside the
         // minimum range must be replaced so it cannot stall the artillery.
-        if (selectTargetAfterShot || !IsLivingGroundEnemy(currentTarget)
-            || IsTooCloseForArtillery(currentTarget))
+        EnemyInstance target = CurrentTarget;
+        if (selectTargetAfterShot || !IsLivingGroundEnemy(target) || IsTooCloseForArtillery(target))
         {
-            EnemyInstance selected = FindNearestVisibleGroundTarget();
-            if (selected != currentTarget)
+            target = FindNearestVisibleGroundTarget();
+            int targetLease = target != null ? target.LeaseVersion : 0;
+            if (target != currentTarget || targetLease != currentTargetLease)
             {
-                currentTarget = selected;
+                currentTarget = target;
+                currentTargetLease = targetLease;
                 velocityTracker.Reset();
             }
             selectTargetAfterShot = false;
         }
 
         HasInterceptPoint = false;
+        InterceptPoint = default;
         TimeToImpact = 0f;
-        if (currentTarget == null) return;
+        if (target == null) return;
 
-        Vector3 targetPosition = PlasmaProjectile.AimPosition(currentTarget);
+        Vector3 targetPosition = PlasmaProjectile.AimPosition(target);
         Vector3 velocity = velocityTracker.Sample(targetPosition, clock, velocitySmoothingSeconds);
         float shellSpeed = EffectiveShellSpeed;
         if (!IsInRange(HorizontalDistance(targetPosition))) return;
@@ -282,7 +287,7 @@ public sealed class XM777Trap : MonoBehaviour
             return;
 
         if (!IsInRange(HorizontalDistance(predictedPoint))) return;
-        if (!HasClearTargetPath(muzzle.position, predictedPoint, currentTarget)) return;
+        if (!HasClearTargetPath(muzzle.position, predictedPoint, target)) return;
 
         InterceptPoint = predictedPoint;
         HasInterceptPoint = true;
@@ -550,8 +555,10 @@ public sealed class XM777Trap : MonoBehaviour
     private void OnDisable()
     {
         currentTarget = null;
+        currentTargetLease = 0;
         selectTargetAfterShot = false;
         HasInterceptPoint = false;
+        InterceptPoint = default;
         velocityTracker.Reset();
         pendingImpacts.Clear();
     }
