@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>按实际行程驱动四足。支撑期脚掌相对地面静止，摆动期抬脚并折叠膝关节。</summary>
-public sealed class BombHoundGait : MonoBehaviour
+public sealed class BombHoundGait : MonoBehaviour, IEnemyPoolResettable
 {
     [Serializable]
     private sealed class Leg
@@ -22,6 +22,13 @@ public sealed class BombHoundGait : MonoBehaviour
             lowerRest = lower.localRotation;
             thighLength = (knee - hip).magnitude;
             shinLength = (ankle - knee).magnitude;
+        }
+
+        public void RestoreRestPose()
+        {
+            upper.SetLocalPositionAndRotation(hip, upperRest);
+            lower.SetLocalPositionAndRotation(knee, lowerRest);
+            paw.localPosition = ankle;
         }
 
         public void Pose(float cycle, float lift, float weight)
@@ -51,13 +58,35 @@ public sealed class BombHoundGait : MonoBehaviour
     private const float Stride = 2.4f;
     [SerializeField] private Transform chassis, payload;
     [SerializeField] private Leg[] legs;
+    private Vector3 chassisRest, payloadRest;
     private Vector3 lastPosition;
     private float cycle, weight;
+    private bool restPoseBound;
 
     private void Awake()
     {
+        BindRestPose();
         lastPosition = transform.position;
+    }
+
+    private void BindRestPose()
+    {
+        if (restPoseBound) return;
+        chassisRest = chassis.localPosition;
+        payloadRest = payload.localPosition;
         foreach (var leg in legs) leg.Bind();
+        restPoseBound = true;
+    }
+
+    public void ResetForPool()
+    {
+        BindRestPose();
+        chassis.localPosition = chassisRest;
+        payload.localPosition = payloadRest;
+        foreach (var leg in legs) leg.RestoreRestPose();
+        cycle = 0f;
+        weight = 0f;
+        lastPosition = transform.position;
     }
 
     private void LateUpdate()
@@ -68,7 +97,8 @@ public sealed class BombHoundGait : MonoBehaviour
         cycle = Mathf.Repeat(cycle + distance / Stride, 1f);
         weight = Mathf.MoveTowards(weight, distance > 0f ? 1f : 0f, Time.deltaTime * 10f);
         float lift = weight * (.033f * Mathf.Sin(cycle * 4f * Mathf.PI) - .025f);
-        chassis.localPosition = payload.localPosition = Vector3.up * lift;
+        chassis.localPosition = chassisRest + Vector3.up * lift;
+        payload.localPosition = payloadRest + Vector3.up * lift;
         foreach (var leg in legs) leg.Pose(cycle, lift, weight);
     }
 }
