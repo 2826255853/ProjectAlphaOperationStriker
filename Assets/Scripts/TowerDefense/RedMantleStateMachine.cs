@@ -20,7 +20,7 @@ public enum RedMantleState
 [DisallowMultipleComponent]
 [RequireComponent(typeof(MonsterPathFollower), typeof(EnemyHealth))]
 [DefaultExecutionOrder(-20)]
-public sealed class RedMantleStateMachine : MonoBehaviour
+public sealed class RedMantleStateMachine : MonoBehaviour, IEnemyPoolResettable
 {
     [Header("Lock-on fan")]
     [SerializeField, Min(0.1f)] private float lockDetectionRange = 10f;
@@ -590,6 +590,27 @@ public sealed class RedMantleStateMachine : MonoBehaviour
         hasDamageTarget = false;
         lockAccumulated = 0f;
         wasInitialized = false;
+    }
+
+    public void ResetForPool()
+    {
+        candidatePath.Clear();
+        state = RedMantleState.PatrolRun;
+        stateTime = 0f;
+        stateDuration = 0f;
+        lockAccumulated = 0f;
+        lockCooldownRemaining = 0f;
+        chaseElapsed = 0f;
+        nextRepathTime = 0f;
+        meleeCooldownRemaining = 0f;
+        jumpSlashCooldownRemaining = 0f;
+        lastMeleeSide = 1;
+        attackHitApplied = false;
+        hasDamageTarget = false;
+        playerTarget = null;
+        trapTarget = null;
+        wasInitialized = false;
+        simulationTime = 0f;
     }
 
     private static float PlanarDistance(Vector3 a, Vector3 b)

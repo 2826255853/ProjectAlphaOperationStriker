@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>Attack presentation and target damage for the mechanical spider.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(GroundEnemyCombat), typeof(EnemyHealth))]
-public sealed class MechanicalSpiderEnemy : MonoBehaviour
+public sealed class MechanicalSpiderEnemy : MonoBehaviour, IEnemyPoolResettable
 {
     [SerializeField] private Transform leftPincer;
     [SerializeField] private Transform rightPincer;
@@ -48,6 +48,29 @@ public sealed class MechanicalSpiderEnemy : MonoBehaviour
     private void OnDestroy()
     {
         if (combat != null) combat.Attacked -= HandleAttacked;
+    }
+
+    public void ResetForPool()
+    {
+        alert = false;
+        plateAngle = 0f;
+        pulsePhase = 0f;
+        strikeRemaining = 0f;
+        strikeDirection = default;
+        if (eyes != null) eyes.SetPropertyBlock(null);
+        if (dorsalPlate != null) dorsalPlate.localRotation = closedPlateRotation;
+        Transform[] pincers = { leftPincer, rightPincer };
+        if (pincerRestPositions != null)
+        {
+            for (int i = 0; i < pincers.Length && i < pincerRestPositions.Length; i++)
+                if (pincers[i] != null) pincers[i].localPosition = pincerRestPositions[i];
+        }
+        Transform[] saws = { leftSaw, rightSaw };
+        if (sawRestRotations != null)
+        {
+            for (int i = 0; i < saws.Length && i < sawRestRotations.Length; i++)
+                if (saws[i] != null) saws[i].localEulerAngles = sawRestRotations[i];
+        }
     }
 
     private void Update()

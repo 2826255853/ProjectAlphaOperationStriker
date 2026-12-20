@@ -22,7 +22,7 @@ public enum HurricaneDroneMode
 /// 开火时刻以动画事件 OnGunFire 的形式写在导入设置里（30 fps 的 22/26/30/46/50/54 帧）。
 /// </summary>
 [DisallowMultipleComponent]
-public class HurricaneDroneUnit : MonoBehaviour
+public class HurricaneDroneUnit : MonoBehaviour, IEnemyPoolResettable
 {
     public const string StateHover = "HD_Hover";
     public const string StateFlyForward = "HD_FlyForward";
@@ -135,6 +135,25 @@ public class HurricaneDroneUnit : MonoBehaviour
     }
 
     public void SetAimPoint(Vector3? worldPoint) => aimPoint = worldPoint;
+
+    void OnEnable()
+    {
+        if (animator == null) animator = GetComponent<Animator>();
+        if (animator != null && animator.runtimeAnimatorController != null)
+            ApplyMode(mode, true);
+    }
+
+    public void ResetForPool()
+    {
+        mode = HurricaneDroneMode.Hover;
+        aimPoint = null;
+        pendingShots = 0;
+        aimWeight = yawAngle = pitchAngle = yawVelocity = pitchVelocity = 0f;
+        attackEndsAt = -1f;
+        ShotsThisBurst = 0;
+        SetFlightPoseEnabled(false);
+        RestoreWeaponPose();
+    }
 
     public void SetFlightPoseEnabled(bool enabled)
     {

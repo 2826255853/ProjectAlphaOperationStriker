@@ -193,6 +193,39 @@ public sealed class MonsterPathFollower : MonoBehaviour
         flightHeight = Mathf.Max(0f, flightHeight);
     }
 
+    /// <summary>Clears every per-life movement, pathing and combat flag before pool reuse.</summary>
+    internal void ResetForPool()
+    {
+        waypoints.Clear();
+        authoredMissionRoute.Clear();
+        hasAuthoredMissionRoute = false;
+        arriveAtAuthoredRouteEnd = false;
+        authoredNextWaypoint = 0;
+        followingCombatPath = false;
+        CombatMovementPaused = false;
+        CombatSpeedMultiplier = 1f;
+        MissionMovementBlocked = false;
+        cinematicActive = false;
+        cinematicMileage = 0f;
+        travellingToRequiredWaypoint = false;
+        currentPathReachesDestination = false;
+        shutterHitCooldown = 0f;
+        lastMovementFrame = -1;
+        waypointIndex = 0;
+        initialized = false;
+        HasArrived = false;
+        flying = false;
+        pathGrid = null;
+        destination = null;
+        destinationPoint = default;
+        travelDirection = default;
+        targetCore = null;
+        finalCore = null;
+        lastPathTarget = default;
+        InterceptGroundStep = null;
+        Arrived = null;
+    }
+
     /// <summary>Called by EnemySpawnPoint immediately after an enemy is created.</summary>
     public void Initialize(MonsterPathGrid grid, Transform target, Vector3 fallbackTarget, Vector3 direction, float speed)
     {

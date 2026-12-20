@@ -43,6 +43,14 @@ internal sealed class CinderCyborgCombat
         PerformingSlam = false;
     }
 
+    public void ResetForPool()
+    {
+        Reset();
+        slamElapsed = 0f;
+        slamPoint = default;
+        nextChaseTime = 0f;
+    }
+
     public void BeginAttack(Vector3 target)
     {
         PerformingSlam = Chasing;

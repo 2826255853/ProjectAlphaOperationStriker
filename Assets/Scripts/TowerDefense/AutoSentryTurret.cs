@@ -141,7 +141,7 @@ public sealed class AutoSentryTurret : MonoBehaviour
         if (cooldownTime > 0f)
             cooldownTime = Mathf.Max(0f, cooldownTime - deltaTime);
 
-        bool hadValidTarget = IsValidTarget(target);
+        bool hadValidTarget = target != null && targetLease == target.LeaseVersion && IsValidTarget(target);
         if (!hadValidTarget) AcquireTarget();
         if (targetingFeedbackEnabled && !hadValidTarget && target != null)
             TargetAcquired?.Invoke(target);
@@ -190,8 +190,11 @@ public sealed class AutoSentryTurret : MonoBehaviour
             if (sqrDistance > bestSqrDistance || !HasLivingTarget(candidate)) continue;
             bestSqrDistance = sqrDistance;
             target = candidate;
+            targetLease = candidate.LeaseVersion;
         }
     }
+
+    private int targetLease;
 
     private bool IsValidTarget(EnemyInstance candidate)
     {

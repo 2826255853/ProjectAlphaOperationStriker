@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Procedural eight-leg gait and 57 mm cannon firing presentation.</summary>
-public sealed class ArtillerySpiderPresentation : MonoBehaviour
+public sealed class ArtillerySpiderPresentation : MonoBehaviour, IEnemyPoolResettable
 {
     [SerializeField] private Transform turret;
     [SerializeField] private Transform cannon;
@@ -57,6 +57,15 @@ public sealed class ArtillerySpiderPresentation : MonoBehaviour
             recoil = Mathf.MoveTowards(recoil, 0f, Time.deltaTime * 2.8f);
             cannon.localRotation = cannonRest * Quaternion.Euler(-recoil, 0f, 0f);
         }
+    }
+
+    public void ResetForPool()
+    {
+        gaitTime = 0f;
+        recoil = 0f;
+        if (cannon != null) cannon.localRotation = cannonRest;
+        for (int i = 0; i < legParts.Count; i++)
+            if (legParts[i].part != null) legParts[i].part.localRotation = legParts[i].rest;
     }
 
     public void Fire(Vector3 impactPoint)

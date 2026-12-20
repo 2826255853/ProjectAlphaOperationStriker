@@ -345,7 +345,7 @@ public sealed class MissileLauncherTurret : MonoBehaviour
 
     private void AcquireTarget()
     {
-        if (IsValidTarget(target)) return;
+        if (IsCurrentTargetValid()) return;
 
         EnemyInstance best = null;
         float bestSqrDistance = float.PositiveInfinity;
@@ -373,7 +373,13 @@ public sealed class MissileLauncherTurret : MonoBehaviour
         }
 
         target = best;
+        targetLease = best != null ? best.LeaseVersion : 0;
     }
+
+    private int targetLease;
+
+    private bool IsCurrentTargetValid() =>
+        target != null && targetLease == target.LeaseVersion && IsValidTarget(target);
 
     /// <summary>
     /// Compares two squared distances. The primary key decides unless the two

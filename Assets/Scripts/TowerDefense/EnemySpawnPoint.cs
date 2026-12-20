@@ -496,11 +496,17 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         Vector3 groundDirection = Vector3.ProjectOnPlane(direction, Vector3.up);
         Quaternion spawnRotation = bossMovement != null && groundDirection.sqrMagnitude > 0.001f
             ? Quaternion.LookRotation(groundDirection) : transform.rotation;
-        GameObject enemy = selectedPrefab != null
-            ? Instantiate(selectedPrefab, spawnPosition, spawnRotation, enemyParent)
-            : CreatePlaceholderEnemy(spawnPosition);
-
-        EnemyInstance instance = enemy.GetComponent<EnemyInstance>() ?? enemy.AddComponent<EnemyInstance>();
+        GameObject enemy;
+        EnemyInstance instance;
+        bool bossContext = boss != null || bossMovement != null;
+        if (!EnemyPool.TryAcquire(selectedPrefab, selectedType, bossContext, spawnPosition, spawnRotation,
+                enemyParent, out enemy, out instance))
+        {
+            enemy = selectedPrefab != null
+                ? Instantiate(selectedPrefab, spawnPosition, spawnRotation, enemyParent)
+                : CreatePlaceholderEnemy(spawnPosition);
+            instance = enemy.GetComponent<EnemyInstance>() ?? enemy.AddComponent<EnemyInstance>();
+        }
         MonsterPathFollower follower = enemy.GetComponent<MonsterPathFollower>() ?? enemy.AddComponent<MonsterPathFollower>();
         instance.MonsterType = selectedType;
         var names = MonsterSpeciesCatalog.GetNamesForPrefab(selectedPrefab != null ? selectedPrefab.name : null);

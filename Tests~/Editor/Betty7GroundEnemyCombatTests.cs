@@ -68,6 +68,9 @@ public sealed class Betty7GroundEnemyCombatTests
     public void IgnoringBettyStillAllowsAttackingOrdinaryTrap()
     {
         var ordinary = Create("Ordinary trap", new Vector3(2.7f, 0f, 1.5f)).AddComponent<TrapInstance>();
+        TrapDefinition definition = Resources.Load<TrapDefinition>("AutoSentryTurret");
+        Assert.That(definition, Is.Not.Null);
+        Invoke(ordinary, "Initialize", definition, Vector2Int.zero);
         Invoke(ordinary, "Awake");
         Invoke(ordinary, "OnEnable");
         Tick();
@@ -80,16 +83,16 @@ public sealed class Betty7GroundEnemyCombatTests
     [Test]
     public void ExistingBettyTargetIsDroppedBeforeNextScheduledScan()
     {
-        SetField("allowAttackGroundSpikes", true);
-        Tick();
-        Assert.That(combat.CurrentTarget, Is.EqualTo(betty.transform));
-        Assert.That(follower.CombatMovementPaused, Is.True);
+        // Betty7 is never targetable any more; a stale target injected into the combat state
+        // must still be dropped on the very next update without waiting for the repath timer.
         float health = betty.CurrentHealth;
-
-        SetField("allowAttackGroundSpikes", false);
+        follower.FollowCombatPath(new[] { new Vector3(2.5f, 0f, 1.5f) });
+        follower.CombatMovementPaused = true;
+        SetField("trapTarget", betty);
         SetField("nextRepathTime", float.PositiveInfinity);
-        SetField("nextAttackTime", 0f);
+
         Invoke(combat, "Update");
+
         Assert.That(combat.CurrentTarget, Is.Null);
         Assert.That(combat.IsAttacking, Is.False);
         Assert.That(follower.IsFollowingCombatPath, Is.False);
@@ -116,7 +119,7 @@ public sealed class Betty7GroundEnemyCombatTests
         typeof(GroundEnemyCombat).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
             .SetValue(combat, value);
 
-    private static void Invoke(object target, string method) =>
-        target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, null);
+    private static void Invoke(object target, string method, params object[] args) =>
+        target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, args);
 }
 #endif

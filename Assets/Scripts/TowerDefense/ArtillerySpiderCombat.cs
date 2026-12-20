@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(EnemyHealth), typeof(MonsterPathFollower))]
-public sealed class ArtillerySpiderCombat : MonoBehaviour
+public sealed class ArtillerySpiderCombat : MonoBehaviour, IEnemyPoolResettable
 {
     [SerializeField, Min(0f)] private float detectionRange = 20f;
     [SerializeField, Min(0f)] private float terminalRange = 5f;
@@ -27,6 +27,16 @@ public sealed class ArtillerySpiderCombat : MonoBehaviour
     {
         follower = GetComponent<MonsterPathFollower>();
         health = GetComponent<EnemyHealth>();
+    }
+
+    public void ResetForPool()
+    {
+        target = null;
+        targetPlayer = null;
+        targetTrap = null;
+        cooldown = 0f;
+        firePause = 0f;
+        if (follower != null) follower.CombatMovementPaused = false;
     }
 
     private void Update()

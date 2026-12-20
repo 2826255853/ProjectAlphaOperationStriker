@@ -2,7 +2,7 @@ using UnityEngine;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(GroundEnemyCombat))]
-public sealed class RiftbackAnimation : MonoBehaviour
+public sealed class RiftbackAnimation : MonoBehaviour, IEnemyPoolResettable
 {
     private static readonly int Idle = Animator.StringToHash("Base Layer.Idle");
     private static readonly int Walk = Animator.StringToHash("Base Layer.Walk");
@@ -31,19 +31,28 @@ public sealed class RiftbackAnimation : MonoBehaviour
 
     private void OnEnable()
     {
-        previousPosition = transform.position;
-        useHornRam = true;
-        state = 0;
-        combat.AttackStarted += PlayAttack;
+        ResetPresentationState();
+        if (combat != null) combat.AttackStarted += PlayAttack;
     }
 
     private void OnDisable()
     {
-        combat.AttackStarted -= PlayAttack;
+        if (combat != null) combat.AttackStarted -= PlayAttack;
         attackTarget = null;
-        if (state == GroundSlam && animator.isActiveAndEnabled)
+        if (state == GroundSlam && animator != null && animator.isActiveAndEnabled)
             animator.Play(Idle, 0, 0f);
     }
+
+    private void ResetPresentationState()
+    {
+        previousPosition = transform.position;
+        useHornRam = true;
+        state = 0;
+        slamTravel = 0f;
+        attackTarget = null;
+    }
+
+    public void ResetForPool() => ResetPresentationState();
 
     [ContextMenu("预览绯甲角兽咆哮扑地")]
     public void PlayGroundSlam()

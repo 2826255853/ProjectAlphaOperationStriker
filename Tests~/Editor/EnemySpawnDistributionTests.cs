@@ -112,7 +112,7 @@ public sealed class EnemySpawnDistributionTests
         var instances = new List<EnemyInstance>();
         for (int index = 1; index <= 9; index++)
         {
-            var instance = (EnemyInstance)createEnemy.Invoke(spawn, new object[] { 1, index });
+            var instance = (EnemyInstance)createEnemy.Invoke(spawn, new object[] { 1, index, 0, null, null });
             instances.Add(instance);
         }
 

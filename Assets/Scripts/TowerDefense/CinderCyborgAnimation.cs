@@ -2,7 +2,7 @@ using UnityEngine;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Animator), typeof(GroundEnemyCombat))]
-public sealed class CinderCyborgAnimation : MonoBehaviour
+public sealed class CinderCyborgAnimation : MonoBehaviour, IEnemyPoolResettable
 {
     public const string Idle = "CC19_Idle";
     public const string Walk = "CC19_Walk";
@@ -34,18 +34,26 @@ public sealed class CinderCyborgAnimation : MonoBehaviour
 
     void OnEnable()
     {
-        previousPosition = transform.position;
-        rightNext = false;
-        attacking = false;
-        motion = null;
-        combat.AttackStarted += BeginAttack;
+        ResetPresentationState();
+        if (combat != null) combat.AttackStarted += BeginAttack;
     }
 
     void OnDisable()
     {
-        combat.AttackStarted -= BeginAttack;
+        if (combat != null) combat.AttackStarted -= BeginAttack;
         attackTarget = null;
     }
+
+    void ResetPresentationState()
+    {
+        previousPosition = transform.position;
+        rightNext = false;
+        attacking = false;
+        motion = null;
+        attackTarget = null;
+    }
+
+    public void ResetForPool() => ResetPresentationState();
 
     void BeginAttack(Transform target)
     {

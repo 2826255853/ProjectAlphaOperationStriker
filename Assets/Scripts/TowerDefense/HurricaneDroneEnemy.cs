@@ -20,7 +20,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 [RequireComponent(typeof(MonsterPathFollower), typeof(EnemyHealth), typeof(HurricaneDroneUnit))]
 [DefaultExecutionOrder(-5)]
-public sealed class HurricaneDroneEnemy : MonoBehaviour
+public sealed class HurricaneDroneEnemy : MonoBehaviour, IEnemyPoolResettable
 {
     [Header("索敌")]
     [SerializeField, Min(0f), Tooltip("对地攻击的最大水平距离（米）。超出后只飞向核心。")]
@@ -124,6 +124,22 @@ public sealed class HurricaneDroneEnemy : MonoBehaviour
         ResumeMovement();
         target = null;
         targetIsPlayer = false;
+    }
+
+    public void ResetForPool()
+    {
+        Unsubscribe();
+        target = null;
+        targetIsPlayer = false;
+        nextTargetRefreshTime = 0f;
+        nextBurstTime = 0f;
+        lastPosition = transform.position;
+        lastYaw = transform.eulerAngles.y;
+        baseMoveSpeed = 0f;
+        movementPaused = false;
+        ShotsFired = 0;
+        TotalDamageDealt = 0f;
+        if (unit != null) unit.ResetForPool();
     }
 
     private void OnValidate()

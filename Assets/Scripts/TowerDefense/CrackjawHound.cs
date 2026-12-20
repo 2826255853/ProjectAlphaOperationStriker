@@ -3,7 +3,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 [RequireComponent(typeof(MonsterPathFollower), typeof(EnemyHealth))]
 [DefaultExecutionOrder(-10)]
-public sealed class CrackjawHound : MonoBehaviour
+public sealed class CrackjawHound : MonoBehaviour, IEnemyPoolResettable
 {
     [SerializeField, Min(0.01f)] private float obstructionDelay = 1.25f;
     [SerializeField, Min(0f)] private float biteDamage = 10f;
@@ -116,6 +116,12 @@ public sealed class CrackjawHound : MonoBehaviour
     private void OnDisable()
     {
         if (route) ResetMotion();
+    }
+
+    public void ResetForPool()
+    {
+        if (route) ResetMotion();
+        contactApplied = false;
     }
 }
 

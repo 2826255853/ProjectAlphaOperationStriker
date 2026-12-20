@@ -162,7 +162,7 @@ public sealed class FastRunnerTests
             var fastCount = 0;
             for (var index = 1; index <= 10; index++)
             {
-                var instance = (EnemyInstance)create.Invoke(spawn, new object[] { 1, index });
+                var instance = (EnemyInstance)create.Invoke(spawn, new object[] { 1, index, 0, null, null });
                 Assert.That(instance, Is.Not.Null);
                 spawned.Add(instance.gameObject);
 

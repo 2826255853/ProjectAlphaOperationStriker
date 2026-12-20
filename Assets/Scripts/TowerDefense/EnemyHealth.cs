@@ -72,6 +72,28 @@ public sealed class EnemyHealth : MonoBehaviour
 
     private bool deathRaised;
     private Dictionary<UnityEngine.Object, Vector2> slows;
+    private EnemyInstance owner;
+    private bool ownerResolved;
+
+    private EnemyInstance Owner
+    {
+        get
+        {
+            if (!ownerResolved)
+            {
+                owner = GetComponent<EnemyInstance>();
+                ownerResolved = true;
+            }
+            return owner;
+        }
+    }
+
+    /// <summary>Restores template baseline state before a pooled instance is rented again.</summary>
+    internal void ResetForPool()
+    {
+        SetProtected(false);
+        ResetHealth();
+    }
 
     public float MovementSpeedMultiplier { get; private set; } = 1f;
     public float AttackSpeedMultiplier { get; private set; } = 1f;
@@ -262,6 +284,8 @@ public sealed class EnemyHealth : MonoBehaviour
         float requestedAmount, bool categorized, DamageType damageType, bool legacyTyped, TrapDamageType legacyType,
         Vector3? hitPoint = null, Vector3 hitNormal = default)
     {
+        EnemyInstance identity = Owner;
+        if (identity != null && identity.IsIdleInPool) return default;
         if (IsProtected || deathRaised || IsDead || requestedAmount <= 0f || float.IsNaN(requestedAmount))
         {
             return default;
@@ -303,7 +327,7 @@ public sealed class EnemyHealth : MonoBehaviour
         ClearSlows();
         GetComponent<FireStatusEffect>()?.Clear();
         Died?.Invoke(this);
-        Destroy(gameObject);
+        if (identity == null || !identity.TryReleaseToPool()) Destroy(gameObject);
         return (true, true);
     }
 }

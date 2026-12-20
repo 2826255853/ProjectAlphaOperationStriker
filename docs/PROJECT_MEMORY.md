@@ -2350,3 +2350,9 @@
 - 炮塔、地面陷阱和玩家方常用弹体共享两类候选。`EnemyInstance.ActiveSnapshot` 在敌人启停或销毁后按需刷新，沿用 Unity 的枚举顺序。`EnemyHealth.ActiveSnapshot` 从原有注册表取快照，覆盖只挂血量组件的目标。快照不会因伤害回调停用敌人而被原地改写，消费方仍检查实时状态。
 - `GroundSpikeTrap` 在 `LateUpdate` 共享敌人前后两帧的足点，纯冷却帧只推进各地刺的时序，跨状态仍细分持续时间并扫掠。`PlasmaProjectile` 缓存瞄准体组件引用并读取实时边界，与 `MissileProjectile` 复用非分配球形扫掠，缓冲满载时重新收集完整命中。导弹挂架与武器在同帧共用无目标结果，敌人名单变化时可以立即重查。
 - 隔离 Play Mode 通过 16 项检查，覆盖等距选靶、防空优先、演出保护、停用、伤害回调中移除敌人、无碰撞体命中与溅射、扫掠缓冲满载、地刺高速穿越、跨楼层和跨冷却。107 个敌人的固定负载中，30 座密集阵单步索敌的中位数从 4.675 ms 降至 0.220 ms，20 枚等离子弹单步推进从 4.233 ms 降至 0.970 ms。记录与已移出的探针在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/CombatTargeting/20261220/`。雷鸣工厂 Windows Player 的整帧数据待采集。
+
+## 敌人对象池接入（2026-12-20）
+
+- 新增 `Assets/Scripts/TowerDefense/EnemyPool.cs`：按（预制体, MonsterType）分池管理空闲/租用、`Warm` 预热、`MaxIdlePerPool=24` / `MaxTotalPerPool=64` 限额、溢出回退原创建路径、重复归还拒绝、重置失败淘汰、`ClosePool` 与场景卸载清理及统计快照；组件通过 `IEnemyPoolResettable.ResetForPool` 清理每轮状态。
+- `EnemySpawnPoint.CreateEnemy` 先走对象池（首领、AfterThunder、SelfDestruct 模板回退原路径）；`EnemyHealth` 死亡、`EnemyInstance` 到达、`BombHoundEnemy` 自爆与 `GameFlowManager` 开发跳波改为退役归还。`EnemyInstance` 新增 `LeaseVersion` 与 `ResetForPool`，统一重置实例字段、血量（保护/减速/燃烧）、`MonsterPathFollower` 运行标志和各敌人组件状态；`AutoSentryTurret`、`MissileLauncherTurret`、`MissileLauncherWeapon`、`MissileProjectile` 的缓存目标按 `LeaseVersion` 校验。
+- 验证：`Tests~/Editor/EnemyPoolTests.cs` 8/8 通过（`C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyPool/tests/20261220-173855-312/editmode-results.xml`）；PlayMode `EconomyAcceptanceTests` 已验证实景击杀、漏怪、空闲实例忽略伤害与复用，原失败项为既有波次计数断言（非池化修改导致）。4 项既有测试夹具失配记录见 `.workbuddy/memory/2026-12-20.md`。

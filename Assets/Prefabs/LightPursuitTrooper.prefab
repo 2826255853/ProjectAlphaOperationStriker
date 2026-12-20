@@ -73,6 +73,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHealth: 40
+  hitEffectType: 0
   fireResistancePercent: 0
   electricResistancePercent: 0
   frostResistancePercent: 0
@@ -94,6 +95,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonsterPathFollower
   moveSpeed: 2
   turnSpeed: 720
+  turnBeforeMoving: 0
   stoppingDistance: 0.05
   flying: 0
   flightHeight: 3
@@ -113,10 +115,10 @@ MonoBehaviour:
   playerDisengageDistance: 12
   roadHeightTolerance: 0.6
   trapDetectionDistance: 7
-  allowAttackGroundSpikes: 0
   attackRange: 1.35
   attackDamage: 8
   attackInterval: 0.8
+  attackWindup: 0
   repathInterval: 0.25
 --- !u!114 &7291892408885305448
 MonoBehaviour:

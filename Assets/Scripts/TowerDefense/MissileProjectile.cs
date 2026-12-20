@@ -60,6 +60,7 @@ public sealed class MissileProjectile : TrapAirborneProjectile
     [SerializeField] private MissileLauncherTurret turret;
 
     private EnemyInstance target;
+    private int targetLease;
     private Vector3 fallbackPoint;
     private Vector3 interceptPoint;
     private float travelledDistance;
@@ -161,6 +162,7 @@ public sealed class MissileProjectile : TrapAirborneProjectile
     {
         turret = owner;
         target = trackedTarget;
+        targetLease = trackedTarget != null ? trackedTarget.LeaseVersion : 0;
         fallbackPoint = fallbackInterceptPoint;
         interceptPoint = fallbackInterceptPoint;
         velocityTracker = new MissileVelocityTracker();
@@ -246,7 +248,7 @@ public sealed class MissileProjectile : TrapAirborneProjectile
         // collider at all (EnemyInstance only adds one when a renderer exists).
         if (IsWithinFuse(transform.position, step))
         {
-            Explode(target);
+            Explode(HasValidTarget() ? target : null);
             return;
         }
 
@@ -270,7 +272,7 @@ public sealed class MissileProjectile : TrapAirborneProjectile
     /// </summary>
     private bool UpdateAimPoint(float deltaTime)
     {
-        if (target == null)
+        if (!HasValidTarget())
         {
             // The enemy died mid-flight: keep flying to the last known point, then
             // detonate rather than hanging in the air.
@@ -328,10 +330,13 @@ public sealed class MissileProjectile : TrapAirborneProjectile
         transform.rotation = Quaternion.RotateTowards(transform.rotation, desired, turnRateDegrees * Time.deltaTime);
     }
 
+    private bool HasValidTarget() =>
+        target != null && target.isActiveAndEnabled && targetLease == target.LeaseVersion;
+
     /// <summary>True when the enemy is inside the proximity fuse, measured from a given position.</summary>
     private bool IsWithinFuse(Vector3 from, float lookAhead)
     {
-        if (target == null) return false;
+        if (!HasValidTarget()) return false;
         float fuse = proximityFuseRadius + lookAhead * 0.5f;
         float sqrFuse = fuse * fuse;
 
@@ -478,6 +483,6 @@ public sealed class MissileProjectile : TrapAirborneProjectile
     /// <summary>Detonates immediately; exposed so tests and the weapon can force it.</summary>
     public void Detonate()
     {
-        Explode(target);
+        Explode(HasValidTarget() ? target : null);
     }
 }

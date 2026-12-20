@@ -71,12 +71,15 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
     private int missilesInFlight;
     private static Material fallbackBodyMaterial;
     private EnemyInstance trackedTarget;
+    private int trackedTargetLease;
     private Vector3 interceptPoint;
     private bool hasIntercept;
     private bool usingLead;
     private float interceptRefreshTimer;
     private readonly Dictionary<EnemyInstance, MissileVelocityTracker> velocityTrackers =
         new Dictionary<EnemyInstance, MissileVelocityTracker>();
+    private readonly Dictionary<EnemyInstance, int> velocityTrackerLeases =
+        new Dictionary<EnemyInstance, int>();
 
     public MissileLauncherState State => state;
     public float ReloadRemaining => reloadRemaining;
@@ -172,6 +175,9 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
         // disabling the component never leaves a visibly empty rack.
         if (reloadVisual != null && gameObject.activeInHierarchy) reloadVisual.RestoreAll();
         velocityTrackers.Clear();
+        velocityTrackerLeases.Clear();
+        trackedTarget = null;
+        trackedTargetLease = 0;
         hasIntercept = false;
         usingLead = false;
     }
@@ -284,16 +290,18 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
         if (candidate != null)
         {
             trackedTarget = candidate;
+            trackedTargetLease = candidate.LeaseVersion;
             return candidate;
         }
 
-        if (trackedTarget != null)
+        if (trackedTarget != null && trackedTargetLease == trackedTarget.LeaseVersion)
         {
             EnemyHealth health = trackedTarget.Health;
             if (health != null && !health.IsDead && health.IsTargetable) return trackedTarget;
         }
 
         trackedTarget = null;
+        trackedTargetLease = 0;
         return null;
     }
 
@@ -393,10 +401,14 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
         if (candidate == null) return Vector3.zero;
 
         MissileVelocityTracker tracker;
-        if (!velocityTrackers.TryGetValue(candidate, out tracker))
+        int lease = candidate.LeaseVersion;
+        if (!velocityTrackers.TryGetValue(candidate, out tracker)
+            || !velocityTrackerLeases.TryGetValue(candidate, out int trackedLease)
+            || trackedLease != lease)
         {
             tracker = new MissileVelocityTracker();
             velocityTrackers[candidate] = tracker;
+            velocityTrackerLeases[candidate] = lease;
         }
 
         Vector3 sampled = tracker.Sample(candidate.transform.position, Time.time, velocitySmoothingSeconds);
@@ -427,8 +439,15 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
     {
         var stale = new List<EnemyInstance>();
         foreach (KeyValuePair<EnemyInstance, MissileVelocityTracker> pair in velocityTrackers)
-            if (pair.Key == null) stale.Add(pair.Key);
-        for (int i = 0; i < stale.Count; i++) velocityTrackers.Remove(stale[i]);
+        {
+            if (pair.Key == null || !velocityTrackerLeases.TryGetValue(pair.Key, out int lease)
+                || lease != pair.Key.LeaseVersion) stale.Add(pair.Key);
+        }
+        for (int i = 0; i < stale.Count; i++)
+        {
+            velocityTrackers.Remove(stale[i]);
+            velocityTrackerLeases.Remove(stale[i]);
+        }
     }
 
     private Vector3 MuzzlePosition()

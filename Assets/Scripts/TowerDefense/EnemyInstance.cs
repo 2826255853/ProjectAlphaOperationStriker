@@ -31,6 +31,11 @@ public sealed class EnemyInstance : MonoBehaviour
     internal static event Action<EnemyInstance, ResolutionState> Resolved;
 
     public ResolutionState Resolution { get; private set; } = ResolutionState.Despawned;
+    /// <summary>Increments on every spawn so pooled-instance references from an earlier life can be rejected.</summary>
+    public int LeaseVersion { get; private set; }
+    internal EnemyPool.Bucket PoolBucket { get; set; }
+    internal bool PooledIdle { get; set; }
+    internal bool IsIdleInPool => PoolBucket != null && PooledIdle;
     public int KillReward { get; private set; }
     public Guid RunId { get; private set; }
     public EnemySpawnPoint SpawnPoint { get; private set; }
@@ -97,7 +102,12 @@ public sealed class EnemyInstance : MonoBehaviour
     internal void Initialize(EnemySpawnPoint spawnPoint, int spawnSequence, int waveNumber, int spawnIndexInWave)
     {
         DetachCallbacks();
+        if (pathFollower != null) pathFollower.Arrived -= HandleArrived;
         pathFollower = null;
+        LeaseVersion = unchecked(LeaseVersion + 1);
+        bossCoreDamage = null;
+        aimCollider = null;
+        aimRenderer = null;
         SpawnPoint = spawnPoint;
         SpawnSequence = spawnSequence;
         SpawnTime = Time.time;
@@ -113,6 +123,96 @@ public sealed class EnemyInstance : MonoBehaviour
         Resolution = ResolutionState.Alive;
         health.Died += HandleDied;
         Spawned?.Invoke(this);
+    }
+
+    /// <summary>
+    /// Restores this instance to the same baseline as a freshly created one.
+    /// Called by <see cref="EnemyPool"/> while the object is still inactive.
+    /// </summary>
+    internal bool ResetForPool()
+    {
+        EnemyHealth currentHealth = GetComponent<EnemyHealth>();
+        if (currentHealth != null) currentHealth.Died -= HandleDied;
+        if (pathFollower != null) pathFollower.Arrived -= HandleArrived;
+        pathFollower = null;
+
+        health = currentHealth;
+        SpawnPoint = null;
+        SpawnSequence = 0;
+        SpawnTime = 0f;
+        WaveNumber = 0;
+        SpawnIndexInWave = 0;
+        MonsterType = MonsterType.Ground;
+        DisplayName = string.Empty;
+        KillReward = 0;
+        RunId = Guid.Empty;
+        economy = null;
+        bossCoreDamage = null;
+        aimCollider = null;
+        aimRenderer = null;
+        Resolution = ResolutionState.Despawned;
+
+        bool ok = true;
+        try
+        {
+            currentHealth?.ResetForPool();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception, this);
+            ok = false;
+        }
+
+        MonsterPathFollower follower = GetComponent<MonsterPathFollower>();
+        if (follower != null)
+        {
+            try { follower.ResetForPool(); }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+                ok = false;
+            }
+        }
+
+        if (resettables == null) resettables = GetComponentsInChildren<IEnemyPoolResettable>(true);
+        for (int i = 0; i < resettables.Length; i++)
+        {
+            IEnemyPoolResettable resettable = resettables[i];
+            if (resettable == null) continue;
+            try { resettable.ResetForPool(); }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+                ok = false;
+            }
+        }
+        return ok;
+    }
+
+    private IEnemyPoolResettable[] resettables;
+
+    /// <summary>Detaches per-life callbacks when the pool takes ownership of an idle instance.</summary>
+    internal void PrepareForPoolIdle()
+    {
+        if (Resolution == ResolutionState.Alive) TryResolve(ResolutionState.Despawned);
+        DetachCallbacks();
+        if (pathFollower != null) pathFollower.Arrived -= HandleArrived;
+        pathFollower = null;
+        aimCollider = null;
+        aimRenderer = null;
+    }
+
+    internal bool TryReleaseToPool() => PoolBucket != null && EnemyPool.Return(this);
+
+    /// <summary>Forced retirement that never rewards a kill (used by cleanup and self-destruct paths).</summary>
+    internal void DespawnAndRelease()
+    {
+        if (Resolution == ResolutionState.Alive) TryResolve(ResolutionState.Despawned);
+        DetachCallbacks();
+        if (pathFollower != null) pathFollower.Arrived -= HandleArrived;
+        if (TryReleaseToPool()) return;
+        if (gameObject.activeSelf) gameObject.SetActive(false);
+        Destroy(gameObject);
     }
 
     private void EnsureDamageReceiver()
@@ -162,7 +262,7 @@ public sealed class EnemyInstance : MonoBehaviour
                 if (bossCoreDamage.HasValue) SpawnPoint.Core.TakeDamage(bossCoreDamage.Value);
                 else SpawnPoint.Core.TakeDamage(MonsterType);
             }
-            Destroy(gameObject);
+            if (!TryReleaseToPool()) Destroy(gameObject);
         }
     }
 
@@ -213,5 +313,7 @@ public sealed class EnemyInstance : MonoBehaviour
         InvalidateSnapshot();
         TryResolve(ResolutionState.Despawned);
         DetachCallbacks();
+        if (pathFollower != null) pathFollower.Arrived -= HandleArrived;
+        EnemyPool.NotifyDestroyed(this);
     }
 }

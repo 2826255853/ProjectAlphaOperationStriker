@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>沿地面任务路径冲向核心，接近有效目标时立即引爆。</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(MonsterPathFollower), typeof(EnemyHealth))]
-public sealed class BombHoundEnemy : MonoBehaviour
+public sealed class BombHoundEnemy : MonoBehaviour, IEnemyPoolResettable
 {
     public const float TriggerRadius = 2f;
     public const float BlastRadius = 5f;
@@ -25,6 +25,12 @@ public sealed class BombHoundEnemy : MonoBehaviour
     }
 
     private void OnDisable() => follower.InterceptGroundStep = null;
+
+    public void ResetForPool()
+    {
+        Detonated = false;
+        if (follower != null) follower.InterceptGroundStep = null;
+    }
 
     private static bool ValidGroundTrap(TrapInstance trap) =>
         trap && trap.isActiveAndEnabled && !trap.IsDestroyed && trap.CanBeTargetedByEnemies
@@ -103,8 +109,15 @@ public sealed class BombHoundEnemy : MonoBehaviour
     {
         Detonated = true;
         // 先退出活跃敌人和波次计数，防止同帧到达核心或重复击杀。
-        gameObject.SetActive(false);
-        Destroy(gameObject);
+        if (TryGetComponent(out EnemyInstance identity))
+        {
+            identity.DespawnAndRelease();
+        }
+        else
+        {
+            gameObject.SetActive(false);
+            Destroy(gameObject);
+        }
         var traps = new List<TrapInstance>(TrapInstance.ActiveTraps);
         if (player && player.isActiveAndEnabled && !player.IsDead)
         {

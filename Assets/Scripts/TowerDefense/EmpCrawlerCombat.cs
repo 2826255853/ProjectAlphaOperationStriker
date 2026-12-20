@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [DisallowMultipleComponent, RequireComponent(typeof(MonsterPathFollower), typeof(EnemyHealth))]
-public sealed class EmpCrawlerCombat : MonoBehaviour
+public sealed class EmpCrawlerCombat : MonoBehaviour, IEnemyPoolResettable
 {
     private const float DetectionRadius = 10f;
     private const float CooldownSeconds = 10f;
@@ -31,7 +31,20 @@ public sealed class EmpCrawlerCombat : MonoBehaviour
 
     private void OnDisable()
     {
+        ResetCombatState();
+    }
+
+    public void ResetForPool()
+    {
+        ResetCombatState();
+        impactPoint = default;
+    }
+
+    private void ResetCombatState()
+    {
         windingUp = false;
+        readyAt = 0f;
+        releaseAt = 0f;
         if (animator)
         {
             animator.ResetTrigger(Fire);

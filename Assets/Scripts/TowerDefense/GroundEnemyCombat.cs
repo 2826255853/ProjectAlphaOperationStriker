@@ -6,7 +6,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 [RequireComponent(typeof(MonsterPathFollower), typeof(EnemyHealth))]
 [DefaultExecutionOrder(-10)]
-public sealed class GroundEnemyCombat : MonoBehaviour
+public sealed class GroundEnemyCombat : MonoBehaviour, IEnemyPoolResettable
 {
     [Header("Player priority")]
     [SerializeField, Min(0f), Tooltip("玩家进入此距离且站在可达道路上时，优先追击玩家。")]
@@ -341,6 +341,22 @@ public sealed class GroundEnemyCombat : MonoBehaviour
         windupTarget = null;
         IsAttacking = false;
         if (follower != null && (health == null || !health.IsDead)) follower.ResumeMissionPath();
+    }
+
+    /// <summary>Clears targets, cooldowns and combat pose so a pooled enemy starts a new life.</summary>
+    public void ResetForPool()
+    {
+        candidatePath.Clear();
+        selectedPath.Clear();
+        playerTarget = null;
+        trapTarget = null;
+        windupTarget = null;
+        pathEnd = default;
+        nextRepathTime = 0f;
+        attackCooldownRemaining = 0f;
+        attackWindupRemaining = 0f;
+        IsAttacking = false;
+        cyborg?.ResetForPool();
     }
 
     private static float PlanarDistance(Vector3 a, Vector3 b)

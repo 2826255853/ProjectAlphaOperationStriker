@@ -53,8 +53,7 @@ public sealed class GameFlowManager : MonoBehaviour
                 || enemy.WaveNumber > waves.TotalWaves || enemy.SpawnPoint == null
                 || enemy.SpawnPoint.gameObject.scene != scene) continue;
 
-            enemy.gameObject.SetActive(false);
-            Destroy(enemy.gameObject);
+            enemy.DespawnAndRelease();
         }
 
         foreach (EnemySpawnPoint point in points) point.CompleteWavesForDevelopment();
