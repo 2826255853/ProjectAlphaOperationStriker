@@ -2354,6 +2354,9 @@
 
 ## 敌人对象池接入（2026-12-20）
 
+- `EnemyPool` 在停用的池根下创建冷实例和预热库存。`EnemySpawnPoint` 在停用状态写入本次身份、配置血量、绑定路线和战斗组件，租约登记后才激活。`Spawned` 观察到已接线的活动对象，初始化时已经到达核心的敌人随后结算漏怪。
+- `EnemyInstance.OnDisable` 将被外部停用的租约立即转入回收流程，只结算一次 `Despawned`。Unity 完成停用回调后再移回池根，期间已退场的血量组件忽略伤害和索敌。延后回收校验 `LeaseVersion`，关闭池时清理待回收对象。
+- 生成与归还时序的隔离 Play Mode 通过 133 项断言，已有 `EnemyPoolTests` 8/8 通过。探针和验证记录位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyPool/lifecycle-order-20261220/`。
 - 新增 `Assets/Scripts/TowerDefense/EnemyPool.cs`：按（预制体, MonsterType）分池管理空闲/租用、`Warm` 预热、`MaxIdlePerPool=24` / `MaxTotalPerPool=64` 限额、溢出回退原创建路径、重复归还拒绝、重置失败淘汰、`ClosePool` 与场景卸载清理及统计快照；组件通过 `IEnemyPoolResettable.ResetForPool` 清理每轮状态。
 - `EnemySpawnPoint.CreateEnemy` 先走对象池（首领、AfterThunder、SelfDestruct 模板回退原路径）；`EnemyHealth` 死亡、`EnemyInstance` 到达、`BombHoundEnemy` 自爆与 `GameFlowManager` 开发跳波改为退役归还。`EnemyInstance` 新增 `LeaseVersion` 与 `ResetForPool`，统一重置实例字段、血量（保护/减速/燃烧）、`MonsterPathFollower` 运行标志和各敌人组件状态；`AutoSentryTurret`、`MissileLauncherTurret`、`MissileLauncherWeapon`、`MissileProjectile` 的缓存目标按 `LeaseVersion` 校验。
 - 地刺的前后足点与同次攻击去重按 `EnemyHealth` 和 `LeaseVersion` 记录，共享足点在结算前复核租约。喷火器按租约去重并在直伤回调后复核燃烧对象。喉灯与 XM777 在目标换租后重新索敌、重置测速，喉灯同时取消旧充能。实际归还并重租同一实例的隔离 Play Mode 回归通过 45 项断言，探针和日志在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyPool/trap-lease-regression/`。

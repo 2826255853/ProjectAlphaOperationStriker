@@ -71,7 +71,9 @@ public static class EnemyPool
         public readonly MonsterType Type;
         public readonly List<EnemyInstance> Idle = new List<EnemyInstance>();
         public readonly HashSet<EnemyInstance> Leased = new HashSet<EnemyInstance>();
+        public readonly HashSet<EnemyInstance> Returning = new HashSet<EnemyInstance>();
         public bool Closed;
+        public int Total => Idle.Count + Leased.Count + Returning.Count;
 
         public Bucket(PoolKey key, GameObject prefab, MonsterType type)
         {
@@ -187,19 +189,17 @@ public static class EnemyPool
         }
 
         int capacity = Math.Min(Math.Min(count, MaxIdlePerPool - bucket.Idle.Count),
-            MaxTotalPerPool - bucket.Idle.Count - bucket.Leased.Count);
+            MaxTotalPerPool - bucket.Total);
         if (capacity <= 0) return 0;
 
         Transform root = EnsureRoot();
         int warmed = 0;
         for (int i = 0; i < capacity; i++)
         {
-            GameObject created = UnityEngine.Object.Instantiate(template, root);
-            created.name = template.name + "(Clone)";
+            GameObject created = InstantiateInactive(template, root);
             var instance = created.GetComponent<EnemyInstance>() ?? created.AddComponent<EnemyInstance>();
             if (created.GetComponent<MonsterPathFollower>() == null) created.AddComponent<MonsterPathFollower>();
             instance.PoolBucket = bucket;
-            if (created.activeSelf) created.SetActive(false);
             instance.PooledIdle = true;
             bucket.Idle.Add(instance);
             totalCreated++;
@@ -259,15 +259,14 @@ public static class EnemyPool
             pools[key] = bucket;
         }
 
-        if (bucket.Idle.Count + bucket.Leased.Count >= MaxTotalPerPool)
+        if (bucket.Total >= MaxTotalPerPool)
         {
             overflowFallbacks++;
             PruneBucket(bucket);
             return false;
         }
 
-        GameObject created = UnityEngine.Object.Instantiate(template, position, rotation, parent);
-        created.name = template.name + "(Clone)";
+        GameObject created = InstantiateInactive(template, position, rotation, parent);
         instance = created.GetComponent<EnemyInstance>() ?? created.AddComponent<EnemyInstance>();
         if (created.GetComponent<MonsterPathFollower>() == null) created.AddComponent<MonsterPathFollower>();
         instance.PoolBucket = bucket;
@@ -289,22 +288,41 @@ public static class EnemyPool
         target.localScale = template.transform.localScale;
         target.name = template.name + "(Clone)";
 
-        bool resetOk;
+        // Warm stock has never run Awake or lived through a previous lease.
+        if (instance.LeaseVersion == 0) return true;
+
         try
         {
-            resetOk = instance.ResetForPool();
+            return instance.ResetForPool();
         }
         catch (Exception exception)
         {
             Debug.LogException(exception, instance);
-            resetOk = false;
+            return false;
         }
-
-        if (resetOk && !instance.gameObject.activeSelf) instance.gameObject.SetActive(true);
-        return resetOk;
     }
 
-    internal static bool Return(EnemyInstance instance)
+    internal static GameObject InstantiateInactive(GameObject template, Vector3 position, Quaternion rotation,
+        Transform parent)
+    {
+        GameObject created = InstantiateInactive(template, EnsureRoot());
+        created.transform.SetParent(parent, false);
+        created.transform.SetPositionAndRotation(position, rotation);
+        return created;
+    }
+
+    private static GameObject InstantiateInactive(GameObject template, Transform root)
+    {
+        GameObject created = UnityEngine.Object.Instantiate(template, root);
+        created.SetActive(false);
+        return created;
+    }
+
+    internal static bool Return(EnemyInstance instance) => ReturnCore(instance, defer: false);
+
+    internal static bool ReturnAfterDisable(EnemyInstance instance) => ReturnCore(instance, defer: true);
+
+    private static bool ReturnCore(EnemyInstance instance, bool defer)
     {
         if (instance == null) return false;
         Bucket bucket = instance.PoolBucket;
@@ -314,6 +332,8 @@ public static class EnemyPool
             rejectedReturns++;
             return false;
         }
+
+        if (bucket.Returning.Contains(instance)) return true;
 
         if (instance.PooledIdle)
         {
@@ -325,27 +345,62 @@ public static class EnemyPool
         if (!bucket.Leased.Remove(instance))
         {
             rejectedReturns++;
-            return true;
+            return false;
         }
 
-        instance.PrepareForPoolIdle();
+        bucket.Returning.Add(instance);
+        try
+        {
+            instance.PrepareForPoolIdle();
+        }
+        finally
+        {
+            if (Application.isPlaying && (defer || instance.IsActivating))
+                CompleteReturnNextFrame(instance, bucket);
+            else
+                CompleteReturn(instance, bucket);
+        }
+        return true;
+    }
+
+    private static async void CompleteReturnNextFrame(EnemyInstance instance, Bucket bucket)
+    {
+        // Unity is still changing the hierarchy in OnDisable or during activation.
+        // Wait for those callbacks before changing activeSelf or moving the root.
+        int leaseVersion = instance.LeaseVersion;
+        await Awaitable.NextFrameAsync();
+        if (instance != null && instance.LeaseVersion == leaseVersion) CompleteReturn(instance, bucket);
+    }
+
+    internal static void FinishActivation(EnemyInstance instance)
+    {
+        // An enable or spawn callback can retire the object while keeping its root active.
+        Bucket bucket = instance.PoolBucket;
+        if (bucket != null) CompleteReturn(instance, bucket);
+    }
+
+    private static void CompleteReturn(EnemyInstance instance, Bucket bucket)
+    {
+        if (instance == null || bucket.Closed || !bucket.Returning.Contains(instance)) return;
         if (instance.gameObject.activeSelf) instance.gameObject.SetActive(false);
+        if (instance == null || bucket.Closed) return;
 
         if (MaxIdlePerPool <= 0 || bucket.Idle.Count >= MaxIdlePerPool)
         {
+            bucket.Returning.Remove(instance);
             instance.PoolBucket = null;
             DestroyPoolObject(instance.gameObject);
             totalDestroyed++;
             PruneBucket(bucket);
-            return true;
+            return;
         }
 
         Transform root = EnsureRoot();
         instance.transform.SetParent(root, false);
+        if (instance == null || !bucket.Returning.Remove(instance)) return;
         instance.PooledIdle = true;
         bucket.Idle.Add(instance);
         totalReturned++;
-        return true;
     }
 
     internal static void NotifyDestroyed(EnemyInstance instance)
@@ -361,7 +416,7 @@ public static class EnemyPool
             bucket.Idle.Remove(instance);
             tracked = true;
         }
-        else if (bucket.Leased.Remove(instance))
+        else if (bucket.Leased.Remove(instance) || bucket.Returning.Remove(instance))
         {
             tracked = true;
         }
@@ -404,8 +459,16 @@ public static class EnemyPool
                 leased.PoolBucket = null;
                 leased.PooledIdle = false;
             }
+            foreach (EnemyInstance returning in bucket.Returning)
+            {
+                if (returning == null) continue;
+                returning.PoolBucket = null;
+                DestroyPoolObject(returning.gameObject);
+                totalDestroyed++;
+            }
             bucket.Idle.Clear();
             bucket.Leased.Clear();
+            bucket.Returning.Clear();
         }
 
         if (poolRoot != null) DestroyPoolObject(poolRoot.gameObject);
@@ -415,7 +478,7 @@ public static class EnemyPool
     private static void PruneBucket(Bucket bucket)
     {
         if (bucket == null || bucket.Closed) return;
-        if (bucket.Idle.Count > 0 || bucket.Leased.Count > 0) return;
+        if (bucket.Total > 0) return;
         if (pools.TryGetValue(bucket.Key, out Bucket current) && ReferenceEquals(current, bucket))
             pools.Remove(bucket.Key);
     }
@@ -424,6 +487,7 @@ public static class EnemyPool
     {
         if (poolRoot != null) return poolRoot;
         var rootObject = new GameObject("Enemy Pool (Runtime)");
+        rootObject.SetActive(false);
         poolRoot = rootObject.transform;
         return poolRoot;
     }
@@ -446,28 +510,7 @@ public static class EnemyPool
     private static void HandleSceneUnloaded(Scene scene)
     {
         // Single-scene project: everything in the old run belongs to the unloaded scene.
-        foreach (Bucket bucket in pools.Values)
-        {
-            if (bucket == null) continue;
-            bucket.Closed = true;
-            for (int i = 0; i < bucket.Idle.Count; i++)
-            {
-                EnemyInstance idle = bucket.Idle[i];
-                if (idle == null) continue;
-                idle.PoolBucket = null;
-                idle.PooledIdle = false;
-            }
-            foreach (EnemyInstance leased in bucket.Leased)
-            {
-                if (leased == null) continue;
-                leased.PoolBucket = null;
-                leased.PooledIdle = false;
-            }
-            bucket.Idle.Clear();
-            bucket.Leased.Clear();
-        }
-        pools.Clear();
-        poolRoot = null;
+        ClosePool();
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

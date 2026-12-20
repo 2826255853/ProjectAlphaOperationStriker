@@ -104,7 +104,7 @@ public sealed class EnemyHealth : MonoBehaviour
     /// every damage entry point must skip it until combat is handed back.
     /// </summary>
     public bool IsProtected { get; private set; }
-    public bool IsTargetable => !IsProtected;
+    public bool IsTargetable => !IsProtected && (Owner == null || !Owner.IsRetiredInPool);
 
     public void SetProtected(bool value) => IsProtected = value;
 
@@ -141,6 +141,7 @@ public sealed class EnemyHealth : MonoBehaviour
 
     private void OnEnable()
     {
+        if (TryGetComponent(out EnemyInstance identity) && identity.IsRetiredInPool) return;
         if (activeEnemies.Add(this)) activeSnapshot = null;
     }
 
@@ -285,7 +286,7 @@ public sealed class EnemyHealth : MonoBehaviour
         Vector3? hitPoint = null, Vector3 hitNormal = default)
     {
         EnemyInstance identity = Owner;
-        if (identity != null && identity.IsIdleInPool) return default;
+        if (identity != null && identity.IsRetiredInPool) return default;
         if (IsProtected || deathRaised || IsDead || requestedAmount <= 0f || float.IsNaN(requestedAmount))
         {
             return default;

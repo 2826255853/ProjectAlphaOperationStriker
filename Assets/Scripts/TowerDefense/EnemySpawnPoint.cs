@@ -503,73 +503,83 @@ public sealed class EnemySpawnPoint : MonoBehaviour
                 enemyParent, out enemy, out instance))
         {
             enemy = selectedPrefab != null
-                ? Instantiate(selectedPrefab, spawnPosition, spawnRotation, enemyParent)
+                ? EnemyPool.InstantiateInactive(selectedPrefab, spawnPosition, spawnRotation, enemyParent)
                 : CreatePlaceholderEnemy(spawnPosition);
             instance = enemy.GetComponent<EnemyInstance>() ?? enemy.AddComponent<EnemyInstance>();
         }
-        MonsterPathFollower follower = enemy.GetComponent<MonsterPathFollower>() ?? enemy.AddComponent<MonsterPathFollower>();
-        instance.MonsterType = selectedType;
-        var names = MonsterSpeciesCatalog.GetNamesForPrefab(selectedPrefab != null ? selectedPrefab.name : null);
-        instance.DisplayName = names.English == null ? string.Empty : $"{names.Chinese} / {names.English}";
-        if (names.English != null)
-            enemy.name = names.English;
-        if (boss != null)
+        try
         {
-            instance.DisplayName = string.IsNullOrWhiteSpace(boss.bossName) ? "首领" : boss.bossName;
-            if (boss.bossCount > 1) instance.DisplayName += $" {indexInWave}";
-            instance.ConfigureBoss(boss);
+            MonsterPathFollower follower = enemy.GetComponent<MonsterPathFollower>() ?? enemy.AddComponent<MonsterPathFollower>();
+            instance.enabled = true;
+            instance.MonsterType = selectedType;
+            var names = MonsterSpeciesCatalog.GetNamesForPrefab(selectedPrefab != null ? selectedPrefab.name : null);
+            instance.DisplayName = names.English == null ? string.Empty : $"{names.Chinese} / {names.English}";
+            if (names.English != null)
+                enemy.name = names.English;
+            if (boss != null)
+            {
+                instance.DisplayName = string.IsNullOrWhiteSpace(boss.bossName) ? "首领" : boss.bossName;
+                if (boss.bossCount > 1) instance.DisplayName += $" {indexInWave}";
+                instance.ConfigureBoss(boss);
+            }
+            // The After Thunder candidate is protected and hidden before Spawned is raised. The version
+            // is confirmed again after PathFollower is bound, so a failed preflight falls back to Legacy.
+            AfterThunderPlayback afterThunder = null;
+            if (boss != null && bossMovement != null && enemy != null
+                && AfterThunderBindings.ResolveVersion(this, out AfterThunderBindings afterThunderBindings)
+                    == AfterThunderBindings.VersionChoice.AfterThunder)
+            {
+                afterThunder = enemy.AddComponent<AfterThunderPlayback>();
+                afterThunder.Prepare(afterThunderBindings, instance);
+            }
+            instance.Initialize(this, spawnSequence, waveNumber, indexInWave);
+            follower.enabled = true;
+            float selectedHeight = settings?.flightHeight ?? flightHeight;
+            // 第二种怪物可以带自己的速度，0 表示沿用出怪口速度。
+            float selectedSpeed = useAlternate && settings.alternateMoveSpeed > 0f
+                ? settings.alternateMoveSpeed
+                : moveSpeed;
+            if (bossMovement != null) selectedSpeed = bossMovement.WalkSpeed;
+            bool bombHound = selectedType == MonsterType.Ground && enemy.TryGetComponent<BombHoundEnemy>(out _);
+            if (bombHound) selectedSpeed = MonsterSpeciesCatalog.BombHound.MoveSpeed;
+            Transform destinationPoint = core != null ? core.transform : targetPoint;
+            Vector3 destination = destinationPoint != null ? destinationPoint.position : targetPosition;
+            if (selectedType == MonsterType.Flying)
+            {
+                follower.InitializeFlying(destinationPoint, destination, selectedSpeed, selectedHeight, core);
+            }
+            else if (authoredRoute != null)
+            {
+                var route = bossRoute ?? authoredRoute.GetRoute(spawnSequence, core, spawnPosition, routeLateralOffset, pathGrid);
+                follower.InitializeAuthoredRoute(route, selectedSpeed, core, pathGrid, arriveAtRouteEnd: bossRoute != null);
+            }
+            else if (core != null && useTargetWaypoint)
+            {
+                follower.InitializeViaWaypoint(pathGrid, targetPoint, targetPosition, direction, selectedSpeed, core);
+            }
+            else
+            {
+                follower.Initialize(pathGrid, destinationPoint, destination, direction, selectedSpeed, core);
+            }
+            instance.PathFollower = follower;
+            if (afterThunder != null) afterThunder.Confirm(follower);
+            if (instance.Resolution == EnemyInstance.ResolutionState.Alive && bossMovement == null
+                && selectedType == MonsterType.Ground && enemy.GetComponent<GroundEnemyCombat>() == null
+                // 自爆机器人自带索敌/挥臂/自爆逻辑，再套 GroundEnemyCombat 会两边抢 follower 的路径与移动暂停。
+                && enemy.GetComponent<SelfDestructBotEnemy>() == null
+                && !bombHound
+                && enemy.GetComponent<CrackjawHound>() == null
+                // RedMantle 自带完整状态机，再挂 GroundEnemyCombat 会抢同一份路径与移动暂停。
+                && enemy.GetComponent<RedMantleStateMachine>() == null
+                && enemy.GetComponent<EmpCrawlerCombat>() == null)
+                enemy.AddComponent<GroundEnemyCombat>();
+            instance.ActivateAndPublish(selectedPrefab == null || selectedPrefab.activeSelf);
         }
-        // The After Thunder candidate is protected and hidden before Spawned is raised. The version
-        // is confirmed again after PathFollower is bound, so a failed preflight falls back to Legacy.
-        AfterThunderPlayback afterThunder = null;
-        if (boss != null && bossMovement != null && enemy != null
-            && AfterThunderBindings.ResolveVersion(this, out AfterThunderBindings afterThunderBindings)
-                == AfterThunderBindings.VersionChoice.AfterThunder)
+        catch
         {
-            afterThunder = enemy.AddComponent<AfterThunderPlayback>();
-            afterThunder.Prepare(afterThunderBindings, instance);
+            if (instance != null) instance.DespawnAndRelease();
+            throw;
         }
-        instance.Initialize(this, spawnSequence, waveNumber, indexInWave);
-        follower.enabled = true;
-        float selectedHeight = settings?.flightHeight ?? flightHeight;
-        // 第二种怪物可以带自己的速度，0 表示沿用出怪口速度。
-        float selectedSpeed = useAlternate && settings.alternateMoveSpeed > 0f
-            ? settings.alternateMoveSpeed
-            : moveSpeed;
-        if (bossMovement != null) selectedSpeed = bossMovement.WalkSpeed;
-        bool bombHound = selectedType == MonsterType.Ground && enemy.TryGetComponent<BombHoundEnemy>(out _);
-        if (bombHound) selectedSpeed = MonsterSpeciesCatalog.BombHound.MoveSpeed;
-        Transform destinationPoint = core != null ? core.transform : targetPoint;
-        Vector3 destination = destinationPoint != null ? destinationPoint.position : targetPosition;
-        if (selectedType == MonsterType.Flying)
-        {
-            follower.InitializeFlying(destinationPoint, destination, selectedSpeed, selectedHeight, core);
-        }
-        else if (authoredRoute != null)
-        {
-            var route = bossRoute ?? authoredRoute.GetRoute(spawnSequence, core, spawnPosition, routeLateralOffset, pathGrid);
-            follower.InitializeAuthoredRoute(route, selectedSpeed, core, pathGrid, arriveAtRouteEnd: bossRoute != null);
-        }
-        else if (core != null && useTargetWaypoint)
-        {
-            follower.InitializeViaWaypoint(pathGrid, targetPoint, targetPosition, direction, selectedSpeed, core);
-        }
-        else
-        {
-            follower.Initialize(pathGrid, destinationPoint, destination, direction, selectedSpeed, core);
-        }
-        instance.PathFollower = follower;
-        if (afterThunder != null) afterThunder.Confirm(follower);
-        if (instance.Resolution == EnemyInstance.ResolutionState.Alive && bossMovement == null
-            && selectedType == MonsterType.Ground && enemy.GetComponent<GroundEnemyCombat>() == null
-            // 自爆机器人自带索敌/挥臂/自爆逻辑，再套 GroundEnemyCombat 会两边抢 follower 的路径与移动暂停。
-            && enemy.GetComponent<SelfDestructBotEnemy>() == null
-            && !bombHound
-            && enemy.GetComponent<CrackjawHound>() == null
-            // RedMantle 自带完整状态机，再挂 GroundEnemyCombat 会抢同一份路径与移动暂停。
-            && enemy.GetComponent<RedMantleStateMachine>() == null
-            && enemy.GetComponent<EmpCrawlerCombat>() == null)
-            enemy.AddComponent<GroundEnemyCombat>();
         return instance;
     }
 
@@ -882,6 +892,7 @@ public sealed class EnemySpawnPoint : MonoBehaviour
     private GameObject CreatePlaceholderEnemy(Vector3 spawnPosition)
     {
         var placeholder = new GameObject($"Enemy Placeholder {spawnSequence:000}");
+        placeholder.SetActive(false);
         placeholder.transform.SetPositionAndRotation(spawnPosition, transform.rotation);
         if (enemyParent != null) placeholder.transform.SetParent(enemyParent, true);
         return placeholder;

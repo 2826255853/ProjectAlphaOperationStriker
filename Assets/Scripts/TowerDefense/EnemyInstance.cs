@@ -35,7 +35,8 @@ public sealed class EnemyInstance : MonoBehaviour
     public int LeaseVersion { get; private set; }
     internal EnemyPool.Bucket PoolBucket { get; set; }
     internal bool PooledIdle { get; set; }
-    internal bool IsIdleInPool => PoolBucket != null && PooledIdle;
+    internal bool IsRetiredInPool => PoolBucket != null && Resolution != ResolutionState.Alive;
+    internal bool IsActivating { get; private set; }
     public int KillReward { get; private set; }
     public Guid RunId { get; private set; }
     public EnemySpawnPoint SpawnPoint { get; private set; }
@@ -82,13 +83,7 @@ public sealed class EnemyInstance : MonoBehaviour
             if (pathFollower == value) return;
             if (pathFollower != null) pathFollower.Arrived -= HandleArrived;
             pathFollower = value;
-            if (pathFollower != null)
-            {
-                pathFollower.Arrived += HandleArrived;
-                // A follower can complete synchronously while it builds its
-                // initial path (for example, when spawning inside the core).
-                if (pathFollower.HasArrived) HandleArrived(pathFollower);
-            }
+            if (pathFollower != null) pathFollower.Arrived += HandleArrived;
         }
     }
 
@@ -122,7 +117,33 @@ public sealed class EnemyInstance : MonoBehaviour
         KillReward = spawnPoint != null ? spawnPoint.GetKillReward(MonsterType) : 0;
         Resolution = ResolutionState.Alive;
         health.Died += HandleDied;
-        Spawned?.Invoke(this);
+    }
+
+    internal void ActivateAndPublish(bool activate)
+    {
+        IsActivating = true;
+        try
+        {
+            if (activate) gameObject.SetActive(true);
+            if (!gameObject.activeInHierarchy)
+            {
+                DespawnAndRelease();
+                return;
+            }
+            if (Resolution == ResolutionState.Alive) Spawned?.Invoke(this);
+        }
+        finally
+        {
+            IsActivating = false;
+            if (this != null && gameObject.activeInHierarchy)
+            {
+                if (PoolBucket != null) EnemyPool.FinishActivation(this);
+                else if (Resolution != ResolutionState.Alive) gameObject.SetActive(false);
+            }
+        }
+
+        // Building the initial path can complete it before the enemy is announced.
+        if (pathFollower != null && pathFollower.HasArrived) HandleArrived(pathFollower);
     }
 
     /// <summary>
@@ -207,11 +228,11 @@ public sealed class EnemyInstance : MonoBehaviour
     /// <summary>Forced retirement that never rewards a kill (used by cleanup and self-destruct paths).</summary>
     internal void DespawnAndRelease()
     {
+        if (TryReleaseToPool()) return;
         if (Resolution == ResolutionState.Alive) TryResolve(ResolutionState.Despawned);
         DetachCallbacks();
         if (pathFollower != null) pathFollower.Arrived -= HandleArrived;
-        if (TryReleaseToPool()) return;
-        if (gameObject.activeSelf) gameObject.SetActive(false);
+        if (!IsActivating && gameObject.activeSelf) gameObject.SetActive(false);
         Destroy(gameObject);
     }
 
@@ -254,6 +275,7 @@ public sealed class EnemyInstance : MonoBehaviour
 
     private void HandleArrived(MonsterPathFollower follower)
     {
+        if (IsActivating) return;
         if (follower.HasCoreTarget && TryResolve(ResolutionState.Leaked))
         {
             if (IsCurrentRun && SpawnPoint != null && SpawnPoint.Core != null)
@@ -287,9 +309,9 @@ public sealed class EnemyInstance : MonoBehaviour
     {
         if (Resolution != ResolutionState.Alive) return false;
         Resolution = result;
-        Resolved?.Invoke(this, result);
         DetachCallbacks();
         if (pathFollower != null) pathFollower.enabled = false;
+        Resolved?.Invoke(this, result);
         return true;
     }
 
@@ -304,6 +326,7 @@ public sealed class EnemyInstance : MonoBehaviour
     private void OnDisable()
     {
         InvalidateSnapshot();
+        if (PoolBucket != null && EnemyPool.ReturnAfterDisable(this)) return;
         TryResolve(ResolutionState.Despawned);
         DetachCallbacks();
     }
