@@ -185,7 +185,7 @@ public sealed class MissileLauncherTurret : MonoBehaviour
 
         if (trackNearestEnemy)
         {
-            AcquireTarget();
+            RefreshTargetForFrame();
             if (target != null)
             {
                 // When the weapon drives the mount it aims at the lead point in its
@@ -207,6 +207,20 @@ public sealed class MissileLauncherTurret : MonoBehaviour
     {
         AcquireTarget();
         return target != null;
+    }
+
+    private int targetSearchFrame = -1;
+    private int targetSearchRevision;
+
+    internal bool RefreshTargetForFrame()
+    {
+        int frame = Time.frameCount;
+        int revision = EnemyInstance.CandidateRevision;
+        if (target == null && targetSearchFrame == frame && targetSearchRevision == revision) return false;
+        if (RefreshTarget()) return true;
+        targetSearchFrame = frame;
+        targetSearchRevision = revision;
+        return false;
     }
 
     /// <summary>
@@ -336,7 +350,7 @@ public sealed class MissileLauncherTurret : MonoBehaviour
         EnemyInstance best = null;
         float bestSqrDistance = float.PositiveInfinity;
         float bestCoreSqrDistance = float.PositiveInfinity;
-        EnemyInstance[] enemies = FindObjectsByType<EnemyInstance>();
+        var enemies = EnemyInstance.ActiveSnapshot;
         for (int i = 0; i < enemies.Length; i++)
         {
             EnemyInstance candidate = enemies[i];
@@ -411,9 +425,9 @@ public sealed class MissileLauncherTurret : MonoBehaviour
 
     private bool IsValidTarget(EnemyInstance candidate)
     {
-        if (candidate == null) return false;
+        if (candidate == null || !candidate.isActiveAndEnabled) return false;
         if (!MatchesTargetFilter(candidate)) return false;
-        EnemyHealth health = candidate.GetComponent<EnemyHealth>();
+        EnemyHealth health = candidate.Health;
         if (health == null || health.IsDead || !health.IsTargetable) return false;
         if (detectionRange <= 0f) return true;
         return (candidate.transform.position - transform.position).sqrMagnitude <= detectionRange * detectionRange;

@@ -2344,3 +2344,9 @@
 - `HurricaneDroneEnemy` / `HurricaneDroneRound` 增加可选范围弹体参数。台风 60mm 电磁炮使用 50 m/s、2 m 半径、命中点最大 80，距离线性衰减，灰蓝色 TrailRenderer 独立于来源无人机。飓风参数与行为保持 30 m/s、6 点单体伤害、无范围伤害。
 - 外观源文件、贴图、Blender 脚本、预览与验证日志归档到 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TyphoonDrone/versions/v000001/`。模型沿用飓风骨架与动画，增加灰蓝数字迷彩、分层装甲、每个升力风扇 16 片叶片及双导轨电磁炮。
 - Unity 6000.6.12f1 通过 `TYPHOON_PREFAB_PASS`、`DOUBLE_LAYER_FACILITY_VALIDATION_PASS`、`TYPHOON_FACILITY_INTEGRATION_PASS`。隔离 Play Mode 29 项检查通过，覆盖第 15 波实际混刷、飞行移动、索敌开火、50 m/s 实测速率、80/40/0 范围伤害、玩家受击、死亡与尾迹回收。未进行完整人工通关或打包验收。
+
+## 满防战斗查敌（2026-12-20）
+
+- 炮塔、地面陷阱和玩家方常用弹体共享两类候选。`EnemyInstance.ActiveSnapshot` 在敌人启停或销毁后按需刷新，沿用 Unity 的枚举顺序。`EnemyHealth.ActiveSnapshot` 从原有注册表取快照，覆盖只挂血量组件的目标。快照不会因伤害回调停用敌人而被原地改写，消费方仍检查实时状态。
+- `GroundSpikeTrap` 在 `LateUpdate` 共享敌人前后两帧的足点，纯冷却帧只推进各地刺的时序，跨状态仍细分持续时间并扫掠。`PlasmaProjectile` 缓存瞄准体组件引用并读取实时边界，与 `MissileProjectile` 复用非分配球形扫掠，缓冲满载时重新收集完整命中。导弹挂架与武器在同帧共用无目标结果，敌人名单变化时可以立即重查。
+- 隔离 Play Mode 通过 16 项检查，覆盖等距选靶、防空优先、演出保护、停用、伤害回调中移除敌人、无碰撞体命中与溅射、扫掠缓冲满载、地刺高速穿越、跨楼层和跨冷却。107 个敌人的固定负载中，30 座密集阵单步索敌的中位数从 4.675 ms 降至 0.220 ms，20 枚等离子弹单步推进从 4.233 ms 降至 0.970 ms。记录与已移出的探针在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/CombatTargeting/20261220/`。雷鸣工厂 Windows Player 的整帧数据待采集。

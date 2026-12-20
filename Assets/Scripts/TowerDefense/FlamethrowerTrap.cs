@@ -190,7 +190,7 @@ public sealed class FlamethrowerTrap : MonoBehaviour
     {
         if (results == null) throw new System.ArgumentNullException(nameof(results));
         results.Clear();
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        var enemies = EnemyHealth.ActiveSnapshot;
         if (enemies.Length == 0) return 0;
         CollectBodyOverlaps();
         Matrix4x4 toLocal = AttackVolumeMatrix.inverse;

@@ -107,7 +107,7 @@ public sealed class PhalanxAutoCannon : MonoBehaviour
     {
         // Re-evaluate every tick so a newly entering aircraft immediately takes
         // priority over the ground target currently under fire.
-        EnemyInstance[] enemies = FindObjectsByType<EnemyInstance>();
+        var enemies = EnemyInstance.ActiveSnapshot;
         EnemyInstance bestAir = null;
         EnemyInstance bestGround = null;
         float bestAirSqr = detectionRange * detectionRange;
@@ -117,8 +117,9 @@ public sealed class PhalanxAutoCannon : MonoBehaviour
         for (int i = 0; i < enemies.Length; i++)
         {
             EnemyInstance candidate = enemies[i];
-            if (!IsValidTarget(candidate)) continue;
+            if (candidate == null) continue;
             float sqrDistance = (candidate.transform.position - origin).sqrMagnitude;
+            if (sqrDistance > Mathf.Max(bestAirSqr, bestGroundSqr) || !HasLivingTarget(candidate)) continue;
             if (MissileLauncherTurret.IsAirTarget(candidate))
             {
                 if (sqrDistance <= bestAirSqr)
@@ -139,11 +140,16 @@ public sealed class PhalanxAutoCannon : MonoBehaviour
 
     public bool IsValidTarget(EnemyInstance candidate)
     {
-        if (candidate == null) return false;
-        EnemyHealth health = candidate.GetComponent<EnemyHealth>();
-        if (health == null || health.IsDead || !health.IsTargetable) return false;
+        if (!HasLivingTarget(candidate)) return false;
         Vector3 delta = candidate.transform.position - transform.position;
         return delta.sqrMagnitude <= detectionRange * detectionRange;
+    }
+
+    private static bool HasLivingTarget(EnemyInstance candidate)
+    {
+        if (candidate == null || !candidate.isActiveAndEnabled) return false;
+        EnemyHealth health = candidate.Health;
+        return health != null && !health.IsDead && health.IsTargetable;
     }
 
     private void FireAtTarget(EnemyInstance enemy)
@@ -154,7 +160,7 @@ public sealed class PhalanxAutoCannon : MonoBehaviour
             return;
         }
 
-        EnemyHealth health = enemy.GetComponent<EnemyHealth>();
+        EnemyHealth health = enemy.Health;
         float effectiveDamage = trap != null
             ? trap.GetEffectiveDamage(damagePerShot)
             : damagePerShot;

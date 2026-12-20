@@ -4,6 +4,27 @@ using UnityEngine;
 /// <summary>Runtime identity for an enemy created by an <see cref="EnemySpawnPoint"/>.</summary>
 public sealed class EnemyInstance : MonoBehaviour
 {
+    private static EnemyInstance[] activeSnapshot;
+    internal static int CandidateRevision { get; private set; }
+
+    // Discover once after membership changes. The native enumeration order is
+    // also the tie-break order used by the existing turret target comparisons.
+    // Existing readers keep their snapshot if a damage callback despawns an enemy.
+    internal static ReadOnlySpan<EnemyInstance> ActiveSnapshot => activeSnapshot ??= FindObjectsByType<EnemyInstance>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetRegistry()
+    {
+        activeSnapshot = null;
+        CandidateRevision = 0;
+    }
+
+    private static void InvalidateSnapshot()
+    {
+        activeSnapshot = null;
+        CandidateRevision++;
+    }
+
     public enum ResolutionState { Alive, Killed, Leaked, Despawned }
     internal static event Action<EnemyInstance> CoreReached;
     internal static event Action<EnemyInstance> Spawned;
@@ -21,7 +42,30 @@ public sealed class EnemyInstance : MonoBehaviour
     internal string DisplayName { get; set; }
     private MonsterPathFollower pathFollower;
     private EnemyHealth health;
-    internal EnemyHealth Health => health;
+    private Collider aimCollider;
+    private Renderer aimRenderer;
+    internal EnemyHealth Health => health != null ? health : GetComponent<EnemyHealth>();
+
+    internal Bounds AimBounds
+    {
+        get
+        {
+            if (aimCollider == null || !aimCollider.gameObject.activeInHierarchy)
+                aimCollider = GetComponentInChildren<Collider>();
+            if (aimCollider != null) return aimCollider.bounds;
+
+            if (aimRenderer == null || !aimRenderer.gameObject.activeInHierarchy)
+                aimRenderer = GetComponentInChildren<Renderer>();
+            return aimRenderer != null ? aimRenderer.bounds : new Bounds(transform.position, Vector3.one * 0.6f);
+        }
+    }
+
+    private void OnTransformChildrenChanged()
+    {
+        aimCollider = null;
+        aimRenderer = null;
+    }
+
     private float? bossCoreDamage;
     private EconomyManager economy;
 
@@ -155,14 +199,18 @@ public sealed class EnemyInstance : MonoBehaviour
         if (pathFollower != null) pathFollower.Arrived -= HandleArrived;
     }
 
+    private void OnEnable() => InvalidateSnapshot();
+
     private void OnDisable()
     {
+        InvalidateSnapshot();
         TryResolve(ResolutionState.Despawned);
         DetachCallbacks();
     }
 
     private void OnDestroy()
     {
+        InvalidateSnapshot();
         TryResolve(ResolutionState.Despawned);
         DetachCallbacks();
     }

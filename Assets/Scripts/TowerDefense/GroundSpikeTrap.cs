@@ -21,9 +21,24 @@ public sealed class GroundSpikeTrap : MonoBehaviour
     [SerializeField, Min(0f)] private float extensionHeight = 0.46f;
     [SerializeField, Min(0f)] private float floorTolerance = 0.2f;
 
-    private readonly Dictionary<EnemyHealth, Vector3> previousPositions = new Dictionary<EnemyHealth, Vector3>();
+    private struct Motion
+    {
+        internal EnemyHealth Enemy;
+        internal Vector3 Previous;
+        internal Vector3 Current;
+    }
+
+    private static Dictionary<EnemyHealth, Vector3> framePositions = new Dictionary<EnemyHealth, Vector3>();
+    private static Dictionary<EnemyHealth, Vector3> priorFramePositions = new Dictionary<EnemyHealth, Vector3>();
+    private static readonly List<Motion> frameMotion = new List<Motion>();
+    private static int sampledFrame = -1;
+    private static int enabledSpikes;
+
+    private Dictionary<EnemyHealth, Vector3> tickPositions = new Dictionary<EnemyHealth, Vector3>();
+    private Dictionary<EnemyHealth, Vector3> priorTickPositions = new Dictionary<EnemyHealth, Vector3>();
+    private readonly List<Motion> tickMotion = new List<Motion>();
     private readonly HashSet<EnemyHealth> hitThisAttack = new HashSet<EnemyHealth>();
-    private readonly List<EnemyHealth> staleTargets = new List<EnemyHealth>();
+    private int lastOperationalFrame = -2;
     private TrapInstance trap;
     private Vector3 restPosition;
     private float[] openShutterX;
@@ -40,6 +55,7 @@ public sealed class GroundSpikeTrap : MonoBehaviour
 
     private void OnEnable()
     {
+        enabledSpikes++;
         if (trap == null) trap = GetComponent<TrapInstance>();
         trap.Destroyed += StopAttack;
         trap.DeploymentStarted += BeginOpening;
@@ -55,18 +71,52 @@ public sealed class GroundSpikeTrap : MonoBehaviour
             trap.DeploymentStarted -= BeginOpening;
         }
         StopAttack(trap);
+        if (--enabledSpikes == 0) ClearFrameMotion();
     }
 
     private void StopAttack(TrapInstance unused)
     {
         State = AttackState.Ready;
         elapsed = 0f;
-        previousPositions.Clear();
+        tickPositions.Clear();
+        priorTickPositions.Clear();
+        lastOperationalFrame = -2;
         hitThisAttack.Clear();
         SetExtension(0f);
     }
 
-    private void LateUpdate() => Tick(Time.deltaTime);
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetMotion()
+    {
+        enabledSpikes = 0;
+        ClearFrameMotion();
+    }
+
+    private static void ClearFrameMotion()
+    {
+        sampledFrame = -1;
+        framePositions.Clear();
+        priorFramePositions.Clear();
+        frameMotion.Clear();
+    }
+
+    private void LateUpdate()
+    {
+        if (!PrepareTick()) return;
+        int frame = Time.frameCount;
+        if (sampledFrame != frame)
+        {
+            // Shared LateUpdate sample after path followers have finished moving.
+            // Keep it even in cooldown so the next ready frame can sweep the crossing.
+            if (sampledFrame != frame - 1) framePositions.Clear();
+            CollectMotion(ref framePositions, ref priorFramePositions, frameMotion);
+            sampledFrame = frame;
+        }
+
+        bool usePrevious = lastOperationalFrame == frame - 1;
+        lastOperationalFrame = frame;
+        AdvanceAttack(Time.deltaTime, frameMotion, usePrevious);
+    }
 
     private void BeginOpening()
     {
@@ -99,15 +149,47 @@ public sealed class GroundSpikeTrap : MonoBehaviour
     // Explicit simulation entry point allows deterministic editor verification.
     public void Tick(float deltaTime)
     {
-        if (!isActiveAndEnabled || trap == null) return;
+        if (!PrepareTick()) return;
+        CollectMotion(ref tickPositions, ref priorTickPositions, tickMotion);
+        AdvanceAttack(deltaTime, tickMotion, true);
+        tickMotion.Clear();
+    }
+
+    private bool PrepareTick()
+    {
+        if (!isActiveAndEnabled || trap == null) return false;
         if (deploying)
         {
             float progress = trap.DeploymentProgress;
             SetDeploymentPose(progress);
             deploying = progress < 1f;
         }
-        if (!trap.IsOperational) return;
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        return trap.IsOperational;
+    }
+
+    private static void CollectMotion(ref Dictionary<EnemyHealth, Vector3> current,
+        ref Dictionary<EnemyHealth, Vector3> previous, List<Motion> motion)
+    {
+        (current, previous) = (previous, current);
+        current.Clear();
+        motion.Clear();
+        foreach (EnemyHealth enemy in EnemyHealth.ActiveSnapshot)
+        {
+            if (!IsGroundTarget(enemy)) continue;
+            Vector3 feet = FeetPosition(enemy);
+            current.Add(enemy, feet);
+            motion.Add(new Motion
+            {
+                Enemy = enemy,
+                Current = feet,
+                Previous = previous.TryGetValue(enemy, out Vector3 last) ? last : feet
+            });
+        }
+        previous.Clear();
+    }
+
+    private void AdvanceAttack(float deltaTime, List<Motion> motion, bool usePrevious)
+    {
         float remaining = Mathf.Max(0f, deltaTime);
         float offset = 0f;
         // Subdivide at state boundaries so long frames never extend the damage window into cooldown.
@@ -115,7 +197,7 @@ public sealed class GroundSpikeTrap : MonoBehaviour
         {
             if (State == AttackState.Ready)
             {
-                if (!HasContact(enemies, deltaTime, offset, remaining, false, out float delay)) break;
+                if (!HasContact(motion, usePrevious, deltaTime, offset, remaining, false, out float delay)) break;
                 offset += delay;
                 remaining -= delay;
                 hitThisAttack.Clear();
@@ -125,7 +207,7 @@ public sealed class GroundSpikeTrap : MonoBehaviour
             float duration = Duration();
             float step = Mathf.Min(remaining, Mathf.Max(0f, duration - elapsed));
             if (State == AttackState.Extending || State == AttackState.Holding)
-                HasContact(enemies, deltaTime, offset, step, true, out _);
+                HasContact(motion, usePrevious, deltaTime, offset, step, true, out _);
             if (!trap.IsOperational || !isActiveAndEnabled) return;
             elapsed += step;
             offset += step;
@@ -135,31 +217,27 @@ public sealed class GroundSpikeTrap : MonoBehaviour
             State = State == AttackState.Cooldown ? AttackState.Ready : (AttackState)((int)State + 1);
             elapsed = 0f;
         } while (remaining > 0f || State == AttackState.Ready);
-
-        staleTargets.Clear();
-        foreach (var pair in previousPositions)
-            if (pair.Key == null || !pair.Key.isActiveAndEnabled || pair.Key.IsDead) staleTargets.Add(pair.Key);
-        foreach (EnemyHealth enemy in staleTargets) previousPositions.Remove(enemy);
-        foreach (EnemyHealth enemy in enemies)
-            if (IsGroundTarget(enemy)) previousPositions[enemy] = FeetPosition(enemy);
     }
 
-    private bool HasContact(EnemyHealth[] enemies, float frameTime, float offset, float step, bool applyDamage, out float delay)
+    private bool HasContact(List<Motion> motion, bool usePrevious, float frameTime, float offset,
+        float step, bool applyDamage, out float delay)
     {
         bool found = false;
         delay = step;
-        foreach (EnemyHealth enemy in enemies)
+        float start = frameTime > 0f ? offset / frameTime : 1f;
+        float end = frameTime > 0f ? (offset + step) / frameTime : 1f;
+        Matrix4x4 toLocal = transform.worldToLocalMatrix;
+        // Feet must remain on this floor; tall bounds cannot reach down from another storey.
+        Bounds volume = new Bounds(Vector3.zero, new Vector3(2f, floorTolerance * 2f, 2f));
+        for (int i = 0; i < motion.Count; i++)
         {
             if (!trap.IsOperational || !isActiveAndEnabled) break;
-            if (!IsGroundTarget(enemy)) continue;
-            Vector3 current = FeetPosition(enemy);
-            if (!previousPositions.TryGetValue(enemy, out Vector3 previous)) previous = current;
-            float start = frameTime > 0f ? offset / frameTime : 1f;
-            float end = frameTime > 0f ? (offset + step) / frameTime : 1f;
-            Vector3 a = transform.InverseTransformPoint(Vector3.Lerp(previous, current, start));
-            Vector3 b = transform.InverseTransformPoint(Vector3.Lerp(previous, current, end));
-            // Feet must remain on this floor; tall bounds cannot reach down from another storey.
-            Bounds volume = new Bounds(new Vector3(0f, 0f, 0f), new Vector3(2f, floorTolerance * 2f, 2f));
+            Motion sample = motion[i];
+            EnemyHealth enemy = sample.Enemy;
+            if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead || !enemy.IsTargetable) continue;
+            Vector3 previous = usePrevious ? sample.Previous : sample.Current;
+            Vector3 a = toLocal.MultiplyPoint3x4(Vector3.Lerp(previous, sample.Current, start));
+            Vector3 b = toLocal.MultiplyPoint3x4(Vector3.Lerp(previous, sample.Current, end));
             Vector3 segment = b - a;
             float fraction = 0f;
             bool contact = volume.Contains(a);
@@ -194,7 +272,10 @@ public sealed class GroundSpikeTrap : MonoBehaviour
     {
         Collider body = enemy.GetComponentInChildren<Collider>();
         if (body != null && body.enabled)
-            return new Vector3(body.bounds.center.x, body.bounds.min.y, body.bounds.center.z);
+        {
+            Bounds bounds = body.bounds;
+            return new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+        }
         return enemy.transform.position;
     }
 

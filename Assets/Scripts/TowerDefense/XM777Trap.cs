@@ -298,7 +298,7 @@ public sealed class XM777Trap : MonoBehaviour
 
     private EnemyInstance FindNearestVisibleGroundTarget()
     {
-        EnemyInstance[] enemies = FindObjectsByType<EnemyInstance>(FindObjectsSortMode.None);
+        var enemies = EnemyInstance.ActiveSnapshot;
         EnemyInstance nearest = null;
         float nearestSqrDistance = float.PositiveInfinity;
         Vector3 origin = muzzle.position;
@@ -328,7 +328,7 @@ public sealed class XM777Trap : MonoBehaviour
         if (candidate == null || !candidate.isActiveAndEnabled || candidate.MonsterType != MonsterType.Ground
             || MissileLauncherTurret.IsAirTarget(candidate))
             return false;
-        EnemyHealth health = candidate.GetComponent<EnemyHealth>();
+        EnemyHealth health = candidate.Health;
         return health != null && health.isActiveAndEnabled && !health.IsDead && health.IsTargetable;
     }
 
@@ -500,7 +500,7 @@ public sealed class XM777Trap : MonoBehaviour
     private void Detonate(Vector3 point, float damage, bool isRG777)
     {
         SpawnEffect(impactEffectPrefab, point, Quaternion.identity);
-        EnemyInstance[] enemies = FindObjectsByType<EnemyInstance>(FindObjectsSortMode.None);
+        var enemies = EnemyInstance.ActiveSnapshot;
         var damaged = new HashSet<EnemyHealth>();
         float radius = isRG777 ? RG777ExplosionRadius : ExplosionRadius;
         float fullDamageRadius = isRG777 ? RG777FullDamageRadius : FullDamageRadius;
@@ -514,7 +514,7 @@ public sealed class XM777Trap : MonoBehaviour
             float distanceSqr = (PlasmaProjectile.AimPosition(enemy) - point).sqrMagnitude;
             if (distanceSqr > radiusSqr) continue;
 
-            EnemyHealth health = enemy.GetComponent<EnemyHealth>();
+            EnemyHealth health = enemy.Health;
             if (health == null || !TrapSplashTargetFilter.Allows(trap, health) || !damaged.Add(health)) continue;
             // Blast damage intentionally ignores walls and other line-of-sight blockers.
             float falloff = Mathf.InverseLerp(fullDamageRadius, radius, Mathf.Sqrt(distanceSqr));

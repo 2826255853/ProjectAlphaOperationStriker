@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>Fixed-direction plasma with swept contacts and categorized electric damage.</summary>
@@ -40,20 +41,21 @@ public sealed class PlasmaProjectile : MonoBehaviour
         float nearest = step;
         bool hit = false;
         EnemyInstance direct = null;
-        foreach (RaycastHit contact in Physics.SphereCastAll(start, hitRadius, direction, step, ~0, QueryTriggerInteraction.Ignore))
+        foreach (RaycastHit contact in TrapCombatSweep.SphereCast(start, hitRadius, direction, step))
         {
             if (IgnoreObstacle(contact.collider, owner) || contact.distance > nearest) continue;
             nearest = contact.distance;
             hit = true;
         }
-        var enemies = FindObjectsByType<EnemyInstance>(FindObjectsSortMode.None);
+        var enemies = EnemyInstance.ActiveSnapshot;
+        Ray path = new Ray(start, direction);
         foreach (EnemyInstance enemy in enemies)
         {
             if (!IsEligible(enemy)) continue;
-            Bounds bounds = BodyBounds(enemy);
+            Bounds bounds = enemy.AimBounds;
             bounds.Expand(hitRadius * 2f);
             float distance = 0f;
-            if (!bounds.Contains(start) && !bounds.IntersectRay(new Ray(start, direction), out distance)) continue;
+            if (!bounds.Contains(start) && !bounds.IntersectRay(path, out distance)) continue;
             if (distance > nearest) continue;
             nearest = distance;
             direct = enemy;
@@ -65,7 +67,7 @@ public sealed class PlasmaProjectile : MonoBehaviour
         else if (TravelledDistance + 0.0001f >= maxRange) Remove();
     }
 
-    private void Impact(EnemyInstance direct, EnemyInstance[] enemies)
+    private void Impact(EnemyInstance direct, ReadOnlySpan<EnemyInstance> enemies)
     {
         HasImpacted = true;
         // Snapshot before applying damage: a kill may disable or destroy its instance.
@@ -74,7 +76,7 @@ public sealed class PlasmaProjectile : MonoBehaviour
             if (!IsLivingEnemy(enemy)) continue;
             bool primary = enemy == direct;
             if (!primary && (AimPosition(enemy) - transform.position).sqrMagnitude > splashRadius * splashRadius) continue;
-            EnemyHealth health = enemy.GetComponent<EnemyHealth>();
+            EnemyHealth health = enemy.Health;
             if (!primary && !TrapSplashTargetFilter.Allows(ownerTrap, health)) continue;
             health.TakeDamage(primary ? directDamage : splashDamage, DamageType.Electric);
         }
@@ -83,39 +85,31 @@ public sealed class PlasmaProjectile : MonoBehaviour
 
     public static bool IsEligible(EnemyInstance enemy)
     {
-        return IsLivingEnemy(enemy) && enemy.GetComponent<EnemyHealth>().IsTargetable && enemy.MonsterType == MonsterType.Ground
-            && !TrapSplashTargetFilter.IsFlying(enemy.GetComponent<EnemyHealth>());
+        if (!IsLivingEnemy(enemy) || enemy.MonsterType != MonsterType.Ground) return false;
+        MonsterPathFollower follower = enemy.PathFollower;
+        return follower != null ? !follower.IsFlying : !TrapSplashTargetFilter.IsFlying(enemy.Health);
     }
 
     private static bool IsLivingEnemy(EnemyInstance enemy)
     {
         if (enemy == null || !enemy.isActiveAndEnabled || enemy.Resolution != EnemyInstance.ResolutionState.Alive)
             return false;
-        EnemyHealth health = enemy.GetComponent<EnemyHealth>();
+        EnemyHealth health = enemy.Health;
         return health != null && !health.IsDead && health.IsTargetable;
     }
 
-    public static Vector3 AimPosition(EnemyInstance enemy) => BodyBounds(enemy).center;
-
-    private static Bounds BodyBounds(EnemyInstance enemy)
-    {
-        Collider body = enemy.GetComponentInChildren<Collider>();
-        if (body != null) return body.bounds;
-        Renderer renderer = enemy.GetComponentInChildren<Renderer>();
-        if (renderer != null) return renderer.bounds;
-        return new Bounds(enemy.transform.position, Vector3.one * 0.6f);
-    }
+    public static Vector3 AimPosition(EnemyInstance enemy) => enemy.AimBounds.center;
 
     private static bool IgnoreObstacle(Collider collider, Transform source)
     {
-        return collider.GetComponentInParent<EnemyInstance>() != null
+        return collider == null || collider.GetComponentInParent<EnemyInstance>() != null
             || (source != null && collider.transform.IsChildOf(source));
     }
 
     public static bool HasClearPath(Vector3 from, Vector3 to, Transform source)
     {
         Vector3 delta = to - from;
-        foreach (RaycastHit hit in Physics.SphereCastAll(from, 0.1f, delta.normalized, delta.magnitude, ~0, QueryTriggerInteraction.Ignore))
+        foreach (RaycastHit hit in TrapCombatSweep.SphereCast(from, 0.1f, delta.normalized, delta.magnitude))
             if (!IgnoreObstacle(hit.collider, source)) return false;
         return true;
     }
@@ -125,5 +119,21 @@ public sealed class PlasmaProjectile : MonoBehaviour
         initialized = false;
         if (Application.isPlaying) Destroy(gameObject);
         else DestroyImmediate(gameObject);
+    }
+}
+
+internal static class TrapCombatSweep
+{
+    private static readonly RaycastHit[] hits = new RaycastHit[32];
+
+    // Callers consume the span before any damage or callback can run another sweep.
+    internal static ReadOnlySpan<RaycastHit> SphereCast(Vector3 origin, float radius, Vector3 direction, float distance)
+    {
+        int count = Physics.SphereCastNonAlloc(origin, radius, direction, hits, distance,
+            Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        if (count == hits.Length)
+            return Physics.SphereCastAll(origin, radius, direction, distance,
+                Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        return hits.AsSpan(0, count);
     }
 }

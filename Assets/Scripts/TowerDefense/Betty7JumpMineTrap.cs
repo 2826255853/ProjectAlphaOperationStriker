@@ -449,7 +449,7 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
     /// </summary>
     private void DamageAround(Vector3 center, float launchDamage)
     {
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        var enemies = EnemyHealth.ActiveSnapshot;
         foreach (EnemyHealth enemy in enemies)
         {
             if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead || !enemy.IsTargetable) continue;
@@ -475,7 +475,7 @@ public sealed class Betty7JumpMineTrap : MonoBehaviour
         Vector3 origin = transform.position;
         EnemyHealth nearest = null;
         float nearestDistance = float.MaxValue;
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        var enemies = EnemyHealth.ActiveSnapshot;
         foreach (EnemyHealth enemy in enemies)
         {
             if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead || !enemy.IsTargetable) continue;

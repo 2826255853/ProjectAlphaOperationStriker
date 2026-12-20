@@ -101,7 +101,7 @@ public sealed class ThroatLampTrap : MonoBehaviour
             CancelCharge();
             CurrentTarget = null;
             float nearest = float.PositiveInfinity;
-            foreach (EnemyInstance candidate in FindObjectsByType<EnemyInstance>(FindObjectsSortMode.None))
+            foreach (EnemyInstance candidate in EnemyInstance.ActiveSnapshot)
             {
                 if (!CanTarget(candidate)) continue;
                 float distance = (PlasmaProjectile.AimPosition(candidate) - nozzle.position).sqrMagnitude;

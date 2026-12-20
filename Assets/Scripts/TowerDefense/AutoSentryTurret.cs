@@ -142,7 +142,7 @@ public sealed class AutoSentryTurret : MonoBehaviour
             cooldownTime = Mathf.Max(0f, cooldownTime - deltaTime);
 
         bool hadValidTarget = IsValidTarget(target);
-        AcquireTarget();
+        if (!hadValidTarget) AcquireTarget();
         if (targetingFeedbackEnabled && !hadValidTarget && target != null)
             TargetAcquired?.Invoke(target);
         if (target == null)
@@ -178,29 +178,33 @@ public sealed class AutoSentryTurret : MonoBehaviour
 
     private void AcquireTarget()
     {
-        if (IsValidTarget(target)) return;
-
         target = null;
         float bestSqrDistance = detectionRange * detectionRange;
-        EnemyInstance[] enemies = FindObjectsByType<EnemyInstance>();
+        Vector3 origin = transform.position;
+        var enemies = EnemyInstance.ActiveSnapshot;
         for (int i = 0; i < enemies.Length; i++)
         {
             EnemyInstance candidate = enemies[i];
-            if (!IsValidTarget(candidate)) continue;
-            Vector3 delta = candidate.transform.position - transform.position;
-            if (delta.sqrMagnitude > bestSqrDistance) continue;
-            bestSqrDistance = delta.sqrMagnitude;
+            if (candidate == null) continue;
+            float sqrDistance = (candidate.transform.position - origin).sqrMagnitude;
+            if (sqrDistance > bestSqrDistance || !HasLivingTarget(candidate)) continue;
+            bestSqrDistance = sqrDistance;
             target = candidate;
         }
     }
 
     private bool IsValidTarget(EnemyInstance candidate)
     {
-        if (candidate == null) return false;
-        EnemyHealth health = candidate.GetComponent<EnemyHealth>();
-        if (health == null || health.IsDead || !health.IsTargetable) return false;
+        if (!HasLivingTarget(candidate)) return false;
         Vector3 delta = candidate.transform.position - transform.position;
         return delta.sqrMagnitude <= detectionRange * detectionRange;
+    }
+
+    private static bool HasLivingTarget(EnemyInstance candidate)
+    {
+        if (candidate == null || !candidate.isActiveAndEnabled) return false;
+        EnemyHealth health = candidate.Health;
+        return health != null && !health.IsDead && health.IsTargetable;
     }
 
     /// <summary>
@@ -260,7 +264,7 @@ public sealed class AutoSentryTurret : MonoBehaviour
     private void FireAtTarget(EnemyInstance enemy)
     {
         if (enemy == null) return;
-        EnemyHealth health = enemy.GetComponent<EnemyHealth>();
+        EnemyHealth health = enemy.Health;
         if (health == null || health.IsDead)
         {
             target = null;

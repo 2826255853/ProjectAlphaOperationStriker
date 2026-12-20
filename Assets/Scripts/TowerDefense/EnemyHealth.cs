@@ -15,8 +15,28 @@ public sealed class EnemyHealth : MonoBehaviour
 {
     private static readonly HashSet<EnemyHealth> activeEnemies = new HashSet<EnemyHealth>();
     internal static IReadOnlyCollection<EnemyHealth> ActiveEnemies => activeEnemies;
+    private static EnemyHealth[] activeSnapshot;
+
+    // Damage listeners can remove entries from ActiveEnemies during enumeration.
+    internal static ReadOnlySpan<EnemyHealth> ActiveSnapshot
+    {
+        get
+        {
+            if (activeSnapshot == null)
+            {
+                activeSnapshot = activeEnemies.Count == 0 ? Array.Empty<EnemyHealth>() : new EnemyHealth[activeEnemies.Count];
+                activeEnemies.CopyTo(activeSnapshot);
+            }
+            return activeSnapshot;
+        }
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => activeEnemies.Clear();
+    private static void ResetStatics()
+    {
+        activeEnemies.Clear();
+        activeSnapshot = null;
+    }
 
     [SerializeField, Min(1f)] private float maxHealth = 100f;
     [SerializeField, Tooltip("手动指定该怪物的受击特效；默认关闭。")]
@@ -97,11 +117,14 @@ public sealed class EnemyHealth : MonoBehaviour
         RefreshSlowMultipliers();
     }
 
-    private void OnEnable() => activeEnemies.Add(this);
+    private void OnEnable()
+    {
+        if (activeEnemies.Add(this)) activeSnapshot = null;
+    }
 
     private void OnDisable()
     {
-        activeEnemies.Remove(this);
+        if (activeEnemies.Remove(this)) activeSnapshot = null;
         ClearSlows();
     }
 

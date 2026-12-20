@@ -347,10 +347,10 @@ public sealed class MissileProjectile : TrapAirborneProjectile
     {
         float bestSqr = proximityFuseRadius * proximityFuseRadius;
         EnemyInstance best = null;
-        EnemyInstance[] enemies = FindObjectsByType<EnemyInstance>();
+        var enemies = EnemyInstance.ActiveSnapshot;
         for (int i = 0; i < enemies.Length; i++)
         {
-            EnemyHealth candidateHealth = enemies[i].GetComponent<EnemyHealth>();
+            EnemyHealth candidateHealth = enemies[i].Health;
             if (candidateHealth == null || !candidateHealth.IsTargetable) continue;
             float sqr = (enemies[i].transform.position - transform.position).sqrMagnitude;
             if (sqr > bestSqr) continue;
@@ -369,17 +369,18 @@ public sealed class MissileProjectile : TrapAirborneProjectile
         contact = null;
         if (distance <= 0f) return false;
 
-        RaycastHit[] hits = Physics.SphereCastAll(origin, proximityFuseRadius * 0.5f, direction, distance,
-            ~0, QueryTriggerInteraction.Ignore);
+        var hits = TrapCombatSweep.SphereCast(origin, proximityFuseRadius * 0.5f, direction, distance);
         float nearest = float.PositiveInfinity;
         for (int i = 0; i < hits.Length; i++)
         {
-            Transform hitTransform = hits[i].collider.transform;
+            Collider collider = hits[i].collider;
+            if (collider == null) continue;
+            Transform hitTransform = collider.transform;
             if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
 
-            EnemyInstance found = hits[i].collider.GetComponentInParent<EnemyInstance>();
+            EnemyInstance found = collider.GetComponentInParent<EnemyInstance>();
             if (found == null) continue;
-            EnemyHealth foundHealth = found.GetComponent<EnemyHealth>();
+            EnemyHealth foundHealth = found.Health;
             if (foundHealth == null || !foundHealth.IsTargetable) continue;
             if (hits[i].distance >= nearest) continue;
             nearest = hits[i].distance;
@@ -403,7 +404,7 @@ public sealed class MissileProjectile : TrapAirborneProjectile
 
         if (directHit != null)
         {
-            EnemyHealth health = directHit.GetComponent<EnemyHealth>();
+            EnemyHealth health = directHit.Health;
             if (health != null && !health.IsDead && health.IsTargetable && damaged.Add(health)) health.TakeDamage(damage, TrapDamageType.Explosive);
         }
 
@@ -422,12 +423,14 @@ public sealed class MissileProjectile : TrapAirborneProjectile
 
             // OverlapSphere cannot see monsters without a collider, so sweep the
             // live instances as well: flying monsters often have renderers only.
-            EnemyInstance[] enemies = FindObjectsByType<EnemyInstance>();
+            var enemies = EnemyInstance.ActiveSnapshot;
             for (int i = 0; i < enemies.Length; i++)
             {
-                Vector3 delta = enemies[i].transform.position - epicentre;
+                EnemyInstance enemy = enemies[i];
+                if (enemy == null || !enemy.isActiveAndEnabled) continue;
+                Vector3 delta = enemy.transform.position - epicentre;
                 if (delta.sqrMagnitude > splashRadius * splashRadius) continue;
-                EnemyHealth health = enemies[i].GetComponent<EnemyHealth>();
+                EnemyHealth health = enemy.Health;
                 if (health == null || health.IsDead || !health.IsTargetable || !TrapSplashTargetFilter.IsFlying(health)) continue;
                 if (!damaged.Add(health)) continue;
                 health.TakeDamage(splashDamage, TrapDamageType.Explosive);

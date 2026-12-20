@@ -194,7 +194,7 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
 
     private void Update()
     {
-        Advance(Time.deltaTime);
+        Advance(Time.deltaTime, true);
     }
 
     /// <summary>
@@ -202,7 +202,9 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
     /// edit-mode tests share one deterministic path instead of both reading
     /// <see cref="Time.deltaTime"/>.
     /// </summary>
-    public void Advance(float deltaTime)
+    public void Advance(float deltaTime) => Advance(deltaTime, false);
+
+    private void Advance(float deltaTime, bool useFrameSearch)
     {
         TrapInstance trap = GetComponent<TrapInstance>();
         if (trap != null && !trap.IsOperational) return;
@@ -217,7 +219,7 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
             if (reloadRemaining <= 0f) FinishReload();
         }
 
-        EnemyInstance target = AcquireTarget();
+        EnemyInstance target = AcquireTarget(useFrameSearch);
         if (target == null)
         {
             state = reloadRemaining > 0f ? MissileLauncherState.Reloading : MissileLauncherState.Idle;
@@ -269,13 +271,16 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
     }
 
     /// <summary>The mount's live target, falling back to the last one we tracked.</summary>
-    private EnemyInstance AcquireTarget()
+    private EnemyInstance AcquireTarget(bool useFrameSearch)
     {
         // The mount may not have run its own Update yet (disabled mount, or an
         // edit-mode test driving this component alone), so ask it to refresh.
         EnemyInstance candidate = turret != null ? turret.CurrentTarget : null;
-        if (candidate == null && turret != null && turret.RefreshTarget())
-            candidate = turret.CurrentTarget;
+        if (candidate == null && turret != null)
+        {
+            bool found = useFrameSearch ? turret.RefreshTargetForFrame() : turret.RefreshTarget();
+            if (found) candidate = turret.CurrentTarget;
+        }
         if (candidate != null)
         {
             trackedTarget = candidate;
@@ -284,7 +289,7 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
 
         if (trackedTarget != null)
         {
-            EnemyHealth health = trackedTarget.GetComponent<EnemyHealth>();
+            EnemyHealth health = trackedTarget.Health;
             if (health != null && !health.IsDead && health.IsTargetable) return trackedTarget;
         }
 
@@ -443,7 +448,7 @@ public sealed class MissileLauncherWeapon : MonoBehaviour
     {
         if (target == null) return;
 
-        EnemyHealth health = target.GetComponent<EnemyHealth>();
+        EnemyHealth health = target.Health;
         if (health == null || health.IsDead) return;
 
         int tubeIndex = NextTubeIndex();
