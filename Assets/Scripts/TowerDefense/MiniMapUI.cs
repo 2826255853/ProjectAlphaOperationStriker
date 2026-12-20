@@ -391,7 +391,7 @@ public sealed class MiniMapUI : MonoBehaviour
         Vector2 center = mapArea.center;
         // The factory front is toward negative Z, which maps to smaller GUI Y values.
         return new Vector2(
-            center.x + (worldPosition.x - worldBounds.center.x) * scale,
+            center.x - (worldPosition.x - worldBounds.center.x) * scale,
             center.y + (worldPosition.z - worldBounds.center.z) * scale);
     }
 
