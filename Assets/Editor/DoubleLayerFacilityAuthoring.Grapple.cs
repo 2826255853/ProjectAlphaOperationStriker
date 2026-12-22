@@ -85,6 +85,7 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         count += ConfigureFrontFacadeGrapple(world, validateOnly);
         count += ConfigureFrontPlatformGrapple(objects, validateOnly);
+        count += ConfigureFrontBridgeGrapple(world, validateOnly);
         Debug.Log($"FACILITY_GRAPPLE_PASS: {count} grapple zones");
     }
 
@@ -215,6 +216,91 @@ public static partial class DoubleLayerFacilityAuthoring
         return Layout.Centers.Length;
     }
 
+
+    private const string FrontBridgeCollisionGroup = "Front Bridge Walkway Collision";
+    private const int FrontBridgeGuardrailCount = 26;
+
+    private static bool IsFrontBridgeGuardrail(string name) =>
+        name.StartsWith("Front Guardrail ", StringComparison.Ordinal) ||
+        name.StartsWith("Rear Guardrail ", StringComparison.Ordinal) ||
+        name.StartsWith("Wing Front Guardrail ", StringComparison.Ordinal) ||
+        name.StartsWith("Wing Rear Guardrail ", StringComparison.Ordinal) ||
+        name.StartsWith("Apron Front Guardrail ", StringComparison.Ordinal) ||
+        name.StartsWith("Apron Rear Guardrail ", StringComparison.Ordinal) ||
+        name.StartsWith("Apron End Guardrail ", StringComparison.Ordinal) ||
+        name.StartsWith("Wing Flare Guardrail ", StringComparison.Ordinal);
+
+    // The front bridge guardrails are authored collision boxes rather than map-source rails.
+    // Give every guardrail box its own top-edge line; decks and the footway stay non-grapplable.
+    private static int ConfigureFrontBridgeGrapple(GameObject world, bool validateOnly)
+    {
+        Transform group = world.transform.Find(FrontBridgeCollisionGroup);
+        if (!group) throw new InvalidOperationException("Missing " + FrontBridgeCollisionGroup + ".");
+        int count = 0;
+        foreach (Transform rail in group)
+        {
+            var box = rail.GetComponent<BoxCollider>();
+            if (!box || !box.enabled || box.isTrigger)
+                throw new InvalidOperationException("Missing solid front bridge box on " + rail.name);
+            var zone = rail.GetComponent<GrappleZone>();
+            if (!IsFrontBridgeGuardrail(rail.name))
+            {
+                if (zone)
+                    throw new InvalidOperationException("Front bridge deck must not be a grapple zone: " + rail.name);
+                continue;
+            }
+            if (!validateOnly)
+            {
+                if (!zone) zone = rail.gameObject.AddComponent<GrappleZone>();
+                var data = new SerializedObject(zone);
+                data.FindProperty("perimeter").boolValue = false;
+                data.FindProperty("minimumPullLift").floatValue = 0f;
+                data.ApplyModifiedPropertiesWithoutUndo();
+                zone.FitToBox();
+            }
+            ValidateFrontBridgeGuardrailZone(rail, box, zone);
+            count++;
+        }
+        if (count != FrontBridgeGuardrailCount)
+            throw new InvalidOperationException(
+                $"Expected {FrontBridgeGuardrailCount} front bridge guardrails, found {count}.");
+        return count;
+    }
+
+    private static void ValidateFrontBridgeGuardrailZone(Transform rail, BoxCollider box, GrappleZone zone)
+    {
+        if (!zone || !zone.isActiveAndEnabled || zone.transform != rail || zone.IsPerimeter ||
+            zone.AimTolerance <= 0f || zone.AimTolerance > GrappleZone.MaxTolerance ||
+            zone.MinimumPullLift < 0f || zone.MinimumPullLift > 1.5f)
+            throw new InvalidOperationException("Invalid front bridge guardrail grapple zone on " + rail.name);
+        Vector3 size = box.size;
+        Vector3 top = box.center + Vector3.up * (size.y * .5f);
+        Vector3 half = rail.TransformVector(Vector3.right * size.x).magnitude >
+                       rail.TransformVector(Vector3.forward * size.z).magnitude
+            ? Vector3.right * (size.x * .5f)
+            : Vector3.forward * (size.z * .5f);
+        Vector3 start = rail.TransformPoint(top - half);
+        Vector3 end = rail.TransformPoint(top + half);
+        const float tolerance = .01f;
+        if (Vector3.Distance(zone.StartPoint, start) > tolerance ||
+            Vector3.Distance(zone.EndPoint, end) > tolerance ||
+            Vector3.Distance(start, end) < .1f ||
+            Mathf.Abs(zone.StartPoint.y - box.bounds.max.y) > tolerance)
+            throw new InvalidOperationException(
+                "Front bridge guardrail grapple line does not match its collider bounds: " + rail.name);
+
+        Vector3 line = end - start;
+        foreach (Vector3 hit in new[] { box.bounds.center, start, end, rail.TransformPoint(top) })
+        {
+            Vector3 anchor = zone.Anchor(hit);
+            float t = Mathf.Clamp01(Vector3.Dot(anchor - start, line) / line.sqrMagnitude);
+            Vector3 onLine = start + line * t;
+            if ((anchor - onLine).sqrMagnitude > tolerance * tolerance ||
+                Mathf.Abs(anchor.y - box.bounds.max.y) > tolerance)
+                throw new InvalidOperationException(
+                    "Front bridge guardrail grapple anchor left its top edge: " + rail.name);
+        }
+    }
 
     [MenuItem("MapForge/Update Facility Grapple Zones")]
     public static void UpdateGrappleZones()

@@ -29334,6 +29334,7 @@ GameObject:
   m_Component:
   - component: {fileID: 99744818}
   - component: {fileID: 99744819}
+  - component: {fileID: 99744820}
   m_Layer: 0
   m_Name: Rear Guardrail Right
   m_TagString: Untagged
@@ -29377,6 +29378,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 6, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &99744820
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 99744817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -3, y: 0.55, z: 0}
+  end: {x: 3, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &99932509
 GameObject:
   m_ObjectHideFlags: 0
@@ -61766,6 +61784,7 @@ GameObject:
   m_Component:
   - component: {fileID: 208148430}
   - component: {fileID: 208148431}
+  - component: {fileID: 208148432}
   m_Layer: 0
   m_Name: Wing Front Guardrail Middle
   m_TagString: Untagged
@@ -61809,6 +61828,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 16, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &208148432
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 208148429}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -8, y: 0.55, z: 0}
+  end: {x: 8, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &208704432
 GameObject:
   m_ObjectHideFlags: 0
@@ -75816,6 +75852,7 @@ GameObject:
   m_Component:
   - component: {fileID: 252256758}
   - component: {fileID: 252256759}
+  - component: {fileID: 252256760}
   m_Layer: 0
   m_Name: Apron Rear Guardrail Right
   m_TagString: Untagged
@@ -75859,6 +75896,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.1900005, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &252256760
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 252256757}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.59500027, y: 0.55, z: 0}
+  end: {x: 0.59500027, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &252527892
 GameObject:
   m_ObjectHideFlags: 0
@@ -94998,6 +95052,7 @@ GameObject:
   m_Component:
   - component: {fileID: 311873635}
   - component: {fileID: 311873636}
+  - component: {fileID: 311873637}
   m_Layer: 0
   m_Name: Apron End Guardrail Front Right
   m_TagString: Untagged
@@ -95041,6 +95096,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.09, y: 1.1, z: 3}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &311873637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 311873634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.55, z: -1.5}
+  end: {x: 0, y: 0.55, z: 1.5}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &311894895
 GameObject:
   m_ObjectHideFlags: 0
@@ -121029,6 +121101,7 @@ GameObject:
   m_Component:
   - component: {fileID: 394773340}
   - component: {fileID: 394773341}
+  - component: {fileID: 394773342}
   m_Layer: 0
   m_Name: Wing Rear Guardrail Left
   m_TagString: Untagged
@@ -121072,6 +121145,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 7.89, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &394773342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 394773339}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -3.945, y: 0.55, z: 0}
+  end: {x: 3.945, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &395504058
 GameObject:
   m_ObjectHideFlags: 0
@@ -133503,6 +133593,7 @@ GameObject:
   m_Component:
   - component: {fileID: 436533351}
   - component: {fileID: 436533352}
+  - component: {fileID: 436533353}
   m_Layer: 0
   m_Name: Rear Guardrail Left
   m_TagString: Untagged
@@ -133546,6 +133637,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 6, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &436533353
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 436533350}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -3, y: 0.55, z: 0}
+  end: {x: 3, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &437147670
 GameObject:
   m_ObjectHideFlags: 0
@@ -145444,6 +145552,7 @@ GameObject:
   m_Component:
   - component: {fileID: 486399055}
   - component: {fileID: 486399056}
+  - component: {fileID: 486399057}
   m_Layer: 0
   m_Name: Apron Front Guardrail Left
   m_TagString: Untagged
@@ -145487,6 +145596,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.1900005, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &486399057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 486399054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.59500027, y: 0.55, z: 0}
+  end: {x: 0.59500027, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &486959298
 GameObject:
   m_ObjectHideFlags: 0
@@ -163564,6 +163690,7 @@ GameObject:
   m_Component:
   - component: {fileID: 554340815}
   - component: {fileID: 554340816}
+  - component: {fileID: 554340817}
   m_Layer: 0
   m_Name: Apron End Guardrail Rear Right
   m_TagString: Untagged
@@ -163607,6 +163734,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.09, y: 1.1, z: 3}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &554340817
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 554340814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.55, z: -1.5}
+  end: {x: 0, y: 0.55, z: 1.5}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &554496572
 GameObject:
   m_ObjectHideFlags: 0
@@ -174745,6 +174889,7 @@ GameObject:
   m_Component:
   - component: {fileID: 584365615}
   - component: {fileID: 584365616}
+  - component: {fileID: 584365617}
   m_Layer: 0
   m_Name: Wing Flare Guardrail MiddleFrontRight
   m_TagString: Untagged
@@ -174788,6 +174933,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.2426405, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &584365617
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 584365614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -2.1213202, y: 0.55, z: 0}
+  end: {x: 2.1213202, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &585657146
 GameObject:
   m_ObjectHideFlags: 0
@@ -183039,6 +183201,7 @@ GameObject:
   m_Component:
   - component: {fileID: 614778096}
   - component: {fileID: 614778097}
+  - component: {fileID: 614778098}
   m_Layer: 0
   m_Name: Wing Flare Guardrail RightInnerFront
   m_TagString: Untagged
@@ -183082,6 +183245,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.2426405, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &614778098
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614778095}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -2.1213202, y: 0.55, z: 0}
+  end: {x: 2.1213202, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &615112556
 GameObject:
   m_ObjectHideFlags: 0
@@ -206682,6 +206862,7 @@ GameObject:
   m_Component:
   - component: {fileID: 688159158}
   - component: {fileID: 688159159}
+  - component: {fileID: 688159160}
   m_Layer: 0
   m_Name: Wing Flare Guardrail LeftInnerRear
   m_TagString: Untagged
@@ -206725,6 +206906,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.2426405, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &688159160
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 688159157}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -2.1213202, y: 0.55, z: 0}
+  end: {x: 2.1213202, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &688298085
 GameObject:
   m_ObjectHideFlags: 0
@@ -239875,6 +240073,7 @@ GameObject:
   m_Component:
   - component: {fileID: 789987989}
   - component: {fileID: 789987990}
+  - component: {fileID: 789987991}
   m_Layer: 0
   m_Name: Wing Flare Guardrail MiddleFrontLeft
   m_TagString: Untagged
@@ -239918,6 +240117,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.2426405, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &789987991
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 789987988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -2.1213202, y: 0.55, z: 0}
+  end: {x: 2.1213202, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &790302805
 GameObject:
   m_ObjectHideFlags: 0
@@ -243247,7 +243463,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ecc14a03b1b0c444ba243064a30292fe, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FacilityLightning
   minInterval: 12
   maxInterval: 28
@@ -243264,7 +243480,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3be4f4973f15a9e4398d18105f04e499, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FacilityNightLighting
   outageWaves: 080000000b0000000e000000i
   outageWave: 0
@@ -243284,7 +243500,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf2436db2a3ff77479eac8e3d06c96ac, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SunPositionController
   sun: {fileID: 803517412}
   progressSource: 1
@@ -245363,6 +245579,7 @@ GameObject:
   m_Component:
   - component: {fileID: 813119803}
   - component: {fileID: 813119804}
+  - component: {fileID: 813119805}
   m_Layer: 0
   m_Name: Wing Flare Guardrail MiddleRearLeft
   m_TagString: Untagged
@@ -245406,6 +245623,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.2426405, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &813119805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 813119802}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -2.1213202, y: 0.55, z: 0}
+  end: {x: 2.1213202, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &813519163
 GameObject:
   m_ObjectHideFlags: 0
@@ -278044,6 +278278,7 @@ GameObject:
   m_Component:
   - component: {fileID: 915227834}
   - component: {fileID: 915227835}
+  - component: {fileID: 915227836}
   m_Layer: 0
   m_Name: Wing Rear Guardrail Right
   m_TagString: Untagged
@@ -278087,6 +278322,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 7.89, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &915227836
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 915227833}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -3.945, y: 0.55, z: 0}
+  end: {x: 3.945, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &915392297
 GameObject:
   m_ObjectHideFlags: 0
@@ -304645,6 +304897,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1002815598}
   - component: {fileID: 1002815599}
+  - component: {fileID: 1002815600}
   m_Layer: 0
   m_Name: Wing Flare Guardrail MiddleRearRight
   m_TagString: Untagged
@@ -304688,6 +304941,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.2426405, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1002815600
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1002815597}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -2.1213202, y: 0.55, z: 0}
+  end: {x: 2.1213202, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1002904170
 GameObject:
   m_ObjectHideFlags: 0
@@ -328555,6 +328825,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1082057689}
   - component: {fileID: 1082057690}
+  - component: {fileID: 1082057691}
   m_Layer: 0
   m_Name: Wing Flare Guardrail LeftInnerFront
   m_TagString: Untagged
@@ -328598,6 +328869,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.2426405, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1082057691
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1082057688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -2.1213202, y: 0.55, z: 0}
+  end: {x: 2.1213202, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1082075786
 GameObject:
   m_ObjectHideFlags: 0
@@ -337827,6 +338115,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1113832871}
   - component: {fileID: 1113832872}
+  - component: {fileID: 1113832873}
   m_Layer: 0
   m_Name: Front Guardrail Right
   m_TagString: Untagged
@@ -337870,6 +338159,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 6, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1113832873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1113832870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -3, y: 0.55, z: 0}
+  end: {x: 3, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1113945118
 GameObject:
   m_ObjectHideFlags: 0
@@ -346584,6 +346890,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1144028350}
   - component: {fileID: 1144028351}
+  - component: {fileID: 1144028352}
   m_Layer: 0
   m_Name: Wing Front Guardrail Left
   m_TagString: Untagged
@@ -346627,6 +346934,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 7.89, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1144028352
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1144028349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -3.945, y: 0.55, z: 0}
+  end: {x: 3.945, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1145220933
 GameObject:
   m_ObjectHideFlags: 0
@@ -347779,6 +348103,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1147806369}
   - component: {fileID: 1147806370}
+  - component: {fileID: 1147806371}
   m_Layer: 0
   m_Name: Wing Rear Guardrail Middle
   m_TagString: Untagged
@@ -347822,6 +348147,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 16, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1147806371
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1147806368}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -8, y: 0.55, z: 0}
+  end: {x: 8, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1148031830
 GameObject:
   m_ObjectHideFlags: 0
@@ -355998,6 +356340,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1176475609}
   - component: {fileID: 1176475610}
+  - component: {fileID: 1176475611}
   m_Layer: 0
   m_Name: Apron End Guardrail Rear Left
   m_TagString: Untagged
@@ -356041,6 +356384,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.09, y: 1.1, z: 3}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1176475611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1176475608}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.55, z: -1.5}
+  end: {x: 0, y: 0.55, z: 1.5}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1177443125
 GameObject:
   m_ObjectHideFlags: 0
@@ -366800,6 +367160,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1211973365}
   - component: {fileID: 1211973366}
+  - component: {fileID: 1211973367}
   m_Layer: 0
   m_Name: Wing Flare Guardrail RightInnerRear
   m_TagString: Untagged
@@ -366843,6 +367204,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.2426405, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1211973367
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1211973364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -2.1213202, y: 0.55, z: 0}
+  end: {x: 2.1213202, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1212308238
 GameObject:
   m_ObjectHideFlags: 0
@@ -403678,6 +404056,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1333002691}
   - component: {fileID: 1333002692}
+  - component: {fileID: 1333002693}
   m_Layer: 0
   m_Name: Front Guardrail Left
   m_TagString: Untagged
@@ -403721,6 +404100,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 6, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1333002693
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1333002690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -3, y: 0.55, z: 0}
+  end: {x: 3, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1333725247
 GameObject:
   m_ObjectHideFlags: 0
@@ -476559,6 +476955,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1571947850}
   - component: {fileID: 1571947851}
+  - component: {fileID: 1571947852}
   m_Layer: 0
   m_Name: Wing Front Guardrail Right
   m_TagString: Untagged
@@ -476602,6 +476999,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 7.89, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1571947852
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1571947849}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -3.945, y: 0.55, z: 0}
+  end: {x: 3.945, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1572572583
 GameObject:
   m_ObjectHideFlags: 0
@@ -501561,6 +501975,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1655589562}
   - component: {fileID: 1655589563}
+  - component: {fileID: 1655589564}
   m_Layer: 0
   m_Name: Apron Rear Guardrail Left
   m_TagString: Untagged
@@ -501604,6 +502019,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.1900005, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1655589564
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1655589561}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.59500027, y: 0.55, z: 0}
+  end: {x: 0.59500027, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1655820270
 GameObject:
   m_ObjectHideFlags: 0
@@ -508405,6 +508837,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1679796867}
   - component: {fileID: 1679796868}
+  - component: {fileID: 1679796869}
   m_Layer: 0
   m_Name: Apron End Guardrail Front Left
   m_TagString: Untagged
@@ -508448,6 +508881,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.09, y: 1.1, z: 3}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1679796869
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1679796866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: 0, y: 0.55, z: -1.5}
+  end: {x: 0, y: 0.55, z: 1.5}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1680697518
 GameObject:
   m_ObjectHideFlags: 0
@@ -593765,6 +594215,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1974362918}
   - component: {fileID: 1974362919}
+  - component: {fileID: 1974362920}
   m_Layer: 0
   m_Name: Apron Front Guardrail Right
   m_TagString: Untagged
@@ -593808,6 +594259,23 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.1900005, y: 1.1, z: 0.09}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1974362920
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1974362917}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 020daceda2b59ab4593a7b4ffbc84e6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleZone
+  start: {x: -0.59500027, y: 0.55, z: 0}
+  end: {x: 0.59500027, y: 0.55, z: 0}
+  perimeter: 0
+  aimTolerance: 0.2
+  minimumPullLift: 0
 --- !u!1 &1974572055
 GameObject:
   m_ObjectHideFlags: 0

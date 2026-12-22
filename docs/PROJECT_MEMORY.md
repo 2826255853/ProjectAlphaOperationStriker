@@ -1,3 +1,8 @@
+## 雷鸣工厂正面天桥围栏钩爪区域（2026-12-22）
+
+- 正面天桥 `Front Bridge Walkway Collision` 下的 26 段围栏碰撞盒（前/后栏、三平台翼栏、衔接段栏与端栏、八个喇叭口斜栏）纳入钩爪区域。它们在 `DoubleLayerFacilityAuthoring.Grapple.cs` 的 `ConfigureFrontBridgeGrapple` 中按 `FitToBox` 自动配置 `GrappleZone`（围栏顶面长轴、非 perimeter、`minimumPullLift` 0），并逐段校验挂点线/吸附点与碰撞盒实际边界一致；同组 20 个甲板与桥面盒禁止挂 `GrappleZone`。全场由 56 个变为 82 个钩爪区域，其他区域逻辑不变。
+- `MapForge/Update Facility Grapple Zones` 已写回正式场景；`ValidateSavedScene` 通过（`FACILITY_GRAPPLE_PASS: 82 grapple zones`）。临时探针用正式 `FPSPlayer` 胶囊与 `PlayerGrappleController.Acquire` 实测：26/26 段围栏从外侧 3.5 米瞄准可直接锁定、挂点落在栏顶边界；20 个甲板/桥面盒全部拒绝。探针已移出 `Assets`。日志位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/GrappleSystem/bridge-guardrails/`。未进行人工 Play Mode。
+
 ## 雷鸣工厂波次昼夜
 
 - 雷鸣工厂的 `SunPositionController` 复用 `WaveManager.CompletedWavesChanged`，开局 12:00，全场每清完一波推进一小时，沿用约 24 个游戏秒的过渡。第 12 波清场后过渡至 00:00，第 15 波清场后过渡至 03:00，重开恢复 12:00。
