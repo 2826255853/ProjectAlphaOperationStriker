@@ -14,6 +14,12 @@ public sealed class PlayerGrappleController : MonoBehaviour
     [SerializeField, Min(.1f)] private float pullSpeed = 20f;
     [SerializeField, Min(0)] private float cooldown = 5f;
 
+    [Header("Grapple Motion Blur")]
+    [SerializeField, Min(.01f)] private float blurSpeedSmoothing = .05f;
+    [SerializeField, Min(.01f)] private float blurAccelerationSmoothing = .08f;
+    [SerializeField, Min(0)] private float blurHitPulse = .35f;
+    [SerializeField, Min(0)] private float blurYankPulse = .7f;
+
     public Phase State { get; private set; }
     public bool ControlsMotion => State == Phase.Pulling || State == Phase.Landing;
     public float CooldownRemaining => Mathf.Max(0, readyAt - Time.time);
@@ -36,6 +42,12 @@ public sealed class PlayerGrappleController : MonoBehaviour
     private Collider rail;
     private Vector3 anchor, destination, head, pullPosition;
     private float attachedAt, readyAt;
+    private Vector3 blurLastHead, blurVelocity, blurLastVelocity;
+    private float blurAcceleration;
+    private float blurImpact;
+    private bool blurHasHistory;
+    private int blurFrame = -1;
+    private GrappleMotionBlurFeature.MotionSample blurSample;
 
     private readonly RaycastHit[] hits = new RaycastHit[48];
     private readonly Collider[] overlaps = new Collider[24];
@@ -61,6 +73,8 @@ public sealed class PlayerGrappleController : MonoBehaviour
     {
         if (hud) hud.Hide();
         Release();
+        blurFrame = -1;
+        ResetBlurMotion();
     }
 
     private void Update()
@@ -70,6 +84,13 @@ public sealed class PlayerGrappleController : MonoBehaviour
     }
 
     private void LateUpdate()
+    {
+        blurImpact = 0f;
+        Step();
+        DriveMotionBlur();
+    }
+
+    private void Step()
     {
         hud.Hide();
         if (BossEntranceCinematicState.IsPlaying)
@@ -111,6 +132,7 @@ public sealed class PlayerGrappleController : MonoBehaviour
                 {
                     attachedAt = Time.time;
                     State = Phase.Attached;
+                    blurImpact = blurHitPulse;
                 }
                 break;
             case Phase.Attached:
@@ -129,6 +151,68 @@ public sealed class PlayerGrappleController : MonoBehaviour
                 break;
         }
         if (zone) visual.Draw(view, head, State == Phase.Flying ? -1 : Time.time - attachedAt);
+    }
+
+    private void DriveMotionBlur()
+    {
+        blurFrame = Time.frameCount;
+        blurSample = default;
+        bool aiming = State == Phase.Flying || State == Phase.Attached;
+        if (!CanShowMotionBlur || (!aiming && !ControlsMotion))
+        {
+            ResetBlurMotion();
+            return;
+        }
+
+        Vector3 headPosition = view.transform.position;
+        float dt = Time.deltaTime;
+        if (blurHasHistory)
+        {
+            Vector3 velocity = (headPosition - blurLastHead) / dt;
+            if (velocity.sqrMagnitude > 80f * 80f)
+            {
+                ResetBlurMotion();
+            }
+            else
+            {
+                float acceleration = (velocity - blurLastVelocity).magnitude / dt;
+                blurVelocity = Vector3.Lerp(blurVelocity, velocity, 1f - Mathf.Exp(-dt / blurSpeedSmoothing));
+                blurAcceleration = Mathf.Lerp(blurAcceleration, acceleration,
+                    1f - Mathf.Exp(-dt / blurAccelerationSmoothing));
+                blurLastVelocity = velocity;
+            }
+        }
+        blurLastHead = headPosition;
+        blurHasHistory = true;
+
+        float speed = blurVelocity.magnitude;
+        Vector3 direction = speed > 1.5f ? blurVelocity / speed : (anchor - headPosition).normalized;
+        blurSample = new GrappleMotionBlurFeature.MotionSample
+        {
+            Active = true,
+            Speed = speed,
+            Acceleration = blurAcceleration,
+            Tension = State == Phase.Pulling ? 1f : State == Phase.Landing ? .5f : 0f,
+            Aiming = aiming,
+            Impact = blurImpact,
+            Focus = aiming ? anchor : headPosition + direction * 10f
+        };
+    }
+
+    private bool CanShowMotionBlur => ShowCooldownIcon && Time.deltaTime > 0f &&
+        (!input || input.inputIsActive);
+
+    internal bool TryGetMotionBlur(Camera camera, out GrappleMotionBlurFeature.MotionSample sample)
+    {
+        sample = blurSample;
+        return camera == view && blurFrame == Time.frameCount && CanShowMotionBlur;
+    }
+
+    private void ResetBlurMotion()
+    {
+        blurHasHistory = false;
+        blurVelocity = blurLastVelocity = Vector3.zero;
+        blurAcceleration = 0f;
     }
 
     private bool TryLaunch()
@@ -154,6 +238,7 @@ public sealed class PlayerGrappleController : MonoBehaviour
         }
         State = Phase.Pulling;
         pullPosition = Feet;
+        blurImpact = blurYankPulse;
         InputAction move = input ? input.actions?.FindAction("Move") : null;
         if (move == null || !move.enabled) return;
         suspendedMove = move;

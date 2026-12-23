@@ -1,3 +1,10 @@
+## 钩爪动态模糊（2026-12-23）
+
+- PC 的 `PC_Renderer` 通过 `GrappleMotionBlurFeature` 在后处理前绘制径向动态模糊。强度跟随钩爪飞出、命中、牵引速度和张力，落地或普通脱钩后渐退。准星周围及模糊焦点保持清晰。
+- `PlayerGrappleController` 只向所属玩家相机提供当帧数据。疾跑和普通移动不会起效，暂停、菜单、死亡、观战、爬梯或演出接管时清除效果。轻量画质沿用自身的 Mobile 渲染器。
+- Windows D3D11 隔离 Play Mode 通过 19 项检查，使用输入系统模拟按 Q 发射，验证命中、牵引、落地、冷却、菜单暂停与恢复、死亡，以及高处挂点和准星清晰度。两次牵引分别覆盖相机后处理关闭和开启。对照图、已移出的探针和日志位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/GrappleSystem/motion-blur/`。未在雷鸣工厂进行人工试玩。
+- 移出探针后 Unity 重新编译并通过 `DoubleLayerFacilityAuthoring.ValidateSavedScene`，校验了正式场景的 82 个钩爪区域。
+
 ## 雷鸣工厂正面天桥围栏钩爪区域（2026-12-22）
 
 - 正面天桥 `Front Bridge Walkway Collision` 下的 26 段围栏碰撞盒（前/后栏、三平台翼栏、衔接段栏与端栏、八个喇叭口斜栏）纳入钩爪区域。它们在 `DoubleLayerFacilityAuthoring.Grapple.cs` 的 `ConfigureFrontBridgeGrapple` 中按 `FitToBox` 自动配置 `GrappleZone`（围栏顶面长轴、非 perimeter、`minimumPullLift` 0），并逐段校验挂点线/吸附点与碰撞盒实际边界一致；同组 20 个甲板与桥面盒禁止挂 `GrappleZone`。全场由 56 个变为 82 个钩爪区域，其他区域逻辑不变。
