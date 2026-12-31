@@ -2391,3 +2391,11 @@
 - `EnemySpawnPoint.CreateEnemy` 先走对象池（首领、AfterThunder、SelfDestruct 模板回退原路径）；`EnemyHealth` 死亡、`EnemyInstance` 到达、`BombHoundEnemy` 自爆与 `GameFlowManager` 开发跳波改为退役归还。`EnemyInstance` 新增 `LeaseVersion` 与 `ResetForPool`，统一重置实例字段、血量（保护/减速/燃烧）、`MonsterPathFollower` 运行标志和各敌人组件状态；`AutoSentryTurret`、`MissileLauncherTurret`、`MissileLauncherWeapon`、`MissileProjectile` 的缓存目标按 `LeaseVersion` 校验。
 - 地刺的前后足点与同次攻击去重按 `EnemyHealth` 和 `LeaseVersion` 记录，共享足点在结算前复核租约。喷火器按租约去重并在直伤回调后复核燃烧对象。喉灯与 XM777 在目标换租后重新索敌、重置测速，喉灯同时取消旧充能。实际归还并重租同一实例的隔离 Play Mode 回归通过 45 项断言，探针和日志在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyPool/trap-lease-regression/`。
 - 验证：`Tests~/Editor/EnemyPoolTests.cs` 8/8 通过（`C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyPool/tests/20261220-173855-312/editmode-results.xml`）；PlayMode `EconomyAcceptanceTests` 已验证实景击杀、漏怪、空闲实例忽略伤害与复用，原失败项为既有波次计数断言（非池化修改导致）。4 项既有测试夹具失配记录见 `.workbuddy/memory/2026-12-20.md`。
+
+## 主菜单角色选择（2026-12-31）
+
+- `PlayableCharacterCatalog` 是角色选择的唯一数据源，当前只登记已实现角色「阿尔法突击手」（`alpha_striker`，前线突击），其余角色不登记、无资源与玩法逻辑。`Implemented` 过滤 `Implemented == true` 的条目；选择写入 PlayerPrefs `PlayerCharacter.SelectedId`，读取时未登记或缺失的 id 一律回退到首个已实现角色。`TrySelect` 只接受已实现角色。
+- `GameStartMenu` 增加 `selectingCharacter` / `pendingCharacterId` 状态：`OpenCharacterSelection`、`SelectCharacter`（只接受已实现 id）、`ConfirmCharacterSelection`（落盘、应用到当前玩家、回大厅）、`CloseCharacterSelection`（取消未确认改动）。Esc 在角色页优先关闭角色页；其他页面的打开守卫已包含该状态。`Close()` 会清空该状态。
+- `GameStartMenuView` 在屏幕右下角生成「当前角色」入口卡（`Character Entry`，不改动 Main Panel 行布局），展示当前已确认角色名；`Character Panel` 由 `BuildCharacterSelection` 生成，卡片与徽标（当前角色/已选择）由 `ShowCharacters` 运行时生成，确认/返回按钮固定在面板底部。入口卡与战略资源卡一样只在未开局的主菜单首页显示。
+- `GameStartMenu.FinishMapLoad` 成功时调用 `PlayerCharacterIdentity.ApplyToLocalPlayer()`；`FirstPersonPlayerBootstrap` 在既有包玩家、旧控制器和新建玩家三条路径也调用 `ApplyTo`，把所选角色写入玩家根节点的 `PlayerCharacterIdentity`。后续实现多角色时从该组件读取角色并扩展应用逻辑。
+- `GameStartMenuAuthoring` 已同步重建 `Assets/Resources/UI/GameStartMenu.prefab`（字体、结构校验与 `character-select.png` 预览）；Play Mode 回归 `GameStartMenuPlayModeTests` 现为 3/3，其中 `CharacterSelectionConfirmAppliesToPlayer` 覆盖入口、当前状态、未实现 id 拦截、确认落盘与玩家应用、取消路径和开局应用。同图开局等待已改为轮询菜单关闭以适配 0.7 秒加载页。预览与日志在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/GameStartMenu/character-select/`。

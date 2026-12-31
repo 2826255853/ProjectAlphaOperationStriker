@@ -16,10 +16,11 @@ public static class GameStartMenuAuthoring
     private const string SourceFontPath = "Assets/Resources/UI/Fonts/NotoSansCJKsc-Regular.otf";
     private static string PreviewDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
         "陷阱素材文件夹", "GameStartMenu", "command-lobby");
-    private const string RuntimeLabels = "继续游戏0123456789,.%" + GameStartMenuView.MapLoadingMessage
+    private static readonly string RuntimeLabels = "继续游戏0123456789,.%" + GameStartMenuView.MapLoadingMessage
         + GameStartMenuView.EmptyMapMessage + GameStartMenuView.PauseTitle + GameStartMenuView.PauseDescription
         + GameStartMenuView.PauseQuitLabel + GameStartMenuView.PauseFooter + GameStartMenuView.TrapShopRuntimeLabels
-        + GameStartMenuView.TrapPurchaseQuestion + " · 设置大厅地图选择雷鸣工厂双层设施地空防守陷阱图鉴返回大厅返回主陷阱";
+        + GameStartMenuView.TrapPurchaseQuestion + " · 设置大厅地图选择雷鸣工厂双层设施地空防守陷阱图鉴返回大厅返回主陷阱"
+        + GameStartMenuView.CharacterRuntimeLabels + PlayableCharacterCatalog.DisplayText;
 
     [MenuItem("Tools/行动打击/生成战术主菜单")]
     public static void Generate()
@@ -85,6 +86,17 @@ public static class GameStartMenuAuthoring
             || confirmation.Find("Dialog/Confirm Purchase")?.GetComponent<Button>() == null
             || shop.GetComponent<CanvasGroup>() == null)
             throw new InvalidOperationException("Menu prefab must contain the modal purchase confirmation.");
+        Transform characterEntry = prefab.transform.Find("Character Entry");
+        Transform characterPanel = prefab.transform.Find("Character Panel");
+        Transform characterList = characterPanel?.Find("Character Viewport/Character List");
+        if (characterEntry == null || characterEntry.GetComponent<Button>() == null
+            || characterEntry.Find("Character Name")?.GetComponent<TextMeshProUGUI>() == null
+            || prefab.transform.Find("Main Panel/Character Entry") != null
+            || characterPanel == null || characterPanel.gameObject.activeSelf
+            || characterPanel.Find("Confirm Character")?.GetComponent<Button>() == null
+            || characterPanel.Find("Character Back")?.GetComponent<Button>() == null
+            || characterList == null || characterList.childCount != 0)
+            throw new InvalidOperationException("Menu prefab is missing the character selection entry or panel.");
 
         var resourcesValue = new SerializedObject(prefab.GetComponent<GameStartMenuView>())
             .FindProperty("strategicResourcesValue").objectReferenceValue as TextMeshProUGUI;
@@ -170,6 +182,23 @@ public static class GameStartMenuAuthoring
                 ValidateCharacters(font, label.text);
             Debug.Log($"TRAP_CODEX_ICON_VALIDATION_PASS: {definitions.Length} traps, {branchCount} branches.");
 
+            view.SetState(false, false, false, 1f, true, false, MapSceneCatalog.GetMaps(), showCharacters: true);
+            view.ShowCharacters(PlayableCharacterCatalog.Selected, PlayableCharacterCatalog.Selected.Id);
+            Transform roster = root.transform.Find("Character Panel/Character Viewport/Character List");
+            int implementedCount = PlayableCharacterCatalog.Implemented.Count;
+            if (implementedCount == 0 || roster.childCount != implementedCount)
+                throw new InvalidOperationException("Character selection does not match the implemented characters.");
+            foreach (PlayableCharacterDefinition character in PlayableCharacterCatalog.Implemented)
+            {
+                Transform card = roster.Find("Character Option " + character.Id);
+                if (card == null || card.Find("Character Badge")?.gameObject.activeInHierarchy != true
+                    || card.Find("Character Badge/Badge Label")?.GetComponent<TextMeshProUGUI>().text != GameStartMenuView.CharacterCurrentLabel)
+                    throw new InvalidOperationException("Character selection is missing the current state for " + character.Id);
+                foreach (TextMeshProUGUI label in card.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    ValidateCharacters(font, label.text);
+            }
+            Debug.Log($"CHARACTER_SELECTION_VALIDATION_PASS: {implementedCount} implemented characters.");
+
             view.SetState(false, false, false, 1f, true, false, MapSceneCatalog.GetMaps(), showTrapShop: true);
             Transform shopGrid = root.transform.Find("Trap Shop Panel/Trap Codex Viewport/Trap Shop Grid");
             if (shopGrid.childCount != branchCount)
@@ -241,14 +270,19 @@ public static class GameStartMenuAuthoring
             Directory.CreateDirectory(directory);
             string[] names = { "font-main-menu.png", "font-settings.png", "font-map-selection.png",
                 "pause-menu.png", "pause-settings.png", "font-statistics.png", "weapon-loadout.png",
-                "trap-codex.png", "trap-codex-xm777.png", "trap-codex-sentry.png", "trap-shop.png", "trap-shop-confirmation.png" };
+                "trap-codex.png", "trap-codex-xm777.png", "trap-codex-sentry.png", "trap-shop.png", "trap-shop-confirmation.png",
+                "character-select.png" };
             for (int page = 0; page < names.Length; page++)
             {
                 bool paused = page == 3 || page == 4;
                 bool showCodex = page >= 7 && page <= 9;
+                bool showCharacters = page == 12;
+                if (showCharacters) view.HideTrapPurchaseConfirmation();
                 camera.backgroundColor = paused ? new Color(.25f, .32f, .38f) : Color.black;
                 view.SetState(paused, page == 1 || page == 4, page == 2, 1f, true, false,
-                    MapSceneCatalog.GetMaps(), page == 5, page == 6, showCodex, page >= 10);
+                    MapSceneCatalog.GetMaps(), page == 5, page == 6, showCodex, page == 10 || page == 11, showCharacters);
+                if (showCharacters)
+                    view.ShowCharacters(PlayableCharacterCatalog.Selected, PlayableCharacterCatalog.Selected.Id);
                 if (page == 11)
                 {
                     TrapUpgradeCatalog catalog = Resources.Load<TrapUpgradeCatalog>(TrapUpgradeCatalog.ResourcePath);

@@ -13,6 +13,17 @@ public sealed partial class GameStartMenuView : MonoBehaviour
     public const string StatisticsTitle = "统计数据";
     public const string LoadoutTitle = "武器配置";
     public const string TrapShopTitle = "商城";
+    public const string CharacterTitle = "角色选择";
+    public const string CharacterSubtitle = "仅显示已实现角色";
+    public const string CharacterCurrentLabel = "当前角色";
+    public const string CharacterPendingLabel = "已选择";
+    public const string CharacterConfirmLabel = "确认选择";
+    public const string CharacterBackLabel = "返回大厅";
+    public const string CharacterEntryHint = "角色选择 ›";
+    public const string CharacterFooterText = "确认后应用到开局。";
+    public const string CharacterRuntimeLabels = CharacterTitle + CharacterCurrentLabel + CharacterPendingLabel
+        + CharacterConfirmLabel + CharacterBackLabel + CharacterSubtitle + CharacterEntryHint + CharacterFooterText
+        + "当前角色选择";
     public const string TrapBranchLockedLabel = "未解锁";
     public const string TrapBranchUnlockedLabel = "已解锁";
     public const string TrapShopRuntimeLabels = "购买资源不足" + TrapBranchLockedLabel + TrapBranchUnlockedLabel;
@@ -85,6 +96,16 @@ public sealed partial class GameStartMenuView : MonoBehaviour
     [SerializeField] private TextMeshProUGUI trapPurchasePrompt;
     [SerializeField] private Button trapPurchaseCancelButton;
     [SerializeField] private Button trapPurchaseConfirmButton;
+    [SerializeField] private GameObject characterEntry;
+    [SerializeField] private Button characterButton;
+    [SerializeField] private TextMeshProUGUI characterEntryName;
+    [SerializeField] private GameObject characterPanel;
+    [SerializeField] private Button characterConfirmButton;
+    [SerializeField] private Button characterBackButton;
+    [SerializeField] private Transform characterListContainer;
+    private readonly List<(string CharacterId, Button Button, Image Accent, GameObject Badge, TextMeshProUGUI BadgeLabel)> characterCards = new();
+    private Action<string> requestCharacterSelect;
+    private bool characterCardsBuilt;
     private readonly List<(string TrapId, string BranchId, Image Icon, GameObject LockedBadge)> codexBranches = new();
     private readonly List<(string TrapId, string BranchId, Button Button, TextMeshProUGUI Label)> shopBranches = new();
     private Action<string, TrapUpgradeCatalog.Branch> requestTrapPurchase;
@@ -134,6 +155,9 @@ public sealed partial class GameStartMenuView : MonoBehaviour
         view.mapPanel = PanelObject(root.transform, "Map Panel");
         BuildMapSelection(view, view.mapPanel.transform);
         BuildStrategicResources(view, root.transform);
+        BuildCharacterEntry(view, root.transform);
+        view.characterPanel = PanelObject(root.transform, "Character Panel");
+        BuildCharacterSelection(view, view.characterPanel.transform);
         view.statisticsPanel = PanelObject(root.transform, "Statistics Panel");
         BuildStatistics(view, view.statisticsPanel.transform);
         view.loadoutPanel = PanelObject(root.transform, "Weapon Loadout Panel");
@@ -147,6 +171,7 @@ public sealed partial class GameStartMenuView : MonoBehaviour
         view.settingsPanel.SetActive(false);
         view.mapPanel.SetActive(false);
         view.statisticsPanel.SetActive(false);
+        view.characterPanel.SetActive(false);
         return view;
     }
 
@@ -155,7 +180,10 @@ public sealed partial class GameStartMenuView : MonoBehaviour
         if (primaryButton == null || mapPanel == null || pageLabel == null || statisticsButton == null
             || loadoutPanel == null || weaponPortraits == null || weaponPortraits.Length != PlayerWeaponLoadout.SlotCount
             || trapCodexPanel == null || trapCodexButton == null || trapCodexBackButton == null
-            || trapCodexListPanel == null || trapCodexMainGrid == null || trapCodexDetailPagesRoot == null)
+            || trapCodexListPanel == null || trapCodexMainGrid == null || trapCodexDetailPagesRoot == null
+            || characterPanel == null || characterEntry == null || characterButton == null
+            || characterEntryName == null || characterConfirmButton == null || characterBackButton == null
+            || characterListContainer == null)
         {
             foreach (Transform child in transform)
             {
@@ -187,6 +215,10 @@ public sealed partial class GameStartMenuView : MonoBehaviour
         trapCodexBackButton.onClick.AddListener(owner.CloseTrapCodex);
         trapShopButton.onClick.AddListener(owner.OpenTrapShop);
         trapShopBackButton.onClick.AddListener(owner.CloseTrapShop);
+        characterButton.onClick.AddListener(owner.OpenCharacterSelection);
+        characterConfirmButton.onClick.AddListener(owner.ConfirmCharacterSelection);
+        characterBackButton.onClick.AddListener(owner.CloseCharacterSelection);
+        requestCharacterSelect = owner.SelectCharacter;
         requestTrapPurchase = owner.RequestTrapBranchPurchase;
         trapPurchaseCancelButton.onClick.AddListener(owner.CancelTrapBranchPurchase);
         trapPurchaseConfirmButton.onClick.AddListener(owner.ConfirmTrapBranchPurchase);
@@ -233,7 +265,7 @@ public sealed partial class GameStartMenuView : MonoBehaviour
 
     public void SetState(bool started, bool showSettings, bool showMaps, float volume, bool fullscreen,
         bool loading, IReadOnlyList<MapSceneCatalog.Entry> maps, bool showStatistics = false, bool showLoadout = false,
-        bool showTrapCodex = false, bool showTrapShop = false)
+        bool showTrapCodex = false, bool showTrapShop = false, bool showCharacters = false)
     {
         primaryLabel.text = started ? "继续游戏" : "开始游戏";
         primaryButton.interactable = !loading;
@@ -255,7 +287,8 @@ public sealed partial class GameStartMenuView : MonoBehaviour
         mainFooter.gameObject.SetActive(started);
         pageLabel.text = showMaps ? "大厅   /   地图选择" : showSettings ? "大厅   /   设置"
             : showStatistics ? "大厅   /   " + StatisticsTitle : showLoadout ? "大厅   /   " + LoadoutTitle
-            : showTrapCodex ? "大厅   /   陷阱图鉴" : showTrapShop ? "大厅   /   " + TrapShopTitle : "作战大厅";
+            : showTrapCodex ? "大厅   /   陷阱图鉴" : showTrapShop ? "大厅   /   " + TrapShopTitle
+            : showCharacters ? "大厅   /   " + CharacterTitle : "作战大厅";
         settingsTitle.text = started ? PauseTitle + " · 设置" : "设置";
         settingsTitle.fontSize = started ? 46 : 65;
         backdrop.gameObject.SetActive(!started);
@@ -264,16 +297,19 @@ public sealed partial class GameStartMenuView : MonoBehaviour
         Color panelColor = new Color(Panel.r, Panel.g, Panel.b, started ? .72f : Panel.a);
         mainPanel.GetComponent<Image>().color = started ? panelColor : Color.clear;
         settingsPanel.GetComponent<Image>().color = panelColor;
-        mainPanel.SetActive(!showSettings && !showMaps && !showStatistics && !showLoadout && !showTrapCodex && !showTrapShop);
+        mainPanel.SetActive(!showSettings && !showMaps && !showStatistics && !showLoadout && !showTrapCodex && !showTrapShop && !showCharacters);
         settingsPanel.SetActive(showSettings);
         mapPanel.SetActive(showMaps);
         statisticsPanel.SetActive(showStatistics);
         loadoutPanel.SetActive(showLoadout);
         trapCodexPanel.SetActive(showTrapCodex);
         trapShopPanel.SetActive(showTrapShop);
+        characterPanel.SetActive(showCharacters);
         if (showTrapShop) RefreshTrapShop();
         bool showResources = !started && mainPanel.activeSelf;
         strategicResourcesValue.transform.parent.gameObject.SetActive(showResources);
+        characterEntry.SetActive(!started && mainPanel.activeSelf);
+        characterEntryName.text = PlayableCharacterCatalog.Selected.DisplayName;
         volumeSlider.SetValueWithoutNotify(Mathf.Clamp01(volume));
         UpdateVolumeLabel(volume);
         fullscreenToggle.SetIsOnWithoutNotify(fullscreen);
@@ -378,6 +414,146 @@ public sealed partial class GameStartMenuView : MonoBehaviour
             bool canChange = loadout?.NextOption(i, 1) != null;
             previousWeapons[i].interactable = canChange;
             nextWeapons[i].interactable = canChange;
+        }
+    }
+
+    private static void BuildCharacterEntry(GameStartMenuView view, Transform parent)
+    {
+        GameObject entry = Obj(parent, "Character Entry");
+        RectTransform rect = entry.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(1, 0);
+        rect.pivot = new Vector2(1, 0);
+        rect.anchoredPosition = new Vector2(-88, 42);
+        rect.sizeDelta = new Vector2(340, 132);
+        Image background = entry.AddComponent<Image>();
+        background.color = Color.white;
+        Button button = entry.AddComponent<Button>();
+        button.targetGraphic = background;
+        ColorBlock colors = button.colors;
+        colors.normalColor = ButtonColor;
+        colors.highlightedColor = new Color32(76, 96, 103, 255);
+        colors.pressedColor = new Color32(65, 80, 84, 255);
+        colors.selectedColor = colors.highlightedColor;
+        colors.disabledColor = new Color32(100, 108, 110, 255);
+        colors.fadeDuration = .10f;
+        button.colors = colors;
+        view.characterEntry = entry;
+        view.characterButton = button;
+        Image(entry.transform, "Accent", Vector2.up, Vector2.up, new Vector2(0, -4), new Vector2(76, 0), null, Cyan);
+        Text(entry.transform, CharacterCurrentLabel, new Vector2(24, -44), new Vector2(-24, -14), 19, Body);
+        view.characterEntryName = Text(entry.transform, PlayableCharacterCatalog.Selected.DisplayName,
+            new Vector2(24, -86), new Vector2(-24, -44), 30, Amber);
+        view.characterEntryName.gameObject.name = "Character Name";
+        view.characterEntryName.fontStyle = FontStyles.Bold;
+        view.characterEntryName.enableAutoSizing = true;
+        view.characterEntryName.fontSizeMin = 18;
+        view.characterEntryName.fontSizeMax = 30;
+        view.characterEntryName.textWrappingMode = TextWrappingModes.NoWrap;
+        Text(entry.transform, CharacterEntryHint, new Vector2(24, -116), new Vector2(-24, -88), 18, Cyan);
+    }
+
+    private static void BuildCharacterSelection(GameStartMenuView view, Transform panel)
+    {
+        panel.GetComponent<RectTransform>().sizeDelta = new Vector2(960, 760);
+        Text(panel, CharacterTitle, new Vector2(40, -115), new Vector2(-40, -30), 65, Color.white).fontStyle = FontStyles.Bold;
+        Text(panel, CharacterSubtitle, new Vector2(44, -158), new Vector2(-44, -115), 24, Body);
+        GameObject viewport = Obj(panel, "Character Viewport");
+        RectTransform viewportRect = viewport.GetComponent<RectTransform>();
+        viewportRect.anchorMin = Vector2.up;
+        viewportRect.anchorMax = Vector2.one;
+        viewportRect.offsetMin = new Vector2(44, -560);
+        viewportRect.offsetMax = new Vector2(-44, -186);
+        viewport.AddComponent<Image>().color = Color.clear;
+        viewport.AddComponent<RectMask2D>();
+        ScrollRect scroll = viewport.AddComponent<ScrollRect>();
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 56;
+        GameObject list = Obj(viewport.transform, "Character List");
+        RectTransform listRect = list.GetComponent<RectTransform>();
+        listRect.anchorMin = Vector2.up;
+        listRect.anchorMax = Vector2.one;
+        listRect.pivot = new Vector2(.5f, 1);
+        listRect.sizeDelta = Vector2.zero;
+        scroll.content = listRect;
+        scroll.viewport = viewportRect;
+        list.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        VerticalLayoutGroup layout = list.AddComponent<VerticalLayoutGroup>();
+        layout.spacing = 12f;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        view.characterListContainer = list.transform;
+        view.characterConfirmButton = Button(panel, "Confirm Character", new Vector2(44, -608), CharacterConfirmLabel, Amber, 430, true);
+        view.characterBackButton = Button(panel, "Character Back", new Vector2(490, -615), CharacterBackLabel, Body, 426);
+        Footer(panel, CharacterFooterText);
+    }
+
+    private void EnsureCharacterCards()
+    {
+        if (characterCardsBuilt) return;
+        characterCardsBuilt = true;
+        foreach (PlayableCharacterDefinition character in PlayableCharacterCatalog.Implemented)
+        {
+            string id = character.Id;
+            GameObject card = Obj(characterListContainer, "Character Option " + id);
+            Image background = card.AddComponent<Image>();
+            background.color = Color.white;
+            Button button = card.AddComponent<Button>();
+            button.targetGraphic = background;
+            ColorBlock colors = button.colors;
+            colors.normalColor = ButtonColor;
+            colors.highlightedColor = new Color32(70, 92, 99, 255);
+            colors.pressedColor = Panel;
+            colors.selectedColor = colors.highlightedColor;
+            colors.disabledColor = new Color32(100, 108, 110, 255);
+            colors.fadeDuration = .10f;
+            button.colors = colors;
+            card.AddComponent<LayoutElement>().preferredHeight = 112f;
+            Image accent = Image(card.transform, "Accent", new Vector2(0, 0), new Vector2(0, 1),
+                new Vector2(0, 0), new Vector2(6, 0), null, Cyan);
+            TextMeshProUGUI name = Text(card.transform, character.DisplayName, new Vector2(26, -44), new Vector2(-180, -10), 32, Color.white);
+            name.fontStyle = FontStyles.Bold;
+            name.enableAutoSizing = true;
+            name.fontSizeMin = 20;
+            name.fontSizeMax = 32;
+            name.textWrappingMode = TextWrappingModes.NoWrap;
+            Text(card.transform, character.RoleName, new Vector2(26, -76), new Vector2(-180, -46), 20, Cyan);
+            TextMeshProUGUI description = Text(card.transform, character.Description, new Vector2(26, -106), new Vector2(-180, -80), 18, Body);
+            description.enableAutoSizing = true;
+            description.fontSizeMin = 14;
+            description.fontSizeMax = 18;
+            description.textWrappingMode = TextWrappingModes.NoWrap;
+            Image badge = Image(card.transform, "Character Badge", new Vector2(1, .5f), new Vector2(1, .5f),
+                new Vector2(-164, -19), new Vector2(-20, 19), null, Amber);
+            TextMeshProUGUI badgeLabel = Text(badge.transform, CharacterCurrentLabel, Vector2.zero, Vector2.zero,
+                20, Panel, TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+            badgeLabel.gameObject.name = "Badge Label";
+            badgeLabel.fontStyle = FontStyles.Bold;
+            button.onClick.AddListener(() => requestCharacterSelect?.Invoke(id));
+            characterCards.Add((id, button, accent, badge.gameObject, badgeLabel));
+        }
+    }
+
+    public void ShowCharacters(PlayableCharacterDefinition current, string pendingId)
+    {
+        if (characterListContainer == null) return;
+        EnsureCharacterCards();
+        string currentId = current != null ? current.Id : PlayableCharacterCatalog.DefaultCharacterId;
+        string shownPending = string.IsNullOrEmpty(pendingId) ? currentId : pendingId;
+        foreach (var card in characterCards)
+        {
+            bool isCurrent = card.CharacterId == currentId;
+            bool isPending = card.CharacterId == shownPending;
+            bool pendingOnly = isPending && !isCurrent;
+            card.Badge.SetActive(isPending || isCurrent);
+            card.BadgeLabel.text = pendingOnly ? CharacterPendingLabel : CharacterCurrentLabel;
+            Image badgeBackground = card.Badge.GetComponent<Image>();
+            if (badgeBackground != null) badgeBackground.color = pendingOnly ? Cyan : Amber;
+            card.BadgeLabel.color = Panel;
+            card.Accent.color = isPending ? Amber : Cyan;
+            card.Button.interactable = true;
         }
     }
 

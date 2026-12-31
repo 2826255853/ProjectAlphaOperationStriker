@@ -15,6 +15,8 @@ public sealed class GameStartMenu : MonoBehaviour
     private bool configuringWeapons;
     private bool trapCodex;
     private bool trapShop;
+    private bool selectingCharacter;
+    private string pendingCharacterId;
     private (string TrapId, string BranchId)? pendingTrapPurchase;
     private PlayerWeaponCategorySwitcher weaponSwitcher;
     private bool started;
@@ -89,6 +91,7 @@ public sealed class GameStartMenu : MonoBehaviour
             else if (trapCodex) CloseTrapCodex();
             else if (pendingTrapPurchase.HasValue) CancelTrapBranchPurchase();
             else if (trapShop) CloseTrapShop();
+            else if (selectingCharacter) CloseCharacterSelection();
             else if (started) Close();
         }
         else if (!TrapSelectionMenu.CursorOwned) Open();
@@ -104,14 +107,14 @@ public sealed class GameStartMenu : MonoBehaviour
 
     public void BeginOrResume()
     {
-        if (!open || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop) return;
+        if (!open || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop || selectingCharacter) return;
         if (started) Close();
         else OpenMapSelection();
     }
 
     private void OpenMapSelection()
     {
-        if (!open || started || loading) return;
+        if (!open || started || loading || selectingCharacter) return;
         settings = false;
         mapSelection = true;
         RefreshView();
@@ -137,7 +140,7 @@ public sealed class GameStartMenu : MonoBehaviour
     public void CloseSettings() => ShowSettings(false);
     public void OpenStatistics()
     {
-        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop) return;
+        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop || selectingCharacter) return;
         statistics = true;
         RefreshView();
     }
@@ -153,7 +156,7 @@ public sealed class GameStartMenu : MonoBehaviour
 
     public void OpenWeaponLoadout()
     {
-        if (!open || started || loading || settings || mapSelection || statistics || trapCodex || trapShop) return;
+        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop || selectingCharacter) return;
         weaponSwitcher = FindAnyObjectByType<PlayerWeaponCategorySwitcher>();
         configuringWeapons = true;
         RefreshView();
@@ -168,7 +171,7 @@ public sealed class GameStartMenu : MonoBehaviour
 
     public void OpenTrapCodex()
     {
-        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop) return;
+        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop || selectingCharacter) return;
         trapCodex = true;
         view.ShowTrapCodexList();
         RefreshView();
@@ -183,7 +186,7 @@ public sealed class GameStartMenu : MonoBehaviour
 
     public void OpenTrapShop()
     {
-        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop) return;
+        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop || selectingCharacter) return;
         trapShop = true;
         RefreshView();
     }
@@ -193,6 +196,45 @@ public sealed class GameStartMenu : MonoBehaviour
         if (!trapShop) return;
         CancelTrapBranchPurchase();
         trapShop = false;
+        RefreshView();
+    }
+
+    public void OpenCharacterSelection()
+    {
+        if (!open || started || loading || settings || mapSelection || statistics || configuringWeapons || trapCodex || trapShop || selectingCharacter) return;
+        selectingCharacter = true;
+        pendingCharacterId = PlayableCharacterCatalog.Selected.Id;
+        RefreshView();
+    }
+
+    public void CloseCharacterSelection()
+    {
+        if (!open || !selectingCharacter) return;
+        selectingCharacter = false;
+        pendingCharacterId = null;
+        RefreshView();
+    }
+
+    public void SelectCharacter(string characterId)
+    {
+        if (!open || started || loading || !selectingCharacter) return;
+        if (!PlayableCharacterCatalog.IsImplemented(characterId)) return;
+        pendingCharacterId = characterId;
+        RefreshView();
+    }
+
+    public void ConfirmCharacterSelection()
+    {
+        if (!open || started || loading || !selectingCharacter) return;
+        string characterId = pendingCharacterId ?? PlayableCharacterCatalog.Selected.Id;
+        if (!PlayableCharacterCatalog.TrySelect(characterId))
+        {
+            RefreshView();
+            return;
+        }
+        selectingCharacter = false;
+        pendingCharacterId = null;
+        PlayerCharacterIdentity.ApplyToLocalPlayer();
         RefreshView();
     }
 
@@ -321,6 +363,8 @@ public sealed class GameStartMenu : MonoBehaviour
         configuringWeapons = false;
         trapCodex = false;
         trapShop = false;
+        selectingCharacter = false;
+        pendingCharacterId = null;
         started = true;
         CursorOwned = false;
         cursorReleasedFrame = Time.frameCount;
@@ -334,7 +378,7 @@ public sealed class GameStartMenu : MonoBehaviour
 
     private void ShowSettings(bool show)
     {
-        if (!open || loading || configuringWeapons || trapCodex || trapShop || settings == show) return;
+        if (!open || loading || configuringWeapons || trapCodex || trapShop || selectingCharacter || settings == show) return;
         settings = show;
         if (show)
         {
@@ -364,6 +408,7 @@ public sealed class GameStartMenu : MonoBehaviour
         if (succeeded)
         {
             menu.weaponSwitcher?.ApplyLoadout();
+            PlayerCharacterIdentity.ApplyToLocalPlayer();
             menu.Close();
         }
         else
@@ -379,8 +424,10 @@ public sealed class GameStartMenu : MonoBehaviour
         view.SetVisible(open);
         if (open)
             view.SetState(started, settings, mapSelection, AudioListener.volume, Screen.fullScreen,
-                loading, MapSceneCatalog.GetMaps(), statistics, configuringWeapons, trapCodex, trapShop);
+                loading, MapSceneCatalog.GetMaps(), statistics, configuringWeapons, trapCodex, trapShop, selectingCharacter);
         if (configuringWeapons) view.ShowWeapons(weaponSwitcher != null ? weaponSwitcher.Loadout : null);
+        if (selectingCharacter)
+            view.ShowCharacters(PlayableCharacterCatalog.Selected, pendingCharacterId ?? PlayableCharacterCatalog.Selected.Id);
     }
 
     private void RestoreInputAfterClick()

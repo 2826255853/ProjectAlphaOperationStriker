@@ -119,6 +119,8 @@ public sealed class GameStartMenuPlayModeTests
         FindMapButton(view, initialScene.buildIndex).onClick.Invoke();
         yield return null;
         Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(initialScene));
+        float startDeadline = Time.realtimeSinceStartup + 10f;
+        while (view.gameObject.activeSelf && Time.realtimeSinceStartup < startDeadline) yield return null;
         Assert.That(GameStartMenu.CursorOwned, Is.False);
         Assert.That(view.gameObject.activeSelf, Is.False);
         Assert.That(Time.timeScale, Is.EqualTo(1f));
@@ -155,6 +157,8 @@ public sealed class GameStartMenuPlayModeTests
         Get<Button>(returnedView, "primaryButton").onClick.Invoke();
         FindMapButton(returnedView, initialBuildIndex).onClick.Invoke();
         yield return null;
+        startDeadline = Time.realtimeSinceStartup + 10f;
+        while (returnedView.gameObject.activeSelf && Time.realtimeSinceStartup < startDeadline) yield return null;
         Assert.That(Time.timeScale, Is.EqualTo(1f));
         Assert.That(GameStartMenu.CursorOwned, Is.False);
     }
@@ -226,6 +230,69 @@ public sealed class GameStartMenuPlayModeTests
         Assert.That(Get<GameObject>(returnedView, "statisticsPanel").activeSelf, Is.False);
         Assert.That(Time.timeScale, Is.Zero);
         Assert.That(GameStartMenu.CursorOwned, Is.True);
+    }
+
+    [UnityTest]
+    public IEnumerator CharacterSelectionConfirmAppliesToPlayer()
+    {
+        GameStartMenu menu = Object.FindAnyObjectByType<GameStartMenu>();
+        GameStartMenuView view = Object.FindAnyObjectByType<GameStartMenuView>();
+        Assert.That(menu, Is.Not.Null);
+        Assert.That(view, Is.Not.Null);
+        TextMeshProUGUI entryName = Get<TextMeshProUGUI>(view, "characterEntryName");
+        string original = PlayerPrefs.GetString(PlayableCharacterCatalog.SelectedPreferenceKey, string.Empty);
+        try
+        {
+            Assert.That(PlayableCharacterCatalog.Implemented.Count, Is.GreaterThan(0));
+            PlayableCharacterDefinition selected = PlayableCharacterCatalog.Selected;
+            Assert.That(entryName.text, Is.EqualTo(selected.DisplayName));
+            Assert.That(Get<GameObject>(view, "characterEntry").activeInHierarchy, Is.True);
+
+            Get<Button>(view, "characterButton").onClick.Invoke();
+            Assert.That(Get<GameObject>(view, "characterPanel").activeSelf, Is.True);
+            Assert.That(Get<GameObject>(view, "mainPanel").activeSelf, Is.False);
+            Assert.That(Get<GameObject>(view, "characterEntry").activeInHierarchy, Is.False);
+            Transform card = Get<Transform>(view, "characterListContainer").Find("Character Option " + selected.Id);
+            Assert.That(card, Is.Not.Null);
+            Assert.That(card.Find("Character Badge").gameObject.activeSelf, Is.True);
+            Assert.That(card.Find("Character Badge/Badge Label").GetComponent<TextMeshProUGUI>().text,
+                Is.EqualTo(GameStartMenuView.CharacterCurrentLabel));
+
+            menu.SelectCharacter("not_implemented_character");
+            Assert.That(Get<string>(menu, "pendingCharacterId"), Is.EqualTo(selected.Id));
+
+            PlayerPrefs.SetString(PlayableCharacterCatalog.SelectedPreferenceKey, "not_implemented_character");
+            Get<Button>(view, "characterConfirmButton").onClick.Invoke();
+            Assert.That(PlayerPrefs.GetString(PlayableCharacterCatalog.SelectedPreferenceKey), Is.EqualTo(selected.Id));
+            Assert.That(Get<GameObject>(view, "characterPanel").activeSelf, Is.False);
+            Assert.That(Get<GameObject>(view, "mainPanel").activeSelf, Is.True);
+            Assert.That(Get<GameObject>(view, "characterEntry").activeInHierarchy, Is.True);
+            Assert.That(entryName.text, Is.EqualTo(selected.DisplayName));
+            PlayerCharacterIdentity identity = Object.FindAnyObjectByType<PlayerCharacterIdentity>();
+            Assert.That(identity, Is.Not.Null);
+            Assert.That(identity.CharacterId, Is.EqualTo(selected.Id));
+
+            Get<Button>(view, "characterButton").onClick.Invoke();
+            Get<Button>(view, "characterBackButton").onClick.Invoke();
+            Assert.That(Get<GameObject>(view, "characterPanel").activeSelf, Is.False);
+            Assert.That(Get<GameObject>(view, "mainPanel").activeSelf, Is.True);
+
+            Get<Button>(view, "primaryButton").onClick.Invoke();
+            FindMapButton(view, SceneManager.GetActiveScene().buildIndex).onClick.Invoke();
+            yield return null;
+            float startDeadline = Time.realtimeSinceStartup + 10f;
+            while (view.gameObject.activeSelf && Time.realtimeSinceStartup < startDeadline) yield return null;
+            Assert.That(view.gameObject.activeSelf, Is.False, "Starting a map must close the lobby menu.");
+            identity = Object.FindAnyObjectByType<PlayerCharacterIdentity>();
+            Assert.That(identity, Is.Not.Null);
+            Assert.That(identity.CharacterId, Is.EqualTo(selected.Id));
+        }
+        finally
+        {
+            if (string.IsNullOrEmpty(original)) PlayerPrefs.DeleteKey(PlayableCharacterCatalog.SelectedPreferenceKey);
+            else PlayerPrefs.SetString(PlayableCharacterCatalog.SelectedPreferenceKey, original);
+            PlayerPrefs.Save();
+        }
     }
 
     private static void AssertPausedView(GameStartMenuView view)

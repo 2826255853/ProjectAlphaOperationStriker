@@ -30,6 +30,7 @@ public static class FirstPersonPlayerBootstrap
             EnsureBridgeComponents(existingPackagePlayer.transform.root.gameObject);
             SetupDroneIntegration(existingPackagePlayer.transform.root.gameObject);
             EnsureTacticalPing(existingPackagePlayer.transform.root.gameObject);
+            PlayerCharacterIdentity.ApplyTo(existingPackagePlayer.transform.root.gameObject);
             return;
         }
 
@@ -49,6 +50,7 @@ public static class FirstPersonPlayerBootstrap
             SetupDroneIntegration(legacyPlayer.gameObject);
             EnsurePlayerAbilities(legacyPlayer.gameObject);
             EnsureTacticalPing(legacyPlayer.gameObject);
+            PlayerCharacterIdentity.ApplyTo(legacyPlayer.gameObject);
             return;
         }
 
@@ -81,6 +83,7 @@ public static class FirstPersonPlayerBootstrap
         EnsureBridgeComponents(player);
         SetupDroneIntegration(player);
         EnsureTacticalPing(player);
+        PlayerCharacterIdentity.ApplyTo(player);
 
         Camera packageCamera = player.GetComponentInChildren<Camera>(true);
         if (packageCamera != null)
