@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// Regression coverage for docs/ENEMY_OBJECT_POOL.md:
+/// Regression coverage for docs/systems/ENEMY_OBJECT_POOL.md:
 /// reuse identity, reset of per-life state, single settlement, pool limits and
 /// fallback paths. Fixtures use lightweight runtime enemies so the pool contract
 /// is verified independently from scene content.

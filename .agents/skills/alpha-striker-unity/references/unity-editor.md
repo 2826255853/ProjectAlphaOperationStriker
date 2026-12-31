@@ -82,9 +82,9 @@ dotnet build "C:\MapForge\.validation-build\UnityCompile.csproj"
 UnityEngine 引用已改成 glob（`C:\Program Files\Unity *\Editor\Data\Managed\UnityEngine\*.dll` + Hub 通配），Unity 升级换版本号后**不用手改**，但仍不要把旧版 DLL 的编译结果当成新版验证。它还引用本工程的 `Library/ScriptAssemblies/Assembly-CSharp.dll`（netstandard2.1 / LangVersion 9），当前只编译这 7 个文件：
 
 - `Assets/Scripts/MapForgeObjectProperties.cs`
-- `Assets/Editor/MapForgeSceneOrganization.cs`
-- `Assets/Editor/MapForgeWorldImporter.cs` + `Assets/Editor/MapForgeWorldImporter.Authored.cs`（同一个 partial class，两个都要在）
-- `Assets/Editor/TrapGridAuthoring.cs`
+- `Assets/Editor/MapForge/MapForgeSceneOrganization.cs`
+- `Assets/Editor/MapForge/MapForgeWorldImporter.cs` + `Assets/Editor/MapForge/MapForgeWorldImporter.Authored.cs`（同一个 partial class，两个都要在）
+- `Assets/Editor/Level/TrapGridAuthoring.cs`
 - `Assets/Scripts/MapForgePathNode.cs`
 - `Assets/Scripts/MapForgeTrigger.cs`
 

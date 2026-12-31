@@ -35,11 +35,11 @@
 ## 推荐验证顺序
 
 1. 先运行规则与 Canvas 结构回归：
-   `Assets/Editor/RunTrapUpgradeRulesTests.ps1`
+   `Assets/Editor/Tests/RunTrapUpgradeRulesTests.ps1`
 2. 支付与换局生命周期：
-   `Assets/Editor/RunTrapUpgradeRulesTests.ps1 -IncludePayments`
+   `Assets/Editor/Tests/RunTrapUpgradeRulesTests.ps1 -IncludePayments`
 3. 有效生命/倍率接口：
-   `Assets/Editor/RunTrapUpgradeRulesTests.ps1 -IncludeDurability`
+   `Assets/Editor/Tests/RunTrapUpgradeRulesTests.ps1 -IncludeDurability`
 4. 测试清理后再运行正常 Unity 编译和 `TrapUpgradeCatalogAuthoring.ValidateAll`。
 
 运行结果必须同时记录 Unity 版本、XML 实际用例数/失败数/跳过数、日志中的编译错误，以及是否做过真实 PlayMode 菜单操作。当前已验证的是 EditMode 与场景模拟；真实 PlayMode 菜单流程、完整 Player 构建和七类战斗属性的最终接入不能由上述规则测试代替。

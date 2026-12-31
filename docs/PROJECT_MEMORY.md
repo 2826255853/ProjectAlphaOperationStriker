@@ -1,6 +1,12 @@
+## 目录结构与文件归属重组（2026-12-31）
+
+- 按职责/模块把平铺文件归档：`Assets/Editor` 146 个脚本与 8 个 `Run*.ps1` 分为 `MapForge/`、`Facility/`、`Cinematics/`、`TF04Boss/`、`Enemies/`、`Traps/`、`Level/`、`UI/`、`Player/`、`Tools/`、`Tests/`；`Assets/Scripts/TowerDefense` 163 个脚本分为 `Core/`、`Enemies/`、`Traps/`、`Facility/`、`UI/`、`BossTF04/`、`AfterThunder/`；`Assets/Scripts/FPS` 分为 `Player/`、`Weapons/`、`Drone/`、`UI/`、`Audio/`（`MapSceneCatalog.cs` 留在根）；`docs` 分为 `design/`、`systems/`、`cinematics/`、`level/`、`plans/`（`PROJECT_MEMORY.md` 与 `代码规范.txt` 留根）。
+- 散落资源归位：`Assets/Editor/BarrierGeneratorFloor.shader` → `Assets/Shaders/`；`Assets/Editor/AfterThunderStage.unity` → `Assets/Scenes/Dev/`；`Assets/RoadsidePlatformMaterial.mat` → `Assets/Materials/`；地图源 `Assets/Editor/MapSources/*.json` → `Assets/Editor/MapForge/MapSources/`；根目录 `Plans/*.md` 并入 `docs/plans/`；根目录 20 个历史 `*.log` 归档到 `archive/logs/`（`.gitignore` 增加 `/archive/`）。
+- 引用同步：所有 `.cs` 与 `.meta` 成对 `git mv`，GUID 不变；更新 `DoubleLayerFacilityAuthoring.SourcePath`、`AfterThunderSetAuthoring.ManifestPath`、`AfterThunderStage.ScenePath`、`AfterThunderBaseline` 的场景路径，并把其 `WriteTimeline` 中失效的 `Assets/Editor/AfterThunder.playable` 修正为 `Assets/Models/ThunderFoundryBoss/AfterThunder/AfterThunder.playable`；全仓库文本路径替换，Markdown 相对链接重算（177 条 0 失效）。完整清单与分类依据见 `docs/PROJECT_STRUCTURE.md`。未运行 Unity 编译；首次打开工程需等待重新导入与 `.csproj` 重建。
+
 ## 前场飞行口左/右路航线（2026-12-31）
 
-- 前场两个飞行口（enemy-spawn-flying-front-left/right，(±36,16,-130)）的飓风无人机不再直飞核心：新增 `Assets/Scripts/TowerDefense/FlyingLaneApproach.cs` 程序化生成航线——先沿出怪方向直飞 18 m（x 不变，平行货运动线），两段 S 形切入地面左右货运路对应车道 x=±24，沿车道保持飞行高度（核心 y+飞行高度=16）平行前进越过厂房前沿（z=-29.5），经 3.5 m 倒角转到共享核心进近轴 z=-18（地面路末端走廊），最后由 MonsterPathFollower 走直段核心腿。左右镜像、全程不越核心轴、不提前斜切核心。
+- 前场两个飞行口（enemy-spawn-flying-front-left/right，(±36,16,-130)）的飓风无人机不再直飞核心：新增 `Assets/Scripts/TowerDefense/Enemies/FlyingLaneApproach.cs` 程序化生成航线——先沿出怪方向直飞 18 m（x 不变，平行货运动线），两段 S 形切入地面左右货运路对应车道 x=±24，沿车道保持飞行高度（核心 y+飞行高度=16）平行前进越过厂房前沿（z=-29.5），经 3.5 m 倒角转到共享核心进近轴 z=-18（地面路末端走廊），最后由 MonsterPathFollower 走直段核心腿。左右镜像、全程不越核心轴、不提前斜切核心。
 - 接线：`EnemySpawnPoint.CollectFlyingRallyPoints` 末尾对 flyingEntrance 且位于核心前侧、横向在车道外的口启用该后备（显式集结 Transform/位置/AuthoredMonsterRoute 优先不变；后场两口保持直飞）。集结点 y 为基准高度（核心 y），跟随器再加 flightHeight，全程无爬升俯冲。MiniMapUI 预告路线走同一收集函数，自动一致。
 - 校验：`ValidateFacilityAirRoutes` 新增前场车道断言（侧别纪律+逐段 BoxCast 扫掠），日志 FACILITY_AIR_LANE_PASS: front-left/right, 8 lane waypoints on side ∓1, clear at flight height 16.0；原 4 条 FACILITY_AIR_ROUTE_PASS 与 ValidateSavedScene 整体通过（Unity 6000.6.12f1）。EditMode 测试 `Tests~/Editor/FlyingLaneApproachTests.cs` 4/4 通过（镜像与侧别、后场不适用、出怪口接线、全程不越轴仿真），临时源码已按规范从 Assets 清理。日志与 XML 在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/flying-lane-approach/`。未做主场景人工 Play Mode 视觉验收。
 
@@ -39,7 +45,7 @@
 - `GrappleHUD` 技能图标整体上移，为左下血量区域让位。位置按屏幕高度缩放，血量区域按可用屏幕宽度限制。Unity 6000.6.12f1 批处理正常退出，`git diff --check` 通过；未进行 Play Mode 截图验收。
 ## 局内面罩 HUD（2026-12-19）
 
-- `Assets/Scripts/FPS/VisorHud.cs` 统一七色调色板、文字暗描边、IMGUI 与 Canvas 的投影和短时位移。周边读数按屏幕位置做二次曲面偏移、局部倾斜和缩放。IMGUI 的投影作用域结束时恢复原矩阵，Canvas 每帧从静止坐标计算。准星、瞄准镜、受击方位、世界标记、钩索挂点、陷阱血条和卷帘门提示保持对准原目标。菜单、选卡和过场保留各自的显示逻辑。
+- `Assets/Scripts/FPS/UI/VisorHud.cs` 统一七色调色板、文字暗描边、IMGUI 与 Canvas 的投影和短时位移。周边读数按屏幕位置做二次曲面偏移、局部倾斜和缩放。IMGUI 的投影作用域结束时恢复原矩阵，Canvas 每帧从静止坐标计算。准星、瞄准镜、受击方位、世界标记、钩索挂点、陷阱血条和卷帘门提示保持对准原目标。菜单、选卡和过场保留各自的显示逻辑。
 - `WaveStatusUI`、`EconomyHUD`、`MiniMapUI` 和 `TrapPlacementController` 分别负责左上波次与血量、金币、路线、操作提示。钩索和疾跑改为左下横排，地图为其预留高度。底部 4–8 槽位用抬升和长亮线标出选中项，右下弹药保留武器、换弹、伤害和弱点信息。放置网格通过 URP 透明材质显示蓝色可用格、亮色占地和红色无效格，沿用原网格和放置判断。
 - `FirstPersonController.cs` 中两套控制器在实际移动后调用 `VisorHud.Flight.Moved`。起跳按初速度触发，落地按离地最高点与触地高度差计算。默认 1.3 米以内不重复震动，7 米达到上限，1080p 下峰值为 6 像素，最长 0.22 秒。暂停、失去控制或切入演出时清除。包内玩家在水平移动后可能丢掉接地状态，`FPSPackagePlayerMotion` 仅在高度变化不超过胶囊皮肤宽度时沿用上一帧竖直移动的触地结果。
 
@@ -90,7 +96,7 @@
 
 ## 爆破机器狗 Bomb Hound（2026-12-19）
 
-- 玩法和数值见 [BombHound.md](BombHound.md)。`MonsterSpeciesCatalog.BombHound` 默认 60 生命、9 m/s。用 `BombHoundAuthoring.Build` 生成 `Assets/Resources/BombHound.prefab`，模型、调色贴图与材质在 `Assets/Models/BombHound/`。独立双弹筒、机身和四组三段腿由 `BombHoundGait` 按实际位移驱动。
+- 玩法和数值见 [BombHound.md](design/BombHound.md)。`MonsterSpeciesCatalog.BombHound` 默认 60 生命、9 m/s。用 `BombHoundAuthoring.Build` 生成 `Assets/Resources/BombHound.prefab`，模型、调色贴图与材质在 `Assets/Models/BombHound/`。独立双弹筒、机身和四组三段腿由 `BombHoundGait` 按实际位移驱动。
 - `EnemySpawnPoint.CreateEnemy` 为机器狗采用兵种速度并排除通用近战。`MonsterPathFollower.InterceptGroundStep` 在每帧起点与每段实际移动前调用 `BombHoundEnemy`，在首次接近到 2 m 时立即引爆。按根节点到玩家脚底或可攻击地面陷阱最近接触点的三维距离计伤，5 m 内由 100 线性递减至 0。自爆按 Despawned 结算，提前击杀不爆，抵达核心沿用地面漏怪规则。
 - 雷鸣工厂 `IsBombHoundWave` 规定第 7 波左路、第 12 波右路和第 15 波左上路各替换 1 名普通兵。用 `UpdateFacilityWaves` 写入场景，保持 15 波 1000 只。Play Mode 通过 33 项战斗与预制体检查、9 项正式出怪口与路线检查。探针位于工程外，未人工打完整局。源文件、预览与验证记录归档于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/BombHound/versions/v000001/`。
 
@@ -98,7 +104,7 @@
 
 - 正式场景 `Assets/Scenes/DOUBLE_LAYER_FACILITY.unity` 通过 `DoubleLayerFacilityAuthoring.BuildAndPreview` 重建。两份 `double-layer-facility.json` 同步维护出生位置、坡面采样节点、路标和厂界分隔。专用生成器保留 `exterior-yard-slab` 的 ID 与外包尺寸，用分块地坪和焊接路面网格补足开槽。外围布景由 `.Peripheral.cs` 裁地、保留中央接驳，并将格栅后的箱涵并入原五个纯渲染分区。
 - 两条边路 X = ±24。Z = -86 至 -95 下沉 1.5 米，Z = -104 开洞，新出怪口 Z = -107，格栅 Z = -114，远景端 Z = -148。公路下方的箱涵净高 5 米，洞口局部净高 5.4 米。`Ground Road -1.5` 开放 176 个格子，坡面禁放。战斗网格通过 `MonsterPathGrid.SurfaceStrip` 读取两条纵断面，地面怪在低处平段按实际高度选靶，跨坡的追击回到任务路线。
-- Unity 扫掠实测正面六条货运分支 240.53–275.66 米。七个地面入口的布防覆盖合计 4440 / 4752 格（93.4%）。正式 FPS 胶囊双向通过两条隧道且无法穿过格栅。隔离 Play Mode 中，两侧第一波各 8 只由新口出洞、上坡并抵达厂内 T 字口，验证左卷帘关门受击和再开、洞顶遮挡、洞内近战与脱战回线。方案与验收范围见 [雷鸣工厂正面双隧道实施方案](雷鸣工厂正面双隧道实施方案.md)。
+- Unity 扫掠实测正面六条货运分支 240.53–275.66 米。七个地面入口的布防覆盖合计 4440 / 4752 格（93.4%）。正式 FPS 胶囊双向通过两条隧道且无法穿过格栅。隔离 Play Mode 中，两侧第一波各 8 只由新口出洞、上坡并抵达厂内 T 字口，验证左卷帘关门受击和再开、洞顶遮挡、洞内近战与脱战回线。方案与验收范围见 [雷鸣工厂正面双隧道实施方案](level/雷鸣工厂正面双隧道实施方案.md)。
 - 四个定向更新入口均通过。前排高台墙格实放火焰喷射器，天桥吊板实放喉灯，两者在 Play Mode 均触发并命中。备份、预览、覆盖率和验证日志已归档到 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/versions/v000027/`。临时探针及其 meta 已移出 Assets，最终重载校验通过。人工仍可复核小地图、明暗交界、跳跃和钩爪绕行、前空防御观感。
 
 ## 雷鸣工厂常规怪物扩波（2026-12-19）
@@ -129,7 +135,7 @@
 - `UpdateFacilityFrontBridge`、`ValidateSavedScene`、`RenderPreview` 在 Unity 6000.6.12f1 批处理通过；新预览 `29-front-bridge-platform.png`、`30-front-bridge-platform-walkway.png`、`31-front-bridge-ceiling-panel.png`，备份、日志和预览副本位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/front-bridge-platform/`。未重新执行完整 `Build`，未进行人工 Play Mode。
 ## 雷鸣工厂正面天桥楼梯顶端退让（不移动网格）（2026-12-19）
 
-- 问题与方案：左右 8×4 平台陷阱网格外缘在 X=±28，原楼梯顶端平台内缘在 X=±27.99，楼梯口紧贴最外侧陷阱格。保持三套地面陷阱网格（位置/掩码/尺寸逐项同改前）、三块平台与三块吊板不动；将左右 `exterior-flank-access-{left,right}-*` 整套楼梯组件（各 74 个：顶部平台、护栏/栏杆、30 级踏步、斜梁/扶手、走面、支撑柱，以及底部 crosswalk 平台、栏杆、立柱与支柱）沿 X 轴整体外移 1.2 m（左 -1.2、右 +1.2），全部尺寸、旋转与相对关系不变。两份地图源（`Assets/Editor/MapSources/double-layer-facility.json` 与 `C:/MapForge/wwwroot/examples/double-layer-facility.json`）同步且 SHA256 一致（仅 148 个对象的 position.x 变化）；底部 crosswalk 外挑至 X=±41.0，仍由原钢支柱落地支撑，并与两侧高台在 X 向保留 1.445 m 搭接。
+- 问题与方案：左右 8×4 平台陷阱网格外缘在 X=±28，原楼梯顶端平台内缘在 X=±27.99，楼梯口紧贴最外侧陷阱格。保持三套地面陷阱网格（位置/掩码/尺寸逐项同改前）、三块平台与三块吊板不动；将左右 `exterior-flank-access-{left,right}-*` 整套楼梯组件（各 74 个：顶部平台、护栏/栏杆、30 级踏步、斜梁/扶手、走面、支撑柱，以及底部 crosswalk 平台、栏杆、立柱与支柱）沿 X 轴整体外移 1.2 m（左 -1.2、右 +1.2），全部尺寸、旋转与相对关系不变。两份地图源（`Assets/Editor/MapForge/MapSources/double-layer-facility.json` 与 `C:/MapForge/wwwroot/examples/double-layer-facility.json`）同步且 SHA256 一致（仅 148 个对象的 position.x 变化）；底部 crosswalk 外挑至 X=±41.0，仍由原钢支柱落地支撑，并与两侧高台在 X 向保留 1.445 m 搭接。
 - `AfterThunderSet.BuildBridge(shared)` 在 X=±28…±29.19 新增 1.19 m × 2 m 的楼梯衔接平台 `Landing Apron Deck`（顶面 Y=7.98，与楼梯平台齐平）及 `Apron Guard/Stringer/Channel/Rail`，沿 Z=±0.89 连接桥端护栏与楼梯平台护栏。`FrontBridge.cs` 新增 6 个衔接平台/护栏碰撞盒（共 46 个），扩展镜像/尺寸/衔接校验与 `FACILITY_FRONT_BRIDGE_STAIR_SETBACK_PASS left/right clearance=1.19m`（距最外陷阱格 1.19 m，阈值 ≥1 m；所有楼梯组件不得越过衔接平台外沿）；三套平台网格仍为 64+32+32=128 格、21/45/21 个 2×2 落位。
 - `FrontDefense.cs` 的 `ValidateFlankAccess` 改按衔接平台外沿（X=±29.19）检查楼梯顶端接合，允许底部 crosswalk 随楼梯外移并校验其与高台 X 向搭接 ≥1 m；`ValidateFrontBridgePlatformWalks` 增加经衔接平台到外移后楼梯平台（X=±29.77）的往返；`UpdateFacilityFrontDefensePlatforms` 开始时重建天桥预制体。
 - Unity 6000.6.12f1 批处理 `UpdateFacilityFrontDefensePlatforms`、`ValidateSavedScene`、`RenderPreview` 通过（含三段 PANEL/PLATFORM_PASS、SETBACK_PASS、PLATFORM_WALK_PASS、FLANK_ACCESS_PASS、FRONT_BRIDGE_CROSSING_PASS、DEFENSE_STAIRS_PASS、DOUBLE_LAYER_FACILITY_VALIDATION_PASS）；新预览 `34-front-bridge-stair-setback.png`，备份/日志/预览副本位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/front-bridge-platform/stair-setback/`。未重新完整 Build、未人工 Play Mode。
@@ -317,7 +323,7 @@
 ## 雷鸣工厂开发者跳波工具
 
 - 在 Unity Play Mode 开始正式 `DOUBLE_LAYER_FACILITY` 对局后，选择 `Tools > Alpha Striker > 开发者工具 > 跳过前 10 波，进入 Boss 等待`。开局和常规波进行中均可用。跳转完成各出怪口的常规波次，清理存活的常规波敌人，并进入正式 Boss 准备倒计时（当前配置为 20 秒）。Boss 登场后沿用现有演出与胜负结算。
-- 菜单入口为 `Assets/Editor/FacilityDevelopmentMenu.cs`，编辑器专用运行逻辑在 `GameFlowManager`。跳波保留当前金币与核心血量，跳过的波次无奖励，使用过跳波的本局免写战绩与战略资源。
+- 菜单入口为 `Assets/Editor/Facility/FacilityDevelopmentMenu.cs`，编辑器专用运行逻辑在 `GameFlowManager`。跳波保留当前金币与核心血量，跳过的波次无奖励，使用过跳波的本局免写战绩与战略资源。
 - 正式场景的两局 Play Mode 验证覆盖开局和出怪后跳转。两局 11 个出怪口均到达 10/10，第二局清理 5 个在场敌人。两局均完整等待 20 秒后只生成一只 TF-04，触发登场演出，并验证跳波局失败时战绩与战略资源不写入。临时探针已移出 `Assets`。
 
 ## 2026-12-18 《雷霆之后》接入方案第 14 步（已执行，放行待验）
@@ -349,7 +355,7 @@
 
 ## 2026-12-17 《雷霆之后》接入方案第 06 步（样件通过，下一步 07）
 
-- 编辑器入口为 `Tools > Alpha Striker > 雷霆之后 > 场景物体同步`（`Assets/Editor/AfterThunderSetAuthoring*.cs`）。清单为 `Assets/Editor/MapSources/after-thunder-bindings.json`，当前登记项均为 `Planned`。比较读取地图源和已保存场景的 ID、Renderer 及材质，支持生成组与稳定子路径。会写入的 `Approved` 行先在临时预览场景试装，正式或测试关的 `After Thunder Scenery/M1–M6` 与 `MapForgeWorld` 同级。场景组件 `AfterThunderScenery` 保存实装对象和原 Renderer、材质、导演引用；应用、重绑、撤回在内存与重开场景后复核玩法签名并保留改前备份。
+- 编辑器入口为 `Tools > Alpha Striker > 雷霆之后 > 场景物体同步`（`Assets/Editor/AfterThunderSetAuthoring*.cs`）。清单为 `Assets/Editor/MapForge/MapSources/after-thunder-bindings.json`，当前登记项均为 `Planned`。比较读取地图源和已保存场景的 ID、Renderer 及材质，支持生成组与稳定子路径。会写入的 `Approved` 行先在临时预览场景试装，正式或测试关的 `After Thunder Scenery/M1–M6` 与 `MapForgeWorld` 同级。场景组件 `AfterThunderScenery` 保存实装对象和原 Renderer、材质、导演引用；应用、重绑、撤回在内存与重开场景后复核玩法签名并保留改前备份。
 - `AfterThunderStage.Build` 从正式场景采样，保存地图 ID、相对路径及 Renderer 序号，合入已应用且勾选给预览的共享件，排除相应旧外观。`AfterThunderPreview` 保留共享根并绑定导演字段。共享吊灯枢轴接入时才跳过旧吊灯生成。锚点取实际门槛和中路，近景用停步里程加 12.20 米，各中路分支须在该处一致。两墙点沿用现有墙面挂点定位。
 - 雷鸣工厂副本 `front-wall-2` 同形着色样件实测应用 1、重复 0、重绑 1、撤回 1，另验同一旧件复用不生成实例。缺锚点、重复键、重复认领旧 Renderer、手工移动实例均拦截且零写入。独立布景副本重采、同 GUID 和共享材质、撤回回采原件均通过；正式关前后机位 PNG 哈希相同（撤回对照），48 套陷阱格和玩法签名一致。证据在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\versions\v000006.wip\` 与 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000021.wip\`。临时探针和对应 `.meta` 已归到前者。正式地图、测试关、独立布景及 Timeline 文件哈希一致，默认 `Legacy`。第 07 步再提取正式共享吊灯。
 
@@ -363,10 +369,10 @@
 
 ## 2026-12-17 《雷霆之后》接入方案 01–04 步（04 已通过，未进入 05）
 
-- 第 01 步（P0 基线）已完成：`Assets/Editor/AfterThunderBaseline.cs` 的 `AlphaStriker.Cinematics.AfterThunderBaseline.Capture` 通过（`AFTER_THUNDER_BASELINE_PASS`），在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000020.wip` 产出 `anchors-facility.csv`、`gameplay-baseline.txt`（11 个出怪口、10 波、1 核心、48 个陷阱网格）、`preview-stage-baseline.csv`、`timeline-baseline.txt`（8 段 A/B1–B6/C 的起止与曲线）、`timeline-dependencies.txt`、`object-destinations.csv`（M1–M6 去向初表与预览专用排除项）；`backup\` 保存正式场景、测试关、首领预制体、独立布景、Timeline、音频和地图源恢复点。本次未重采旧登场/独立新版画面，沿用 v000015.wip 已有预览。
-- 第 02 步已通过（2026-12-17 复验）。`Assets/Models/ThunderFoundryBoss/AfterThunder/` 保存原 GUID 的 Timeline、Audio 和原位更新的定义。运行时入口为 `Assets/Scripts/TowerDefense/AfterThunder/AfterThunderPlayer.cs`。混合器按所属导演取播放器，由同一份 `AfterThunderSequence.Sample` 驱动镜头、对焦、灯光、冲击、碎屑和音频。取消全局 PreviewEvaluator。独立预览由 `Assets/Editor/AfterThunderPreview.cs` 注入替身、机位、两墙和事件，预览输入与原版造型生成仅在编辑器编译。缺可选布景时链声取中门，停止时恢复借用对象，仅销毁本次创建的对象。
+- 第 01 步（P0 基线）已完成：`Assets/Editor/Cinematics/AfterThunderBaseline.cs` 的 `AlphaStriker.Cinematics.AfterThunderBaseline.Capture` 通过（`AFTER_THUNDER_BASELINE_PASS`），在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000020.wip` 产出 `anchors-facility.csv`、`gameplay-baseline.txt`（11 个出怪口、10 波、1 核心、48 个陷阱网格）、`preview-stage-baseline.csv`、`timeline-baseline.txt`（8 段 A/B1–B6/C 的起止与曲线）、`timeline-dependencies.txt`、`object-destinations.csv`（M1–M6 去向初表与预览专用排除项）；`backup\` 保存正式场景、测试关、首领预制体、独立布景、Timeline、音频和地图源恢复点。本次未重采旧登场/独立新版画面，沿用 v000015.wip 已有预览。
+- 第 02 步已通过（2026-12-17 复验）。`Assets/Models/ThunderFoundryBoss/AfterThunder/` 保存原 GUID 的 Timeline、Audio 和原位更新的定义。运行时入口为 `Assets/Scripts/TowerDefense/AfterThunder/AfterThunderPlayer.cs`。混合器按所属导演取播放器，由同一份 `AfterThunderSequence.Sample` 驱动镜头、对焦、灯光、冲击、碎屑和音频。取消全局 PreviewEvaluator。独立预览由 `Assets/Editor/Cinematics/AfterThunderPreview.cs` 注入替身、机位、两墙和事件，预览输入与原版造型生成仅在编辑器编译。缺可选布景时链声取中门，停止时恢复借用对象，仅销毁本次创建的对象。
 - `AlphaStriker.Cinematics.AfterThunderStep02.BuildPlayer` 先核对 01 基线，构建时临时预载定义，结束恢复设置并检查入包资源。Win64 构建 0 错误，无 UnityEditor 程序集引用。直接起播、分段、重播、四处复位和 23.5 秒跳转通过。全片与 v000019.wip 对照 900 帧连续、16 个事件零帧差。探针移出后 `AfterThunderStep02.Validate` 通过。证据在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000020.wip\step02-recheck`。未主观试听，未在 EXE 或正式关卡触发演出。第 03 步记录见下条。
-- 第 03 步（P2 场景绑定）已通过（2026-12-17 复验）。`Assets/Editor/DoubleLayerFacilityAuthoring.AfterThunder.cs`（原 `AfterThunderSceneSetup.cs` 已并入，按方案 §2.2）提供 `RefreshAfterThunderTestScene`、`RefreshAfterThunderFacilityScene`、`PreflightAfterThunder`、`VerifyAfterThunderStep03`，以及可供第 13 步复用的 `BindAfterThunder`、`ValidateAfterThunderScene`。`AfterThunderBindings` 保存 `selectedVersion`（正式 `Legacy`、测试关 `AfterThunder`）、导演、定义、中门 G、中路 S、两墙可见网格、两个带外法线的命中挂点、玩家眼锚点及源对象；`ResolveVersion(EnemySpawnPoint, out bindings)` 按出怪口所在场景解析，只对已配置的中路出怪口生效，缺失/禁用/重复配置回落 `Legacy`。两关只新增 `After Thunder Director` 根及 4 个锚点，未改玩法对象。实测锚点与 §3.2 一致：G=(0,0,-28.9)、S=(0,0,-96) 切向 +Z、远/近墙命中 (12,4.608,-30)/(-12,3.712,-30)。上一轮 `definition missing` 根因是定义资产在 `OpenScene` 前加载、打开场景时被卸载，已改为打开目标场景后加载。`VerifyAfterThunderStep03` 覆盖 34 项缺失/偏移负向预检、开关解析、旧登场完好与测试关单中路/零准备；`ValidateSavedScene` 与 `AfterThunderStep02.Validate` 回归通过。证据在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000020.wip\step03\`（`验收.md` 与各日志）。未做 Play Mode 实机（属 04/05）、独立预览重录和 Player 构建；正式默认值未切换，未进入 04。
+- 第 03 步（P2 场景绑定）已通过（2026-12-17 复验）。`Assets/Editor/Facility/DoubleLayerFacilityAuthoring.AfterThunder.cs`（原 `AfterThunderSceneSetup.cs` 已并入，按方案 §2.2）提供 `RefreshAfterThunderTestScene`、`RefreshAfterThunderFacilityScene`、`PreflightAfterThunder`、`VerifyAfterThunderStep03`，以及可供第 13 步复用的 `BindAfterThunder`、`ValidateAfterThunderScene`。`AfterThunderBindings` 保存 `selectedVersion`（正式 `Legacy`、测试关 `AfterThunder`）、导演、定义、中门 G、中路 S、两墙可见网格、两个带外法线的命中挂点、玩家眼锚点及源对象；`ResolveVersion(EnemySpawnPoint, out bindings)` 按出怪口所在场景解析，只对已配置的中路出怪口生效，缺失/禁用/重复配置回落 `Legacy`。两关只新增 `After Thunder Director` 根及 4 个锚点，未改玩法对象。实测锚点与 §3.2 一致：G=(0,0,-28.9)、S=(0,0,-96) 切向 +Z、远/近墙命中 (12,4.608,-30)/(-12,3.712,-30)。上一轮 `definition missing` 根因是定义资产在 `OpenScene` 前加载、打开场景时被卸载，已改为打开目标场景后加载。`VerifyAfterThunderStep03` 覆盖 34 项缺失/偏移负向预检、开关解析、旧登场完好与测试关单中路/零准备；`ValidateSavedScene` 与 `AfterThunderStep02.Validate` 回归通过。证据在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000020.wip\step03\`（`验收.md` 与各日志）。未做 Play Mode 实机（属 04/05）、独立预览重录和 Player 构建；正式默认值未切换，未进入 04。
 - 第 04 步（P2 真实 TF-04 接入）已通过（2026-12-17）。运行时入口为 `Assets/Scripts/TowerDefense/AfterThunder/AfterThunderPlayback.cs`：`EnemySpawnPoint.CreateEnemy` 在 `EnemyInstance.Initialize` 前对中路首领候选隐藏外观并调用 `EnemyHealth.SetProtected(true)`，`PathFollower` 赋值后 `Confirm` 预检（导演空闲、30 秒时间线、活动视角、两墙命中面、路线不少于 8.62 米、步足/遥控站/充能挂点）并以本局 `RunId` 与首领实例认领；`TF04BossEntranceCinematic.Start` 单一路口调用 `TryBegin`，成功则跳过旧 `AcquireCinematicControl / RevealRoutine`，缺项时记录原因与对象 ID 后释放状态并回落旧版。`MonsterPathFollower` 新增 `BeginCinematic / EndCinematic / AdvanceCinematicDistance`，按目标里程沿真实路线推进并跳过常规 `Tick`；`AfterThunderSequence` 运行时用该接口、15 秒显示真身、`station/lance` 可空；`AfterThunderView` 保存并恢复真实相机局部位姿。保护期间 `EnemyHealth` 不扣血不减速，所有索敌入口按 `IsTargetable` 过滤；烟雾弹自动投放延后到 30 秒重新计时。测试关 Play Mode 实测（最终代码复跑）：13.121 秒视角复位、14.425 隐藏/15.140 显示、16.129 秒里程 1.469 米且右前足触地、17.031 秒 3.015 米、18.902 秒停步 6.220 米、25.029 秒保持 6.220 米、27.581 秒重新起步、29.002 秒交接 8.620 米并交还视角、29.969 秒导演结束；30 秒后解除保护、沿原路线继续到 14.805 米、伤害 1000→975；全程 1 名首领、`GameFlowManager=Playing`。短程轮 13–17 秒与平移中路锚点的回落测试也通过（`AFTER_THUNDER_PLAYBACK_FALLBACK reason=middle route does not start at the middle anchor`）。本机 Unity 6000.6.12f1 的 `PlayState` 无 `Stopped`，结束判定以 `PlayableDirector.stopped` 事件为主，避免进入时 CS0117。证据在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000020.wip\step04\`（`验收.md`、`step04-short.*`、`step04-full.*`、`step04-fallback.*`、`preview-regress.*`、`regress-*.log`）。未进入 05；正式默认值仍为 `Legacy`。
 - 临时探针 `AfterThunderLive.cs`/`AfterThunderRegression.cs`/`AfterThunderAudit.cs` 及其 `.meta` 已从 `Assets/Editor` 移出到 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000020.wip\probes`；第 04 步探针 `AfterThunderStep04Probe.cs` 及 `.meta` 在 `...\v000020.wip\step04\probes`。证据日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000020.wip\`（`baseline.log`、`step02-definition.log`、`step02-validate.log`、`step02-player.log`、`review\` 下的 `live*.log`/`audit*.log`）。
 ## 2026-12-15 BG-08 维修能量束与选择菜单图标
@@ -384,7 +390,7 @@
 
 ## 2026-12-15 《雷霆之后》第二波外景
 
-- 独立预览的 A 片段在 7–13 秒从中门斜前方仰拍，机位参数见 `Assets/Editor/AfterThunder.playable`。第 13 秒恢复玩家视角。上层高窗和外墙细节由 `AfterThunderSet.BuildFacade` 在预览中生成。
+- 独立预览的 A 片段在 7–13 秒从中门斜前方仰拍，机位参数见 `Assets/Models/ThunderFoundryBoss/AfterThunder/AfterThunder.playable`。第 13 秒恢复玩家视角。上层高窗和外墙细节由 `AfterThunderSet.BuildFacade` 在预览中生成。
 - `AfterThunderImpacts.secondWave` 复用现有 AGM-158 风格模型，以 0.85 马赫的动画速度掠入，在第 330、373 帧分别命中 `front-wall-2` 和 `front-wall-1` 的正面。爆点读取独立布景的网格边界。正式关卡与首领出场脚本未改。
 - 全片 900 帧，16 项事件零帧差。速度、两次接触、视角复位、中断重播、切换至正式关卡和移出探针后的编译均通过。原速片段、慢放与全片见 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000019.wip\review`。听感待验。
 
@@ -400,14 +406,14 @@
 
 ## 2026-12-15 《雷霆之后》独立预览复录及回归
 
-- 续作交付为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000015.wip\master` 中的 review.mp4、mix.wav、storyboard.jpg、checks.jpg 和 验收记录.md。上级目录保留旧版 screening、source-master 源码快照及质检脚本。等待人工试听，保留 .wip。启动和调镜见 [制作手册](即时演算制作手册.md)。正式首领、场景和战斗逻辑未改。
+- 续作交付为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000015.wip\master` 中的 review.mp4、mix.wav、storyboard.jpg、checks.jpg 和 验收记录.md。上级目录保留旧版 screening、source-master 源码快照及质检脚本。等待人工试听，保留 .wip。启动和调镜见 [制作手册](cinematics/即时演算制作手册.md)。正式首领、场景和战斗逻辑未改。
 - 编辑器冷启动时先让 URP 初始化，再进入预览。保留真实头灯阴影。镜头使用期间关闭异步着色器编译，停止时恢复。首帧占位色和本次全片的 _AdditionalShadowParams 告警已消失。重播及分段切换会解除旧采集，录制从零渲染音频，跳转预览不补放旧事件。
 - 门口重新取景，优化吊灯链节、护栏、足底扬尘和头灯色温。整机全景在 26.5 秒出现，27.5 秒起在画面底部报幕。第二句电台重做限幅和电平。全片 900 帧、11 个事件零帧差，16.10 秒和 29.00 秒真实右前足触地。音轨短 5.33 ms，无削波。首句“支援”在离线自由听写中出现误识别，两句限定词表均命中，实际听感待验。
 - live02、audit03 和 facility01 记录直接播放与重播、12/25 秒中断、背向交还、分段切换及退出预览进入正式关卡。正式十波配置直接跳至首领阶段，仅一个首领，原约 15 秒登场后继续移动。临时探针及 meta 移出后正式编译、ValidateSavedScene、货运通行及 48 套陷阱网格检查通过。
 
 ## 2026-12-15 《雷霆之后》独立预览临时交付
 
-- 用户确认只做独立预览，保留正式登场。Unity 入口为 Tools > Alpha Striker > 雷霆之后 > 直接播放 或 打开分段预览。见 [制作手册](即时演算制作手册.md)。独立场景和 Timeline 在 Assets/Editor/AfterThunderStage.unity 与 AfterThunder.playable。AfterThunderView 仅编辑器编译。
+- 用户确认只做独立预览，保留正式登场。Unity 入口为 Tools > Alpha Striker > 雷霆之后 > 直接播放 或 打开分段预览。见 [制作手册](cinematics/即时演算制作手册.md)。独立场景和 Timeline 在 Assets/Scenes/Dev/AfterThunderStage.unity 与 AfterThunder.playable。AfterThunderView 仅编辑器编译。
 - 临时版保存在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\versions\v000015.wip\screening`。review.mp4、storyboard.jpg 和 report.md 已导出。2560 × 1440，30 fps，共 900 帧，11 个事件误差均为零帧，原始音频短 5.33 ms。16.10 秒右前足落地，29.00 秒交还，位置、旋转、FOV 误差均为零。前一轮 audit01.result 记录了 12 秒和 25 秒停止重播、背向交还及输入恢复。
 - 按用户要求在第三次整片录制后暂停。保留 .wip，不归档。待处理 URP _AdditionalShadowParams 警告、室内光影及终版画面复看、两句中文合成语音和整体试听、直接播放自然结束与重播、移出探针后的正式编译及正式关卡回归。桌面 AfterThunderLive.cs 尚未运行。正式 Boss 脚本、预制体及场景未改。
 
@@ -419,8 +425,8 @@
 
 ## 2026-12-15 即时演算制作工具
 
-- 入口见 [制作手册](即时演算制作手册.md) 和 `.agents/skills/alpha-striker-cinematic/SKILL.md`。导演稿保持原样，`docs/雷霆之后_分镜.json` 管理帧率、区间、关键帧与事件。
-- `Assets/Editor/CinematicPreviewWindow.cs` 使用独立 PlayableDirector。Tools > Alpha Striker > Cinematic Preview 需要可见 Game 视图。正式 Boss 协程没有接入。空场景双颜色测试通过采集、编码和计划外事件告警，探针已移出，正式编译通过。未制作正片。
+- 入口见 [制作手册](cinematics/即时演算制作手册.md) 和 `.agents/skills/alpha-striker-cinematic/SKILL.md`。导演稿保持原样，`docs/cinematics/雷霆之后_分镜.json` 管理帧率、区间、关键帧与事件。
+- `Assets/Editor/Cinematics/CinematicPreviewWindow.cs` 使用独立 PlayableDirector。Tools > Alpha Striker > Cinematic Preview 需要可见 Game 视图。正式 Boss 协程没有接入。空场景双颜色测试通过采集、编码和计划外事件告警，探针已移出，正式编译通过。未制作正片。
 - 输出与本机 Python 编码依赖位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CinematicWorkflow`。启动菜单可能覆盖空场景，录制时检查大厅和唯一监听器。批处理只验证计划。
 
 ## 2026-12-15 TF-04 坦克烟雾弹模型 v2
@@ -482,7 +488,7 @@
 
 ## 2026-12-13 机械蜘蛛炮兵型移动与 57 mm 炮击表现
 
-- `Assets/Scripts/TowerDefense/ArtillerySpiderPresentation.cs` 为炮兵预制体生成入口接入程序化八足步态、炮管后坐、炮口闪光与烟、黄铜弹壳抛射、短程可见 57 mm 炮弹和命中爆炸。表现触发点为 `ArtillerySpiderCombat` 的真实攻击循环。旧攻击结算仍立即执行范围伤害。
+- `Assets/Scripts/TowerDefense/Enemies/ArtillerySpiderPresentation.cs` 为炮兵预制体生成入口接入程序化八足步态、炮管后坐、炮口闪光与烟、黄铜弹壳抛射、短程可见 57 mm 炮弹和命中爆炸。表现触发点为 `ArtillerySpiderCombat` 的真实攻击循环。旧攻击结算仍立即执行范围伤害。
 - `MechanicalSpiderAuthoring.BuildArtillery` 已重建 `Assets/Resources/ArtillerySpider.prefab`，并根据 `Cannon_Fairing` 自动生成炮口与抛壳挂点。炮兵 FBX 当前是静态模型，没有骨骼动画，因此步态按 `Leg_` 网格名旋转，不是骨骼驱动动画。
 - 制作参考为 57 mm Bofors 操作影像与 M777 实弹炮口影像。表现由运行时代码生成，没有独立音效或独立特效预制体。Unity 6000.6.12f1 批处理重建通过，尚未进行人工 Play Mode 画面验收。
 
@@ -616,7 +622,7 @@
 
 - 正面外场三条道路沿 `x=0` 与 `x=±24` 通往厂房。中路由 12 米扩为 16 米，两侧道路由 12 米收为 8 米。外场边界线与厂房前门处的中路标线已同步。门洞为中间 16 米、两侧 10 米，门框、卷帘、滚轮、门楣与横梁一并调整。两侧门比路面各宽 1 米，为 8 米宽货运代理保留通过净空。
 - `DoubleLayerFacilityAuthoring.GroundRoads.cs` 将中路陷阱/通行走廊设为 16 米，左右平行支路设为 8 米，连接段保持 16 米宽。正门前两块 8×8 米布防预留区及边界标记各向外移 0.2 米，为新门框留出净距。局部更新入口 `MapForge/Update Facility Interior Ground Roads` 同步源图位置和尺寸后重建道路格，完整 Build 也读取同一地图源。
-- Unity 6000.6.12f1 的局部更新与保存场景校验通过。当前室内道路有 1,376 个可通行格和 1,324 个可布防格；货运路线、28 个无障碍布防预留区及完整道路校验通过。重新渲染的预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\`，日志与备份位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\front-road-widths\`。Unity 源 `Assets/Editor/MapSources/double-layer-facility.json` 与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 已同步。
+- Unity 6000.6.12f1 的局部更新与保存场景校验通过。当前室内道路有 1,376 个可通行格和 1,324 个可布防格；货运路线、28 个无障碍布防预留区及完整道路校验通过。重新渲染的预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\`，日志与备份位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\front-road-widths\`。Unity 源 `Assets/Editor/MapForge/MapSources/double-layer-facility.json` 与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 已同步。
 
 ## 雷鸣工厂二层道路布防（2026-12-10）
 
@@ -649,9 +655,9 @@
 
 - 独立美术预制体为 `Assets/Resources/MagneticSelfRepairTurret.prefab`。四臂版含 89,544 个三角面，三张 4K PBR 图在 `Assets/Models/MagneticSelfRepairTurret/`。Unity 计算塔体尺寸为 3.776 × 3.776 × 2.296 米，底面从 y=0 起且不越过 4 × 4 米占地。
 - 四套朝内的维修臂装在对角支脚上。FBX 分件原点对应各关节销轴，由 Authoring 绑定为 `RepairStationArm`。在 `SetRepairing(true)` 后四臂用 0.68 秒靠近塔芯，沿检修环往复短焊，复用维修站焊弧和飞溅；结束或放电时立即熄弧并收回。新版建模、配色脚本和工作源在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MagneticSelfRepairTurret\service-arms\`，子目录 `before` 保存改动前资产。Unity 编辑器采样 76 帧，检查了四向对称、焊距 55 毫米、焊点移动、中断、归位和放置预览，动作见同目录 `MR08-SelfRepair.gif`。
-- `Assets/Scripts/TowerDefense/MagneticSelfRepairPresentation.cs` 只负责部署机械动作、电弧与修复回流视觉、核心玻璃发光和空间音效，提供世界落点放电、修复开关与按 Time.deltaTime 推进的接口。`Assets/Editor/MagneticSelfRepairArtAuthoring.cs` 用 `Tools/塔防/生成自修复磁暴塔美术预制体` 重建资产。正常放置 ghost 在 `TrapPlacementController.RebuildPreview` 保持折叠、暗场、静音。
+- `Assets/Scripts/TowerDefense/Traps/MagneticSelfRepairPresentation.cs` 只负责部署机械动作、电弧与修复回流视觉、核心玻璃发光和空间音效，提供世界落点放电、修复开关与按 Time.deltaTime 推进的接口。`Assets/Editor/Traps/MagneticSelfRepairArtAuthoring.cs` 用 `Tools/塔防/生成自修复磁暴塔美术预制体` 重建资产。正常放置 ghost 在 `TrapPlacementController.RebuildPreview` 保持折叠、暗场、静音。
 - `MagneticSelfRepairTrap` 用实际命中位置调用 `PlayPulse(worldImpact)`，恢复耐久期间调用 `SetRepairing(true)`，攻击命中或修复结束时退出自修复表现。
-- 完整源工程、声音母带、Unity 帧检查、渲染和 7 秒带声 MP4 在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MagneticSelfRepairTurret\`。Unity 编辑器验证了导入资产、放置预览和音画状态切换，采样 168 帧。临时探针在后续编译前已移出 `Assets/Editor/`。设计提案与验收边界见 `docs/自修复磁暴塔同类陷阱设计与接入方案.md`。
+- 完整源工程、声音母带、Unity 帧检查、渲染和 7 秒带声 MP4 在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\MagneticSelfRepairTurret\`。Unity 编辑器验证了导入资产、放置预览和音画状态切换，采样 168 帧。临时探针在后续编译前已移出 `Assets/Editor/`。设计提案与验收边界见 `docs/design/自修复磁暴塔同类陷阱设计与接入方案.md`。
 
 ## 怪物索敌的陷阱名单（2026-12-08）
 
@@ -699,7 +705,7 @@
 ## 放电减速陷阱外观与表现（2026-12-06）
 
 - 定稿模型与贴图在 `Assets/Models/DischargeSlowTrap/`，制作源文件、Blender 自动备份、工作室渲染和音效源在桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DischargeSlowTrap\DS04\`。模型为 1.96 × 1.96 × 0.06 米四区检修踏板，含 16 片槽端退让盖。底色、法线与金属/光滑度通道均为 2K。
-- `Assets/Editor/DischargeSlowTrapAuthoring.cs` 的 `Build` 生成 `Assets/Resources/DischargeSlowTrap.prefab`、`DischargeSlowTrap.asset` 与菜单图标。模型导入保留层级，以便部署动画驱动盖片。
+- `Assets/Editor/Traps/DischargeSlowTrapAuthoring.cs` 的 `Build` 生成 `Assets/Resources/DischargeSlowTrap.prefab`、`DischargeSlowTrap.asset` 与菜单图标。模型导入保留层级，以便部署动画驱动盖片。
 - `DischargeSlowTrapFeedback` 在部署完成后按 2×2 米占格采样地面怪物的脚下分区，同步施加减速和蓝白放电。移速、攻速各按升级等级降低 10%、20%、30%、40%，最高等级暂沿用通用四级升级规则。撤下、离开或停用时清理对应来源，`EnemyHealth` 分别取两个属性的最大减速。放电不扣血。
 - `MonsterPathFollower` 按当前移速倍率步进。通用近战、自爆机器人挥臂、裂颚猎犬啃咬读取攻速倍率。DS-04 预制体通过 `TrapInstance.CanBeTargetedByEnemies` 退出怪物主动选靶，通过 `WalkableFloorTrap` 维持道路通行。
 - `DischargeSlowTrapAuthoring.UpdateGameplayPrefab` 定向更新现有预制体和定义，正式生成入口 `Build` 也保留接线。四区发光使用 Unity 内置 Quad，蓝白粒子引用持久化材质，两个对角各有四段等级指示。安装盒从踏板底部向上覆盖 0.06 米，避免把支撑地板判成安装冲突。
@@ -896,7 +902,7 @@
 
 ## 游戏事件声画反馈（2026-11-30）
 
-- 新增 `Assets/Scripts/TowerDefense/GameEventFeedbackUI.cs`，运行时自建常驻反馈 HUD：波次等待最后十秒逐秒提示/音调、首只敌人生成时开波提示、击杀确认与连杀提示、敌人进入核心 14 m 范围时预警、实际漏怪时强烈提示。视觉由屏幕横幅与短色闪组成，音效由短音调运行时合成，无新增资源依赖。
+- 新增 `Assets/Scripts/TowerDefense/UI/GameEventFeedbackUI.cs`，运行时自建常驻反馈 HUD：波次等待最后十秒逐秒提示/音调、首只敌人生成时开波提示、击杀确认与连杀提示、敌人进入核心 14 m 范围时预警、实际漏怪时强烈提示。视觉由屏幕横幅与短色闪组成，音效由短音调运行时合成，无新增资源依赖。
 - `EnemyInstance.Spawned` / `Resolved` 提供唯一生命周期事件；地面和飞行怪都通过同一 `Initialize` / `TryResolve` 路径接入。预警每只敌人仅出现一次，重开场景或波次清理计时状态。
 - 击杀和连杀提示在右上角列表显示。每条保留 4 秒，最多 5 条，新击杀置顶，最旧条目从底部移除。列表与波次、核心预警横幅独立显示，切换场景时清空。
 - 验证：项目指定 Unity `6000.6.11f1` 执行 `DoubleLayerFacilityAuthoring.ValidateSavedScene` 成功，日志含 `Exiting batchmode successfully now!` 与 `FACILITY_WING_WALK_PASS`；编译阶段无本次脚本错误，输出为既有弃用 API/未使用字段警告。未做人工 Play Mode 听觉与视觉验收。
@@ -994,7 +1000,7 @@
 
 - 大厅的「武器配置」由 `GameStartMenuView.BuildLayout` 生成。1 号位可选手枪（含左轮），2、3 号位各选一把不同的主武器。左右箭头跳过另一主武器槽已占用的型号，选择后按型号名写入 PlayerPrefs。没有配置时按玩家实际武器库顺序补齐。
 - `PlayerWeaponCategorySwitcher.Start` 在 FPSPlayer 完成武器初始化后建立目录，沿用 `PlayerWeaponCategories.Resolve` 的分类，再将玩家实际可切换列表按槽位收为三把。同图开局应用大厅选择，跨图开局由新玩家恢复。开局持手枪，数字键与小键盘直选槽位，滚轮沿三槽循环。
-- `Assets/Editor/RunEnemyDamageResistanceTests.ps1 -Fixtures PlayerWeaponCategoryTests` 临时载入 `Tests~/Editor/PlayerWeaponCategoryTests.cs`，结束时清除测试源码与 meta。14 项通过，含同图、跨图、局内按键、滚轮与菜单输入门控。报告在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\WeaponLoadout\20261127-231833-098\editmode-results.xml`。配置页预览由 `GameStartMenuAuthoring.GenerateAndValidate` 输出到 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GameStartMenu\command-lobby\weapon-loadout.png`。
+- `Assets/Editor/Tests/RunEnemyDamageResistanceTests.ps1 -Fixtures PlayerWeaponCategoryTests` 临时载入 `Tests~/Editor/PlayerWeaponCategoryTests.cs`，结束时清除测试源码与 meta。14 项通过，含同图、跨图、局内按键、滚轮与菜单输入门控。报告在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\WeaponLoadout\20261127-231833-098\editmode-results.xml`。配置页预览由 `GameStartMenuAuthoring.GenerateAndValidate` 输出到 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GameStartMenu\command-lobby\weapon-loadout.png`。
 
 ## 玩家四轴无人机外观（2026-11-27）
 
@@ -1145,7 +1151,7 @@
 
 - 西侧冷却区和东侧重件车间的地面入口及货运路线起点从厂区内侧 `x=±69` 外移到厂界外 `x=±82`，均位于 `z=-5`。源图新增左右外场引道，并将对应外侧路沿分段形成约 14 m 厂门通道。
 - 两翼进场外墙改为净宽约 14 m 的开口并扩宽顶棚、侧墙间距，让大体型怪物代理可从厂外进入；原有卷帘门、室内货运路线、波次和陷阱网格配置沿用。
-- Unity 源 `Assets/Editor/MapSources/double-layer-facility.json` 与 MapForge 示例 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 已同步。源图备份和本轮构建日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\exterior-side-spawns-20261120\`。
+- Unity 源 `Assets/Editor/MapForge/MapSources/double-layer-facility.json` 与 MapForge 示例 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 已同步。源图备份和本轮构建日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\exterior-side-spawns-20261120\`。
 - Unity `6000.6.9f1` 的 `DoubleLayerFacilityAuthoring.BuildAndPreview` 成功，包含保存后重载、两翼货运路线、楼梯/外场及陷阱网格校验。预览 `18-wing-site-overview.png`、`19-cooling-wing.png`、`20-heavy-workshop-wing.png` 已生成并目视检查。未做人工 PlayMode 刷怪或完整 Player 构建。
 
 # 三路地图下线（2026-11-20）
@@ -1179,7 +1185,7 @@
 
 ## 双层设施外场进攻路线标线（2026-11-19）
 
-- `Assets/Editor/MapSources/double-layer-facility.json` 三条外场主进攻线（x = -24/0/24）从出生区延伸至原汇流引导段，端点连续；线宽由 0.12 m 调至 0.18 m，材质色从 `#d4b348` 提亮至 `#f2c94c`。既有弯道、合流与厂房内标线维持原路径，只统一提亮三路中心引导线。
+- `Assets/Editor/MapForge/MapSources/double-layer-facility.json` 三条外场主进攻线（x = -24/0/24）从出生区延伸至原汇流引导段，端点连续；线宽由 0.12 m 调至 0.18 m，材质色从 `#d4b348` 提亮至 `#f2c94c`。既有弯道、合流与厂房内标线维持原路径，只统一提亮三路中心引导线。
 - MapForge 示例源 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 同步，SHA256 一致。Unity `6000.6.9f1` 执行 `DoubleLayerFacilityAuthoring.BuildAndPreview` 成功，场景生成/保存、重载验证及预览均通过；俯视和玩家视角已目视检查。预览：`C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\12-exterior-overview.png`、`13-exterior-player.png`。原地图源备份与日志在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\route-markings-20261119\`，场景备份由 Authoring 写入同级 `backup\`。
 - 未执行人工 PlayMode 刷怪观察或 Player 构建；本次验证覆盖地图源几何、场景重建/重载和静态预览。
 
@@ -1264,12 +1270,12 @@
 - 标出 10 块 `defense-reservation` 几何预留区，总计 432 m²：一层 4×48 m²、二层 4×48+2×24 m²。生产校验检查障碍、4.8 m 高空间及各角支撑。它们不是已启用的陷阱网格；尚未测得相对原图的运行时格数/陷阱容量增幅，不能把主地板 +44% 当成陷阱容量 +44%。
 - 项目记录版本 Unity `6000.6.9f1` 执行 `DoubleLayerFacilityAuthoring.BuildAndPreview` 成功。保存前与重载后均通过实际 FPS 胶囊的楼梯往返、屋面露天、主地板尺寸、10 块预留区和 6 条货运几何路线检查。8×12×4.2 m 代理另加 .6 m 净空，沿线 .5 m 步距、转角 5° 步距检查碰撞和足迹支撑；坡段接缝探针避开端面法线误判。路线 177.53…193.66 m，入口最长/最短差约 9.1%。这是几何扫掠，不是运行时 AI 寻路、动画或战斗验证。
 - 最终场景为 1,124 个源对象、1,108 个 Renderer、1,112 个 Collider；仍为 geometry-only，无怪物出怪、寻路网格、陷阱放置网格或战斗接入。未做人工 PlayMode、完整 Player 构建及旧图同口径路线增幅测量。专用验证属于生产 Authoring 入口，未在 Assets 留测试源码。
-- 源 `Assets/Editor/MapSources/double-layer-facility.json` 与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` SHA256 一致。预览 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\01-overview.png` 至 `11-longitudinal-section.png`，总览、上下层、坡道、分流及剖面已目视检查。最终日志同目录 `expansion-final-build.log` 包含 `Exiting batchmode successfully now!`，无编译错误或方法异常。
+- 源 `Assets/Editor/MapForge/MapSources/double-layer-facility.json` 与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` SHA256 一致。预览 `C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\01-overview.png` 至 `11-longitudinal-section.png`，总览、上下层、坡道、分流及剖面已目视检查。最终日志同目录 `expansion-final-build.log` 包含 `Exiting batchmode successfully now!`，无编译错误或方法异常。
 - 扩容前源、生成器、场景备份：`C:\Users\ASUS\Desktop\陷阱素材文件夹\DoubleLayerFacility\expansion-backup\20261118-005843\`；每次生成场景另备份到 `backup\<时间戳>\`。一次性生成脚本 `expand-facility.py`、静态审阅和路线报告均在该桌面素材目录。正式重建继续直接读取源 JSON，不依赖一次性脚本。
 
 ## 双层设施第一轮结构改造（2026-11-18）
 
-- 地图源 `Assets/Editor/MapSources/double-layer-facility.json` 与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 同步为工业检修中心灰盒（635 个源对象）。主区域仍 60×80 m、二层楼面 y=6.4；侧/后墙顶降到 y=7.6，前立面移到 z=-29.5，入口前约 10 m 变为卸货前场，二层保持露天。
+- 地图源 `Assets/Editor/MapForge/MapSources/double-layer-facility.json` 与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 同步为工业检修中心灰盒（635 个源对象）。主区域仍 60×80 m、二层楼面 y=6.4；侧/后墙顶降到 y=7.6，前立面移到 z=-29.5，入口前约 10 m 变为卸货前场，二层保持露天。
 - 新增 36 根柱及主次梁；一层三条运输通道 x=-20/0/20，检修工位、备件货架与四间服务房沿通道外侧组织。后侧二层门接有支柱的露天检修平台；平台为本轮建筑空间，尚未接怪物玩法。
 - 两座楼梯井中心仍 x=±14.5、z=20…30，改为双跑折返：每跑 18 个踢面、单级 3.2/18 m，踏步深 .3 m、跑宽 2.2 m。下跑 x=中心-1.25 从 z21 向北升到 y3.2，中间平台 z26.4…29.4，上跑 x=中心+1.25 向南返回，z20…21 的出口平台顶 y6.4。JSON 中楼梯路径节点相应更新，生成器仍过滤所有玩法映射。
 - `DoubleLayerFacilityAuthoring` 生成两跑各自的不可见平滑碰撞面。`Build` 保存前先验几何与真实 FPS CharacterController 往返上下楼、平台转弯、三路地面通行及 3.8 m 净空；屋面检查同时检测 Collider 和 Renderer bounds。批处理一站入口 `BuildAndPreview`，新增 `05-workshop.png`、`06-ground-cutaway.png`（剖切只临时关闭 Renderer，不修改已保存场景）。
@@ -1287,7 +1293,7 @@
 
 ## MGX5 瞄准镜：镜内放大 + 十字分划（2026-11-16）
 
-- 新增运行时 `Assets/Scripts/FPS/WeaponScopeSight.cs`，由 `FirstPersonPlayerBootstrap.EnsureWeaponScopeSight` 幂等挂到玩家根节点；MGX5 预制体（`Assets/KINEMATION/FPSAnimationPack/Prefabs/MGX5.prefab`，非仓库资产）本身不改。
+- 新增运行时 `Assets/Scripts/FPS/Weapons/WeaponScopeSight.cs`，由 `FirstPersonPlayerBootstrap.EnsureWeaponScopeSight` 幂等挂到玩家根节点；MGX5 预制体（`Assets/KINEMATION/FPSAnimationPack/Prefabs/MGX5.prefab`，非仓库资产）本身不改。
 - 触发判据：`PlayerSprintAimBridge.IsAiming` 为真、菜单未接管光标、且当前手持武器名包含 `scopeWeaponName`（默认 `mgx5`，忽略大小写与 `.prefab` 后缀）。武器名优先反射调用包内 `FPSPlayer.GetActiveWeapon()`；拿不到时退回「场景层级中名字命中且激活」的兜底。
 - 镜内放大：`LateUpdate`（执行顺序 1010，晚于包内相机与 `HipFireCrosshairUI`）接管 `Camera.fieldOfView`，从进入瞄准那一帧的实际 FOV 用 SmoothStep 混合到 `aimFieldOfView`（默认 22°），`zoomInSpeed 12` / `zoomOutSpeed 10`；**不要在任意帧写死腰射 FOV**——包内 ADS 相机动画会改 FOV，混合起点必须采样当帧实际值。
 - 十字分划：`OnGUI` 在屏幕中心绘制带中心间隙（`centerGap`）的十字，臂延伸到屏幕边缘内缩 `edgeMarginFraction` 处，线条/描边颜色与粗细均可序列化；透明度跟随 `zoomProgress` 淡入淡出。腰射准心 `HipFireCrosshairUI` 在 ADS 时隐藏，两者不重叠。
@@ -1308,16 +1314,16 @@
 - 模型/动画由桌面素材目录的 Blender 脚本产出：`C:\Users\ASUS\Desktop\陷阱素材文件夹\SelfDestructBot\build_selfdestruct_bot.py`
   （同目录有 `README.md`、`SelfDestructBot.blend`、`preview_*.png`、`build.log`、`unity-*.log`，v1 备份在 `backup-v1\`）。
   导出到 `Assets/Models/SelfDestructBot/SelfDestructBot.fbx`（13 850 顶点 / 13 674 面，高 1.96 m，机头朝 Unity +Z）。
-- 生成链（幂等，**手改预制体会被覆盖**）：`Assets/Editor/SelfDestructBotAuthoring.cs`
+- 生成链（幂等，**手改预制体会被覆盖**）：`Assets/Editor/Enemies/SelfDestructBotAuthoring.cs`
   → 13 个 `M_SDB_*` 材质（`Assets/Models/SelfDestructBot/Materials`）、导入设置与 `OnArmSwing` 动画事件、
   `Assets/Animations/SelfDestructBot/SelfDestructBot.controller`、`Assets/Resources/SelfDestructBotEnemy.prefab`。
   菜单 `Tools/塔防/生成自爆机器人预制体` / `校验自爆机器人预制体`；批处理 `SelfDestructBotAuthoring.CreateAll` / `ProbeBatch`（输出 `SELF_DESTRUCT_BOT_PASS`）。
 - 动画片段：`SDB_Idle`(60f 循环)、`SDB_Walk`(40f 循环)、`SDB_Attack`(48f 单次，**第 22 帧命中**)、`SDB_Prime`(30f 循环)。
   骨架 `Root→Hips→Chest→Head/Bomb/Arm_*→Forearm_*`、`Hips→Thigh→Shin→Foot`；锚点 `SDB_Hand`（Forearm_R 下）、`SDB_Bomb`（Bomb 骨骼下）由生成器创建。
-- 玩法：`Assets/Scripts/TowerDefense/SelfDestructBotUnit.cs`（动画层，接收动画事件 `OnArmSwing`）+
+- 玩法：`Assets/Scripts/TowerDefense/Enemies/SelfDestructBotUnit.cs`（动画层，接收动画事件 `OnArmSwing`）+
   `SelfDestructBotEnemy.cs`（玩家进入 7 m 停步挥臂；走到「地面可攻击陷阱」1.8 m 内停步蓄爆 1.2 s，3.6 m 范围伤害；
   自爆走 `Destroy` 而非 `TakeDamage`，`EnemyInstance` 记为 `Despawned`，**不发击杀奖励**）。爆炸表现是程序化的 `SelfDestructBlastFx`。
-- 警示灯（2026-11-16）：新增 `Assets/Scripts/TowerDefense/SelfDestructBotWarningLight.cs`；`SelfDestructBotAuthoring.BuildEnemyPrefab` 将机器人 `M_SDB_BombGlow` Renderer 绑定进去。非蓄爆时 emission 保持低亮，`SelfDestructBotEnemy.IsPriming` 为真时以 3.5 Hz 脉冲到峰值；需有 `M_SDB_BombGlow` 材质槽，改模型命名/材质时同步调整生成器筛选。
+- 警示灯（2026-11-16）：新增 `Assets/Scripts/TowerDefense/Enemies/SelfDestructBotWarningLight.cs`；`SelfDestructBotAuthoring.BuildEnemyPrefab` 将机器人 `M_SDB_BombGlow` Renderer 绑定进去。非蓄爆时 emission 保持低亮，`SelfDestructBotEnemy.IsPriming` 为真时以 3.5 Hz 脉冲到峰值；需有 `M_SDB_BombGlow` 材质槽，改模型命名/材质时同步调整生成器筛选。
 - **不变量**：自爆机器人预制体**不能**带 `GroundEnemyCombat`——两套逻辑会抢 `MonsterPathFollower` 的 `FollowCombatPath` / `CombatMovementPaused`；
   `EnemySpawnPoint.CreateEnemy` 已对 `SelfDestructBotEnemy` 跳过自动添加（改这段时要一并保留）。
 - 验证（2026-11-15）：Unity `6000.6.8f1`（`ProjectVersion.txt` 记录版本）批处理 `CreateAll` + `ProbeBatch` 均成功，
@@ -1334,7 +1340,7 @@
 
 ## 玩家腰射十字准心（2026-11-15）
 
-- `Assets/Scripts/FPS/HipFireCrosshairUI.cs` 负责绘制屏幕中心四段式十字准心；外观参数（颜色、线长/粗细、中心间距、描边）均为序列化字段，后续可在玩家预制体上配置或扩展自定义准心样式。
+- `Assets/Scripts/FPS/UI/HipFireCrosshairUI.cs` 负责绘制屏幕中心四段式十字准心；外观参数（颜色、线长/粗细、中心间距、描边）均为序列化字段，后续可在玩家预制体上配置或扩展自定义准心样式。
 - `FirstPersonPlayerBootstrap` 幂等地为包内玩家、运行时生成玩家和场景内旧控制器玩家挂载该 HUD。腰射显示、`PlayerSprintAimBridge.IsAiming` 为真时（ADS）隐藏；`TrapSelectionMenu` / `GameStartMenu` 接管光标时隐藏。
 - 移动扩散在 `HipFireCrosshairUI.LateUpdate`（执行顺序 1000）采样最终 `CharacterController.isGrounded` 与帧间水平位移，兼容旧控制器 Update 移动和包内 LateUpdate 垂直移动。奔跑额外间距 8、腾空 12、落地叠加 10（1080p 像素），扩散/收拢速度分别 90/30，落地冲量按 35/秒衰减，均可序列化配置。旧控制器复用 `IsSprinting` 并排除静步；包内复用桥接奔跑请求，并要求实际前向移动且速度至少 5 m/s（调整包内行走/奔跑速度时需同步设置 `minimumSprintSpeed`）。菜单、控制器禁用和爬梯时清空采样，首次采样不触发落地；ADS 隐藏规则沿用。
 - 移动扩散验证（2026-11-15）：按 `ProjectVersion.txt` 使用对应 Unity 执行 `UnityEditor.AssetDatabase.Refresh`，日志有 `Exiting batchmode successfully now!`，无 C# 编译错误、无异常。日志：`C:\Users\ASUS\Desktop\陷阱素材文件夹\Crosshair\movement-spread-compile.log`；尺寸示意图（非游戏截图）：同目录 `movement-spread-reference.png`。未做主场景人工 PlayMode 动态观感验收或完整 Player 构建。
@@ -1342,19 +1348,19 @@
 
 ## 资源清理第一轮（2026-11-14）
 
-- 按 `docs/RESOURCE_CLEANUP_PLAN.md` 的低风险候选清单，将 `Assets/Models/GameplayLadder.blend` 迁至 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GameplayLadder\`，将 `Assets/Models/create_test_monster.py` 迁至 `C:\Users\ASUS\Desktop\陷阱素材文件夹\TestMonster\`；若存在同名 `.meta`，与资源一并归档。
+- 按 `docs/plans/RESOURCE_CLEANUP_PLAN.md` 的低风险候选清单，将 `Assets/Models/GameplayLadder.blend` 迁至 `C:\Users\ASUS\Desktop\陷阱素材文件夹\GameplayLadder\`，将 `Assets/Models/create_test_monster.py` 迁至 `C:\Users\ASUS\Desktop\陷阱素材文件夹\TestMonster\`；若存在同名 `.meta`，与资源一并归档。
 - 在计划允许扫描的源码、编辑器、模型、项目设置及包目录内，未发现两者的计划外路径引用。正式 FBX、Prefab、Resources、场景和 MapForge 资产未修改。
 - 两个迁移 `.meta` 的 GUID 均无项目内引用；对允许目录检查后孤立 `.meta` 与空目录均为 0。Unity 导入/编译验证未执行（本次仅移出编辑器中间态文件，无运行时代码改动）。
 
 ## 颜色光柱传送（2026-11-01）
 
-- `Assets/Scripts/FPS/ColorPillarPortal.cs` 是运行时组件：玩家进入光柱触发区并持续 3 秒后，传送到最近的另一根同 `colorId` 光柱；计时按玩家根对象累计，离开会清零，抵达目标后必须离开才能重新触发。
-- `Assets/Editor/ColorPillarPortalAuthoring.cs` 的 `CreateAssetsAndPlaceInMainScene` 会生成 `Assets/Prefabs/ColorPillarPortal.prefab` 和 URP 材质，并在 `Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity` 放置 Blue A/B 示例；入口为 `Tools/行动打击/生成颜色传送门并放入主场景`。新增颜色可复制该预制体并修改 `colorId`、材质及灯光颜色。
+- `Assets/Scripts/FPS/Player/ColorPillarPortal.cs` 是运行时组件：玩家进入光柱触发区并持续 3 秒后，传送到最近的另一根同 `colorId` 光柱；计时按玩家根对象累计，离开会清零，抵达目标后必须离开才能重新触发。
+- `Assets/Editor/Level/ColorPillarPortalAuthoring.cs` 的 `CreateAssetsAndPlaceInMainScene` 会生成 `Assets/Prefabs/ColorPillarPortal.prefab` 和 URP 材质，并在 `Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity` 放置 Blue A/B 示例；入口为 `Tools/行动打击/生成颜色传送门并放入主场景`。新增颜色可复制该预制体并修改 `colorId`、材质及灯光颜色。
 - 验证：项目 Unity 批处理 `ColorPillarPortalAuthoring.CreateAssetsAndPlaceInMainScene` 成功，脚本编译无错误，写入主场景两处预制体实例。未执行主场景 PlayMode 实机走入与传送验收。
 
 ## 哨戒机枪密集阵分支开火特效（2026-10-31）
 
-- 新增运行时 `Assets/Scripts/TowerDefense/PhalanxFireFx.cs`：枪口火光 + 曳光弹，只由 `PhalanxAutoCannon` 的事件驱动。两者都是**程序化生成**（3 个交叉 quad + LineRenderer 池 + 运行时加法混合材质），所以 `PhalanxVisual.prefab` 里只挂组件、不需要美术 FX 网格，重生成预制体不会丢。
+- 新增运行时 `Assets/Scripts/TowerDefense/Traps/PhalanxFireFx.cs`：枪口火光 + 曳光弹，只由 `PhalanxAutoCannon` 的事件驱动。两者都是**程序化生成**（3 个交叉 quad + LineRenderer 池 + 运行时加法混合材质），所以 `PhalanxVisual.prefab` 里只挂组件、不需要美术 FX 网格，重生成预制体不会丢。
 - `PhalanxAutoCannon` 新增 `ShotTraced(muzzle, aimPoint)` 事件（`ShotFired(muzzle)` 保持不变，火光与抛壳仍走它）。曳光弹必须走 `ShotTraced`，因为只有它带落点。
 - 抛壳复用既有 `SentryShellEjector`（**没有**新写一份）：`BindWeapon()` 先找 `AutoSentryTurret`，再退回 `PhalanxAutoCannon`；`ejectionPort` / `casingPrefab` 为空时自动合成——抛壳口挂在 `PhalanxTurretRig.PitchPivot` 下（**不能挂 barrel cluster**，否则 1500°/s 自转会把弹壳甩成绕轴喷泉），弹壳是程序化黄铜圆柱。
 - 50 发/秒的调参：`tracerEveryNthRound=1`、`tracerSpeed=240`、`tracerLength=2.4`（单发飞行约 0.23 s，约 11 条同时在天上）；抛壳 `poolSize=96`、`lifetime=1.2`（约 60 个同时存活）。
@@ -1388,7 +1394,7 @@
 ## 防空导弹发射架 · 逐管装填表现（2026-10-30）
 
 - 需求：某一位置（导轨/发射管）的导弹发射后，**该位置变为空管**，直到装填完毕才重新出现导弹。
-- 新增运行时 `Assets/Scripts/TowerDefense/MissileLauncherReloadVisual.cs`：按管维护 `tubeLoaded[]`，空管时只把该管导弹的 **Renderer 关掉**（`Renderer.enabled = false`），**不** `SetActive(false)`——`Missile_01/02` 同时是 `MissileLauncherWeapon` 的发射口与尾焰喷嘴基准，节点一停就丢掉位置。
+- 新增运行时 `Assets/Scripts/TowerDefense/Traps/MissileLauncherReloadVisual.cs`：按管维护 `tubeLoaded[]`，空管时只把该管导弹的 **Renderer 关掉**（`Renderer.enabled = false`），**不** `SetActive(false)`——`Missile_01/02` 同时是 `MissileLauncherWeapon` 的发射口与尾焰喷嘴基准，节点一停就丢掉位置。
 - `MissileLauncherWeapon` 接线：`Awake` 里 `ResolveReloadVisual()`（找不到组件就 `AddComponent`，所以旧预制体/场景实例也能生效），把 `muzzleA/muzzleB` 通过 `SetTubes` 交给装填组件；发射时 `NextTubeIndex()` 决定这一发来自哪根管子并立刻 `ClearTube(index)`；`Advance` 顶部在 `reloadRemaining` 归零的那一帧调用 `FinishReload()` 恢复两管。目标中途消失也照常走完装填（否则会永久空管）。
 - 管序固定：`Missile_01` = 0（先发），`Missile_02` = 1；`NextTubeIndex` 仍是齐射轮换（`missilesLaunchedInSalvo % 2`），改轮换规则只改这一个函数。
 - 生成器 `MissileLauncherTurretAuthoring.WireWeapon` 现在会把组件挂进预制体并写 `reloadVisual` / `tubeVisuals`；`Assets/Prefabs/DualMissileLauncher.prefab` 已重新生成（阵位调参未变：`reloadTime 4`、`projectileSpeed 100`、`maxFlightRange 50`、`flightRangeFollowsDetection 0`）。改模型或重新生成后请复查这两个引用。
@@ -1401,17 +1407,17 @@
 - 探测半径 `MissileLauncherTurret.detectionRange` 由 **12 m 改为 40 m**（源码默认值与 `Assets/Prefabs/DualMissileLauncher.prefab` 序列化值同步），判定仍是发射架根节点到 `EnemyInstance` 枢轴的 **3D 球面距离**，且仍然只打空中目标（`targetFilter: AirOnly`）。
 - 弹体射程与探测解耦：`MissileLauncherWeapon.maxFlightRange` 由 18 m 改为 **50 m**，新增序列化开关 `flightRangeFollowsDetection`（默认 false）。`MissileLauncherWeapon.LaunchOneMissile` 在 `ConfigureTuning` 之后调用新增的 `MissileProjectile.SetFollowMountRange(bool)`，因此 `MissileProjectile.MaxFlightRange` 不再被发射架的 40 m 覆盖，自爆点按 50 m 飞行距离结算。
 - 之所以需要这个开关：预制体 `projectilePrefab` 为空，运行时走 `CreateFallbackMissile` 兜底弹体，其 `useTurretRangeAsMaxFlightRange` 默认 true 会把弹体射程强制改回探测半径——只改 `maxFlightRange` 数字无效，这是本次踩到的点。
-- 回归用例加在 `Assets/Editor/MissileLauncherWeaponTests.cs`：`AuthoredLauncherUsesFortyMetreDetectionAndFiftyMetreFlightRange`（预制体 40/50 + 开关为 false）与 `LaunchedMissileKeepsFiftyMetreFlightRangeWhenDetectionIsForty`（真实预制体发射链路断言 `MaxFlightRange == 50`）。入口 `Assets/Editor/RunEnemyDamageResistanceTests.ps1 -Fixtures MissileLauncherWeaponTests,MissileLauncherTurretTests`。
+- 回归用例加在 `Assets/Editor/MissileLauncherWeaponTests.cs`：`AuthoredLauncherUsesFortyMetreDetectionAndFiftyMetreFlightRange`（预制体 40/50 + 开关为 false）与 `LaunchedMissileKeepsFiftyMetreFlightRangeWhenDetectionIsForty`（真实预制体发射链路断言 `MaxFlightRange == 50`）。入口 `Assets/Editor/Tests/RunEnemyDamageResistanceTests.ps1 -Fixtures MissileLauncherWeaponTests,MissileLauncherTurretTests`。
 - 弹速由 **60 m/s 提到 100 m/s**（`MissileLauncherWeapon.projectileSpeed` 默认值与预制体序列化值同步，`MissileProjectile.speed` 默认值一并对齐）；转向速率由 **180°/s 提到 360°/s**（`turnRateDegrees`，武器与弹体默认值及预制体同步）。100 m/s ÷ 360°/s 的转弯半径约 **15.9 m**，与 40 m 探测半径配合后横穿目标可被追上；再提弹速时必须同步检查该半径，否则会退化成直线弹。
 - 装填时间由 **6 s 压到 4 s**（`MissileLauncherWeapon.reloadTime` 默认值与预制体序列化值同步）；齐射仍是 2 发、间隔 0.25 s，因此持续输出从约 0.33 发/秒提升到约 0.5 发/秒。升级系统仍然只改导弹直击/溅射伤害，不提供射程分支；`TrapUpgradeMenuSession` 未新增射程预览。
 
 ## 飓风无人机接入为飞行怪物（2026-10-30）
 
-- 无人机从「只有动画的表现预制体」变成**可接入出怪口的飞行怪物**。新增运行时 `Assets/Scripts/TowerDefense/HurricaneDroneEnemy.cs`（`[RequireComponent]` MonsterPathFollower + EnemyHealth + HurricaneDroneUnit）：按实际位移/偏航切 `FlyForward`/`BankTurn`/`Hover`（攻击状态不抢，交给 `HurricaneDroneUnit` 的 `attackClipSeconds` 收尾），索敌后悬停播 `HD_Attack`，`OnGunFire` 动画事件（6 发）逐发结算：陷阱走 `TrapInstance.TakeDamage`，玩家走 `PlayerHealth.TakeDamage`，不生成弹丸、不套 `MissileAimSolver`。
+- 无人机从「只有动画的表现预制体」变成**可接入出怪口的飞行怪物**。新增运行时 `Assets/Scripts/TowerDefense/Enemies/HurricaneDroneEnemy.cs`（`[RequireComponent]` MonsterPathFollower + EnemyHealth + HurricaneDroneUnit）：按实际位移/偏航切 `FlyForward`/`BankTurn`/`Hover`（攻击状态不抢，交给 `HurricaneDroneUnit` 的 `attackClipSeconds` 收尾），索敌后悬停播 `HD_Attack`，`OnGunFire` 动画事件（6 发）逐发结算：陷阱走 `TrapInstance.TakeDamage`，玩家走 `PlayerHealth.TakeDamage`，不生成弹丸、不套 `MissileAimSolver`。
 - 选靶：`attackRange` 45 m 内陷阱，默认**优先打能对空的陷阱**（`MissileLauncherTurret`），其次最近陷阱/玩家（`allowAttackPlayer` 可关）。射界只看水平 `aimConeDegrees = 40°`，并用 `Physics.RaycastAll` 跳过自身与目标做视线检测。
 - 位移仍是**唯一一条**飞行分支 `MonsterPathFollower.InitializeFlying`，不新增寻路；悬停开火通过临时把 `follower.MoveSpeed` 置 0 实现（`CombatMovementPaused` 只在 `followingCombatPath` 时生效，对飞行无效，别再踩这个坑）。
 - 预制体由 `HurricaneDroneAuthoring.CreateAll` 生成：表现件 `Assets/Prefabs/HurricaneDrone.prefab`，飞行怪物 `Assets/Resources/HurricaneDroneEnemy.prefab`（`EnemyHealth` 260 血、`MonsterPathFollower` flying + 速度 3.4 + 飞行高度 10）。**不加 `GroundEnemyCombat`**（飞行怪必须在近战追击中缺席，`ProbeEnemyPrefabBatch` 会检查）。构建逻辑抽成 `CreateDroneInstance`，两个预制体共用同一套 Animator/Muzzle/Unit 装配。
-- 新增 `Assets/Editor/HurricaneDroneSpawnAuthoring.cs`：幂等创建/刷新主场景空中出怪口 `Enemy Spawn Flying Drone`（父节点 `MapForgeWorld`，位置 `(-60,16,-40)`，`entranceAltitude 16`、`flyingSpawnSpread 4`、每波 3 只、间隔 2 s、首波延迟 12 s）。**坑**：`ApplyModifiedProperties` 会触发 `EnemySpawnPoint.OnValidate → EnsureWaveSpawnData`，用当时的 `enemiesPerWave`（默认 10）补默认逐波条目，所以逐波设置必须在基础字段之后用第二遍 `SerializedObject` 显式重写（`ApplyWaveSettings`）。
+- 新增 `Assets/Editor/Enemies/HurricaneDroneSpawnAuthoring.cs`：幂等创建/刷新主场景空中出怪口 `Enemy Spawn Flying Drone`（父节点 `MapForgeWorld`，位置 `(-60,16,-40)`，`entranceAltitude 16`、`flyingSpawnSpread 4`、每波 3 只、间隔 2 s、首波延迟 12 s）。**坑**：`ApplyModifiedProperties` 会触发 `EnemySpawnPoint.OnValidate → EnsureWaveSpawnData`，用当时的 `enemiesPerWave`（默认 10）补默认逐波条目，所以逐波设置必须在基础字段之后用第二遍 `SerializedObject` 显式重写（`ApplyWaveSettings`）。
 - 验证（Unity `6000.6.7f1`）：`dotnet build Assembly-CSharp-Editor.csproj` 0 错误（仅既有 warning）；`CreateAll` 成功（材质 8、动画 4、两个预制体）；`ProbeEnemyPrefabBatch` 12 项 OK → `HURRICANE_DRONE_ENEMY_PASS`；`CreateSpawnPointBatch` → `HURRICANE_DRONE_SPAWN_PASS`（16 项）；场景 diff 95 行新增、0 删除。场景/预制体改动前备份在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\HurricaneDrone\enemy-prefab-20261030\`。
 - 校验加强（2026-10-30）：`HurricaneDroneSpawnAuthoring.ValidateSpawnPoint` 现在对**每一波**都断言（启用、预制体=无人机、数量=3、类型=Flying、飞行高度=10、`GetEnemiesPerWave`=3），并断言逐波条目数 = `TotalWaves`，不再只看第 1 波。复跑 `ValidateBatch` **31/31 OK → `HURRICANE_DRONE_SPAWN_PASS`**（日志 `%TEMP%\alpha-striker-unity\drone-spawn2.log`）；同批 `ProbeEnemyPrefabBatch` → `HURRICANE_DRONE_ENEMY_PASS`。当前主场景 `WaveManager.totalWaves = 3`、出怪口 `enemiesPerWave = 3`、`initialWaveDelay = 12`、`waveTransitionDelays = [15, 30]`、`spawnInterval = 2`，即 3 波 × 每波 3 架 = 9 架。
 - 未做：主场景 PlayMode 实机出怪/飞行/机炮命中/被击落验收，开火特效、弹壳、音效、坠毁动画、对象池，以及完整 Player 构建。当前主场景里**没有**旧的 `Enemy Spawn Flying`，空中出怪口只有这一个。
@@ -1440,7 +1446,7 @@
 
 - `TrapHealthBarUI.GetLevelLabel(TrapInstance)` 读取实例已提交的 `UpgradeState`：1～3 级显示“等级 N”，普通四级显示“等级 4 · 普通”，分支从当前 wallet 的升级 service 按 TrapId/BranchId 查配置名称，缺失配置时回退到 BranchId。HUD 不创建升级 service，也不持有第二份等级状态；升级、新实例和换局沿用实例同步机制。
 - IMGUI 面板默认 `(280, 82)`，等级使用独立蓝色样式行，长分支名称换行并按内容增高；名称和血量各用独立区域防止覆盖。`CanDrawPanel` 在绘制时检查 `TrapSelectionMenu.CursorOwned`，菜单开启与关闭当帧立即隐藏整块面板，解决原先只停止选靶却仍延迟显示的问题。原射线、遮挡、无 Collider 回退、移开延迟和世界锚点共用原实现。
-- 持久用例：`Tests~/Editor/TrapUpgradeHealthBarTests.cs`（23 例）；原 `Assets/Editor/TrapHealthBarUITests.cs` 已迁至 `Tests~/Editor/TrapHealthBarUITests.cs`（4 例）。统一入口 `Assets/Editor/RunTrapUpgradeRulesTests.ps1 -IncludeStep9`，包含前序 209 例并在 finally 清理临时源码和 `.meta`。最终 **236/236 PASS，0 FAIL，0 SKIP**，覆盖七类正式定义的等级/普通方向/内存测试分支名称、新实例与换局刷新、真实物理遮挡和 Collider 命中、无 Collider 选靶、移开延迟、菜单开启/关闭当帧/重新瞄准。
+- 持久用例：`Tests~/Editor/TrapUpgradeHealthBarTests.cs`（23 例）；原 `Assets/Editor/TrapHealthBarUITests.cs` 已迁至 `Tests~/Editor/TrapHealthBarUITests.cs`（4 例）。统一入口 `Assets/Editor/Tests/RunTrapUpgradeRulesTests.ps1 -IncludeStep9`，包含前序 209 例并在 finally 清理临时源码和 `.meta`。最终 **236/236 PASS，0 FAIL，0 SKIP**，覆盖七类正式定义的等级/普通方向/内存测试分支名称、新实例与换局刷新、真实物理遮挡和 Collider 命中、无 Collider 选靶、移开延迟、菜单开启/关闭当帧/重新瞄准。
 - 报告：`C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapUpgradeSystem/step9/20261030-113351-058/editmode-results.xml`。未执行主场景人工键鼠验收或完整 Player 构建；本步不制作分支技能，不推进第 10 步资产兼容与端到端验收。
 - 图形编辑器进入空白预览场景的 PlayMode，复用实际 `EnsureStyles` / `DrawPanel` 生成七类 × 五种状态的 IMGUI 检查图（含低血量），已用 `view_image` 检查中文与布局：`C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapUpgradeSystem/step9/healthbar-levels.png`（2560×1440）。临时脚本和编辑器恢复场景留档在同目录，项目内临时脚本及 `.meta` 已清理；内存示例分支不写正式 catalog。批处理模式截屏未生成，最终通过图形编辑器捕获；这不是主场景人工输入验收。
 - 清理全部暂存测试/预览源码后，正常 Unity 编译及 `TrapUpgradeCatalogAuthoring.ValidateAll` 通过：`TRAP_UPGRADE_CATALOG_PASS: 10 definitions, 8 TrapIds, one catalog`，无 C# 编译错误或方法异常。日志：同目录 `normal-compile.log`。测试自动产生的 TMP 字体缓存变化已恢复，未修改正式字体、场景或预制体。
@@ -1465,10 +1471,10 @@
 
 - Visual repair on 2026-10-30: trap placement previews now disable the XM777 firing component, matching the other active trap preview behavior. `FitToFootprint` now preserves imported root scale while applying the 4 m footprint. The menu icon renderer now uses the normalized `Assets/Prefabs/XM777.prefab`; `TrapSelectionMenuAuthoring.RegenerateXM777IconBatch` refreshes only this icon. The updated EditMode suite passes 13/13, and the test source was removed from `Assets/Editor` before normal Unity validation.
 
-- 运行时入口为 `Assets/Scripts/TowerDefense/XM777Trap.cs`：XM777 地面目标水平射程为 5～95 m，RG777 为 5～200 m，均包含端点。使用 `MissileAimSolver` / `MissileVelocityTracker` 预测炮弹拦截点；基础弹速 500 m/s、RG777 为 1000 m/s，基础每 3 秒发射、RG777 每 2 秒发射。炮弹以定时命中记录表示，不创建 projectile GameObject。仰角按各自射程线性映射至 0～45° / 0～30°；索敌与预测落点使用四路宽松视线检测。爆炸半径 4 m，基础爆炸伤害 45，并通过 `TrapInstance.GetEffectiveDamage` 接入升级倍率；爆炸范围伤害忽略墙体遮挡，类别由陷阱溅射配置筛选。
-- 作者工具 `Assets/Editor/XM777TrapAuthoring.cs` 从最终模型 `Assets/Models/XM777/XM777.fbx` 生成 `Assets/Prefabs/XM777.prefab` 与 `Assets/Resources/XM777.asset`（TrapId `xm777`、地面安装、40 金币），并将炮塔 yaw 枢轴、炮口和模型层级接线固定下来。`nextShotTime` 为可序列化运行态字段，陷阱重新启用时清空旧待爆炸记录与冷却状态。
+- 运行时入口为 `Assets/Scripts/TowerDefense/Traps/XM777Trap.cs`：XM777 地面目标水平射程为 5～95 m，RG777 为 5～200 m，均包含端点。使用 `MissileAimSolver` / `MissileVelocityTracker` 预测炮弹拦截点；基础弹速 500 m/s、RG777 为 1000 m/s，基础每 3 秒发射、RG777 每 2 秒发射。炮弹以定时命中记录表示，不创建 projectile GameObject。仰角按各自射程线性映射至 0～45° / 0～30°；索敌与预测落点使用四路宽松视线检测。爆炸半径 4 m，基础爆炸伤害 45，并通过 `TrapInstance.GetEffectiveDamage` 接入升级倍率；爆炸范围伤害忽略墙体遮挡，类别由陷阱溅射配置筛选。
+- 作者工具 `Assets/Editor/Traps/XM777TrapAuthoring.cs` 从最终模型 `Assets/Models/XM777/XM777.fbx` 生成 `Assets/Prefabs/XM777.prefab` 与 `Assets/Resources/XM777.asset`（TrapId `xm777`、地面安装、40 金币），并将炮塔 yaw 枢轴、炮口和模型层级接线固定下来。`nextShotTime` 为可序列化运行态字段，陷阱重新启用时清空旧待爆炸记录与冷却状态。
 - `TrapUpgradeCatalogAuthoring` 与 `TrapSelectionMenuAuthoring` 已纳入 `xm777`；正式目录 `Assets/Resources/TrapUpgradeCatalog.asset` 有对应默认条目，菜单图标生成器从 XM777 FBX 生成 `Assets/Models/TrapMenu/Icons/xm777.png`，两份既有定义目录仍由统一校验扫描。
-- 持久测试 `Tests~/Editor/XM777TrapTests.cs` 共 12 例，入口 `Assets/Editor/RunXM777TrapTests.ps1`；2026-10-30 使用项目记录 Unity `6000.6.7f1` **12/12 PASS**。随后 `TrapUpgradeCatalogAuthoring.ValidateAll` 与 `TrapSelectionMenuAuthoring.Validate` 均通过。测试源码未留在 `Assets/Editor`，未做主场景真实 PlayMode 炮击过程或完整 Player 构建。
+- 持久测试 `Tests~/Editor/XM777TrapTests.cs` 共 12 例，入口 `Assets/Editor/Tests/RunXM777TrapTests.ps1`；2026-10-30 使用项目记录 Unity `6000.6.7f1` **12/12 PASS**。随后 `TrapUpgradeCatalogAuthoring.ValidateAll` 与 `TrapSelectionMenuAuthoring.Validate` 均通过。测试源码未留在 `Assets/Editor`，未做主场景真实 PlayMode 炮击过程或完整 Player 构建。
 - XM777 当前回归夹具通过 `EnemyInstance.Initialize` 建立存活态；`XM777Trap.velocityTracker` 在启用前初始化。专项包装 runner 只调用共享 runner，由共享 runner 独占测试源码暂存和清理。
 - 2026-12-03 项目 Unity `6000.6.11f1` 执行 `RunXM777TrapTests.ps1`，**64/64 PASS**；XML：`C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\tests\20261203-222533-749\editmode-results.xml`。测试运行后 `Assets/Editor/XM777TrapTests.cs` 与 `.meta` 均已清理。
 - XM777 制作中间态（Blender、FBX 备份、预览图和设计说明）完整保存在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\`；仓库只保留最终模型与 Unity 资产。
@@ -1480,7 +1486,7 @@
 - 第二层坑（同一次修复）：`restYawRotation` 是四元数字段，默认值是 `(0,0,0,0)` 而不是单位四元数，原先只在 `Awake` 里赋值。编辑器工具/测试直接驱动组件（`Awake` 未运行）时 `restYawRotation * restBarrelForwardLocal` 归零，`AimYawAt` 会静默提前返回、炮塔完全不转。现改为 `EnsureRestPose()` 惰性捕获一次，`Awake` / `Tick` / `AimAt` 三个入口都调用；新增状态字段 `restCaptured`。
 - 新增只读/工具接口：`XM777Trap.AimAt(Vector3, float)`（与游戏内同一套偏航数学，供工具和测试驱动）、`YawAxisWorld`、`BarrelDirectionWorld`、`BarrelElevationDegrees`。
 - 回归用例 2 例，均在 `Tests~/Editor/XM777TrapTests.cs`：`TraversesHorizontallyWhenTheImportedRigParentIsAxisRotated` 复刻 `Base_Root` X=-90 的轴系，断言偏航轴竖直、转向时仰角不变、被施加的旋转轴必须竖直；`GeneratedPrefabTurnsAroundWorldUp` 用真实 `Assets/Prefabs/XM777.prefab` 走 `AimAt`，断言施加旋转轴竖直。**回退验证**：把两处轴临时改回 `yawPivot.parent.up` 后该用例失败（仰角从 45° 掉到约 0°），确认用例能抓住旧 bug。最终 EditMode **17/17 PASS**（Unity `6000.6.7f1`），XML：`C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\yaw-fix\before\20261030-183623-864\editmode-results.xml`（回退态 1 失败）与 `C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\tests\20261030-184002-057\editmode-results.xml`（修复态全通过）。
-- 看图入口：`Assets/Editor/XM777TrapPreview.cs`，菜单 `Tools/塔防/预览 XM777 转向`，批处理 `XM777TrapPreview.RenderRotationPreview`（需 `-WithGraphics`）。按 0/45/90/180/270° 驱动真实预制体渲染并写 `report.txt`；实测 achieved 与请求差约 2°（枪口偏离旋转轴的视差，属既有瞄准实现，本次未改），仰角恒为 45.00°，PNG 在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\yaw-fix\preview\`。
+- 看图入口：`Assets/Editor/Traps/XM777TrapPreview.cs`，菜单 `Tools/塔防/预览 XM777 转向`，批处理 `XM777TrapPreview.RenderRotationPreview`（需 `-WithGraphics`）。按 0/45/90/180/270° 驱动真实预制体渲染并写 `report.txt`；实测 achieved 与请求差约 2°（枪口偏离旋转轴的视差，属既有瞄准实现，本次未改），仰角恒为 45.00°，PNG 在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\yaw-fix\preview\`。
 - 本次未做主线场景人工 PlayMode 炮击验收，也未做完整 Player 构建；炮击命中/伤害逻辑未改动。
 
 ### XM777 距离俯仰与宽松索敌（2026-10-30）
@@ -1543,7 +1549,7 @@
 - 武器快捷分类（2026-10-23）：`PlayerWeaponCategory` / `PlayerWeaponCategories` 将现有 `WeaponClass.Pistol`（含左轮）映射为副武器（2）、`Launcher` 映射为发射器（3），其余包括 Unknown 均为主武器（1）。优先读武器子层级的 `WeaponDamageProfile`，无档案时按现有名字映射解析；运行时实例名去掉 `(Clone)`。当前 20 把武器为 14 主武器、4 副武器、2 发射器。
 - `FirstPersonPlayerBootstrap.EnsureBridgeComponents` 安装 `PlayerWeaponCategorySwitcher`：支持主键盘/小键盘 1/2/3；重复按同类键循环该类所有武器，跨类返回记住上次武器。临时覆盖运行时 `ChangeWeapon` 的键盘绑定（移除旧 F），停用组件时恢复；保留滚轮。菜单、暂停、死亡、观察和玩家输入停用时阻止切枪。投影枪放置模式按任意 1/2/3 均退出并恢复普通武器 Renderer。
 - KINEMATION 没有公开按索引装备接口，桥接反射集中在 switcher：`_weapons` / `_activeWeaponIndex` / `EquipWeapon(bool,bool)`。用与包内 `OnMouseWheel` 相同的立即装备路径（旧武器停用、设置索引、新武器启用、`EquipWeapon(false,true)`），同时取消待处理的 `EquipWeapon_Incremental` / `SetWeaponVisible`，避免延迟回调抢回武器。不编辑被忽略的第三方包或手工改 prefab。
-- 数字键通过独立 `InputActionMap` 的 Button `performed` 事件接入，组件启停时同步启停，销毁时释放。回归入口：`Assets/Editor/RunEnemyDamageResistanceTests.ps1 -Fixtures PlayerWeaponCategoryTests,WeaponDamageProfileTests -OutputDirectory C:/Users/ASUS/Desktop/WeaponCategories`。真实 Unity 6000.6.6f1 验收 **24/24 通过、0 失败、0 跳过、无 C# 编译错误**：分类测试 14 项（含真实主场景进入 Play Mode 的集成测试），原武器伤害测试 10 项。覆盖主键盘 1/2/3、20 把武器的 14/4/2 分类与完整类内循环、跨类记忆、小键盘 2 退出投影枪、旧 F 不再切枪、主菜单/陷阱菜单阻止切枪、组件停用恢复原 F 绑定。结果：`C:/Users/ASUS/Desktop/WeaponCategories/20261023-231621-073/editmode-results.xml`。
+- 数字键通过独立 `InputActionMap` 的 Button `performed` 事件接入，组件启停时同步启停，销毁时释放。回归入口：`Assets/Editor/Tests/RunEnemyDamageResistanceTests.ps1 -Fixtures PlayerWeaponCategoryTests,WeaponDamageProfileTests -OutputDirectory C:/Users/ASUS/Desktop/WeaponCategories`。真实 Unity 6000.6.6f1 验收 **24/24 通过、0 失败、0 跳过、无 C# 编译错误**：分类测试 14 项（含真实主场景进入 Play Mode 的集成测试），原武器伤害测试 10 项。覆盖主键盘 1/2/3、20 把武器的 14/4/2 分类与完整类内循环、跨类记忆、小键盘 2 退出投影枪、旧 F 不再切枪、主菜单/陷阱菜单阻止切枪、组件停用恢复原 F 绑定。结果：`C:/Users/ASUS/Desktop/WeaponCategories/20261023-231621-073/editmode-results.xml`。
 - 无图形输入验收注意（2026-10-23）：测试临时设置 `editorInputBehaviorInPlayMode = AllDeviceInputAlwaysGoesToGameView`、`backgroundBehavior = IgnoreFocus` 和 `Application.runInBackground = true`，结束时恢复；否则虚拟键盘事件可能只进入编辑器状态，不能触发游戏 Action。测试注入时临时用 `ProcessEventsManually` + `InputSystem.Update()`，立即恢复更新模式，不保存项目输入配置。进入 Play Mode 的 `UnityTest` 不要在迭代器里用捕获局部变量的调试 lambda：域重载后闭包可能失效，赋值时抛空引用；采用静态回调。主键盘数字键绑定路径为 `<Keyboard>/1` / `2` / `3`，通过实际控件匹配和按键事件验证。
 
 - 菜单中文字体修复（2026-10-23）：`GameStartMenuView` 统一加载 `Resources/UI/Fonts/MenuChinese SDF`，初始化时也替换旧预制体中所有文本（含未激活的设置页）。源字体为随包携带的 Noto Sans CJK SC，路径 `Assets/Resources/UI/Fonts/NotoSansCJKsc-Regular.otf`，同目录保留 OFL 许可；不依赖目标机器的系统字体。`GameStartMenuAuthoring.GenerateAndValidate` 生成动态 TMP 字体、预填菜单及“继续游戏”字符、保存材质与图集子资源并重建菜单预制体；`Validate` 检查全部标签和字符覆盖，结果写到当前用户桌面 `GameStartMenu/font-validation.txt`。本次仅修字体，不改变战斗 HUD 显隐。
@@ -1552,7 +1558,7 @@
 - `FPS/FirstPersonPlayerBootstrap.cs` 在场景加载后复用现有 KINEMATION `FPSPlayer` 或旧 `FirstPersonController`；都没有才加载 `Resources/FPSPlayer`。负责补生命、观察、攀爬、移动、射击与 UI 桥接，并停用作为出生参考的场景摄像机。
 - `FPS/FirstPersonController.cs` **同一文件有多个实现**，包括 `FirstPersonController`、`FPSPackagePlayerMotion`、`FPSHitscanShooter`；改移动/鼠标/射击前查所有相关类。KINEMATION 集成是明确依赖，不能把它当成纯旧控制器工程。
 - 光标所有权既受 `TrapSelectionMenu.CursorOwned`，也受 `GameStartMenu.CursorOwned` / `BlocksPlayerCursor` 控制。两份 `UpdateCursor` 都必须尊重菜单，其他恢复光标的路径也要一致。
-- `GameStartMenu`（`Assets/Scripts/FPS/GameStartMenu.cs`）负责开始/暂停状态、输入禁用、Esc、光标和设置值；界面由 `GameStartMenuView` 构建。运行时优先加载 `Assets/Resources/UI/GameStartMenu.prefab`，预制体壳缺少已序列化布局时会自行构建 Canvas，并从 `Assets/Resources/UI/MainMenuBackground.png` 读取背景。正式视觉源图为 `Assets/UI/MainMenuBackground.png`；现有项目编译正常时，可运行 `Tools/行动打击/生成战术主菜单`（`GameStartMenuAuthoring.Generate`）将完整 Canvas 烘焙到同一 Prefab 路径，`验证战术主菜单` 用于资源接线检查。
+- `GameStartMenu`（`Assets/Scripts/FPS/UI/GameStartMenu.cs`）负责开始/暂停状态、输入禁用、Esc、光标和设置值；界面由 `GameStartMenuView` 构建。运行时优先加载 `Assets/Resources/UI/GameStartMenu.prefab`，预制体壳缺少已序列化布局时会自行构建 Canvas，并从 `Assets/Resources/UI/MainMenuBackground.png` 读取背景。正式视觉源图为 `Assets/UI/MainMenuBackground.png`；现有项目编译正常时，可运行 `Tools/行动打击/生成战术主菜单`（`GameStartMenuAuthoring.Generate`）将完整 Canvas 烘焙到同一 Prefab 路径，`验证战术主菜单` 用于资源接线检查。
 - `PlayerHealth` 提供生命事件；`PlayerLifeStateController` 负责死亡后暂停控制、隐藏模型、进入 `PlayerObserverMode` 并延时复活；默认复活延迟 3 秒，优先指定/场景命名出生点，否则回到初始位置。它使用真实时间等待，不等同于塔防失败。
 - `PlayerHealth` 从死亡恢复满血时，在发出 `Revived` 前开启 3 秒游戏时间的无敌保护。保护期间 `TakeDamage` 跳过扣血和受伤事件，游戏暂停时计时冻结。首次出生和存活时重置生命值不会新开保护。
 - `PlayerSprintAimBridge` 桥接冲刺与瞄准；`Ladder.cs` 同时定义梯子与攀爬行为；`WeaponDamageProfile` / `WeaponDamageAuthoring` 管武器伤害配置。
@@ -1564,7 +1570,7 @@
   - **轴与原点约定**：长轴竖直，脚底在本地 Y=0，安装面（背面）在本地 Z=0，梯身朝 **+Z** 伸出，前进方向 +Z 背离墙面。因此摆放时根节点的 +Z 必须是“玩家所站的一侧”，墙体在 -Z 后方；相机/预览若放到 -Z 会被墙挡住。
   - 尺寸：可攀爬高度 3.20 m、导轨外缘 0.60 m、**含两侧墙面法兰总宽 0.66 m**、进深仅 **0.07 m**（10 mm 安装板 + 60 mm 导轨），这就是“贴合墙壁”的量化判据；`WallLadderAuthoring.MaxDepth = 0.12` 是上限。
   - 细节：10 根横档（间距 0.30 m，从 0.25 m 起）、3 组墙面安装板 + 12 颗螺栓、顶部深色端帽。材质 `WL_SafetyYellow` / `WL_SteelDark` / `WL_ZincBolt`。
-  - 生成器 `Assets/Editor/WallLadderAuthoring.cs`：`CreateAssetsBatch`（生成 `Assets/Models/WallLadder/Materials/M_WL_*.mat` 三个 URP/Lit 材质 + `Assets/Prefabs/WallLadder.prefab`）、`ValidateBatch`（16 项数值探针）、`RenderPreviewBatch`（需 `-WithGraphics`，4 张 PNG）。菜单在 `Tools/塔防/贴墙梯子/`。
+  - 生成器 `Assets/Editor/Level/WallLadderAuthoring.cs`：`CreateAssetsBatch`（生成 `Assets/Models/WallLadder/Materials/M_WL_*.mat` 三个 URP/Lit 材质 + `Assets/Prefabs/WallLadder.prefab`）、`ValidateBatch`（16 项数值探针）、`RenderPreviewBatch`（需 `-WithGraphics`，4 张 PNG）。菜单在 `Tools/塔防/贴墙梯子/`。
   - 预制体结构：`WallLadder`（`Ladder` + `BoxCollider` 触发区）→ `Visual`（按包围盒归零到 Y=0 / Z=0 / X 居中）→ FBX 实例。触发区 0.80 × 3.20 × 0.60，比模型宽，因为模型只有 7 cm 厚。
   - **`Ladder.cs` 新增 `topDismountDirection`（本地向量，零值 = 沿用 `transform.forward`）**：贴墙梯子设为 `(0,0,-1)`，顶部自动下梯时把玩家推向墙内上层平台，而不是推离墙面掉下去。默认零值让 `GameplayLadder` 等既有梯子行为完全不变；`Ladder.DismountDirection` 是唯一读取点，`LadderClimbing` 的自动下梯用它。
   - 校验结论：Blender 复导入 15/15（高度/宽度/进深/贴地/贴墙共面/竖直/居中/材质/三角面预算），Unity 预制体 16/16（含长轴、脚底、安装面 Z=0、进深上限、下梯方向、触发区、唯一碰撞体、全 URP 材质）。**未做人工 Play Mode 攀爬验收**。
@@ -1639,7 +1645,7 @@
 - 当前导入器只接受 **v2** 世界格式，要求 `objects` 层级数据；不会自动迁移旧导出。
 - `MapForgeWorldImporter` 是 partial 类，主文件与 `.Authored.cs` 必须一起保留；`MapForgeSceneOrganization` 负责 DTO、合法性、层级、组件映射和引用连接。
 - 全量导入：`MapForgeWorldImporter.ImportDefault` 读取 `Assets/mapforge-world.json`，按世界名创建并保存场景。`Import` 会新建场景并覆盖同名场景文件，手工改动可能丢失。`ImportFromMenu` 会弹文件面板，不能作为无人值守批处理入口。
-- 实时同步：MapForge 端 `C:\MapForge\MapForgeSync.cs`（2026-10-16 用户确认根目录已迁移，文件使用前核实） → 工程根 `MapForgeSync/mail/pending.json` → `Assets/Editor/MapForgeLiveSync.cs`。编辑器轮询 2 秒、心跳 15 秒；通过 revision/status/applied 文件回执。协议目录是运行状态，不作为源代码提交。
+- 实时同步：MapForge 端 `C:\MapForge\MapForgeSync.cs`（2026-10-16 用户确认根目录已迁移，文件使用前核实） → 工程根 `MapForgeSync/mail/pending.json` → `Assets/Editor/MapForge/MapForgeLiveSync.cs`。编辑器轮询 2 秒、心跳 15 秒；通过 revision/status/applied 文件回执。协议目录是运行状态，不作为源代码提交。
 - `MapForgeLiveSync.ApplyPending` 应用增量；确需整图重建时走 `RebuildInPlace`，保留场景身份，并按生成归属保留手工对象。它与 `Import` 的覆盖语义不同。
 - 全量同步 world 暂存配置为 `Assets/MapForgeSync/sync-world.json`。增量按稳定对象 ID 更新；墙网格、路径链接、游戏引用与状态回执也属于同步链。
 - `MapForgeObjectProperties` 提供对象元数据；`MapForgePathNode` 有 ID 查找、角色和链接；`MapForgeTrigger` 承载地图触发行为。改 JSON 字段时同步检查导入 DTO 与运行时组件。
@@ -1661,7 +1667,7 @@
 | 钱包、购买与 UI | `EconomySystemTests`、`TrapPurchaseTests`、`EconomyUITests`、`EconomyAcceptanceTests` |
 | 地面怪与飞行入口 | `GroundEnemyCombatTests`、`FlyingSpawnPointTests` |
 | 导弹与尾焰 | `MissileLauncherTurretTests`、`MissileLauncherWeaponTests`、`MissileExhaustFxTests` |
-| 哨戒机枪（含 -30°～+60° 竖直射界） | `SentryMachineGunTests`（`Assets/Editor/RunSentryMachineGunTests.ps1 -ExpectedCases 18`）、批处理 `SentryMachineGunStage5Validation.Run` |
+| 哨戒机枪（含 -30°～+60° 竖直射界） | `SentryMachineGunTests`（`Assets/Editor/Tests/RunSentryMachineGunTests.ps1 -ExpectedCases 18`）、批处理 `SentryMachineGunStage5Validation.Run` |
 | 陷阱血条 | `TrapHealthBarUITests` |
 | 墙面放置 | `WallTrapPlacementTests`、`WallTrapGridValidation.Run` |
 | 地刺 | `GroundSpikeTrapValidation.Run`、`GroundSpikeStage5Acceptance.Run` |
@@ -1711,7 +1717,7 @@
 
 ## 投影枪计划步骤 1-2（2026-10-19）
 
-- 计划与详细调用契约：`docs/TrapPlacementProjectionGunPlan.md` 的步骤 1-2 接入记录。
+- 计划与详细调用契约：`docs/design/TrapPlacementProjectionGunPlan.md` 的步骤 1-2 接入记录。
 - `TrapPlacementController.PlacementMode` 是已有实例只读状态，`IsPlacementModeActive` 继续供普通射击桥查询；`PlacementModeChanged` 发布进入/退出。切槽、单次购买成功/失败及结束拖放均保留模式；`Esc` 和组件停用退出并重置拖放。
 - 输入接口 `OnProjectionGunPrimaryAction()` 仍走 `PlaceAt → TrapPurchaseService.TryPurchase`；`OnProjectionGunSecondaryAction()` 仅发布 `ProjectionGunSecondaryAction`，没有默认游戏行为。`IsProjectionGunInputActive` 同时检查组件启用、现有放置状态和两个菜单的光标所有权。
 - 当前输入轮询仍由 `TrapPlacementController.Update` 持有。步骤 3 接入专用投影枪控制器时需移交调用方，避免重复购买；不要再建一套模式或菜单状态。此轮没有制作模型、Prefab、场景接线或动画。
@@ -1721,7 +1727,7 @@
 
 ## 投影枪计划步骤 3（2026-10-19）
 
-- 新增 `Assets/Scripts/TowerDefense/TrapPlacementProjectionGunController.cs`。它接管放置模式下的槽位、Esc、左右键和拖放按住/释放轮询，仍通过 `TrapPlacementController` 的既有入口完成预览、购买和右键预留事件；没有新增放置模式或菜单状态。
+- 新增 `Assets/Scripts/TowerDefense/Traps/TrapPlacementProjectionGunController.cs`。它接管放置模式下的槽位、Esc、左右键和拖放按住/释放轮询，仍通过 `TrapPlacementController` 的既有入口完成预览、购买和右键预留事件；没有新增放置模式或菜单状态。
 - `TrapPlacementProjectionGunController` 监听 `PlacementModeChanged`，通过 Inspector 的 `projectionGunPrefab` 和可选 `projectionGunAnchor` 显示/隐藏投影枪实例。未配置 Prefab 时只输出一次明确警告，不创建替代物，也不替换普通武器；步骤3允许先使用空物体或占位 Prefab。
 - `FPSHitscanShooter` 在放置模式的 Update 入口和 `FireHitscan` 伤害边界都检查 `TrapPlacementController.IsPlacementModeActive`，避免同一帧普通枪械命中结算；退出放置模式后沿用原武器桥接逻辑。
 - 本轮未改场景接线或制作模型。`git diff --check` 仅报告现有场景 YAML 的空字段行尾空白；Unity 批处理契约验证因编辑器进程已运行而跳过，不能据此宣称编译或 PlayMode 已通过。
@@ -1752,18 +1758,18 @@
 ## 四轴无人机模型（2026-10-20）
 - 编译隔离（2026-10-23）：无人机功能暂不参与默认编译。`DroneCameraController.cs`、`QuadcopterFlightController.cs`、`QuadcopterDroneAuthoring.cs` 使用 `#if ENABLE_DRONE_CODE`；测试还要求 `UNITY_INCLUDE_TESTS`。需要恢复无人机功能时，在 Unity Player Settings / Scripting Define Symbols 显式加入 `ENABLE_DRONE_CODE`，然后再处理测试程序集配置。
 - 接入步骤 1 完成（2026-10-24）：`ProjectSettings/ProjectSettings.asset` 的 `scriptingDefineSymbols` 已写入 `Standalone: ENABLE_DRONE_CODE`（编辑器脚本沿用活动构建目标组，没有独立 Editor 键）。真实 Unity 6000.6.7f1 批处理编译零 `error CS`、无异常；`QuadcopterDroneAuthoring.ProbePrefab` 27 项 PASS、`ProbeModel` 26 项 PASS（旋翼枢轴/自转轴/桨盘/URP 材质全部通过）。探针显示云台节点实际名为 `Camera_Lens`（局部 z=0.178），接入计划里“模型用 Camera_Gimbal”的说法需按实际层级复核。报告与备份在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\QuadcopterDrone\probe-20261024.txt`。下一步按计划步骤 2 处理云台查找与光标副作用。
-- 接入步骤 2 完成（2026-10-24）：`DroneCameraController` 优先查找 `Camera_Gimbal`，并兼容现有预制体实际使用的 `Camera_Lens`；两者都缺失时输出错误。`SetActive(bool)` 只切换组件启用状态，生命周期不再更改全局光标。通过 `Assets/Editor/RunEnemyDamageResistanceTests.ps1 -Fixtures DroneCameraControllerTests`（临时定义 `UNITY_INCLUDE_TESTS`，默认 Editor 程序集可发现，无需新增 asmdef）运行 EditMode 夹具 9/9；结果：`C:\Users\ASUS\Desktop\陷阱素材文件夹\QuadcopterDrone\step2-unity\20261024-234437-423\editmode-results.xml`。
+- 接入步骤 2 完成（2026-10-24）：`DroneCameraController` 优先查找 `Camera_Gimbal`，并兼容现有预制体实际使用的 `Camera_Lens`；两者都缺失时输出错误。`SetActive(bool)` 只切换组件启用状态，生命周期不再更改全局光标。通过 `Assets/Editor/Tests/RunEnemyDamageResistanceTests.ps1 -Fixtures DroneCameraControllerTests`（临时定义 `UNITY_INCLUDE_TESTS`，默认 Editor 程序集可发现，无需新增 asmdef）运行 EditMode 夹具 9/9；结果：`C:\Users\ASUS\Desktop\陷阱素材文件夹\QuadcopterDrone\step2-unity\20261024-234437-423\editmode-results.xml`。
 
 - 本次只交付美术资产与导入工具，不含飞行、输入、AI 或场景接线；不修改场景、MapForge、陷阱逻辑与玩家代码。
 - 素材目录沿用当前账户：`C:/Users/ASUS/Desktop/陷阱素材文件夹/QuadcopterDrone/`（生成/校验脚本、.blend、8 张预览、`validation_report.json`、`model_stats.json`、`HANDOFF.md`、`backups/`）。定稿 FBX 进 `Assets/Models/QuadcopterDrone/`，URP 材质进其 `Materials/` 子目录，预制体 `Assets/Prefabs/QuadcopterDrone.prefab`。
-- Unity 侧工具 `Assets/Editor/QuadcopterDroneAuthoring.cs`：`ProbeModel` / `ProbePrefab`（写 `%TEMP%/alpha-striker-unity/quadcopter-drone/probe-*.json`）、`CreateDronePrefabMenu`（生成 URP 材质 + 预制体）。菜单在 `Tools/塔防/`。
+- Unity 侧工具 `Assets/Editor/Enemies/QuadcopterDroneAuthoring.cs`：`ProbeModel` / `ProbePrefab`（写 `%TEMP%/alpha-striker-unity/quadcopter-drone/probe-*.json`）、`CreateDronePrefabMenu`（生成 URP 材质 + 预制体）。菜单在 `Tools/塔防/`。
 - 规格：24,392 三角面、128 网格、14 空节点、6 材质；包围盒 0.6264 × 0.1923 × 0.6264 m；Unity 局部空间 +Y 向上、+Z 机头、+X 右；滑橇底面 Y = -0.078。
 - 层级契约：`Drone_Root → Body / Arm_FL|FR|RL|RR → Rotor_FL|FR|RL|RR`，另有 `Camera_Gimbal`(0, 0.010, 0.178)、`Payload_Mount`(0, -0.070, -0.020)、`LandingGear_L|R`(∓0.072, -0.060, 0)。旋翼枢轴局部位置 (±0.200, 0.030, ±0.200)，**自转轴 = 枢轴局部 +Y**（`Rotate(Vector3.up, degPerSec*dt, Space.Self)`），实测自转 30° 桨盘漂移 0.3 mm；桨叶半径 0.095、保护环内径 0.108。
 - 三条踩过的坑，改模型时别回退：① `export_scene.fbx` 的 `bake_space_transform` 必须为 **False**（为 True 时嵌套空节点逐层叠加坐标系转换，枢轴轴向与桨叶全部错乱）；② 导出前必须把网格顶点烘焙进父级空间（`build_quadcopter_drone.py` 的 flattening 段），FBX 无 parent-inverse 概念；③ Blender 空节点帧会带上 Z-up→Y-up 转换，故旋翼枢轴加 `ROTOR_PIVOT_FIX = +90° X` 补偿后在 Unity 才轴对齐；`.fbx.meta` 的 `bakeAxisConversion` 保持 0（设 1 会把整机转 180°、机头变成 -Z）。
 - 材质：FBX 自带内置 Standard（URP 下品红）。`CreateDronePrefabMenu` 生成 `Assets/Models/QuadcopterDrone/Materials/M_DR_*.mat`（URP/Lit）并覆盖 6 个槽位后存预制体；改配色改该脚本 `Palette` 再重跑，不要手改 FBX 材质。`addColliders` 保持 0，碰撞体应在组件层加。
 - 验证：Blender 复导入 39/39（`result: PASS`）、Unity 模型探针 PASS、Unity 预制体探针 PASS（6 材质均为 `Universal Render Pipeline/Lit`）；工程内 FBX 与校验件 SHA256 一致。**未做** Unity 实机飞行验收、PlayMode 测试、贴图/UV 图集与 LOD。
 
-- 后续游戏接入路线见 `docs/DroneControlIntegrationGuide.md`。当前仍是隔离的控制原型，尚未接入玩家控制或场景流程；步骤 2 已使 `DroneCameraController` 优先查找 `Camera_Gimbal` 并兼容预制体中的 `Camera_Lens`，同时取消自身的光标控制。`DroneCameraControllerTests` 现在可通过现有 EditMode runner 发现并已 9/9 通过。
+- 后续游戏接入路线见 `docs/systems/DroneControlIntegrationGuide.md`。当前仍是隔离的控制原型，尚未接入玩家控制或场景流程；步骤 2 已使 `DroneCameraController` 优先查找 `Camera_Gimbal` 并兼容预制体中的 `Camera_Lens`，同时取消自身的光标控制。`DroneCameraControllerTests` 现在可通过现有 EditMode runner 发现并已 9/9 通过。
 
 
 ## 投影枪阶段三续作（2026-10-20，进行中）
@@ -1773,8 +1779,8 @@
 
 ## 投影枪阶段四确认完成（2026-10-20）
 
-- 原计划 `docs/TrapPlacementProjectionGunPlan.md` 步骤四已补齐模型验收与结果；阶段三运行验收及步骤五至八未在本轮执行。基础版与独立尾屏补充版均保留，后续 Prefab 优先用 `Assets/Models/TrapPlacementProjectionGun/TrapPlacementProjectionGun_ScreenUpdated.fbx`。
-- 新增 `Assets/Editor/TrapPlacementProjectionGunModelValidation.cs` 与 `.meta`；菜单 `Tools/塔防/投影枪/检查阶段四模型并生成预览`，批处理 `TrapPlacementProjectionGunModelValidation.Run`（需要图形，技能脚本加 `-WithGraphics`）。只创建隔离预览场景、临时 URP/Lit 材质和校验报告，不保存场景/Prefab/材质资产。
+- 原计划 `docs/design/TrapPlacementProjectionGunPlan.md` 步骤四已补齐模型验收与结果；阶段三运行验收及步骤五至八未在本轮执行。基础版与独立尾屏补充版均保留，后续 Prefab 优先用 `Assets/Models/TrapPlacementProjectionGun/TrapPlacementProjectionGun_ScreenUpdated.fbx`。
+- 新增 `Assets/Editor/Tests/TrapPlacementProjectionGunModelValidation.cs` 与 `.meta`；菜单 `Tools/塔防/投影枪/检查阶段四模型并生成预览`，批处理 `TrapPlacementProjectionGunModelValidation.Run`（需要图形，技能脚本加 `-WithGraphics`）。只创建隔离预览场景、临时 URP/Lit 材质和校验报告，不保存场景/Prefab/材质资产。
 - 以项目记录匹配的 Unity 实测（本次 `6000.6.6f1`）：226 项检查通过（基础版 43、尾屏版 183），编译无错误、无校验异常；六张 Unity 预览已目视确认。含导入、尺寸、网格/法线/非退化三角面、材质槽、枪口/握持挂点、尾屏结构、两档 FOV 的中心视野与近裁剪检查。
 - Unity 根为零位置/零旋转/单位缩放，枪口 +Z、向上 +Y；不需要按 Blender 复导入根旋转额外补 90°。`Muzzle=(0,0.040,0.210)`、`GripAnchor=(0,-0.035,-0.042)`，两版相同。已确认第一人称构图起点 `(0.140,-0.105,0.420)` m、旋转零、16:9 垂直 FOV 60°/75°；尾屏最近几何深度 0.30435 m，预览近裁剪 0.05 m。60° 底端出画是构图裁切。
 - 基础版 Unity 统计：13 网格、14,724 三角面、8,146 顶点、7 材质；尾屏版：83 网格、17,852 三角面、14,042 顶点、8 材质。Unity 导入顶点与先前 Blender 回读顶点口径不同，不能混用。尾屏五个独立网格与 `PG_RearDisplayCyan` 保留。
@@ -1783,7 +1789,7 @@
 
 ## 投影枪阶段五完成（2026-10-20）
 
-- 详细验收记录：`docs/TrapPlacementProjectionGunPlan.md` 的“步骤 5 实际交付与验收”。新增 `Assets/Editor/TrapPlacementProjectionGunAuthoring.cs` 与 `TrapPlacementProjectionGunPrefabValidation.cs`（含 `.meta`）。
+- 详细验收记录：`docs/design/TrapPlacementProjectionGunPlan.md` 的“步骤 5 实际交付与验收”。新增 `Assets/Editor/Level/TrapPlacementProjectionGunAuthoring.cs` 与 `TrapPlacementProjectionGunPrefabValidation.cs`（含 `.meta`）。
 - 生成入口 `TrapPlacementProjectionGunAuthoring.CreateAssetsBatch`（菜单 `Tools/塔防/投影枪/生成阶段五材质和 Prefab`）；生成并验收入口 `TrapPlacementProjectionGunPrefabValidation.Run`（菜单 `Tools/塔防/投影枪/生成并验收阶段五 Prefab`，技能脚本需 `-WithGraphics`）。
 - 从独立尾屏版 FBX 生成 `Assets/Resources/TrapPlacementProjectionGun.prefab`，八种正式 URP/Lit 材质保存在 `Assets/Models/TrapPlacementProjectionGun/Materials/PG_*.mat`。材质定义由生成器统一提供，阶段四预览复用；已符合定义的材质不重写，更新时复制材质属性并保留 URP 版本元数据，生成结束同步导入。
 - 层级为零变换根 `TrapPlacementProjectionGun` → `FirstPersonMount`（相机相对位置 `(0.140, -0.105, 0.420)` m、零旋转）→ `Model`（嵌套尾屏版 FBX、零位置/旋转、单位缩放）。阶段六把根挂到相机/独立挂点，不要再次加模型偏移。原有 `Muzzle`、`GripAnchor`、`ProjectionWindow` 及五个尾屏网格保留。
@@ -1803,36 +1809,36 @@
 
 - 新增 `Assets/Editor/TrapPlacementProjectionGunStage7Tests.cs`（含 `.meta`），为 EditMode 用例，检查投影枪放置模式启停、缺失 Prefab 一次性警告/无替代物、右键预留事件与菜单门控、hitscan 伤害边界。现有 `TrapPlacementProjectionGunContractValidation` 提供左键购买/费用/拖放及右键无副作用契约覆盖。
 - `C:\MapForge\.validation-build\UnityCompile.csproj` 不存在；Unity 批处理在测试运行前因 `FPSPlayer`、`FPSWeapon` 无法解析而全项目编译失败。当时将原因归为 KINEMATION 依赖缺失，未经核实；2026-10-21 续查定位到 `TrapPlacementProjectionGunController.cs` 漏写 `KINEMATION.FPSAnimationPack.Scripts.Player` / `.Weapon` 的 `using`，已补齐。此前阶段七测试和网格回归仍未通过验收，需单独重跑，不能用本次编译修复代替。
-- 第一人称实机验收仍属于步骤八，本轮未运行。详细记录见 `docs/TrapPlacementProjectionGunPlan.md` 的步骤七实际交付段。
+- 第一人称实机验收仍属于步骤八，本轮未运行。详细记录见 `docs/design/TrapPlacementProjectionGunPlan.md` 的步骤七实际交付段。
 
 ## FPS 类型引用修复（2026-10-21）
 
-- `Assets/Scripts/TowerDefense/TrapPlacementProjectionGunController.cs` 补齐 Player / Weapon 两个 KINEMATION 命名空间引用；不添加替代类型、不修改第三方包、武器逻辑或资源。
+- `Assets/Scripts/TowerDefense/Traps/TrapPlacementProjectionGunController.cs` 补齐 Player / Weapon 两个 KINEMATION 命名空间引用；不添加替代类型、不修改第三方包、武器逻辑或资源。
 - 使用 `ProjectSettings/ProjectVersion.txt` 对应的本机编辑器进行真实 Unity 批处理：编译无 C# 错误、无异常；`TrapPlacementProjectionGunContractValidation.Run` 返回 `PROJECTION_GUN_STEPS_1_2_PASS: 26 assertions`，日志包含成功退出标记。
 - 日志：`C:/Users/ASUS/.codex/visualizations/2026/10/21/01a15cb0-f3df-7341-b260-a44f96111a38/fps-types-fix/unity-compile-contract-20261021-122447.log`。本次未执行阶段七 NUnit、网格回归或步骤八实机验收；不将契约检查等同于这些测试。
 
 ## 投影枪步骤七/八续作（2026-10-21）
 
 - 阶段六控制器的 KINEMATION 类型编译问题已由两个 `using` 修复；真实 Unity 编译可通过。项目存在正式 `Resources/TrapPlacementProjectionGun.prefab`，所以将 Inspector 引用置空并不能模拟资源缺失，`Resources.Load` 会按设计加载正式 Prefab。测试通过直接调用一次性警告方法验证缺失分支，不移动或删除正式资源。
-- 新增 `Assets/Editor/TrapPlacementProjectionGunStage78Validation.cs`，批处理 12 条隔离契约断言通过（含放置模式下 `FPSHitscanShooter.FireHitscan` 边界）；阶段 1-2 契约复跑 26 条通过。日志在 `C:/Users/ASUS/.codex/visualizations/2026/10/21/01a15cb5-4be9-73c3-8652-b3d4467bf91f/` 下，文件为 `stage78-validation-final5.log` 与 `projection-gun-contract-final.log`。
+- 新增 `Assets/Editor/Tests/TrapPlacementProjectionGunStage78Validation.cs`，批处理 12 条隔离契约断言通过（含放置模式下 `FPSHitscanShooter.FireHitscan` 边界）；阶段 1-2 契约复跑 26 条通过。日志在 `C:/Users/ASUS/.codex/visualizations/2026/10/21/01a15cb5-4be9-73c3-8652-b3d4467bf91f/` 下，文件为 `stage78-validation-final5.log` 与 `projection-gun-contract-final.log`。
 - `-runTests -testPlatform EditMode -testFilter TrapPlacementProjectionGunStage7Tests` 返回码 0，但未生成 XML/测试发现记录，不算 NUnit 通过。陷阱网格回归未运行。步骤八真实 Play Mode/第一人称输入、普通武器恢复、伤害隔离和菜单视角冻结验收尚未完成；不得把批处理契约测试记作实机验收。
 
 ## 投影枪步骤七自动化完成（2026-10-21）
 
 - 以上“验证受阻/未生成 XML”是历史状态，本节取代阶段七的未验收结论；阶段八仍未完成。
-- 新增可重复运行入口 `Assets/Editor/RunProjectionGunStage7Tests.ps1`：从 `ProjectSettings/ProjectVersion.txt` 精确定位已安装编辑器；已有 Unity 时拒绝启动第二实例。使用 `-runTests -testPlatform EditMode -extraScriptingDefines=UNITY_INCLUDE_TESTS`，**不要添加 `-quit`**，由异步 Test Runner 写完 XML 后退出。临时 define 不写入 PlayerSettings/包配置；未产出 XML、未发现指定 fixture、零用例、失败、跳过或编译错误均不算通过。
+- 新增可重复运行入口 `Assets/Editor/Tests/RunProjectionGunStage7Tests.ps1`：从 `ProjectSettings/ProjectVersion.txt` 精确定位已安装编辑器；已有 Unity 时拒绝启动第二实例。使用 `-runTests -testPlatform EditMode -extraScriptingDefines=UNITY_INCLUDE_TESTS`，**不要添加 `-quit`**，由异步 Test Runner 写完 XML 后退出。临时 define 不写入 PlayerSettings/包配置；未产出 XML、未发现指定 fixture、零用例、失败、跳过或编译错误均不算通过。
 - `TrapPlacementProjectionGunStage7Tests` 扩为 13 项：模式进出、惰性创建/复用、停用后的 Renderer 状态快照恢复和重新订阅、正式 Resources Prefab 回退及挂点偏移、缺资源一次性警告、输入动作抑制/恢复、左键付费/拖放/余额不足、右键事件无出售/拆除副作用、两种菜单门控，以及真实物理靶标在放置时免伤、退出后普通 hitscan 恢复伤害。
 - 控制器仅将资源解析后的显示逻辑提取为私有 `ShowResolvedProjectionGun(GameObject)`；缺资源测试直接传入 null，覆盖完整回退分支，不搬移/删除正式 Resources 资产，也不声称已模拟 Resources.Load 本身失败。
 - 网格回归发现并修复两条过时断言：墙格 `CellToWorld` 是半格内缩的格心而非格角，类别不匹配文本按墙面目标提示。伤害分类测试显式 `ResetHealth()`，避免 EditMode 未分发 Awake 时初始血量为零。未更改网格、购买、伤害玩法实现。
 - 真实 Unity 编译和 NUnit XML 确认 **70/70 通过、0 失败、0 跳过**：投影枪 13、购买 34、墙面网格 7、武器伤害档案 10、伤害类别 6。连续两轮全绿；最终结果目录 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapPlacementProjectionGun/stage7-unity/20261021-130014-416/`，包含 `editmode-results.xml`、`editmode.log`、`summary.json` 及标准输出/错误，最终进程退出码也核实为 0。
 - 普通编译（不加测试 define）及 `TrapPlacementProjectionGunContractValidation.Run` 另行通过：日志含 `PROJECTION_GUN_STEPS_1_2_PASS: 26 assertions`、成功退出标记，无 C# 编译错误/方法异常。日志 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TrapPlacementProjectionGun/stage7-unity/20261021-125802-201/placement-contract.log`。没有改场景、模型、Prefab、地图或包配置。
-- 运行示例：PowerShell 执行本工程 `Assets/Editor/RunProjectionGunStage7Tests.ps1`；默认产物写当前账户桌面“陷阱素材文件夹/TrapPlacementProjectionGun/stage7-unity/<时间戳>”。这是永久项目测试工具，不是模型制作一次性脚本。普通武器 Renderer 隐藏的完整第三方玩家链路、真实鼠标/视角冻结与第一人称画面仍属阶段八；本阶段快照恢复和伤害测试不替代实机验收。
+- 运行示例：PowerShell 执行本工程 `Assets/Editor/Tests/RunProjectionGunStage7Tests.ps1`；默认产物写当前账户桌面“陷阱素材文件夹/TrapPlacementProjectionGun/stage7-unity/<时间戳>”。这是永久项目测试工具，不是模型制作一次性脚本。普通武器 Renderer 隐藏的完整第三方玩家链路、真实鼠标/视角冻结与第一人称画面仍属阶段八；本阶段快照恢复和伤害测试不替代实机验收。
 
 ## 投影枪步骤八自动化验收续作（2026-10-22，未通过）
 
-- 新增 `Assets/Editor/TrapPlacementProjectionGunStage8Tests.cs` 与 `Assets/Editor/RunProjectionGunStage8Tests.ps1`。用例从主场景进入 Play Mode，以 Input System 虚拟键鼠事件覆盖实际玩家与控制器链路：投影枪/普通武器 Renderer 显隐、左键放置与普通武器伤害/弹药隔离、右键无经济/拆除副作用、退出后普通射击恢复、菜单光标所有权与视角冻结。测试临时重定向运行时网格/射线和 hitscan LayerMask，不保存场景或 Prefab。
+- 新增 `Assets/Editor/TrapPlacementProjectionGunStage8Tests.cs` 与 `Assets/Editor/Tests/RunProjectionGunStage8Tests.ps1`。用例从主场景进入 Play Mode，以 Input System 虚拟键鼠事件覆盖实际玩家与控制器链路：投影枪/普通武器 Renderer 显隐、左键放置与普通武器伤害/弹药隔离、右键无经济/拆除副作用、退出后普通射击恢复、菜单光标所有权与视角冻结。测试临时重定向运行时网格/射线和 hitscan LayerMask，不保存场景或 Prefab。
 - Unity 6000.6.6f1 多轮运行均未通过，不能记为阶段八验收。最近一次批处理编译失败的原因是 Input System 1.20.0 不支持 `InputSystem.Update(InputUpdateType.Dynamic)`；之后已移除手动 `InputSystem.Update()`，改为在自动输入更新后的 `InputSystem.onAfterUpdate` 临时泵送生产轮询器。因 30 分钟时限未重跑。更早失败显示手动更新未提供所需 `wasPressedThisFrame` 边沿；当前版的事件时序与其余断言均待真实 NUnit/XML 运行确认。
-- 运行入口 `Assets/Editor/RunProjectionGunStage8Tests.ps1` 默认结果目录为桌面“陷阱素材文件夹/TrapPlacementProjectionGun/stage8-unity/<时间戳>”，版本从 `ProjectVersion.txt` 探测并拒绝并发 Unity。当前阶段状态是**测试已编写、尚未通过**；下一轮先运行此入口，确认 XML fixture 零失败/零跳过后再更新项目计划。
+- 运行入口 `Assets/Editor/Tests/RunProjectionGunStage8Tests.ps1` 默认结果目录为桌面“陷阱素材文件夹/TrapPlacementProjectionGun/stage8-unity/<时间戳>”，版本从 `ProjectVersion.txt` 探测并拒绝并发 Unity。当前阶段状态是**测试已编写、尚未通过**；下一轮先运行此入口，确认 XML fixture 零失败/零跳过后再更新项目计划。
 
 ## 独立改进路线文档（2026-10-21）
 
@@ -1844,7 +1850,7 @@
 
 - 参考图为 `C:\Users\ASUS\Desktop\策划\普通小怪_蒙面士兵_三视图.png`；按 `关卡设计示例（15波）.docx` 定位为「普通小怪 / 小怪」（攻击 5、血量 50、移速中），供第 1–15 波地面出怪复用。
 - 定稿资源：`Assets/Models/MaskedSoldier/MaskedSoldier.fbx`（身体 5,231 顶点 / 10,102 三角面；刀 152 顶点 / 288 三角面）、`Assets/Models/MaskedSoldier/Textures/MaskedSoldier_Camo.png`、`Assets/Prefabs/MaskedSoldier.prefab`（根节点 1.8 m CapsuleCollider）。
-- 生成/导入入口：`Assets/Editor/MaskedSoldierAuthoring.cs`。菜单 `Tools/塔防/蒙面士兵/生成材质与预制体` = `CreateAssetsBatch`（生成 `Assets/Models/MaskedSoldier/Materials/*.mat` 的 URP/Lit 材质并 remap，存预制体）；菜单 `Tools/塔防/蒙面士兵/探针：模型与骨骼导入检查` = `ProbeModel`（只读，报告写到 `%TEMP%\alpha-striker-unity\masked-soldier\probe.json`）；菜单 `Tools/塔防/蒙面士兵/渲染预览图` = `RenderPreview`（需 `-WithGraphics`，输出三张 Unity 实机预览到桌面素材目录）。模型导入配置在 `ConfigureImporter`：Generic、不导入动画、不加 Collider、关网格压缩。
+- 生成/导入入口：`Assets/Editor/Enemies/MaskedSoldierAuthoring.cs`。菜单 `Tools/塔防/蒙面士兵/生成材质与预制体` = `CreateAssetsBatch`（生成 `Assets/Models/MaskedSoldier/Materials/*.mat` 的 URP/Lit 材质并 remap，存预制体）；菜单 `Tools/塔防/蒙面士兵/探针：模型与骨骼导入检查` = `ProbeModel`（只读，报告写到 `%TEMP%\alpha-striker-unity\masked-soldier\probe.json`）；菜单 `Tools/塔防/蒙面士兵/渲染预览图` = `RenderPreview`（需 `-WithGraphics`，输出三张 Unity 实机预览到桌面素材目录）。模型导入配置在 `ConfigureImporter`：Generic、不导入动画、不加 Collider、关网格压缩。
 - **FBX 导出缩放**：必须用 Blender `apply_scale_options="FBX_SCALE_ALL"`。用 `FBX_SCALE_NONE` 时 Unity 导入后模型根节点是 100 倍缩放、网格本地 1/100（世界尺寸碰巧对，但脚本/碰撞/根运动易出错）。最终 FBX 已按 `FBX_SCALE_ALL` 重导：Unity 导入缩放 1.0，网格本地包围盒 0.7676 × 0.3780 × 1.8160 m；重导脚本 `reexport_fbx_scale_all.py`。
 - 验证：Blender 空场景复导入 FBX 的 41/41 项通过（骨骼层级、刀父级与独立对象、权重归一化/影响数、尺寸、姿态变形、材质）；Unity 6000.6.6f1 批处理成功生成 15 个 URP 材质与预制体，探针确认缩放 1.0、21 骨骼、刀权重违规 0，三张 Unity 实机预览非品红。未做 PlayMode 战斗、动画剪辑或 LOD 验收。
 - 骨骼 21 根：`Root / Hips / Spine / Chest / Neck / Head`，每侧 `Shoulder / UpperArm / LowerArm / Hand` + `UpperLeg / LowerLeg / Foot`，另加 `Knife`（父级 `Hand.R`）。骨骼命名使用 Blender 的 `.L` / `.R` 后缀；Unity Humanoid 自动映射不保证，按 Generic 用或手工绑 Avatar。
@@ -1856,27 +1862,27 @@
 
 ## 普通小怪走路/待机动画（2026-10-21）
 
-- `Assets/Scripts/TowerDefense/MonsterWalkAnimator.cs` 是**程序化骨骼动画**：不建 Animator/AnimationClip、不改 FBX 导入设置（`MaskedSoldierAuthoring.ConfigureImporter` 仍 `importAnimation = false`）。它在 `LateUpdate` 读根节点实际水平位移算速度，0=待机呼吸/轻微摇摆、1=走路摆腿摆臂，臂腿反相、小腿只向后弯；`ApplyPose(phase, blend)` 是预览与测试共用的采样入口，`RestoreRestPose()` 精确还原导入姿态，骨骼按名字（忽略大小写与 `.` `_` 空格）查找，缺骨骼只跳过。
+- `Assets/Scripts/TowerDefense/Enemies/MonsterWalkAnimator.cs` 是**程序化骨骼动画**：不建 Animator/AnimationClip、不改 FBX 导入设置（`MaskedSoldierAuthoring.ConfigureImporter` 仍 `importAnimation = false`）。它在 `LateUpdate` 读根节点实际水平位移算速度，0=待机呼吸/轻微摇摆、1=走路摆腿摆臂，臂腿反相、小腿只向后弯；`ApplyPose(phase, blend)` 是预览与测试共用的采样入口，`RestoreRestPose()` 精确还原导入姿态，骨骼按名字（忽略大小写与 `.` `_` 空格）查找，缺骨骼只跳过。
 - 预制体由 `MaskedSoldierAuthoring.CreateAssetsBatch` 在根节点加 `MonsterWalkAnimator`；**不要手工给预制体加/改这个组件**，重跑生成器即可。
-- **一键接入与场景备份**：`Assets/Editor/MaskedSoldierSceneWiring.cs`，菜单 `Tools/塔防/蒙面士兵/一键接入地面出怪点（含场景备份）` = `WireMenu`，批处理 `WireGroundSpawnersBatch`。它先把 `Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity`（含 `.meta`）复制到 `C:/Users/ASUS/Desktop/陷阱素材文件夹/MaskedSoldier/scene-backups/<时间戳>/`，再用 `SerializedObject` 把**非飞行** `EnemySpawnPoint` 的 `enemyPrefab` 以及逐波覆盖里的空/`TestMonster` 预制体换成 `Assets/Prefabs/MaskedSoldier.prefab`，报告写到同素材目录 `scene-wiring/wiring-<时间戳>.json`（含改前/改后与跳过的对象）。不碰飞行出怪口、路径网格、核心、经济字段。
+- **一键接入与场景备份**：`Assets/Editor/Enemies/MaskedSoldierSceneWiring.cs`，菜单 `Tools/塔防/蒙面士兵/一键接入地面出怪点（含场景备份）` = `WireMenu`，批处理 `WireGroundSpawnersBatch`。它先把 `Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity`（含 `.meta`）复制到 `C:/Users/ASUS/Desktop/陷阱素材文件夹/MaskedSoldier/scene-backups/<时间戳>/`，再用 `SerializedObject` 把**非飞行** `EnemySpawnPoint` 的 `enemyPrefab` 以及逐波覆盖里的空/`TestMonster` 预制体换成 `Assets/Prefabs/MaskedSoldier.prefab`，报告写到同素材目录 `scene-wiring/wiring-<时间戳>.json`（含改前/改后与跳过的对象）。不碰飞行出怪口、路径网格、核心、经济字段。
 - 2026-10-21 已实际执行：场景只有 `Enemy Spawn Left / Center / Right` 三个地面出怪口（无飞行出怪口），3 个根 `enemyPrefab` + 9 条逐波覆盖全部改为蒙面士兵，场景 YAML 中 `TestMonster` 引用 0、蒙面士兵 GUID `7710ab44…` 引用 12。备份 `scene-backups/20261021-160246/` 与 shell 备份 `scene-backups/20261021-160217-shell/` 都在上述素材目录。
 - 注意：`enemyPrefab` 是 Unity 侧手工字段，MapForge **全量导入**（`MapForgeWorldImporter.Import`）会按世界文件重写出怪点，可能把该字段重置；「Send to Unity」增量同步只改变动对象，一般不受影响。重装/重建场景后重新跑一次一键接入即可。
 - 两个必须保留的细节：① `EnsureInitialized` 对每个 `SkinnedMeshRenderer` 设 `updateWhenOffscreen = true` 和 `forceMatrixRecalculationPerRender = true`，否则 LateUpdate 改骨骼会一帧延迟，编辑期批处理预览更是完全看不到姿态；② `Swing` 在角度为 0 时也必须写回 rest，不能提前 return，否则相位过中立点会残留上一姿态（曾导致“并腿相位仍是迈步”）。
 - 预览入口仍是 `MaskedSoldierAuthoring.RenderPreview`（需 `-WithGraphics`），除原有三张静态图外新增 `walk_pose_idle/contact/passing/swing.png`，输出到 `C:/Users/ASUS/Desktop/陷阱素材文件夹/MaskedSoldier/previews/`；预览实例改用 `Object.Instantiate`（`PrefabUtility.InstantiatePrefab` 的实例在批处理下不反映姿态）。
-- 验证：EditMode `Assets/Editor/MonsterWalkAnimatorTests.cs` 6/6 通过（预制体带组件、21 骨骼零缺失、走路摆腿>10°、待机腿不动、恢复精确、不动根节点）；`MaskedSoldierAuthoring.CreateAssetsBatch` 重新生成预制体成功。未做真实 Play Mode 验收，也不包含 LOD、受击/死亡动画。
+- 验证：EditMode `Assets/Editor/Tests/MonsterWalkAnimatorTests.cs` 6/6 通过（预制体带组件、21 骨骼零缺失、走路摆腿>10°、待机腿不动、恢复精确、不动根节点）；`MaskedSoldierAuthoring.CreateAssetsBatch` 重新生成预制体成功。未做真实 Play Mode 验收，也不包含 LOD、受击/死亡动画。
 
 ## 怪物伤害抗性步骤 1：类别与数据契约（2026-10-22）
 
-- 依据 `docs/ENEMY_DAMAGE_RESISTANCE_PROPOSAL.md` 第 1 步实施；**只建立数据契约，不改变实际扣血行为**。方案其余步骤（统一结算入口、伤害来源接入、Prefab 配置、回归）尚未实施，提案文档本身未改动。
-- 新增 `Assets/Scripts/TowerDefense/DamageType.cs`：七值权威枚举 `Fire=0 / Electric=1 / Frost=2 / Light=3 / RangedPhysical=4 / MeleePhysical=5 / Explosive=6`，数值是序列化契约，只能追加不能重排；`DamageTypeCatalog.All / Count / IsDefined / GetDisplayName` 提供遍历与中文标签。
-- `Assets/Scripts/TowerDefense/TrapDamageType.cs` 保留原枚举与全部数值，新增 `TrapDamageTypeCompatibility.TryGetDamageType(this TrapDamageType, out DamageType)`：`Fire→Fire`、`Explosive→Explosive`、`Energy→Electric`、`Bullet→RangedPhysical`、`Melee→MeleePhysical`；**旧 `Physical` 与未知值返回 false（无类别）**，禁止猜测成物理子类。
-- `Assets/Scripts/TowerDefense/EnemyHealth.cs` 增加七项 `[SerializeField] float xxxResistancePercent`（默认 0、随实例/Prefab 序列化、不依赖共享资产），以及 `GetResistancePercent(DamageType)`、`SetResistancePercent(DamageType, float)`（拒绝 NaN/Infinity 与未定义类别）、`GetDamageMultiplier(DamageType)`（`max(0, 1 - percent/100)`，纯查询）。`ResetHealth` 明确不重置抗性；`TakeDamage(float)` / `TakeDamage(float, TrapDamageType)` 与 `Damaged` / `TrapDamaged` / `Died` 均未改动。
-- EditMode 用例 `Assets/Editor/EnemyDamageResistanceDataTests.cs` 20 项：七类枚举完整唯一且旧枚举数值不变、五项映射、`Physical`/未知无类别、默认全零、七字段序列化存在、实例互不串值、运行时克隆继承且改克隆不影响源、`ResetHealth` 保持配置、非法输入被忽略、倍率公式（含 100%/150% 归零、-100% 双倍）。
+- 依据 `docs/design/ENEMY_DAMAGE_RESISTANCE_PROPOSAL.md` 第 1 步实施；**只建立数据契约，不改变实际扣血行为**。方案其余步骤（统一结算入口、伤害来源接入、Prefab 配置、回归）尚未实施，提案文档本身未改动。
+- 新增 `Assets/Scripts/TowerDefense/Core/DamageType.cs`：七值权威枚举 `Fire=0 / Electric=1 / Frost=2 / Light=3 / RangedPhysical=4 / MeleePhysical=5 / Explosive=6`，数值是序列化契约，只能追加不能重排；`DamageTypeCatalog.All / Count / IsDefined / GetDisplayName` 提供遍历与中文标签。
+- `Assets/Scripts/TowerDefense/Core/TrapDamageType.cs` 保留原枚举与全部数值，新增 `TrapDamageTypeCompatibility.TryGetDamageType(this TrapDamageType, out DamageType)`：`Fire→Fire`、`Explosive→Explosive`、`Energy→Electric`、`Bullet→RangedPhysical`、`Melee→MeleePhysical`；**旧 `Physical` 与未知值返回 false（无类别）**，禁止猜测成物理子类。
+- `Assets/Scripts/TowerDefense/Enemies/EnemyHealth.cs` 增加七项 `[SerializeField] float xxxResistancePercent`（默认 0、随实例/Prefab 序列化、不依赖共享资产），以及 `GetResistancePercent(DamageType)`、`SetResistancePercent(DamageType, float)`（拒绝 NaN/Infinity 与未定义类别）、`GetDamageMultiplier(DamageType)`（`max(0, 1 - percent/100)`，纯查询）。`ResetHealth` 明确不重置抗性；`TakeDamage(float)` / `TakeDamage(float, TrapDamageType)` 与 `Damaged` / `TrapDamaged` / `Died` 均未改动。
+- EditMode 用例 `Assets/Editor/Tests/EnemyDamageResistanceDataTests.cs` 20 项：七类枚举完整唯一且旧枚举数值不变、五项映射、`Physical`/未知无类别、默认全零、七字段序列化存在、实例互不串值、运行时克隆继承且改克隆不影响源、`ResetHealth` 保持配置、非法输入被忽略、倍率公式（含 100%/150% 归零、-100% 双倍）。
 - 真实 Unity 6000.6.6f1 批处理 `-runTests -testPlatform EditMode -testFilter "EnemyDamageResistanceDataTests|TrapDamageClassificationTests"`：**26/26 通过、0 失败、0 跳过、0 个 `error CS`**；结果 `C:/Users/ASUS/AppData/Local/Temp/alpha-striker-unity/damage-resistance-step1/20261022-170934/editmode-results.xml`。日志中 `CaptureException` 只是既有 `EnemyHealth.TakeDamage` 的 `Debug.Log` 调用栈，不是异常。未改场景、Prefab、材质或包配置。
 
 ## 怪物伤害抗性步骤 2：唯一分类结算入口（2026-10-22）
 
-- 依据 `docs/ENEMY_DAMAGE_RESISTANCE_PROPOSAL.md` 第 2 步实施；只改 `Assets/Scripts/TowerDefense/EnemyHealth.cs` 与测试，未动伤害来源（步骤 3）、Prefab 或场景。
+- 依据 `docs/design/ENEMY_DAMAGE_RESISTANCE_PROPOSAL.md` 第 2 步实施；只改 `Assets/Scripts/TowerDefense/Enemies/EnemyHealth.cs` 与测试，未动伤害来源（步骤 3）、Prefab 或场景。
 - 三个公开入口，都收敛到同一个私有 `ApplyDamage(requestedAmount, categorized, damageType, legacyTyped, legacyType)`：
   - `TakeDamage(float)` = 无类别原始伤害，不查抗性表，不发布 `TrapDamaged`/`TypedDamaged`。
   - `TakeDamage(float, DamageType)` = 唯一权威分类入口，按本实例 `max(0, 1 - percent/100)` 结算一次。
@@ -1884,38 +1890,38 @@
 - 新增 `TypedDamaged(EnemyHealth, float, DamageType)`：报告**抗性后实际扣血**（且被剩余血量截断），与 `TrapDamaged` 一致，不再把请求伤害当实际伤害。事件顺序保持 `Damaged → TrapDamaged（仅旧入口）→ TypedDamaged → Died`；`Died` 仍只在跨过 0 血时触发一次，`deathRaised` 后所有入口直接返回。
 - 新增纯查询 `CalculateDamage(amount, DamageType)`（同公式、不扣血不发事件），供后续预览/UI 复用。
 - 边界：最终伤害 `<= 0`（抗性 ≥100%、NaN）时不扣血、不发任何事件、不触发死亡；伤害请求 `<=0`/NaN 与死亡后调用照旧忽略；`Debug.Log` 文案格式不变，只是把数值换成实际扣血。
-- EditMode 用例 `Assets/Editor/EnemyDamageSettlementTests.cs` 35 项：七类零/正/负抗、100%/150% 归零不发事件、请求值 vs 实际值（含被剩余血量截断）、无类别不吃抗性、五种旧映射只结算一次且同时发布两个事件、旧 `Physical` 不吃抗性、死亡只触发一次且死后免疫、`<=0` 忽略、`CalculateDamage` 纯查询、`ResetHealth` 后抗性仍生效。`LogAssert.ignoreFailingMessages` 只用于刻意击杀的用例（EditMode 下 `Destroy` 会报引擎错误）。
-- 复跑入口 `Assets/Editor/RunEnemyDamageResistanceTests.ps1`（默认 fixture：`EnemyDamageSettlementTests`、`EnemyDamageResistanceDataTests`、`TrapDamageClassificationTests`、`WeaponDamageProfileTests`、`FireStatusEffectTests`；`-Fixtures` 可覆盖）。真实 Unity 6000.6.6f1：**77/77 通过、0 失败、0 跳过、0 个 `error CS`**，各 fixture 35/20/6/10/6；最终结果 `C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyDamageResistance/step2-unity/20261022-172502-024/editmode-results.xml`。
+- EditMode 用例 `Assets/Editor/Tests/EnemyDamageSettlementTests.cs` 35 项：七类零/正/负抗、100%/150% 归零不发事件、请求值 vs 实际值（含被剩余血量截断）、无类别不吃抗性、五种旧映射只结算一次且同时发布两个事件、旧 `Physical` 不吃抗性、死亡只触发一次且死后免疫、`<=0` 忽略、`CalculateDamage` 纯查询、`ResetHealth` 后抗性仍生效。`LogAssert.ignoreFailingMessages` 只用于刻意击杀的用例（EditMode 下 `Destroy` 会报引擎错误）。
+- 复跑入口 `Assets/Editor/Tests/RunEnemyDamageResistanceTests.ps1`（默认 fixture：`EnemyDamageSettlementTests`、`EnemyDamageResistanceDataTests`、`TrapDamageClassificationTests`、`WeaponDamageProfileTests`、`FireStatusEffectTests`；`-Fixtures` 可覆盖）。真实 Unity 6000.6.6f1：**77/77 通过、0 失败、0 跳过、0 个 `error CS`**，各 fixture 35/20/6/10/6；最终结果 `C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyDamageResistance/step2-unity/20261022-172502-024/editmode-results.xml`。
 - `FireStatusEffectTests` 此前从未进过 EditMode 回归集，本次才发现整份夹具在 EditMode 下跑不起来，**与抗性改动无关**。三处纯测试侧修正，运行时逻辑未动：① `SetUp` 补 `health.ResetHealth()`——EditMode 不派发 `Awake`，`CurrentHealth` 为 0 会让 `FireStatusEffect.Ignite` 在 `IsDead` 早退处直接返回，`burn` 变 null；② `ReignitionRefreshesDurationWithoutStackingAndKeepsHigherRate` 补 `burn = GetComponent<FireStatusEffect>()`，它原来直接用上一个用例残留的引用（NUnit 复用同一 fixture 实例）而抛 `MissingReferenceException`；③ `DisablingEnemyClearsBurn` 改为反射调用私有 `OnDisable`，因为 EditMode 不派发生命周期消息，而 `SendMessage("OnDisable")` 会触发原生 `ShouldRunBehaviour()` 断言日志。**以后给这类“只有 PlayMode 才有意义”的用例写 EditMode 版时直接沿用这套补偿，不要指望 `Awake`/`OnEnable`/`OnDisable` 在 EditMode 生效。**
 - 未做：步骤 3 的武器/陷阱来源接入、Prefab 抗性数值、PlayMode 实机验收；燃烧在真实运行时的表现只到 EditMode 行为断言，未实机核对。
 
 ## 怪物伤害抗性步骤 3：接入已有伤害来源（2026-10-22）
 
-- 依据 `docs/ENEMY_DAMAGE_RESISTANCE_PROPOSAL.md` 第 3 步实施；只改 `Assets/Scripts/FPS/WeaponDamageProfile.cs`、`Assets/Scripts/FPS/FirstPersonController.cs`（`FPSHitscanShooter`）、`Assets/Scripts/TowerDefense/FireStatusEffect.cs`（仅注释）三处运行时文件 + 新增测试，未改场景、Prefab、美术或包配置。
+- 依据 `docs/design/ENEMY_DAMAGE_RESISTANCE_PROPOSAL.md` 第 3 步实施；只改 `Assets/Scripts/FPS/Weapons/WeaponDamageProfile.cs`、`Assets/Scripts/FPS/Player/FirstPersonController.cs`（`FPSHitscanShooter`）、`Assets/Scripts/TowerDefense/Core/FireStatusEffect.cs`（仅注释）三处运行时文件 + 新增测试，未改场景、Prefab、美术或包配置。
 - `WeaponDamageProfile.cs` 新增：`WeaponDamageTypeMode`（`Auto=0` 显式覆盖其余 7 类）、`WeaponDamageTypeMapping.TryGetForClass/TryGetForMode`、`WeaponDamageProfile.TryGetDamageType(out DamageType)` 与 `ConfigureDamageType(mode)`。**家族映射固定**：`Rifle/Pistol/Smg/Shotgun/Sniper/Lmg → RangedPhysical`、`Launcher → Explosive`、`Unknown → 无类别（返回 false）`。`WeaponDamageStats` 结构体与 8 参构造**故意未改**，避免动到既有资产序列化与测试。
 - `FPSHitscanShooter` 新增 `ResolveDamageTypeFor(FPSWeapon, bool usePerWeaponDamage, out DamageType)`（档案优先，否则按解析出的家族映射；`usePerWeaponDamage=false` 或武器为空时返回无类别，**不按名字猜类别**）、只读 `CurrentWeaponDamageType`，`FireHitscan` 命中 `EnemyHealth` 时改为按类别走 `TakeDamage(float, DamageType)`，无类别时仍走 `TakeDamage(float)`。`SendMessageUpwards("TakeDamage", …)` 兼容分支保持原样。
 - 陷阱与状态来源：`AutoSentryTurret`(`Bullet`)、`GroundSpikeTrap`(`Melee`)、`MissileProjectile`(`Explosive`)、`FlamethrowerTrap`(`Fire`)、`FireStatusEffect`(`Fire`) 全部已走 `TakeDamage(float, TrapDamageType)` → 兼容映射，**本就只结算一次**，故不改调用点，只在 `FireStatusEffect.Tick` 加注释说明“映射 1:1 到 Fire、只结算一次”。
 - 差异记录（与提案文本不符处，按提案要求先记录不改行为）：项目当前**没有**玩家近战武器与手雷命中的伤害代码（`Assets/Scripts` 内无 melee/grenade 命中结算），所以“近战=MeleePhysical、手雷/RPG=爆炸”只通过档案声明落地：近战武器在 `WeaponDamageProfile` 上把 `damageTypeMode` 显式设为 `MeleePhysical`；RPG/发射器由 `Launcher → Explosive` 自动成立（玩家发射器走同一 hitscan 桥）。不为此新增近战/爆炸攻击系统。
-- 新增 `Assets/Editor/WeaponDamageCategoryTests.cs` 18 项：六种枪族→远程物理、发射器→爆炸、`Unknown` 无类别、档案 Auto 派生、显式 `MeleePhysical` 覆盖与回退 Auto、无武器时无类别、暴露 `CurrentWeaponDamageType`、枪械只吃远程物理抗性、发射器只吃爆炸抗性、无类别武器保持原始伤害、燃烧按火抗只结算一次（`TrapDamaged` 恰好 1 次）、燃烧不吃爆炸/物理抗性、四种旧陷阱类别各只结算一次。
-- `Assets/Editor/RunEnemyDamageResistanceTests.ps1` 的默认 fixture 增加 `WeaponDamageCategoryTests`。真实 Unity 6000.6.6f1：**95/95 通过、0 失败、0 跳过、0 个 `error CS`**，各 fixture 35/20/6/10/18/6；结果 `C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyDamageResistance/step2-unity/20261022-173601-983/editmode-results.xml`（目录名沿用 step2-unity）。
+- 新增 `Assets/Editor/Tests/WeaponDamageCategoryTests.cs` 18 项：六种枪族→远程物理、发射器→爆炸、`Unknown` 无类别、档案 Auto 派生、显式 `MeleePhysical` 覆盖与回退 Auto、无武器时无类别、暴露 `CurrentWeaponDamageType`、枪械只吃远程物理抗性、发射器只吃爆炸抗性、无类别武器保持原始伤害、燃烧按火抗只结算一次（`TrapDamaged` 恰好 1 次）、燃烧不吃爆炸/物理抗性、四种旧陷阱类别各只结算一次。
+- `Assets/Editor/Tests/RunEnemyDamageResistanceTests.ps1` 的默认 fixture 增加 `WeaponDamageCategoryTests`。真实 Unity 6000.6.6f1：**95/95 通过、0 失败、0 跳过、0 个 `error CS`**，各 fixture 35/20/6/10/18/6；结果 `C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyDamageResistance/step2-unity/20261022-173601-983/editmode-results.xml`（目录名沿用 step2-unity）。
 - **坑（本机环境）**：本机 `pwsh` 实际是 **Windows PowerShell 5.1**，它按 ANSI(GBK) 解码**无 BOM** 的 `.ps1`。凡是带中文路径字面量的脚本，一旦编辑工具把 BOM 去掉，运行时会静默把路径写成乱码目录（本次就把结果写到 `Desktop\闄烽槺绱犳潗鏂囦欢澶筡EnemyDamageResistance\...`），测试照常全绿但产物落错位置。修法：`[System.IO.File]::WriteAllText($p, $text, (New-Object System.Text.UTF8Encoding($true)))` 补回 BOM，并用 `[System.Management.Automation.Language.Parser]::ParseFile` 检查中文字面量解码是否正确；**改这类脚本后必须复查 BOM**。用 PowerShell 原地改写含中文的脚本也危险：`Get-Content -Raw` + `Set-Content` 在无 BOM 输入下会直接把乱码写回文件。
 - 未做：步骤 4 的 Prefab 抗性数值与实例生命周期核对、步骤 5 的运行时实机检查；电/冰冻/光攻击与致盲按提案不属于本步。步骤 3 完成后未重跑整套（复用同一次 95/95 结果），只修了脚本编码与默认路径。
 
 
 ## 普通小怪攻击（挥刀）动画（2026-10-22）
 
-- 攻击动作**没有**新建第二个动画组件，而是并入 `Assets/Scripts/TowerDefense/MonsterWalkAnimator.cs` 的同一趟骨骼写入：`ApplyPose` 末尾调用 `ApplyAttackPose` 把挥刀姿态叠加在走路/待机姿态之上。这样同一批骨骼（Spine / Chest / Hips / Head / UpperArm.R / LowerArm.R / Hand.R）只有一个写入者，避免两个组件抢骨骼 + LateUpdate 顺序 + 撤销上一帧 delta 这类问题。以后加动作仍走这个文件。
+- 攻击动作**没有**新建第二个动画组件，而是并入 `Assets/Scripts/TowerDefense/Enemies/MonsterWalkAnimator.cs` 的同一趟骨骼写入：`ApplyPose` 末尾调用 `ApplyAttackPose` 把挥刀姿态叠加在走路/待机姿态之上。这样同一批骨骼（Spine / Chest / Hips / Head / UpperArm.R / LowerArm.R / Hand.R）只有一个写入者，避免两个组件抢骨骼 + LateUpdate 顺序 + 撤销上一帧 delta 这类问题。以后加动作仍走这个文件。
 - 触发链路：`GroundEnemyCombat` 一般在出怪时添加、晚于 `Awake`，所以 `TickAttack` 每帧用 `GetComponent` / `GetComponentInParent` 兜底绑定，并订阅 `Attacked`。三种触发：① `IsAttacking` 上升沿；② 近战期间一段动作播完继续连砍（`loopWhileAttacking`）；③ `Attacked` 真正结算伤害时若已接近收招就重播，保证每一刀都有动作对应。外部可用 `TriggerAttack()` / `CancelAttack()`，`IsSwinging` / `AttackProgress` 只读。
 - 时序用比例而不是写死帧：`attackDuration = 0.72s`，`attackWindupFraction = 0.30`（举刀完成）、`attackContactFraction = 0.44`（刀锋接触）、`attackRecoverFraction = 0.70`（收招完成）。`Keyed(t, time, value, ...)` 是唯一的曲线求值入口（分段 smoothstep），调节奏只改这些比例和关键帧，不要在别处再写一套插值。
 - 姿态是「右臂举刀 → 斜劈向身体左前方 → 收刀回体侧」：起手绕角色右轴向后上抬（`attackArmSwingDegrees`）+ 向外张开（`attackOutwardDegrees`）+ 收肘（`attackElbowDegrees`）+ 躯干向右拧身蓄力；接触帧前挥、送胯、前倾（`attackLeanDegrees`）、甩腕（`attackWristDegrees`）。**符号约定**：绕角色 `right` 轴正角 = 手臂向后、负角 = 向前；绕 `up` 轴正角 = 向右转（右手持刀起手向右蓄力、下劈向左送力）。左臂与腿完全不参与，单手持刀。
 - 挥刀进度 `1.0` 时所有曲线回到 0，即精确回到导入姿态，不会残留上一帧；无挥刀时 `ApplyPose(phase, blend)` 传 `-1` 哨兵，编辑器预览/测试可用 `ApplyPose(phase, blend, progress)` 采样任意关键帧。
 - 预览仍是 `MaskedSoldierAuthoring.RenderPreview`（需 `-WithGraphics`），新增 `attack_pose_windup/contact/recover/contact_three_quarter.png`，输出到 `C:/Users/ASUS/Desktop/陷阱素材文件夹/MaskedSoldier/previews/`；正面机位看挥刀平面、斜前方机位确认刀臂不穿进胸腔（已目视确认）。调笔参数后必须重跑预览看图，别只靠数值判断。
-- 回归测试：新增 `Assets/Editor/MonsterAttackPoseTests.cs`（7 项：下劈帧右臂大幅离开静止、举刀与下劈方向相反且夹角 > 60°、左臂与腿不动、进度 1.0 精确回静止、`-1` 不叠加、`TriggerAttack` / `CancelAttack`、`RestoreRestPose` 同时清挥刀）。跑法 `-runTests -testPlatform EditMode -testFilter "MonsterWalkAnimatorTests|MonsterAttackPoseTests"`，2026-10-22 实测 **13/13 通过、0 失败、0 跳过**。
+- 回归测试：新增 `Assets/Editor/Tests/MonsterAttackPoseTests.cs`（7 项：下劈帧右臂大幅离开静止、举刀与下劈方向相反且夹角 > 60°、左臂与腿不动、进度 1.0 精确回静止、`-1` 不叠加、`TriggerAttack` / `CancelAttack`、`RestoreRestPose` 同时清挥刀）。跑法 `-runTests -testPlatform EditMode -testFilter "MonsterWalkAnimatorTests|MonsterAttackPoseTests"`，2026-10-22 实测 **13/13 通过、0 失败、0 跳过**。
 - 未做真实 Play Mode 近战验收（出刀时机与伤害同步只按 `GroundEnemyCombat.Attacked` 逻辑推演）；没有受击/死亡/多段连招动画；所有角度与时序都是待调默认值。预制体未重新生成：`MonsterWalkAnimator` 新增字段在旧预制体上取脚本默认值即可生效。
 
 ## 哨戒机枪阶段 3：Unity 导入配置与 URP 材质（2026-10-23）
 
-- 依据桌面设计稿 `C:\Users\ASUS\Desktop\陷阱素材文件夹\哨戒机枪设计.txt` 的 Step 3。唯一生成器是 `Assets/Editor/SentryMachineGunAuthoring.cs`：**不要手改 FBX 或 `.mat`**，配色只改脚本里的 switch 再重跑。批处理入口 `SentryMachineGunAuthoring.ConfigureImporterBatch`（配置导入 + 生成材质 + 探针），单跑探针 `SentryMachineGunAuthoring.ProbeModelBatch`；菜单 `Tools/塔防/哨戒机枪/配置导入并生成 URP 材质` 与 `Tools/塔防/哨戒机枪/探针模型`。
+- 依据桌面设计稿 `C:\Users\ASUS\Desktop\陷阱素材文件夹\哨戒机枪设计.txt` 的 Step 3。唯一生成器是 `Assets/Editor/Traps/SentryMachineGunAuthoring.cs`：**不要手改 FBX 或 `.mat`**，配色只改脚本里的 switch 再重跑。批处理入口 `SentryMachineGunAuthoring.ConfigureImporterBatch`（配置导入 + 生成材质 + 探针），单跑探针 `SentryMachineGunAuthoring.ProbeModelBatch`；菜单 `Tools/塔防/哨戒机枪/配置导入并生成 URP 材质` 与 `Tools/塔防/哨戒机枪/探针模型`。
 - 定稿模型：`Assets/Models/SentryMachineGun/SentryMachineGun.fbx`（69 网格 / 4132 三角面 / 75 节点）与 `SentryShellCasing.fbx`（3 网格 / 132 三角面）；Blender 源与预览图在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\SentryMachineGun\`。
 - 导入契约：`Generic`、`importAnimation=false`、`addCollider=false`、`meshCompression=Off`、`isReadable=true`、`globalScale=1`、`preserveHierarchy=true`、`weldVertices`/`optimizeMesh*` 全关（保证三角面数与顶点号确定，阶段 6 的预算断言依赖这点）、`materialImportMode=ImportStandard` + `AddRemap` 把 7 个 FBX 槽指向外部 URP 材质；若 remap 未绑定会自动退回 `ImportViaMaterialDescription` 重试一次再报错。
 - 材质库 `Assets/Models/SentryMachineGun/Materials/`：`M_Sentry_DarkMetal / M_Sentry_Armor / M_Sentry_Accent / M_Sentry_Rubber / M_Sentry_LaserLens`（红自发光）/ `M_Sentry_Brass` / `M_Sentry_MuzzleFlash`（橙自发光）/ `M_Sentry_LaserBeam`（URP Unlit 加法混合，运行时激光线用）。材质比对走逐属性 `SameMaterial`，重复跑不会脏化 `.mat`（已实测二次运行零改动）。
@@ -1926,23 +1932,23 @@
 
 ## 哨戒机枪阶段 4：预制体、层级与组件接线（2026-10-23）
 
-- 依据桌面设计稿 `C:\Users\ASUS\Desktop\陷阱素材文件夹\哨戒机枪设计.txt` 的 Step 4。生成器仍只有一个：`Assets/Editor/SentryMachineGunAuthoring.cs`，新增 `CreateAssetsBatch`（配置导入 → 备份 → 删旧资源 → 生成两个预制体 → 探针）与 `ProbePrefabBatch`；菜单 `Tools/塔防/哨戒机枪/生成阶段 4 预制体` 与 `Tools/塔防/哨戒机枪/探针预制体`。**两个预制体与材质一样由生成器拥有，不要手改。**
+- 依据桌面设计稿 `C:\Users\ASUS\Desktop\陷阱素材文件夹\哨戒机枪设计.txt` 的 Step 4。生成器仍只有一个：`Assets/Editor/Traps/SentryMachineGunAuthoring.cs`，新增 `CreateAssetsBatch`（配置导入 → 备份 → 删旧资源 → 生成两个预制体 → 探针）与 `ProbePrefabBatch`；菜单 `Tools/塔防/哨戒机枪/生成阶段 4 预制体` 与 `Tools/塔防/哨戒机枪/探针预制体`。**两个预制体与材质一样由生成器拥有，不要手改。**
 - 产物：`Assets/Resources/SentryMachineGun.prefab`（art 根）与 `Assets/Prefabs/SentryShellCasing.prefab`。旧 `Assets/Resources/SentryMachineGun.fbx|.blend`、`Assets/Models/SentryMachineGun.fbx|.blend`、`Assets/Models/create_sentry_machine_gun.py` 已在生成前删除（`deleted=5`，含 `.meta`），因此 `Resources.Load("SentryMachineGun")` 现在唯一命中新 prefab。生成前的原件与旧资源副本在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/SentryMachineGun/stage4-unity/backups/<时间戳>/`。
 - 层级契约（代码按名字查找，不能改名）：`SentryMachineGun → Base → Leg_FL|FR|RL|RR`（每条腿 4 个零件：Leg / Foot / Foot_Sole / Brace）+ 底座杂件；`Aim Pivot (0, 0.62, 0) → Gun Recoil → Muzzle / Ejection Port / Laser Emitter / Muzzle Flash / Art`。`Gun Recoil` 静止时零偏移，只给后坐动画用，yaw 只写在 `Aim Pivot` 上。
 - **轴向补偿（关键）**：FBX 枪口朝 -Z。`Art` 容器带 180° yaw，枪身网格（`Gun_*` / `Laser_*`）放在 `Art` 下、局部坐标 = 烘焙坐标 − 支点，于是 `Aim Pivot` 静止 yaw=0 时枪口朝 **+Z**。实测 pivot 局部：`Muzzle (0, 0.14, 0.92)`、`Ejection Port (0.13, 0.16, -0.02)`（右侧 +X）、`Laser Emitter (0, 0.275, 0.10)`；这些值与设计稿的目标值（0,0.08,0.95 / 0.13,0.10,0.02）不同，以模型实测为准。Marker 空节点不保留，只用于推导这三个点。
 - `Muzzle` / `Ejection Port` / `Laser Emitter` 是无网格空节点；`Muzzle Flash` 是默认关闭的容器（`FX_Muzzle_Flash` + `FX_Muzzle_Flash_Collar`），由 `SentryFireFeedback` 开关。
 - 组件接线（预制体根，SerializedObject 写入，重跑生成器会覆盖手工改线）：`SentryFireFeedback`（recoilRoot / muzzle / muzzleFlash）、`SentryShellEjector`（ejectionPort / casingPrefab）、`SentryLaserSight`（laserEmitter / beamMaterial = `M_Sentry_LaserBeam`）。
-- 运行时脚本本轮一并落地（属于阶段 5 的代码；行为验收已于同日完成，见下方「哨戒机枪阶段 5」小节）：`Assets/Scripts/TowerDefense/SentryFireFeedback.cs`（纯函数 `EvaluateRecoil01(progress)`、`Tick(dt)`、`PlayShot`、结束精确回零）、`SentryShellEjector.cs`（32 个对象池、`SamplePosition` / `SampleRotation` 纯函数、`ActiveCasingCount`、弹壳父级挂在 art 根不随 yaw）、`SentryLaserSight.cs`（运行时建 2 点 LineRenderer、Raycast 截断并忽略 Trigger、炮塔未启用时隐藏；**编辑期不建线**，否则生成预制体时会多出 `Laser Beam` 子物体）。`AutoSentryTurret` 只加了 `ShotFired` 事件和 `AimPivot` / `Muzzle` 只读属性，瞄准/伤害/冷却逻辑未动。
+- 运行时脚本本轮一并落地（属于阶段 5 的代码；行为验收已于同日完成，见下方「哨戒机枪阶段 5」小节）：`Assets/Scripts/TowerDefense/Traps/SentryFireFeedback.cs`（纯函数 `EvaluateRecoil01(progress)`、`Tick(dt)`、`PlayShot`、结束精确回零）、`SentryShellEjector.cs`（32 个对象池、`SamplePosition` / `SampleRotation` 纯函数、`ActiveCasingCount`、弹壳父级挂在 art 根不随 yaw）、`SentryLaserSight.cs`（运行时建 2 点 LineRenderer、Raycast 截断并忽略 Trigger、炮塔未启用时隐藏；**编辑期不建线**，否则生成预制体时会多出 `Laser Beam` 子物体）。`AutoSentryTurret` 只加了 `ShotFired` 事件和 `AimPivot` / `Muzzle` 只读属性，瞄准/伤害/冷却逻辑未动。
 - 验证：真实 Unity `6000.6.6f1` 批处理 `SentryMachineGunAuthoring.CreateAssetsBatch`，日志 `SENTRY_MG_STEP4_PREFABS_PASS` + `SENTRY_MG_STEP4_PROBE_PASS | checks=37 failed=0`。探针覆盖：`Resources.Load` 唯一命中、9 个契约节点各 1 个、四腿各 4 零件、包围盒 1.261 × 0.92 × 1.71 m（高 ≤ 1.70、脚底 y = 0）、4132 三角面、无 Collider/Rigidbody/Animator、材质全 URP 且都来自材质库、三处组件接线非空、枪口焰默认隐藏、弹壳预制体只有 Transform/MeshFilter/MeshRenderer。报告：`%TEMP%\alpha-striker-unity\sentry-machine-gun\probe-prefab.json` 与桌面 `stage4-unity/probe-prefab.json`；生成摘要 `stage4-unity/stage4-generation.json`。
 - 未做：阶段 6 预览图与 `SentryMachineGunTests`、PlayMode 实机（阶段 5 的运行时行为验收已在同日补齐，见下节）。
-- **环境坑（本轮实际踩到，先看这里）**：① 未跟踪文件 `Assets/Editor/DroneCameraControllerTests.cs` 继承 `InputTestFixture`，但工程没把 `com.unity.inputsystem` 列为 testable、默认 `Assembly-CSharp-Editor` 也不是测试程序集，该文件必然 `CS0246` 并阻断所有批处理。本轮验证时临时移出、结束后原样放回；**它仍需要自己的测试 asmdef（注意 asmdef 无法引用默认程序集，测试目标 `DroneCameraController` 在 `Assembly-CSharp` 里，所以更现实的是改写为不使用 `InputTestFixture`）**。② 验证过程中 `Assets/Scripts/FPS/GameStartMenu.cs` 被并发删除（git 状态 `D`），引发 39 处 `CS0103: GameStartMenu`；已 `git checkout --` 恢复。改仓库前先确认没有其他会话在同时改文件。
+- **环境坑（本轮实际踩到，先看这里）**：① 未跟踪文件 `Assets/Editor/DroneCameraControllerTests.cs` 继承 `InputTestFixture`，但工程没把 `com.unity.inputsystem` 列为 testable、默认 `Assembly-CSharp-Editor` 也不是测试程序集，该文件必然 `CS0246` 并阻断所有批处理。本轮验证时临时移出、结束后原样放回；**它仍需要自己的测试 asmdef（注意 asmdef 无法引用默认程序集，测试目标 `DroneCameraController` 在 `Assembly-CSharp` 里，所以更现实的是改写为不使用 `InputTestFixture`）**。② 验证过程中 `Assets/Scripts/FPS/UI/GameStartMenu.cs` 被并发删除（git 状态 `D`），引发 39 处 `CS0103: GameStartMenu`；已 `git checkout --` 恢复。改仓库前先确认没有其他会话在同时改文件。
 
 ## 哨戒机枪阶段 5：运行时动画脚本与行为验收（2026-10-23）
 
 - 依据 `C:\Users\ASUS\Desktop\陷阱素材文件夹\哨戒机枪设计.txt` 的 Step 5。阶段 4 已落地的三个脚本本轮**修好了两个真实缺陷**并通过了行为验收，不再只是「代码存在」。
 - 修 1（弹壳抛物线，真 bug）：`SentryShellEjector.Step` 原来每帧用「当前位置 + 恒定初速」的闭式公式推进，速度里**从不累加重力**，实测弹壳只会直线上升（t=1.0 s 时 y=2.93 m，纯 v·t），1.6 s 寿命到了也落不了地。改为记录出膛 `SpawnPosition` / `SpawnRotation`，每帧用 `SamplePosition(spawn, velocity, gravity, Age)` 解析积分；修复后顶点 0.25 s / 1.023 m、0.68 s 落地回收，符合手工计算。
 - 修 2（可测性/健壮性）：`AutoSentryTurret.Update` 的循环体提取为 `public void Tick(float deltaTime)`（`Update` 仍传 `Time.deltaTime`，行为不变），使「弹链节奏」能在批处理里用固定步长确定性采样；`SentryLaserSight.UpdateBeam` 增加惰性 `GetComponentInParent<AutoSentryTurret>()`，不再依赖 `OnEnable`（编辑期不执行 `OnEnable`，否则线永远不显示）。**瞄准、伤害、冷却、兜底几何逻辑一行未改。**
-- 新增验收入口 `Assets/Editor/SentryMachineGunStage5Validation.cs`：菜单 `Tools/塔防/哨戒机枪/验收阶段 5 运行时动画`，批处理 `SentryMachineGunStage5Validation.Run`（`-nographics` 即可，不写场景/预制体/材质）。覆盖 5 组：预制体接线（9 个契约节点各 1、7 个序列化引用、后坐/弹壳/激光参数）、炮塔回归（3 s 内 22–26 发 ≈ 8 发/s、每发 12 伤害、`ShotFired` 每发一次、冷却 1 s 期间 0 发、冷却后恢复、目标换到右翼后 yaw 跟随、目标消失即停火）、后坐与枪口焰（曲线端点 0 / 峰值落在 0.1–0.4、峰值位移 −0.04 m 与 3°、焰显示 0.045 s 并还原缩放、结束后**精确**回零、由真实 `ShotFired` 驱动）、弹壳（池 32 上限、挂在 art 根且不在 `Aim Pivot` 下、出膛点在 Ejection Port、弧线先升后降、向 +X 抛出、自旋、落地/超时回收、回收后对象停用）、激光（运行时 2 点 `LineRenderer`、射线被 3 m 处方块截断、炮塔禁用即隐藏并归零长度、重新启用恢复）。
+- 新增验收入口 `Assets/Editor/Tests/SentryMachineGunStage5Validation.cs`：菜单 `Tools/塔防/哨戒机枪/验收阶段 5 运行时动画`，批处理 `SentryMachineGunStage5Validation.Run`（`-nographics` 即可，不写场景/预制体/材质）。覆盖 5 组：预制体接线（9 个契约节点各 1、7 个序列化引用、后坐/弹壳/激光参数）、炮塔回归（3 s 内 22–26 发 ≈ 8 发/s、每发 12 伤害、`ShotFired` 每发一次、冷却 1 s 期间 0 发、冷却后恢复、目标换到右翼后 yaw 跟随、目标消失即停火）、后坐与枪口焰（曲线端点 0 / 峰值落在 0.1–0.4、峰值位移 −0.04 m 与 3°、焰显示 0.045 s 并还原缩放、结束后**精确**回零、由真实 `ShotFired` 驱动）、弹壳（池 32 上限、挂在 art 根且不在 `Aim Pivot` 下、出膛点在 Ejection Port、弧线先升后降、向 +X 抛出、自旋、落地/超时回收、回收后对象停用）、激光（运行时 2 点 `LineRenderer`、射线被 3 m 处方块截断、炮塔禁用即隐藏并归零长度、重新启用恢复）。
 - 结果：真实 Unity `6000.6.6f1` 批处理 **`SENTRY_MG_STAGE5_PASS: 114 assertions`**（含修复后的出厂预制体分支），`0` 失败、无 `error CS`、无异常、日志有 `Exiting batchmode successfully now!`。日志与归档：桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\SentryMachineGun\stage5-unity\`。
 - 出厂预制体 `Assets/Prefabs/AutoSentryTurret.prefab` 原本导入为 `BrokenPrefabAsset`，本轮已查明根因并修复，见下方「哨戒机枪出厂预制体修复」。
 - 顺带修掉的编译阻断：`Assets/Editor/DroneCameraControllerTests.cs` 不再继承 `InputTestFixture`（改用 `InputSystem.AddDevice<Mouse>()` + `QueueDeltaStateEvent` + `InputSystem.Update()`，并手写 `[SetUp]`/`[TearDown]`），工程恢复可编译。**遗留**：该 fixture 仍未被 `-runTests -testFilter DroneCameraControllerTests` 发现（0 用例），而同目录 `TrapPurchaseTests` 正常发现 34 条，属该文件/无人机功能自己的问题，与哨戒机枪无关，后续处理无人机时再查。
@@ -1950,17 +1956,17 @@
 
 ## 哨戒机枪阶段 6：预览与 EditMode 回归（2026-10-23）
 
-- 阶段 6 入口：`Assets/Editor/SentryMachineGunPreview.cs`（菜单 `Tools/塔防/哨戒机枪/渲染阶段 6 预览`；批处理 `SentryMachineGunPreview.RenderPreviewBatch`，必须使用 `-WithGraphics`）与 `Assets/Editor/SentryMachineGunTests.cs`（`UNITY_INCLUDE_TESTS` 下的 EditMode fixture；PowerShell 入口 `Assets/Editor/RunSentryMachineGunTests.ps1`）。预览基于 `Assets/Resources/SentryMachineGun.prefab`，不改场景和生成资产。
+- 阶段 6 入口：`Assets/Editor/Traps/SentryMachineGunPreview.cs`（菜单 `Tools/塔防/哨戒机枪/渲染阶段 6 预览`；批处理 `SentryMachineGunPreview.RenderPreviewBatch`，必须使用 `-WithGraphics`）与 `Assets/Editor/Tests/SentryMachineGunTests.cs`（`UNITY_INCLUDE_TESTS` 下的 EditMode fixture；PowerShell 入口 `Assets/Editor/Tests/RunSentryMachineGunTests.ps1`）。预览基于 `Assets/Resources/SentryMachineGun.prefab`，不改场景和生成资产。
 - 预览输出桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\SentryMachineGun\previews\unity-step6\`，含 14 张：三分之四/侧/正/俯、yaw 90/180/270、后坐峰值/回程/归零、枪口焰、弹壳 0.08/0.25/0.42 s，以及 `preview-manifest.json`。批处理预热两帧以等待 URP；目视确认外观、四腿、转向、后坐、枪口焰和可见弹壳弧线正常。
 - 修复预览后坐采样：每张图都会重启单发周期，必须用该帧的**绝对**采样时间（0.18/0.5/1.0 × `SingleShotDuration`），不能把增量时间传给重置后的动画；否则回程和归零帧标签不实。弹壳帧使用 0.08/0.25/0.42 s，每帧都实际推进 `SentryShellEjector.Step`。
-- 验证：Unity `6000.6.6f1` 图形批处理日志 `C:\Users\ASUS\AppData\Local\Temp\alpha-striker-unity\20261023-141644-sentrymachinegunpreview-renderpreviewbatch.log` 有 `SENTRY_MG_STEP6_PREVIEW_PASS: 14 frames` 和成功退出标记；`Assets/Editor/RunSentryMachineGunTests.ps1` 实测 `SentryMachineGunTests` **11/11 通过、0 失败、0 跳过**，XML 与日志在桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\SentryMachineGun\stage6-unity\20261023-141711-189\`。覆盖占格/定义不变、尺寸、层级与朝向、URP 材质/无物理体、弹壳纯视觉、后坐/枪口焰、ShotFired/弹壳池与抛物线回收、激光遮挡/禁用、旧炮塔锁定和伤害。
+- 验证：Unity `6000.6.6f1` 图形批处理日志 `C:\Users\ASUS\AppData\Local\Temp\alpha-striker-unity\20261023-141644-sentrymachinegunpreview-renderpreviewbatch.log` 有 `SENTRY_MG_STEP6_PREVIEW_PASS: 14 frames` 和成功退出标记；`Assets/Editor/Tests/RunSentryMachineGunTests.ps1` 实测 `SentryMachineGunTests` **11/11 通过、0 失败、0 跳过**，XML 与日志在桌面 `C:\Users\ASUS\Desktop\陷阱素材文件夹\SentryMachineGun\stage6-unity\20261023-141711-189\`。覆盖占格/定义不变、尺寸、层级与朝向、URP 材质/无物理体、弹壳纯视觉、后坐/枪口焰、ShotFired/弹壳池与抛物线回收、激光遮挡/禁用、旧炮塔锁定和伤害。
 - 本轮未做 PlayMode 实机战斗验收；阶段 6 仅要求 EditMode + 预览。Unity 测试 runner 因 Unity 编辑器单实例要求为 `-runTests` 单独启动，不与图形预览并行。
 
 ## 哨戒机枪出厂预制体修复（2026-10-23）
 
 - 现象：`Assets/Prefabs/AutoSentryTurret.prefab` 的导入结果是 `UnityEditor.BrokenPrefabAsset`，子资源只有一个 `ImportLog`，`AssetDatabase.LoadAssetAtPath<GameObject>` 返回 null；两份 `AutoSentryTurret.asset` 的 `prefab` 引用（GUID 命中、fileID = 100100000）因此运行时解析成 null。
 - **根因**（`SentryTrapPrefabRepair.DiagnoseBatch` 读出 ImportLog）：`Prefab file is corrupt: it contains an object using fileID 100100000, which is reserved for the Prefab asset. This usually indicates a bad merge or a manually edited Prefab file.` —— 该 prefab 是早期手写 YAML，把根 GameObject 的 fileID 用成了 Unity 保留值 `100100000`；现代 Unity 直接判损坏并拒绝导入。**手工改 YAML 修不好，必须让 Unity 自己重写。**
-- 修复入口：`Assets/Editor/SentryTrapPrefabRepair.cs`。菜单 `Tools/塔防/哨戒机枪/诊断出厂陷阱预制体`（`DiagnoseBatch`，只读，打印主资源类型与 ImportLog 全文）与 `Tools/塔防/哨戒机枪/修复出厂陷阱预制体`（`RepairBatch`）。
+- 修复入口：`Assets/Editor/Traps/SentryTrapPrefabRepair.cs`。菜单 `Tools/塔防/哨戒机枪/诊断出厂陷阱预制体`（`DiagnoseBatch`，只读，打印主资源类型与 ImportLog 全文）与 `Tools/塔防/哨戒机枪/修复出厂陷阱预制体`（`RepairBatch`）。
 - 修复步骤（`RepairBatch`，8 条自检）：先把 `prefab` + `.meta` 备份到 `C:\Users\ASUS\Desktop\陷阱素材文件夹\SentryMachineGun\backups\trapprefab-<时间戳>\` → 新建裸根 `Auto Sentry Turret` + `TrapInstance` + `AutoSentryTurret` → `PrefabUtility.SaveAsPrefabAsset` 写回原路径（**路径不变所以 `.meta` 与 GUID 不变**）→ 根对象 fileID 变了，用 `SerializedObject` 把 `Assets/Resources/AutoSentryTurret.asset` 与 `Assets/TrapDefinitions/AutoSentryTurret.asset` 的 `prefab` 重指到新根 → `ImportAsset(ForceUpdate)` + 校验。
 - **两个坑**：① `AutoSentryTurret` 带 `[ExecuteAlways]`，`AddComponent` 当场跑 `Awake` 并把美术实例化进根节点；直接存盘会烘焙一份美术、运行时再生成一份 → 每座炮塔两根枪。`RepairBatch` 存盘前删掉 `Sentry Machine Gun Art` 子物体并把 `aimPivot` / `muzzle` 序列化字段置空（回到「裸根 + Awake 现造」）。② 定义资产里的 `{fileID: 100100000, guid: ...}` 是旧 fileID，不重指仍然是 null。
 - 结果：`SENTRY_TRAP_PREFAB_REPAIR_PASS: 8 checks`（主资源是 GameObject、可 `LoadAssetAtPath`、GUID 不变 `8c6db5b3e6c7470ca27c3b9d5a46f102`、根带 TrapInstance / AutoSentryTurret、根无子物体、两份定义都解析到同一 prefab）。修复后 `SentryMachineGunStage5Validation.Run` 走真实预制体分支：实例化后**恰好一份**美术、Aim Pivot / Muzzle 自带解析、0.3 s 打 3 发共 36 伤害，总断言 114 条全过。
@@ -1968,7 +1974,7 @@
 
 ## 新游戏菜单 Play Mode 验收（2026-10-23）
 
-- 新增 `Assets/Editor/GameStartMenuPlayModeTests.cs` 与运行入口 `Assets/Editor/RunGameStartMenuPlayModeTests.ps1`。测试从 `THREE_ROUTE_MERGE_MAP` 进入真实 Play Mode，验证主菜单打开时暂停时间、光标所有权、UI EventSystem、玩家 `InputAction` 禁用；进入设置、修改主音量、返回以及开始游戏后恢复时间、光标、菜单可见性和玩家输入。
+- 新增 `Assets/Editor/GameStartMenuPlayModeTests.cs` 与运行入口 `Assets/Editor/Tests/RunGameStartMenuPlayModeTests.ps1`。测试从 `THREE_ROUTE_MERGE_MAP` 进入真实 Play Mode，验证主菜单打开时暂停时间、光标所有权、UI EventSystem、玩家 `InputAction` 禁用；进入设置、修改主音量、返回以及开始游戏后恢复时间、光标、菜单可见性和玩家输入。
 - Unity `6000.6.6f1` 实测 NUnit **1/1 通过、0 失败、0 跳过**，无 C# 编译错误、异常或脚本编译阻断。结果归档：`C:\Users\ASUS\Desktop\陷阱素材文件夹\GameStartMenu\playmode-unity\20261023-110855-288\`，包含 `editmode-results.xml`、`editmode.log` 与 `summary.json`。
 - 测试前备份并在测试后核对 `THREE_ROUTE_MERGE_MAP.unity`、`ProjectSettings/ProjectSettings.asset`、`ProjectSettings/EditorBuildSettings.asset`、`Packages/manifest.json` 的 SHA256，四项均未改变。未发现阻断，因此没有修改运行时菜单逻辑。
 
@@ -1985,7 +1991,7 @@
 - **幂等保护**：`bore_muzzle` 先用只打枪口对象的轴线射线测孔深，>20 mm 就判定「已开孔」直接跳过，避免重复运行把孔越钻越深。
 - **导出坑**：独立脚本导出时必须排除预览场景对象（`Preview_Floor` 等），否则 FBX 会多出一个 `Preview_Floor` 网格（本轮踩过，70 vs 69 个网格）。用 `EXPORT_EXCLUDE_PREFIXES = ("Preview_", "BORE_CUT_", "Bore_", "Wide_")`，导出设置与建模脚本一致（`bake_space_transform=False`、`mesh_smooth_type="FACE"`）。
 - 几何结果：开孔前 4132 三角面，开孔后 **4648**（+516，只加在三个枪口件上：`Gun_Muzzle_Tip` 60→320、`Gun_Muzzle_Device` 60→188、`Gun_Barrel` 60→188），切刀 32 段。包围盒不变（1.261 × 1.710 × 0.92 m），枪口端面仍在 Y=0.945 / Unity 的 `Muzzle` 空节点位置不变。
-- 验证：① Blender 回读 FBX（`check_muzzle_bore_fbx.py`）——对象名/空节点集合与原 FBX 完全一致、原模型轴向射线打在端面（Y=0.945）、新模型打在孔底（Y=0.858，深 87 mm），5 项断言 `FBX_CHECK_RESULT PASS`；② 真实 Unity `6000.6.6f1` 跑 `Assets/Editor/RunSentryMachineGunTests.ps1` → `SentryMachineGunTests` **11/11 通过、0 失败、0 跳过**（结果在桌面 `SentryMachineGun\muzzle-bore-tests\20261023-143653-688\`），说明 FBX 重导入后预制体、材质、层级、朝向都没坏。
+- 验证：① Blender 回读 FBX（`check_muzzle_bore_fbx.py`）——对象名/空节点集合与原 FBX 完全一致、原模型轴向射线打在端面（Y=0.945）、新模型打在孔底（Y=0.858，深 87 mm），5 项断言 `FBX_CHECK_RESULT PASS`；② 真实 Unity `6000.6.6f1` 跑 `Assets/Editor/Tests/RunSentryMachineGunTests.ps1` → `SentryMachineGunTests` **11/11 通过、0 失败、0 跳过**（结果在桌面 `SentryMachineGun\muzzle-bore-tests\20261023-143653-688\`），说明 FBX 重导入后预制体、材质、层级、朝向都没坏。
 - 预览（已目视确认孔洞与扩口台阶）：`C:\Users\ASUS\Desktop\陷阱素材文件夹\SentryMachineGun\previews\muzzle-bore\` 下 `muzzle_bore_01_muzzle_front.png`（正对枪口）、`02_muzzle_three_quarter.png`（斜前近景）、`03_side_overview.png`、`04_three_quarter_wide.png`、`05_side_wide.png`。**渲染前必须隐藏 `FX_Muzzle_Flash*`**，否则枪口焰锥（半径 0.21，伸到 Y=1.08）会把整个镜头糊住，什么也看不见。
 - 备份与回滚：改前原件在 `SentryMachineGun\backups\muzzle-bore-20261023-142506\`（原 blend / 原 FBX / `.meta` / 建模脚本）；可用产物快照在 `backups\muzzle-bore-good-20261023-143340\`；建模脚本自动备份在 `backups\20261023-143452\`。回滚 = 把备份的 `SentryMachineGun.fbx` 拷回 `Assets/Models/SentryMachineGun/`（`.meta` 未改动，GUID 不变，无需重导预制体）。
 - 未做：PlayMode 实机看孔（枪口焰、后坐动画下的观感）、LOD、孔内膛线/导气等内构；也没有改任何 C#、预制体、场景或材质。
@@ -1997,7 +2003,7 @@
 - `SentryLaserSight` 订阅目标事件并在索敌时播放 0.1 秒亮、0.1 秒灭、0.1 秒亮，结束后持续亮；保留原有射线截断与炮塔禁用隐藏行为，`BeginTargetingPulse` / `TickTargetingPulse` 支持确定性采样。
 - 新增 `SentryTargetingFeedback`：可配置 AudioClip，缺省生成 48 kHz、精确 0.1 秒的 880 Hz 滴声；序列为立即播放、0.1 秒停止、0.2 秒再次播放、0.3 秒结束。反馈由炮塔根 Inspector 开关控制。
 - `SentryMachineGunAuthoring.CreateAssetsBatch` 自动挂载新音频反馈组件并在探针中校验；生成的 `Assets/Resources/SentryMachineGun.prefab` 已包含该组件，不要手工修改生成 prefab。
-- 验证：`SentryMachineGunAuthoring.CreateAssetsBatch` 成功；`Assets/Editor/RunSentryMachineGunTests.ps1 -ExpectedCases 13` 结果 13/13 通过；`SentryMachineGunStage5Validation.Run` 成功，零编译错误/异常。测试覆盖首次锁定、目标保持不重复、目标消失后重新获得、激光脉冲边界、两次滴声启动与开关关闭。
+- 验证：`SentryMachineGunAuthoring.CreateAssetsBatch` 成功；`Assets/Editor/Tests/RunSentryMachineGunTests.ps1 -ExpectedCases 13` 结果 13/13 通过；`SentryMachineGunStage5Validation.Run` 成功，零编译错误/异常。测试覆盖首次锁定、目标保持不重复、目标消失后重新获得、激光脉冲边界、两次滴声启动与开关关闭。
 
 - 这一节是「哨戒机枪」能力的**唯一入口**：以后改模型、动画或排障先看这里，再按需跳到上方「哨戒机枪阶段 3/4/5/6」「哨戒机枪出厂预制体修复」「哨戒机枪枪口开孔」小节。设计文档仍是 `C:\Users\ASUS\Desktop\陷阱素材文件夹\哨戒机枪设计.txt`（阶段 7 的收尾要求即来自其 Step 7）。
 - 素材目录（全部中间态都在这，不进仓库）：`C:\Users\ASUS\Desktop\陷阱素材文件夹\SentryMachineGun\`。仓库内只有定稿：模型、材质、两个生成预制体和脚本。
@@ -2012,27 +2018,27 @@
 - **验证命令（工程根执行，Unity 版本从 `ProjectSettings/ProjectVersion.txt` 动态匹配）**：
   - 行为总验收：`SentryMachineGunStage5Validation.Run`（`-nographics` 足够）→ 期望 `SENTRY_MG_STAGE5_PASS: 114 assertions`，覆盖接线、炮塔回归、后坐/枪口焰、弹壳、激光五组。
   - 预制体探针：`SentryMachineGunAuthoring.ProbePrefabBatch` → `SENTRY_MG_STEP4_PROBE_PASS | checks=37 failed=0`。
-  - EditMode 回归：`Assets/Editor/RunSentryMachineGunTests.ps1` → `SentryMachineGunTests` 11 条，判定以 XML 的失败/跳过数为准（0/0），不看进程退出码。
+  - EditMode 回归：`Assets/Editor/Tests/RunSentryMachineGunTests.ps1` → `SentryMachineGunTests` 11 条，判定以 XML 的失败/跳过数为准（0/0），不看进程退出码。
   - 预览：`SentryMachineGunPreview.RenderPreviewBatch`（**必须 `-WithGraphics`**，且必须预热两帧）→ 桌面 `previews/unity-step6/` 的 14 张 + `preview-manifest.json`。
   - 出厂预制体排障：`SentryTrapPrefabRepair.DiagnoseBatch`（只读，打印 ImportLog）。
-- **阶段 7 收尾复跑（2026-10-23）**：`Assets/Editor/RunSentryMachineGunTests.ps1 -OutputDirectory <桌面>\SentryMachineGun\stage7-unity` 实测 `SentryMachineGunTests` **11/11 通过、0 失败、0 跳过**，日志 0 个 `error CS`、第 3358 行 `Test run completed. Exiting with code 0 (Ok).`；结果目录 `C:\Users\ASUS\Desktop\陷阱素材文件夹\SentryMachineGun\stage7-unity\20261023-144500-739\`。日志里大量 `Exception` 命中是 `Debug.Log` 堆栈中的 `UnityLogCheckDelegatingCommand:CaptureException` 帧（伤害日志正常输出），不是测试异常；`failed` 命中只有许可证与 `abort_threads` 退出噪声，**排障时别被关键字计数误导，直接看 XML 的 failed/skipped**。收尾报告：同目录 `STAGE7_CLOSEOUT.md`。
+- **阶段 7 收尾复跑（2026-10-23）**：`Assets/Editor/Tests/RunSentryMachineGunTests.ps1 -OutputDirectory <桌面>\SentryMachineGun\stage7-unity` 实测 `SentryMachineGunTests` **11/11 通过、0 失败、0 跳过**，日志 0 个 `error CS`、第 3358 行 `Test run completed. Exiting with code 0 (Ok).`；结果目录 `C:\Users\ASUS\Desktop\陷阱素材文件夹\SentryMachineGun\stage7-unity\20261023-144500-739\`。日志里大量 `Exception` 命中是 `Debug.Log` 堆栈中的 `UnityLogCheckDelegatingCommand:CaptureException` 帧（伤害日志正常输出），不是测试异常；`failed` 命中只有许可证与 `abort_threads` 退出噪声，**排障时别被关键字计数误导，直接看 XML 的 failed/skipped**。收尾报告：同目录 `STAGE7_CLOSEOUT.md`。
 - **边界（本轮明确未做，别当成已完成）**：
   - 没有 PlayMode 实机战斗验收（真机下开火节奏、枪口焰与弹壳观感、激光在复杂场景里的截断都只做过批处理断言与静态预览）。
   - 没有 AnimationClip / Animator 资产，全部是程序化动画；没有 LOD、UV 图集、贴图绘制（纯材质色块）；没有受击/被摧毁表现；没有俯仰（运行时只有 yaw）。
   - 测试只覆盖 EditMode + 预览；`AutoSentryTurret` 的既有行为回归靠 `SentryMachineGunStage5Validation` 与 11 条 EditMode 用例，不替代实机。
-- **回滚**：模型回滚把 `SentryMachineGun\backups\muzzle-bore-20261023-142506\SentryMachineGun.fbx` 拷回（`.meta` 未动，GUID 不变）；预制体/材质回滚走 `git checkout -- Assets/Resources/SentryMachineGun.prefab Assets/Prefabs/SentryShellCasing.prefab Assets/Models/SentryMachineGun`；出厂陷阱预制体回滚见「哨戒机枪出厂预制体修复」小节。当前这些文件在本工作区仍是未提交状态（`Assets/Models/SentryMachineGun/SentryMachineGun.fbx`、`Assets/Models/SentryMachineGun/Materials/M_Sentry_LaserBeam.mat` 为 `M`，`Assets/Editor/SentryMachineGunPreview.cs` / `SentryMachineGunTests.cs` / `RunSentryMachineGunTests.ps1` 为未跟踪），提交前先确认没有其他会话在改同一批文件。
+- **回滚**：模型回滚把 `SentryMachineGun\backups\muzzle-bore-20261023-142506\SentryMachineGun.fbx` 拷回（`.meta` 未动，GUID 不变）；预制体/材质回滚走 `git checkout -- Assets/Resources/SentryMachineGun.prefab Assets/Prefabs/SentryShellCasing.prefab Assets/Models/SentryMachineGun`；出厂陷阱预制体回滚见「哨戒机枪出厂预制体修复」小节。当前这些文件在本工作区仍是未提交状态（`Assets/Models/SentryMachineGun/SentryMachineGun.fbx`、`Assets/Models/SentryMachineGun/Materials/M_Sentry_LaserBeam.mat` 为 `M`，`Assets/Editor/Traps/SentryMachineGunPreview.cs` / `SentryMachineGunTests.cs` / `RunSentryMachineGunTests.ps1` 为未跟踪），提交前先确认没有其他会话在改同一批文件。
 
 ## 天花板陷阱系统首版（2026-10-25）
 - `TrapMountType` 保留 `Ground=0`、`Wall=1`，新增 `Ceiling=2`；`TrapDefinition`/`TrapPlacementGrid` 统一使用三类匹配，Ceiling 与 `WalkableFloorTrap` 互斥。菜单筛选为“全部／地面／墙面／天花板”，类型标签和失败提示走 `TrapMountTypeExtensions`。
 - `TrapPlacementGrid` 的贴面几何统一使用本地 XY；天花板网格的本地 +Z 指向下方。`CeilingTrapGridAuthoring` 只接受静态、水平、正缩放的 `BoxCollider`，按格中心与内缩四角检查支撑；同类占用仍冲突，Ceiling/Ground/Wall 的不同类别和支撑体互不阻挡。配置后调用 `Physics.SyncTransforms()`，避免 Play Mode 同帧采样关闭有效格。
 - MapForge 字段为对象级 `unity.ceilingTrapGrids[]`：`id`、`origin`、`rotation`、`columns`、`rows`、`cellSize`、`surfaceOffset`、`autoFit`、`openCells`。前端位于 `C:\MapForge\wwwroot\ceiling-traps.js`，入口为“＋ 天花板与陷阱网格”和选中板块 Inspector 的“为底面添加／刷新网格”；服务端 `MapValidation.cs`、`map-format.schema.json`、Unity DTO/导入/实时同步均已同步。旧地图缺字段时按空数组处理。
 - 灰盒资源由 `Assets/Editor/CeilingTrapTestPieceAuthoring.cs` 生成到 `Assets/Resources/CeilingTrapTest/`，定义 ID 为 `ceiling_test`，无攻击行为；预览入口为 `CeilingTrapSystemValidation.GenerateAndPreview`。中间态、截图、日志和 NUnit XML 在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CeilingTrapSystem\`。
-- 验证证据：`Assets/Editor/RunCeilingTrapPlacementTests.ps1 -WithGraphics` 使用 Unity `6000.6.7f1`，`CeilingTrapPlacementTests` **17/17 通过、0 失败、0 跳过**；最新结果目录为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CeilingTrapSystem\20261025-224737-640\`。Node 回归 `npm test` 为 25 通过、0 失败、4 跳过；MapForge API `tests/api.test.js` 在 `http://127.0.0.1:5097` 下 1/1 通过；浏览器 `tests/browser.mjs` 全部 PASS 且无未捕获异常；MapForge 编译 0 警告/0 错误；Unity 定向快速编译 0 错误，仅有既有 `MapForgeTrigger` 弃用警告。
+- 验证证据：`Assets/Editor/Tests/RunCeilingTrapPlacementTests.ps1 -WithGraphics` 使用 Unity `6000.6.7f1`，`CeilingTrapPlacementTests` **17/17 通过、0 失败、0 跳过**；最新结果目录为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\CeilingTrapSystem\20261025-224737-640\`。Node 回归 `npm test` 为 25 通过、0 失败、4 跳过；MapForge API `tests/api.test.js` 在 `http://127.0.0.1:5097` 下 1/1 通过；浏览器 `tests/browser.mjs` 全部 PASS 且无未捕获异常；MapForge 编译 0 警告/0 错误；Unity 定向快速编译 0 错误，仅有既有 `MapForgeTrigger` 弃用警告。
 - 主场景 `THREE_ROUTE_MERGE_MAP` 已加入 MapForge JSON 对应对象 `ceiling_test_panel_20261025` 和 `CeilingTrapGrid_bottom`；通过 `CeilingTrapGridAuthoring.AddTestPanelToMainScene` 添加。全量导入曾移除 24 个手工墙面网格，随后恢复导入前备份并仅添加测试板；静态比较确认原 24 个网格、`Enemy Spawn Flying` 和场景 GUID 都保留。主场景 diff 最终只增量加对象与几何，测试板材质在 `Assets/Resources/CeilingTrapTest/CeilingPanel.mat`。
 - 首版限制：只支持水平盒体底面；倾斜、曲面、动态支撑、负缩放拒绝创建。主地图已做静态场景接入，尚未做主地图 Play Mode 实机放置/战斗验收；MapForge 增量同步入口已接线，但尚未对主地图执行人工 Send to Unity。
 
 ## 普通小怪引用回退修复（2026-10-25）
-- `Assets/Editor/MapForgeWorldImporter.cs` 的全量导入默认地面出怪预制体已从 `Assets/Prefabs/TestMonster.prefab` 改为 `MaskedSoldierAuthoring.PrefabPath`（`Assets/Prefabs/MaskedSoldier.prefab`），避免重新导入地图后恢复测试怪物。
+- `Assets/Editor/MapForge/MapForgeWorldImporter.cs` 的全量导入默认地面出怪预制体已从 `Assets/Prefabs/TestMonster.prefab` 改为 `MaskedSoldierAuthoring.PrefabPath`（`Assets/Prefabs/MaskedSoldier.prefab`），避免重新导入地图后恢复测试怪物。
 - 已运行 `MaskedSoldierSceneWiring.WireGroundSpawnersBatch` 更新主场景；Unity 批处理日志确认成功且无 C# 编译错误/异常。主场景 `THREE_ROUTE_MERGE_MAP.unity` 中 `TestMonster` 引用为 0，蒙面士兵 GUID 引用为 12；飞行出怪口逻辑未改。
 
 ## 墙面陷阱网格恢复（2026-10-25）
@@ -2045,7 +2051,7 @@
 ## 高台可见放置网格线（2026-10-26）
 
 - 用户确认需求为在高台显示清晰网格线。主场景原本已有 `TrapPlacementGrid_Platform`：1,088 个开放格、1 m 格距、放置高度 2.02 m；本次保留该掩码，仅给该对象增加 `PlatformTrapGridLines` 组件。
-- `Assets/Scripts/TowerDefense/PlatformTrapGridLines.cs` 在编辑器和运行时根据开放格生成一份共享网格，格心四周各退半格构造边界，共用边不重复绘制；线宽 0.035 m，额外抬高 0.012 m，无 Collider。生成的子对象、Mesh、Material 不序列化，禁用组件时清理；重新加载场景时自动重建。
+- `Assets/Scripts/TowerDefense/Traps/PlatformTrapGridLines.cs` 在编辑器和运行时根据开放格生成一份共享网格，格心四周各退半格构造边界，共用边不重复绘制；线宽 0.035 m，额外抬高 0.012 m，无 Collider。生成的子对象、Mesh、Material 不序列化，禁用组件时清理；重新加载场景时自动重建。
 - `MapForgeWorldImporter.CreateTrapPlacementGrid` 与 `TrapPlacementGridEditor.ConfigureGrid` 在生成平台网格时补上该组件。入口 `PlatformTrapGridAuthoring.ApplyToCurrentMap` 自动备份主场景、复用 `TrapGridAuthoring.BuildPlatformMask`、保存场景并生成俯视/近景预览。
 - 原始场景与 `.meta` 的已校验备份：`C:\Users\ASUS\Desktop\TrapGridBackups\PlatformGrid-20261026-174516\`。预览与日志：`C:\Users\ASUS\Desktop\TrapGridBackups\PlatformGridOutput\platform-grid-detail.png`、`platform-grids.png`、`visible-grid.log`、`validation.txt`。Unity 按项目版本启动，日志确认 `PLATFORM_GRID_PASS` 和成功退出，无 C# 错误/方法异常；高台 0 埋入、0 悬空、0 无支撑、0 道路重叠。整图原有地面/道路 6/8 个埋入地形格仍保留，未做主地图人工 Play Mode 放置验收。
 - 本次 `run-unity-method.ps1` 的 `-NoNewWindow` 启动触发 Mono `System.Console` 无效 handle；使用动态匹配项目版本的 Unity 路径并以 `Start-Process -WindowStyle Hidden`（不重定向标准句柄）启动后编译、校验、预览均成功。未更改公共运行脚本。
@@ -2061,8 +2067,8 @@
 ## 快速小怪（新怪物种类）与防暴警棍兵模型（2026-10-26）
 
 - 依据：参考图 `C:\Users\ASUS\Desktop\策划\` 的防暴警棍兵三视图 + `关卡设计示例（15波）.docx` 的「普通怪·地面·快速小怪：攻击 8，血量 40，移速快，光属性易伤」。设计意图是体型小、相对不易命中，逼迫手打玩家停下开火（第 2 波起大量使用）。
-- **怪物数值唯一来源是 `Assets/Scripts/TowerDefense/MonsterSpecies.cs`**：`MonsterSpecies`（Id / 显示名 / 血量 / 攻击 / 攻击间隔 / 移速 / 模型缩放 / 七类抗性 / 特性说明）+ `MonsterSpeciesCatalog.FastRunner`（`fast_runner`，40 HP、攻击 8、间隔 0.8 s、移速 4、缩放 0.9、光抗 -30%）。改平衡只改这里再重跑生成器，不要在生成器或预制体里另写数字。
-- 生成入口 `Assets/Editor/FastRunnerAuthoring.cs`：菜单 `Tools/塔防/快速小怪/生成材质与预制体` = `CreateAssetsBatch`（`Assets/Models/FastRunner/Materials/FR_*.mat` 15 个 URP/Lit 材质 + `Assets/Prefabs/FastRunner.prefab`）；`ProbeModel`（骨骼/警棍权重探针，写 `%TEMP%/alpha-striker-unity/fast-runner/probe.json`）；`Validate` / `ValidateBatch`（12 项断言，写 `validation.json`，失败抛异常）；`RenderPreview`（**需 `-WithGraphics`**，正/侧/背/三分之四 + 两个走路相位，输出桌面素材目录 `FastRunner\unity-previews\`）。
+- **怪物数值唯一来源是 `Assets/Scripts/TowerDefense/Enemies/MonsterSpecies.cs`**：`MonsterSpecies`（Id / 显示名 / 血量 / 攻击 / 攻击间隔 / 移速 / 模型缩放 / 七类抗性 / 特性说明）+ `MonsterSpeciesCatalog.FastRunner`（`fast_runner`，40 HP、攻击 8、间隔 0.8 s、移速 4、缩放 0.9、光抗 -30%）。改平衡只改这里再重跑生成器，不要在生成器或预制体里另写数字。
+- 生成入口 `Assets/Editor/Enemies/FastRunnerAuthoring.cs`：菜单 `Tools/塔防/快速小怪/生成材质与预制体` = `CreateAssetsBatch`（`Assets/Models/FastRunner/Materials/FR_*.mat` 15 个 URP/Lit 材质 + `Assets/Prefabs/FastRunner.prefab`）；`ProbeModel`（骨骼/警棍权重探针，写 `%TEMP%/alpha-striker-unity/fast-runner/probe.json`）；`Validate` / `ValidateBatch`（12 项断言，写 `validation.json`，失败抛异常）；`RenderPreview`（**需 `-WithGraphics`**，正/侧/背/三分之四 + 两个走路相位，输出桌面素材目录 `FastRunner\unity-previews\`）。
 - 预制体结构：根 `FastRunner`（`CapsuleCollider` 1.78 m / r 0.30、`EnemyHealth`、`GroundEnemyCombat`、`MonsterWalkAnimator`，整体缩放 0.9）→ 子节点 `FastRunner_Model`（FBX 实例）。**不要手工加/改这几个组件**，重跑生成器即可；`GroundEnemyCombat` 带 `RequireComponent`，会连带 `MonsterPathFollower`。
 - 模型规格：Blender 源 `C:\Users\ASUS\Desktop\陷阱素材文件夹\FastRunner\build_fast_runner.py`（可编辑 `FastRunner.blend`）；身高 1.827 m、身体 7,607 顶点 / 14,708 三角面、警棍独立蒙皮网格 296 顶点 / 560 三角面；21 根骨骼（`Root/Hips/Spine/Chest/Neck/Head` + 两侧 `Shoulder/UpperArm/LowerArm/Hand` + `UpperLeg/LowerLeg/Foot` + `Baton` 挂 `Hand.R`），命名与 `MonsterWalkAnimator` 查找表一致，零缺失。
 - **右手持棍**：警棍是 `FastRunner_Baton` 独立对象，权重 100% 在 `Baton` 骨骼上（父级 `Hand.R`），网格在世界 -X 侧，即角色右手；挥棍/摆动随 `Hand.R`。改握持方向只改 `build_baton()` 的 `axis` 与 `hand_center(-1)`。
@@ -2077,7 +2083,7 @@
 - 选怪唯一判据是 `EnemySpawnPoint.UseAlternatePrefab(indexInWave, share)`：按 `floor(i*share)` 的增量判断，整波正好 `floor(总数*share)` 只第二种怪，且在波内均匀交错（0.5 时是 普通/快速 交替，不会扎堆）。`GetAlternateCount` 是同一公式的数量版本，改占比逻辑只改这两处。
 - 混刷只作用于地面波次（`MonsterType.Ground`）；飞行出怪口和飞行波次直接忽略，避免把地面快速小怪混进空中。
 - **快速小怪的移速靠 `alternateMoveSpeed` 传下去**：`EnemySpawnPoint` 原来给所有怪统一 `moveSpeed`，所以生成器写入 `MonsterSpeciesCatalog.FastRunner.MoveSpeed`（4），不要在场景里手填数字。
-- 编辑器入口 `Assets/Editor/FastRunnerAuthoring.cs`：`ApplyMixedWaves(spawn, prefab, share)` 只写这三字段（不改数量），并把旧「整波快速小怪」配置的主预制体还原成出怪口默认预制体；菜单 `Tools/塔防/快速小怪/写入选中出怪口的 50% 快速小怪`；整场景入口菜单 `把主场景地面出怪口改为 50% 普通 + 50% 快速`，批处理 `FastRunnerAuthoring.ApplyMixedWavesToMainScene`（打开并保存构建场景列表第一个场景；**会写场景，先备份**）。
+- 编辑器入口 `Assets/Editor/Enemies/FastRunnerAuthoring.cs`：`ApplyMixedWaves(spawn, prefab, share)` 只写这三字段（不改数量），并把旧「整波快速小怪」配置的主预制体还原成出怪口默认预制体；菜单 `Tools/塔防/快速小怪/写入选中出怪口的 50% 快速小怪`；整场景入口菜单 `把主场景地面出怪口改为 50% 普通 + 50% 快速`，批处理 `FastRunnerAuthoring.ApplyMixedWavesToMainScene`（打开并保存构建场景列表第一个场景；**会写场景，先备份**）。
 - 主场景已接线：`Assets/Scenes/THREE_ROUTE_MERGE_MAP.unity` 的 3 个地面出怪口 × 3 波 = 9 个波次均为 `alternateShare 0.5` / `alternateMoveSpeed 4`。场景备份：`C:\Users\ASUS\Desktop\陷阱素材文件夹\FastRunner\backups\20261027-141924`。
 - 踩过的坑：`EnemySpawnPoint.OnValidate` 会调 `EnsureWaveSpawnData()` 把波次列表补齐到总波数，所以编辑期测试改 `waveSpawnSettings` 时必须同时把 `totalWaves` 固定成期望值，否则数组会被重新撑大。
 - 回归：`FastRunnerTests` 新增 5 个用例——交替数量正好一半、0.5 时严格交错、边界与 clamp、真实 `CreateEnemy` 刷 10 只中 5 只快速且移速 4、`ApplyMixedWaves` 还原主预制体且不改波次数量。Unity `6000.6.7f1` 实跑 **11/11 通过、0 失败**，结果 `C:\Users\ASUS\Desktop\陷阱素材文件夹\FastRunner\editmode\20261027-144717-879\editmode-results.xml`；场景写入日志 `%TEMP%\alpha-striker-unity\20261027-141931-fastrunnerauthoring-applymixedwavestomainscene.log`，场景 diff 为纯新增 27 行（9 波 × 3 字段）。
@@ -2107,10 +2113,10 @@
 - 放置预览攻击隔离：`TrapPlacementController.RebuildPreview` 必须停用预览层级里的全部 `Betty7JumpMineTrap`（含未激活子物体）；此前遗漏该类型，导致预览显示时 `LateUpdate → Tick` 也会侦测、发射和结算真实伤害。沿用其他陷阱的组件停用方式，`Tick` 已有 `isActiveAndEnabled` 门控，正式放置仍使用原预制体的启用组件。`Tests~/Editor/Betty7JumpMineSlotTests.cs` 新增真实预制体预览显示/隐藏/再次显示不攻击、不伤害的回归，Unity EditMode **13/13 通过、无编译错误**：`C:\Users\ASUS\Desktop\陷阱素材文件夹\Betty7\preview-tests\20261027-202018-106\editmode-results.xml`。临时测试源码及 `.meta` 已清理；未做手动 PlayMode 放置验收。
 - 依据参考图（四角跳雷 ×4 + 中央侦测器 + 低矮装甲底座，即 `贝蒂7号 / 地面陷阱`）新建的可行走地面陷阱。模型脚本 `C:\Users\ASUS\Desktop\陷阱素材文件夹\Betty7\build_betty7.py`（Blender 5.2 无头运行，自动备份 .blend 并渲染 6 张预览），定稿 FBX 在 `Assets/Models/Betty7/Betty7.fbx`。
 - 几何契约（Blender 名 → Unity 名字驱动，改名字会断线）：`Betty7_Base`（底座+四角插槽+橙色警示条+中央基座）、`Detector_Dome`（青色发光半球）、`Mine_01..Mine_04`（四角跳雷筒，静止时坐进插槽、沿 +Z 竖直上跳）。整机 2.0×2.0 m、高约 0.51 m，底面在 y=0。
-- 生成链（不要手改生成物）：`Assets/Editor/Betty7TrapAuthoring.cs` —— `CreateAssets`（菜单 `Tools/塔防/接入贝蒂7号陷阱预制体`）从 FBX 搭 `Assets/Prefabs/Betty7.prefab`（根 `Betty7` 挂 `TrapInstance` + `Betty7JumpMineTrap`，跳雷统一放进 `Mines` 空节点），按 Blender 材质名生成 `Assets/Models/Betty7/Materials/*.mat`（URP/Lit，橙色与青色带自发光）并写入 `Assets/Resources/Betty7.asset`（trapId `betty7`、显示名 `贝蒂7号`、2×2、`walkableFloorTrap`、Ground、首版价 60）。`ProbePrefab` 打印层级/材质/shader，`RenderPreview`（需 `-WithGraphics`）出 `preview_unity_hero/top/launch.png`。
-- 运行时 `Assets/Scripts/TowerDefense/Betty7JumpMineTrap.cs`：**每个跳雷槽位各自一套状态机** `Ready→Arming→Launching→Detonating→Recovering→Cooldown`，装填计时（`cooldownSeconds`）只属于刚起爆的那一颗，其余槽位保持各自的 `Ready`/冷却。开火是"方向择雷"：先按水平距离取 `detectRadius` 内最近的地面怪，再在**已装填**的槽位里选朝向最贴合该怪方位（`Vector2.Dot` 最大）的一颗，方位相同再比到怪的水平距离；同一时间**只允许一颗起爆**（`IsAnyMineEngaged` 门控），所以四角跳雷是轮流启用而不是齐爆。可测入口 `Tick(float)`，`State` 是所有槽位的聚合态（最活跃的优先），另有 `GetMineState/IsMineReady/GetMineReloadRemaining/GetMineDetonationCount/LastLaunchedMineIndex/LastLaunchDirection`。侦测与伤害都用水平距离，**只打地面怪**（`MonsterType.Flying` 优先、`MonsterPathFollower.IsFlying` 兜底），与地刺同一套判据；起爆中心是**被选中那颗跳雷自己的角位**（`MineBlastCenter`）而不是陷阱中心，伤害由 `EnemyHealth.TakeDamage(damage, TrapDamageType.Explosive)` 结算，**不依赖 Collider**（与导弹一致，所以不用给模型补物理体）。改择雷规则只改 `SelectMineForTarget`，不要把方向判断复制到别处。
+- 生成链（不要手改生成物）：`Assets/Editor/Traps/Betty7TrapAuthoring.cs` —— `CreateAssets`（菜单 `Tools/塔防/接入贝蒂7号陷阱预制体`）从 FBX 搭 `Assets/Prefabs/Betty7.prefab`（根 `Betty7` 挂 `TrapInstance` + `Betty7JumpMineTrap`，跳雷统一放进 `Mines` 空节点），按 Blender 材质名生成 `Assets/Models/Betty7/Materials/*.mat`（URP/Lit，橙色与青色带自发光）并写入 `Assets/Resources/Betty7.asset`（trapId `betty7`、显示名 `贝蒂7号`、2×2、`walkableFloorTrap`、Ground、首版价 60）。`ProbePrefab` 打印层级/材质/shader，`RenderPreview`（需 `-WithGraphics`）出 `preview_unity_hero/top/launch.png`。
+- 运行时 `Assets/Scripts/TowerDefense/Traps/Betty7JumpMineTrap.cs`：**每个跳雷槽位各自一套状态机** `Ready→Arming→Launching→Detonating→Recovering→Cooldown`，装填计时（`cooldownSeconds`）只属于刚起爆的那一颗，其余槽位保持各自的 `Ready`/冷却。开火是"方向择雷"：先按水平距离取 `detectRadius` 内最近的地面怪，再在**已装填**的槽位里选朝向最贴合该怪方位（`Vector2.Dot` 最大）的一颗，方位相同再比到怪的水平距离；同一时间**只允许一颗起爆**（`IsAnyMineEngaged` 门控），所以四角跳雷是轮流启用而不是齐爆。可测入口 `Tick(float)`，`State` 是所有槽位的聚合态（最活跃的优先），另有 `GetMineState/IsMineReady/GetMineReloadRemaining/GetMineDetonationCount/LastLaunchedMineIndex/LastLaunchDirection`。侦测与伤害都用水平距离，**只打地面怪**（`MonsterType.Flying` 优先、`MonsterPathFollower.IsFlying` 兜底），与地刺同一套判据；起爆中心是**被选中那颗跳雷自己的角位**（`MineBlastCenter`）而不是陷阱中心，伤害由 `EnemyHealth.TakeDamage(damage, TrapDamageType.Explosive)` 结算，**不依赖 Collider**（与导弹一致，所以不用给模型补物理体）。改择雷规则只改 `SelectMineForTarget`，不要把方向判断复制到别处。
 - 起爆特效是运行时自建：四发加法亮球 + 点光，`Destroy` 在非 PlayMode 下自动换成 `DestroyImmediate`（否则编辑期测试/预览会刷 `Destroy may not be called from edit mode` 错误）。
-- 验证：回归用例 `Tests~\Editor\Betty7JumpMineSlotTests.cs`（**12 例**，不进 `Assets/`，运行时临时复制到 `Assets/Editor` 后用 `Assets/Editor/RunEnemyDamageResistanceTests.ps1 -Fixtures Betty7JumpMineSlotTests` 跑）覆盖：+Z/−Z/+X 三个方位各选对应侧的跳雷、同时只有一颗启用、单次发射只起爆一次、只有起爆的那颗进入装填、两个槽位的剩余装填时间差等于发射间隔、装填完毕后同一颗能再次发射、飞行怪不触发、侦测圈内但爆破圈外不掉血、跳雷回插槽，以及**真实 `Assets/Prefabs/Betty7.prefab` 四个 `mineRoots` 全部接线**。Unity `6000.6.7f1` EditMode 结果 **12/12 通过、0 失败、0 跳过、无 `error CS`**：`C:\Users\ASUS\Desktop\陷阱素材文件夹\Betty7\slot-tests\20261027-154704-418\editmode-results.xml`。用例夹具给怪物 100000 血：`EnemyHealth` 死亡时走 `Destroy`，编辑期会报错并留下待销毁对象污染后续 TearDown。早期旧用例（齐爆版 4/4）已归档为同目录 `Betty7JumpMineTrapTests.cs.bak`，仅作历史对照。
+- 验证：回归用例 `Tests~\Editor\Betty7JumpMineSlotTests.cs`（**12 例**，不进 `Assets/`，运行时临时复制到 `Assets/Editor` 后用 `Assets/Editor/Tests/RunEnemyDamageResistanceTests.ps1 -Fixtures Betty7JumpMineSlotTests` 跑）覆盖：+Z/−Z/+X 三个方位各选对应侧的跳雷、同时只有一颗启用、单次发射只起爆一次、只有起爆的那颗进入装填、两个槽位的剩余装填时间差等于发射间隔、装填完毕后同一颗能再次发射、飞行怪不触发、侦测圈内但爆破圈外不掉血、跳雷回插槽，以及**真实 `Assets/Prefabs/Betty7.prefab` 四个 `mineRoots` 全部接线**。Unity `6000.6.7f1` EditMode 结果 **12/12 通过、0 失败、0 跳过、无 `error CS`**：`C:\Users\ASUS\Desktop\陷阱素材文件夹\Betty7\slot-tests\20261027-154704-418\editmode-results.xml`。用例夹具给怪物 100000 血：`EnemyHealth` 死亡时走 `Destroy`，编辑期会报错并留下待销毁对象污染后续 TearDown。早期旧用例（齐爆版 4/4）已归档为同目录 `Betty7JumpMineTrapTests.cs.bak`，仅作历史对照。
 - 未做：PlayMode 实机放置/战斗验收、贴图与 UV（纯材质色块）、受击/销毁表现、对飞行怪的任何攻击（设计上刻意不做）。
 
 ## 扼喉之灯（天花板等离子陷阱）模型（2026-10-27）
@@ -2119,7 +2125,7 @@
 - 中间态全部在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThroatLamp\`：`build_throat_lamp.py`（唯一建模脚本）、`ThroatLamp.blend`、`ThroatLamp.fbx`、`previews\`（6 张 Cycles 图）、`unity-previews\`（5 张 URP 图）、`validation_report.json`、`material_parameters.json`、`backups\<时间戳>\`。定稿资源：`Assets/Models/ThroatLamp/ThroatLamp.fbx`、`Assets/Models/ThroatLamp/Materials/TL_*.mat`（8 个）、`Assets/Prefabs/ThroatLamp.prefab`。
 - **坐标契约（关键，容易做错）**：天花板网格旋转来自 `CeilingTrapGridAuthoring.TryFit` 的 `LookRotation(-support.up, support.forward)`，即预制体**局部 +Z = 世界向下**；`TrapPlacementGrid.GetTrapWorldRotation` 对挂装面再乘 `definition.LocalRotation`。所以模型必须沿 **+Z 下垂**，Blender 侧因此**沿 −Y 建模**（`(bx,by,bz) → (bx, bz, −by)`）。按地面陷阱的习惯沿 −Y 出模会让装配横向伸出。接玩法时 `TrapDefinition.localRotation` 保持零即可。
 - FBX 导出固定 `apply_scale_options="FBX_SCALE_ALL"`、`bake_space_transform=False`、`mesh_smooth_type="FACE"`、`axis_forward="-Z"`、`axis_up="Y"`；Blender 5.x 的 FBX 导出器**没有** `export_animations/export_cameras/export_lights` 参数，用了会直接 `TypeError`。
-- 生成链只有一个入口 `Assets/Editor/ThroatLampAuthoring.cs`：`CreateAssetsBatch`（配置 `ModelImporter` + 生成材质 + 建预制体 + 探针；菜单 `Tools/塔防/扼喉之灯/配置导入并生成材质与预制体`）、`ProbePrefabBatch`、`RenderPreviewBatch`（**必须 `-WithGraphics`**，输出到桌面 `unity-previews\`，含两帧预热）。**先建材质再配置导入器**，否则 `AddRemap` 找不到材质、FBX 槽会退回内嵌 Standard（URP 下品红）。
+- 生成链只有一个入口 `Assets/Editor/Traps/ThroatLampAuthoring.cs`：`CreateAssetsBatch`（配置 `ModelImporter` + 生成材质 + 建预制体 + 探针；菜单 `Tools/塔防/扼喉之灯/配置导入并生成材质与预制体`）、`ProbePrefabBatch`、`RenderPreviewBatch`（**必须 `-WithGraphics`**，输出到桌面 `unity-previews\`，含两帧预热）。**先建材质再配置导入器**，否则 `AddRemap` 找不到材质、FBX 槽会退回内嵌 Standard（URP 下品红）。
 - 预制体层级（生成器按名字前缀分组，**改名会断线**）：根 `ThroatLamp` → `Ceiling Mount`（`Mount_*`，z=0）/ `Yaw Pivot`（本地 z=0.075，`Yaw_*` `Yoke_*`）→ `Pitch Pivot`（本地 z=0.195，世界 z=0.270，`Head_*`）→ `Nozzle` 空节点（本地 z=0.130，世界 z=0.400，朝 +Z）。预制体**只有 Transform/MeshFilter/MeshRenderer 与两个空节点**：无 `TrapInstance`、无 Collider、无脚本，探针会断言这些为空。
 - 尺寸与面数：72 个网格、9,616 三角面；包围盒 0.456（宽）× 0.410（下垂）× 0.456 m；安装板直径 0.456 m ≈ 2× 发射筒直径 0.20 m，符合设计稿比例。
 - **发射口必须用开口圆环**：`build_throat_lamp.py` 的 `annulus()` 用 bmesh 建双层环（外壁/内壁/两端环面）。早期用实心 `cyl()` 时，最外那圈端面把约束环和白热核心整个遮住，预览只剩一块平板（本轮踩过）。沿 −Y 的正确层序：`Head_Nozzle_Rim`(0.104/0.086) → `Shoulder` → `Bowl`(0.086/0.064) → `Throat`(0.064/0.050) → `Head_Containment_Ring` torus(major 0.057) → `Head_Lens`(r 0.05，弱发光) → `Head_Plasma_Core`(r 0.017，白热)。
@@ -2142,7 +2148,7 @@
 - 验收：Unity `6000.6.7f1` 批处理 `THROAT_LAMP_ASSETS_PASS` + 探针 **36/36 PASS**、无编译错误无异常；静态 5 张与动画 3 张预览均目视确认（头部绕 X 左右摆、mount 不动、charge 帧白热核心与约束环明显变亮）。日志 `%TEMP%\alpha-striker-unity\20261027-210714-throatlampauthoring-createassetsbatch.log`、动画预览 `...\20261027-210742-throatlampauthoring-renderanimationpreviewbatch.log`；预览图 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThroatLamp\unity-previews\anim\`。
 - 回滚点：改前把 `ThroatLamp.prefab` 与 `Materials\` 备份到 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThroatLamp\backups\anim-20261027-210639\`。
 - 仍未验证：Animator 的真实运行（运行时是否生成材质实例、过渡混合手感）只有结构性断言，**未进 PlayMode**；也没接 `TrapDefinition` / 场景放置。
-- 顺带修复（阻塞编译）：`Assets/Scripts/TowerDefense/RepairStationTrap.cs` 的 `IsBetter` 用了 Unity 6.7 已升级为错误的 `GetInstanceID()`，改用 `RuntimeHelpers.GetHashCode` 做稳定 tie-break。不修整个工程无法编译。
+- 顺带修复（阻塞编译）：`Assets/Scripts/TowerDefense/Traps/RepairStationTrap.cs` 的 `IsBetter` 用了 Unity 6.7 已升级为错误的 `GetInstanceID()`，改用 `RuntimeHelpers.GetHashCode` 做稳定 tie-break。不修整个工程无法编译。
 
 ## 维修站（Repair Station）地面陷阱模型（2026-10-27）
 
@@ -2158,7 +2164,7 @@
 
 ### RepairStation 游戏接入（2026-10-27）
 
-- 运行时：`Assets/Scripts/TowerDefense/RepairStationTrap.cs`；`TrapInstance.Repair(float)` 返回实际恢复值，拒绝非正数/NaN/无穷/已死亡，不触发 Damaged 或 Destroyed。每臂独立 CD=4 秒、每次 25 点，发现有效目标立即回血；换目标、组件开关不重置 CD。时间走 `Time.time` / `deltaTime`，暂停不触发首次维修，也不推进动作。
+- 运行时：`Assets/Scripts/TowerDefense/Traps/RepairStationTrap.cs`；`TrapInstance.Repair(float)` 返回实际恢复值，拒绝非正数/NaN/无穷/已死亡，不触发 Damaged 或 Destroyed。每臂独立 CD=4 秒、每次 25 点，发现有效目标立即回血；换目标、组件开关不重置 CD。时间走 `Time.time` / `deltaTime`，暂停不触发首次维修，也不推进动作。
 - 选靶：`TrapPlacementGeometry.TryGetGroundFootprint` / `FindSharedGroundSide` 使用网格占格矩形的世界共边，不用模型 AABB；同高度、跨网格、旋转网格均可，排除斜角、自身、墙面/天花板、未放置、禁用、已死亡、移出网格记录位置的对象和 `TrapPlacementPreview`。优先血量比例最低，再按距离、实例 ID 稳定决胜；共边最长的方向唯一归属，平手前/右/后/左，单站不会用两臂重复修同目标。
 - 生成入口：`RepairStationAuthoring.CreateAssetsBatch`（菜单 `Tools/塔防/维修站/生成材质、Prefab 与陷阱定义`）；九种 URP/Lit 材质在 `Assets/Models/RepairStation/Materials/`，参数直接保留于生成器字典。最终资源为 `Assets/Resources/RepairStation.prefab` 与 `Assets/Resources/RepairStation.asset`，菜单自动加载；默认 40 金币、100 血、固定 2×2 米占格，走现有购买/出售链。重复生成保留资产 GUID，已有定义价格不覆盖。
 - FBX 的 **实际 Unity 导入** 与初始交接坐标描述不同：空节点本地 Z 坐标翻转、祖先有 X=90°；生成器给 visual 额外 Y=180°，令 Front 朝 Unity +Z。保留原始四臂命名，按实际表面法线绑定前右后左索引；不要按名字数组直接认定 Unity 方向。Blender 参考角 yaw Z=-90 / pitch Y=-52 / elbow Y=-72 / wrist Y=55，对应导入关节本地 Z=-90 / Y=52 / Y=72 / Y=-55。
@@ -2181,7 +2187,7 @@
 
 ## 陷阱升级系统 · 第 1 步基线（2026-10-28）
 
-- 计划：`docs/陷阱升级系统设计.md`（陷阱默认 1 级、最高 4 级，按 `TrapDefinition.TrapId` 共享等级，三级升四级选普通/分支方向）。第 1 步只做接入点核对，**未改功能代码**；完整基线记录在 `docs/陷阱升级系统-第1步基线.md`，计划各步骤已补「核对调整」。
+- 计划：`docs/design/陷阱升级系统设计.md`（陷阱默认 1 级、最高 4 级，按 `TrapDefinition.TrapId` 共享等级，三级升四级选普通/分支方向）。第 1 步只做接入点核对，**未改功能代码**；完整基线记录在 `docs/design/陷阱升级系统-第1步基线.md`，计划各步骤已补「核对调整」。
 - 代码基线 `main @ a7d82d7`（工作区干净），Unity `6000.6.7f1`。本次未启动 Unity、未编译、未跑测试。
 - 七类正式陷阱的 `TrapId`：`auto_sentry_turret` / `ground-spike` / `dual_missile_launcher_loaded` / `flamethrower` / `betty7` / `throat-lamp` / `repair-station`。定义资产都在 `Assets/Resources/*.asset`（贝蒂7号 60 金币，其余 40），菜单 `Resources.LoadAll<TrapDefinition>("")` 只加载这里。
 - **`auto_sentry_turret` 与 `dual_missile_launcher_loaded` 在 `Assets/TrapDefinitions/` 还有一份同名定义**，被 `SentryMachineGunTests`、`SentryTrapPrefabRepair`、`MissileLauncherTurretAuthoring`、`EconomyAcceptanceTests` 引用。升级配置以 `TrapId` 为键时要同时扫描两个目录并核对基础价格，不能只认 `Assets/Resources`。
@@ -2191,14 +2197,14 @@
 - **陷阱选择菜单现为 Canvas 预制体**：布局与卡片分别保存在 `Assets/Resources/UI/TrapSelectionMenu.prefab` / `TrapSelectionMenuCard.prefab`，由 `TrapSelectionMenuView` 绑定数据；54 张可编辑卡片组成 6×9 网格，保留 5 槽位、安装类别筛选、分页、详情和金币提示。`TrapSelectionMenuAuthoring.CreatePrefabIfMissing` 只创建缺失资产，只有显式 `RebuildPrefab` 才覆盖布局；缩略图生成入口 `GenerateMissingIcons` 只补缺失图片，`RegenerateAllIcons` 才覆盖。正式七类陷阱图标位于 `Assets/Models/TrapMenu/Icons/`，资源定义以 `TrapId` 共用同一 Sprite；`ceiling_test` 是 Resources 下的测试夹具，运行时目录不展示它。中文字体复用 `MenuChinese SDF`，EventSystem 复用现存对象并确保只使用 `InputSystemUIInputModule`。持久结构回归放在 `Tests~/Editor/TrapSelectionMenuCanvasTests.cs`，经济 UI 回归在 `EconomyUITests`；Unity 6000.6.7f1 预制体验证/生成器编译通过，结构与经济 UI 用例 **10/10 PASS**，含筛选、分页、卡片分配和清空。独立主场景投影枪集成用例在 N 键菜单步骤前因 Digit4 放置模式断言失败，故该用例未验证 N/Esc。1920×1080、1366×768、1280×720、2560×1080 预览及完整图标、日志、测试结果位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapSelectionMenu\`。
 - 光标所有权判据只有 `TrapSelectionMenu.CursorOwned`（含关闭当帧）与 `GameStartMenu.CursorOwned`；新增弹窗的状态必须并入这两处，并同步检查 `FirstPersonController` 与 `FPSPackagePlayerMotion` 两份 `UpdateCursor`。
 - 可复用的现成机制：`EconomyManager.SpendReservation.Commit` 已校验 `RunId`（换局后提交失败），`BeginRun` 是唯一新局边界；`ResetRuntimeState`（`SubsystemRegistration`）负责关闭域重载时清状态，升级状态也要在这里清。`TrapSaleService.RefundFor` 只按 `Cost × ratio` 计算，天然不含升级费用，无需改。
-- 验证入口（本步未执行）：`Assets/Editor/RunEnemyDamageResistanceTests.ps1 -Fixtures <类名>`（临时 `UNITY_INCLUDE_TESTS`、无 `-quit`、必须查 XML 用例数）、`RunSentryMachineGunTests.ps1 -ExpectedCases 18`、`.agents/skills/alpha-striker-unity/scripts/run-unity-method.ps1`；持久测试放 `Tests~/Editor/`（已有 `Betty7JumpMineSlotTests`、`ThroatLampTests`、`RepairStationTests`）。
+- 验证入口（本步未执行）：`Assets/Editor/Tests/RunEnemyDamageResistanceTests.ps1 -Fixtures <类名>`（临时 `UNITY_INCLUDE_TESTS`、无 `-quit`、必须查 XML 用例数）、`RunSentryMachineGunTests.ps1 -ExpectedCases 18`、`.agents/skills/alpha-striker-unity/scripts/run-unity-method.ps1`；持久测试放 `Tests~/Editor/`（已有 `Betty7JumpMineSlotTests`、`ThroatLampTests`、`RepairStationTests`）。
 
 ## 陷阱升级系统 · 第 2 步（2026-10-28）
 
-- 规则核心：`Assets/Scripts/TowerDefense/TrapUpgradeState.cs`（1-4 级、None/Normal/Branch 方向、绝对倍率结构）、`TrapUpgradeCatalog.cs`（可空覆盖项；默认 1.00/1.25/1.50/2.00，维修量可独立覆盖；费用 ceil、至少 1 金币）、`TrapUpgradeService.cs`（按注入的 `Func<Guid>`/RunId 隔离 TrapId 状态，纯报价/状态转换与通知）。`GetQuote` 校验负放置价、同 TrapId 报价基础价冲突；`TryUpgrade` 防跨服务、换局、配置变化、重复报价和事件重入。四级分支需配置 `integrated` 且由调用者提供分支效果适配判定；没有适配器时不可用。
+- 规则核心：`Assets/Scripts/TowerDefense/Traps/TrapUpgradeState.cs`（1-4 级、None/Normal/Branch 方向、绝对倍率结构）、`TrapUpgradeCatalog.cs`（可空覆盖项；默认 1.00/1.25/1.50/2.00，维修量可独立覆盖；费用 ceil、至少 1 金币）、`TrapUpgradeService.cs`（按注入的 `Func<Guid>`/RunId 隔离 TrapId 状态，纯报价/状态转换与通知）。`GetQuote` 校验负放置价、同 TrapId 报价基础价冲突；`TryUpgrade` 防跨服务、换局、配置变化、重复报价和事件重入。四级分支需配置 `integrated` 且由调用者提供分支效果适配判定；没有适配器时不可用。
 - 生产配置入口 `TrapUpgradeCatalogAuthoring.CreateDefaultIfMissing` 创建 `Assets/Resources/TrapUpgradeCatalog.asset`；若该资产已存在不会覆盖。`ValidateAll` 同时扫描 `Assets/Resources` 与 `Assets/TrapDefinitions`，重复 TrapId 仅允许基础放置价格一致。默认 catalog 含七类正式 TrapId。
 - **范围边界：** 这是无扣款的规则核心，禁止把 `TryUpgrade` 直接暴露为正式付费升级入口；钱包新局通知/生命周期/安全扣款只在第 3 步接入。未接入菜单、`TrapInstance`、伤害、维修及战斗运行状态。菜单目前是用户修改中的 Canvas 预制体；后续仅增量改 `TrapSelectionMenuView` / `TrapSelectionMenuCardView`，不得覆盖预制体布局、卡片、字体和图标。
-- 持久测试 `Tests~/Editor/TrapUpgradeRulesTests.cs`（49 个用例）；`Assets/Editor/RunTrapUpgradeRulesTests.ps1` 在运行时暂存 `TrapUpgradeRulesTests` 与 Canvas 结构回归类到 `Assets/Editor`，调用既有 `RunEnemyDamageResistanceTests.ps1` 并在 finally 清理源码及 `.meta`。Unity `6000.6.7f1` EditMode **51/51 PASS**（规则 49、Canvas 菜单 2），无跳过；XML `C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapUpgradeSystem\step2\20261028-164319-622\editmode-results.xml`。日志确认两份定义目录均扫描通过。后续应先单独实施第 3 步支付与换局生命周期，再进入陷阱属性接入。
+- 持久测试 `Tests~/Editor/TrapUpgradeRulesTests.cs`（49 个用例）；`Assets/Editor/Tests/RunTrapUpgradeRulesTests.ps1` 在运行时暂存 `TrapUpgradeRulesTests` 与 Canvas 结构回归类到 `Assets/Editor`，调用既有 `RunEnemyDamageResistanceTests.ps1` 并在 finally 清理源码及 `.meta`。Unity `6000.6.7f1` EditMode **51/51 PASS**（规则 49、Canvas 菜单 2），无跳过；XML `C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapUpgradeSystem\step2\20261028-164319-622\editmode-results.xml`。日志确认两份定义目录均扫描通过。后续应先单独实施第 3 步支付与换局生命周期，再进入陷阱属性接入。
 
 ## 陷阱升级系统 · 第 3 步（2026-10-28）
 
@@ -2206,7 +2212,7 @@
 - 延迟确认：`TryReserveUpgrade(quote, out UpgradeReservation, out failure)` 预约可用余额，`Commit(out failure)` 重验 RunId、等级/方向、报价版本、价格、倍率、分支配置/效果可用性；`Dispose` 取消，重复提交无效。成功先静默提交钱包与等级，再刷新所有同 TrapId 场景实例，最后余额/`Upgraded` 通知。失败不扣款、不改等级；事件异常隔离，整个支付与新局通知期间拒绝重入升级。回调中换局会停止旧局通知。
 - `EconomyManager.BeginRun` 新增 `RunStarted(Guid)`，在余额通知前同步清升级状态、取消旧预约并刷新仍存在（含 inactive）的陷阱，随后发 `RunReset(Guid)`。`SubsystemRegistration` 显式释放运行服务和钱包绑定，钱包销毁也会释放；正常波次不调用 BeginRun。
 - `TrapInstance.UpgradeStateChanged(TrapInstance, TrapUpgradeState)` 仅是本步的刷新钩子，耐久/伤害/维修属性尚未应用，留待第 4 步。刷新查找场景实例，不依赖关闭 scene/domain reload 时可能为空的 ActiveTraps 集合；监听者间也核对 RunId，避免回调换局后收到旧状态。菜单与所有美术预制体保留当前用户修改。
-- 持久用例 `Tests~/Editor/TrapUpgradePaymentTests.cs`；运行 `Assets/Editor/RunTrapUpgradeRulesTests.ps1 -IncludePayments` 自动暂存/清理 3 份测试源码和 `.meta`。Unity `6000.6.7f1` EditMode **92/92 PASS**（支付/生命周期 31、规则 49、钱包 10、Canvas 结构 2），无失败/跳过。XML：`C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapUpgradeSystem\step3\20261028-170058-808\editmode-results.xml`。关闭域/场景重载按 reset 方法与 surviving/inactive 实例的 EditMode 场景模拟验收，未做真实 PlayMode 菜单操作。下一步为第 4 步耐久与有效属性接口。
+- 持久用例 `Tests~/Editor/TrapUpgradePaymentTests.cs`；运行 `Assets/Editor/Tests/RunTrapUpgradeRulesTests.ps1 -IncludePayments` 自动暂存/清理 3 份测试源码和 `.meta`。Unity `6000.6.7f1` EditMode **92/92 PASS**（支付/生命周期 31、规则 49、钱包 10、Canvas 结构 2），无失败/跳过。XML：`C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapUpgradeSystem\step3\20261028-170058-808\editmode-results.xml`。关闭域/场景重载按 reset 方法与 surviving/inactive 实例的 EditMode 场景模拟验收，未做真实 PlayMode 菜单操作。下一步为第 4 步耐久与有效属性接口。
 - 测试隔离后的正常 Unity 编译与 `TrapUpgradeCatalogAuthoring.ValidateAll` 通过：10 definitions / 8 TrapIds / one catalog，两份目录均检查，日志确认成功退出且无 C# 编译错误。日志 `C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapUpgradeSystem\step3\normal-compile.log`。
 
 ## 陷阱升级系统 · 第 4 步（2026-10-28）
@@ -2214,7 +2220,7 @@
 - `TrapInstance.maxHealth` 仍保存一级基础血量；新增 `BaseMaxHealth`、有效 `MaxHealth`、只读等级/方向/倍率及伤害/维修换算接口。实例等级或倍率变化时按原血量比例调整当前血量；已摧毁实例保持 0。`Repair` 现在封顶到有效最大血量。
 - 通过 `Awake`、`OnEnable` 和放置用 `Initialize` 同步本局状态；增加血量初始化标志，避免服务在场景对象 `Awake` 前刷新时把未初始化的 0 误认为摧毁。服务刷新直接传入其权威倍率；运行时懒加载会复用钱包已绑定的 service，保留显式 catalog 配置。
 - **范围边界：** 本步只提供 `DamageMultiplier`、`RepairMultiplier`、`MaxHealthMultiplier`、`UpgradeMultipliers` 与 `GetEffectiveDamage(baseDamage)` / `GetEffectiveRepair(baseRepair)` 接口，供第 5/6/7 步读取。七类攻击/维修组件保持一级基值及原有结算逻辑，后续步骤再接入；本步不修改菜单、预制体、地图或模型。
-- `Tests~/Editor/TrapUpgradeDurabilityTests.cs` 新增 19 个用例：七类 TrapId 的 1→4 级与同类共享/异类隔离、各级受伤比例、自定义一级血量、三项独立倍率、维修封顶、摧毁后不复活、换局降级、反复启停，以及真实 `TryPlaceTrap` 在预制体有/无 TrapInstance 两种分支的满血继承。`TrapUpgradePaymentTests` 另新增 3 个生命周期用例（现共 34）。运行 `Assets/Editor/RunTrapUpgradeRulesTests.ps1 -IncludeDurability`，Unity EditMode **114/114 PASS**（耐久 19、支付/实例 34、规则 49、钱包 10、Canvas 2），无失败/跳过；四份临时测试源码及 `.meta` 均已清理，持久源码留在 `Tests~/Editor/`。XML：`C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapUpgradeSystem\step4\20261028-174517-824\editmode-results.xml`。
+- `Tests~/Editor/TrapUpgradeDurabilityTests.cs` 新增 19 个用例：七类 TrapId 的 1→4 级与同类共享/异类隔离、各级受伤比例、自定义一级血量、三项独立倍率、维修封顶、摧毁后不复活、换局降级、反复启停，以及真实 `TryPlaceTrap` 在预制体有/无 TrapInstance 两种分支的满血继承。`TrapUpgradePaymentTests` 另新增 3 个生命周期用例（现共 34）。运行 `Assets/Editor/Tests/RunTrapUpgradeRulesTests.ps1 -IncludeDurability`，Unity EditMode **114/114 PASS**（耐久 19、支付/实例 34、规则 49、钱包 10、Canvas 2），无失败/跳过；四份临时测试源码及 `.meta` 均已清理，持久源码留在 `Tests~/Editor/`。XML：`C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapUpgradeSystem\step4\20261028-174517-824\editmode-results.xml`。
 - 测试清理后，正常 Unity 编译与 `TrapUpgradeCatalogAuthoring.ValidateAll` **通过**，日志确认方法完成且无 C# 编译错误/异常：`C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapUpgradeSystem\step4\normal-compile.log`。未做真实 PlayMode 菜单操作或完整 Player 构建。
 - 辅助 `dotnet build C:\MapForge\.validation-build\UnityCompile.csproj` 未通过：其局部导入器编译缺失 `WallTrapGridAuthoring`（两处）和 `MaskedSoldierAuthoring` 类型；该工程不包含本步 TowerDefense 运行时代码。未扩修无关导入器，以后续成功的正式 Unity 编译为本步编译结论。
 
@@ -2223,7 +2229,7 @@
 - `AutoSentryTurret.FireAtTarget` 每发以一级 `damagePerShot` 调用所属 `TrapInstance.GetEffectiveDamage`；缺少 `TrapInstance` 时保留一级伤害。`GroundSpikeTrap.HasContact` 在 `hitThisAttack` 去重后的有效刺击处调用 `trap.GetEffectiveDamage(damage)`。两处均保留原有 `TrapDamageType`、抗性入口、目标筛选、攻击频率与状态机。
 - `RepairStationTrap.Tick` 每臂调用 `target.Repair` 前以一级 `repairAmount` 调用 `self.GetEffectiveRepair`；不改写序列化基础值，不重置 `readyAt` 或动画动作。满血封顶、死亡拒绝、共边邻接、四臂独立冷却、目标优先级与暂停规则保持原样。
 - 持久测试 `Tests~/Editor/TrapUpgradeCombatIntegrationTests.cs` 共 13 个用例，覆盖机枪/地刺一级与 1.25/1.5/2 倍倍率、同类 TrapId 共享、异类隔离、反复启停、机枪无 TrapInstance 兼容、维修站 25/31.25/37.5/50 点维修、独立维修覆盖、满血封顶、不复活、四臂选靶和升级不提前完成冷却。运行器新增 `-IncludeStep5`，执行时临时暂存并清理测试源码。
-- `Assets/Editor/RunTrapUpgradeRulesTests.ps1 -IncludeStep5`（Unity `6000.6.7f1`）EditMode **127/127 PASS**，无失败/跳过；第 5 步 13、耐久 19、支付/实例 34、规则 49、钱包 10、Canvas 2。XML：`C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapUpgradeSystem\step5\20261029-215904-264\editmode-results.xml`。测试清理后 `TrapUpgradeCatalogAuthoring.ValidateAll` 正常 Unity 编译通过，日志：`C:\Users\ASUS\AppData\Local\Temp\alpha-striker-unity\20261029-220027-trapupgradecatalogauthoring-validateall.log`。
+- `Assets/Editor/Tests/RunTrapUpgradeRulesTests.ps1 -IncludeStep5`（Unity `6000.6.7f1`）EditMode **127/127 PASS**，无失败/跳过；第 5 步 13、耐久 19、支付/实例 34、规则 49、钱包 10、Canvas 2。XML：`C:\Users\ASUS\Desktop\陷阱素材文件夹\TrapUpgradeSystem\step5\20261029-215904-264\editmode-results.xml`。测试清理后 `TrapUpgradeCatalogAuthoring.ValidateAll` 正常 Unity 编译通过，日志：`C:\Users\ASUS\AppData\Local\Temp\alpha-striker-unity\20261029-220027-trapupgradecatalogauthoring-validateall.log`。
 - 未进行真实 PlayMode 菜单操作或完整 Player 构建；第 6 步延迟/持续伤害接入仍待实施。
 
 ## Unity skill 文档更新（2026-10-29）
@@ -2248,12 +2254,12 @@
 - 骨骼：`Root -> Body -> (Fan_FL/Fan_FR/Fan_BL/Fan_BR, Gun_Yaw -> Gun_Pitch)`；`Muzzle` 空物体挂在 `Gun_Pitch` 下，本地位置 (0,-1.18,2.42)。Blender 里机头朝 -Y，导出后 Unity 机头朝 +Z。
 - 动画：`HD_Hover` 1.97s 循环 / `HD_FlyForward` 1.30s 循环 / `HD_BankTurn` 1.57s 循环 / `HD_Attack` 2.97s 单次。开火用**导入设置里的动画事件** `OnGunFire`（0.73/0.87/1.00/1.53/1.67/1.80s），不是场景里手挂的，重新生成预制体不会丢。
 - 生成链：Blender 脚本 `C:\Users\ASUS\Desktop\陷阱素材文件夹\HurricaneDrone\build_drone_v3.py` -> `HurricaneDroneAuthoring.CreateAll`（材质/导入设置/控制器/预制体，幂等）。菜单 `Tools/塔防/生成飓风无人机预制体`、`Tools/塔防/校验飓风无人机预制体`、`Tools/塔防/预览飓风无人机`。
-- 运行时：`Assets/Scripts/TowerDefense/HurricaneDroneUnit.cs` **只管动画状态机**（Hover/FlyForward/BankTurn/Attack + ShotFired 事件），不含位移、选靶、伤害。飞行控制/伤害结算/血量是留给程序员的部分，规格见 `docs/HURRICANE_DRONE_HANDOFF.md`。
+- 运行时：`Assets/Scripts/TowerDefense/Enemies/HurricaneDroneUnit.cs` **只管动画状态机**（Hover/FlyForward/BankTurn/Attack + ShotFired 事件），不含位移、选靶、伤害。飞行控制/伤害结算/血量是留给程序员的部分，规格见 `docs/systems/HURRICANE_DRONE_HANDOFF.md`。
 - 两个已知坑：① `HD_Attack` 的 clip.length 被报成 5.34s（曲线数据其实只到 2.97s，FBX take 尾部有静止），`HurricaneDroneUnit.attackClipSeconds` 按 2.97s 计时收尾，别改成等 Animator 播完；② **本工程 batchmode 离屏渲染只出背景色** —— `Camera.Render()` 与 `RenderPipeline.SubmitRenderRequest` 都一样，现成的 `MissileLauncherTurretPreview` 同样如此，所以自动化视觉验收走 Blender 预览图，不要在 Unity 批处理里等截图。
 - 已知坑③ **`Animator.HasState` 在拆机时刻恒为 false**（2026-10-30 实测）：无人机在攻击态被 `Destroy`/`SetActive(false)` 时，`HurricaneDroneEnemy.OnDisable → HurricaneDroneUnit.StopAttack` 会在 Animator 已被禁用之后才跑到（`[DefaultExecutionOrder(-5)]` 让脚本的 OnDisable 排在默认顺序组件之后），此时 `HasState(0, HD_Hover)` 返回 false，虽然控制器里那条状态明明存在，于是打出「Animator 里没有状态 HD_Hover」的假警告。实测数据：激活实例 `hasHover=True / hasFly=True / hasAttack=True`，`SetActive(false)` 之后同一个 Animator 引用 `HasState=False`。`HurricaneDroneUnit.ApplyMode` 现在缓存已验证过的状态（`knownStates`）并在 `!animator.isActiveAndEnabled` 时直接跳过，缺失提示也按状态去重（`warnedMissingStates`），所以拆机时不再刷警告；真缺状态时仍会报一次并带上控制器名（用 `AC_W_MGX5` 换控制器实测：两个缺失状态各报 1 次，第三次同一状态静默）。
 - Blender 5.2 相关：`Action` 不再直接暴露 `fcurves`（改插值要走 `preferences.edit.keyframe_new_interpolation_type`）；`bake_anim_use_all_actions=True` 实测导不出任何 take，必须用 NLA 轨道导出；join 时要先建一个原点处的空对象当目标，否则会继承第一个部件的旋转/非等比缩放。
-- XM777 特效接入（2026-10-30）：新增 `Assets/Scripts/TowerDefense/XM777VfxPlayback.cs`，由 `XM777Trap.FireAt` 在实际炮口触发 `muzzleEffectPrefab`，由 `Detonate` 在预测落点触发 `impactEffectPrefab`；特效播放完成后自动销毁，放置预览因 `XM777Trap.enabled = false` 不会触发。伤害、待命中记录、3 秒射击间隔和目标筛选未改。
-- 特效生成器为 `Assets/Editor/XM777VfxAuthoring.cs`，菜单 `Tools/塔防/生成 XM777 特效预制体`；正式资源在 `Assets/Prefabs/Effects/XM777_Muzzle.prefab`、`XM777_Impact.prefab`，含火焰、烟雾与水平冲击波环。`XM777TrapAuthoring.CreateAssets` 会先生成/刷新特效并把两个预制体引用写入 `Assets/Prefabs/XM777.prefab`。
+- XM777 特效接入（2026-10-30）：新增 `Assets/Scripts/TowerDefense/Traps/XM777VfxPlayback.cs`，由 `XM777Trap.FireAt` 在实际炮口触发 `muzzleEffectPrefab`，由 `Detonate` 在预测落点触发 `impactEffectPrefab`；特效播放完成后自动销毁，放置预览因 `XM777Trap.enabled = false` 不会触发。伤害、待命中记录、3 秒射击间隔和目标筛选未改。
+- 特效生成器为 `Assets/Editor/Traps/XM777VfxAuthoring.cs`，菜单 `Tools/塔防/生成 XM777 特效预制体`；正式资源在 `Assets/Prefabs/Effects/XM777_Muzzle.prefab`、`XM777_Impact.prefab`，含火焰、烟雾与水平冲击波环。`XM777TrapAuthoring.CreateAssets` 会先生成/刷新特效并把两个预制体引用写入 `Assets/Prefabs/XM777.prefab`。
 - XM777 特效中间验证目录为 `C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\vfx\`；EditMode 回归 `42/42 PASS`，XML：`C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\vfx\tests\20261030-193839-918\editmode-results.xml`。最终接线校验日志：`C:\Users\ASUS\Desktop\陷阱素材文件夹\XM777\vfx\normal-validation-final.log`，输出 `XM777_PRESENTATION_PASS`。未进行主场景人工 PlayMode 操作验收。
 
 - XM777 target selection fix (2026-10-31): retain the locked living target except when it moves inside MinimumRange; then search again for the nearest visible ground enemy in artillery range. Regression ReplacesTooCloseTargetWithAnotherEnemyInArtilleryRange passed. The XM777 suite ran 52/53; the remaining failure was GeneratedEffectsAndXm777PrefabReferencesAreWired (impact reference expected XM777_Impact, actual Explosion1).
@@ -2277,24 +2283,24 @@
 
 ### 哨戒机枪四级密集阵分支（2026-10-31）
 
-- 新增 `Assets/Scripts/TowerDefense/PhalanxAutoCannon.cs`：50 m 射程、空中优先、无空中目标时选地面目标，50 发/秒，基础单发伤害 0.5，命中使用 `TrapDamageType.Bullet`。
-- 新增 `Assets/Scripts/TowerDefense/SentryPhalanxBranchAdapter.cs`：保留原 `TrapInstance`，监听升级状态，在 `auto_sentry_turret` 四级 `phalanx` 分支原地切换哨戒逻辑、密集阵视觉和 `PhalanxTurretRig`。
+- 新增 `Assets/Scripts/TowerDefense/Traps/PhalanxAutoCannon.cs`：50 m 射程、空中优先、无空中目标时选地面目标，50 发/秒，基础单发伤害 0.5，命中使用 `TrapDamageType.Bullet`。
+- 新增 `Assets/Scripts/TowerDefense/Traps/SentryPhalanxBranchAdapter.cs`：保留原 `TrapInstance`，监听升级状态，在 `auto_sentry_turret` 四级 `phalanx` 分支原地切换哨戒逻辑、密集阵视觉和 `PhalanxTurretRig`。
 - `Assets/Resources/TrapUpgradeCatalog.asset` 已加入集成分支 `phalanx`，默认四级分支价格为基础价格的 1.5 倍；`TrapUpgradeRuntime` 注册分支效果适配器。
 - `Assets/Prefabs/AutoSentryTurret.prefab` 的分支适配器从 `Resources/PhalanxVisual` 实例化分支外观，原 `TrapInstance` 持续拥有占格和耐久。
 - 分支、选卡和转向回归源码位于 `Tests~/Editor`。用 `RunEnemyDamageResistanceTests.ps1 -Fixtures SentryPhalanxMenuRegressionTests,SentryPhalanxBranchTests,PhalanxTurretRigTests` 暂存并运行 EditMode 回归。
 ### XM777 四级 RG777「雷锤」分支（2026-10-31）
 
-- `Assets/Scripts/TowerDefense/RG777BranchAdapter.cs` 注册 `xm777/rg777` 分支并在原陷阱实例上切换模型；`TrapInstance`、陷阱等级/血量和 `XM777Trap` 的待命中炮弹均保留。离开分支时恢复 XM777 原显示与瞄准 rig。
-- `Assets/Editor/RG777BranchAuthoring.cs` 生成 `Assets/Resources/RG777Visual.prefab`，配置 `Assets/Resources/TrapUpgradeCatalog.asset` 的四级分支，并给 `Assets/Prefabs/XM777.prefab` 挂接分支适配器。之后重建 XM777 时会自动保留这条接线。
+- `Assets/Scripts/TowerDefense/Traps/RG777BranchAdapter.cs` 注册 `xm777/rg777` 分支并在原陷阱实例上切换模型；`TrapInstance`、陷阱等级/血量和 `XM777Trap` 的待命中炮弹均保留。离开分支时恢复 XM777 原显示与瞄准 rig。
+- `Assets/Editor/Traps/RG777BranchAuthoring.cs` 生成 `Assets/Resources/RG777Visual.prefab`，配置 `Assets/Resources/TrapUpgradeCatalog.asset` 的四级分支，并给 `Assets/Prefabs/XM777.prefab` 挂接分支适配器。之后重建 XM777 时会自动保留这条接线。
 - RG777 参数由 `XM777Trap` 按已提交的分支状态切换：水平射程 5–200 m、炮管仰角线性 0–30°、发射间隔 2 秒；单发基础伤害固定为 `BaseExplosionDamage * 5`（XM777 一级状态 45 × 5 = 225），发射时写入待命中记录。
-- `Assets/Editor/RG777MaterialAuthoring.cs` 将 RG777 FBX 的 9 个材质槽绑定至 `Assets/Models/RG777/Materials/` 下 URP/Lit 材质；`RG777TrapPreview` 从最终分支预制体输出四视图至 `C:\Users\ASUS\Desktop\陷阱素材文件夹\RG777\integration\preview\`。
+- `Assets/Editor/Traps/RG777MaterialAuthoring.cs` 将 RG777 FBX 的 9 个材质槽绑定至 `Assets/Models/RG777/Materials/` 下 URP/Lit 材质；`RG777TrapPreview` 从最终分支预制体输出四视图至 `C:\Users\ASUS\Desktop\陷阱素材文件夹\RG777\integration\preview\`。
 - 验证：项目 Unity `6000.6.7f1`，`RunXM777TrapTests.ps1` **63/63 PASS**（含 RG777 射程、角度、冷却、伤害与升级时冷却切换用例）；`RG777BranchAuthoring.ValidateIntegrationBatch` 校验完整升级目录、XM777 特效引用、RG777 rig 和 URP 材质，并实际验证分支模型切换/恢复；`RG777TrapPreview.RenderPreviewBatch -WithGraphics` 成功。未执行主场景人工 PlayMode 验收或完整 Player 构建。
 
 ## 双层设施地图场景（2026-11-16）
 
 - 新场景 `Assets/Scenes/DOUBLE_LAYER_FACILITY.unity` 已加入 `EditorBuildSettings`，通过既有 `MapSceneCatalog` 在地图选择页显示；原 `THREE_ROUTE_MERGE_MAP` 场景保持不变。
-- 地图源快照：`Assets/Editor/MapSources/double-layer-facility.json`，与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 内容一致。位于 Editor 目录，避免作为运行时资源打包。原 JSON 中的 Unity 玩法映射保留，生成时仅在内存中过滤。
-- 生成器 `Assets/Editor/DoubleLayerFacilityAuthoring.cs`，菜单 `MapForge/Build Double Layer Facility (Geometry Only)` / 批处理 `DoubleLayerFacilityAuthoring.Build`。复用 `MapForgeSceneOrganization.Create` 的层级、图元尺寸、碰撞和材质导入，不走默认导入器的波次/网格生成；重建已有目标场景前备份至桌面 `DoubleLayerFacility/backup/<时间戳>`。
+- 地图源快照：`Assets/Editor/MapForge/MapSources/double-layer-facility.json`，与 `C:\MapForge\wwwroot\examples\double-layer-facility.json` 内容一致。位于 Editor 目录，避免作为运行时资源打包。原 JSON 中的 Unity 玩法映射保留，生成时仅在内存中过滤。
+- 生成器 `Assets/Editor/Facility/DoubleLayerFacilityAuthoring.cs`，菜单 `MapForge/Build Double Layer Facility (Geometry Only)` / 批处理 `DoubleLayerFacilityAuthoring.Build`。复用 `MapForgeSceneOrganization.Create` 的层级、图元尺寸、碰撞和材质导入，不走默认导入器的波次/网格生成；重建已有目标场景前备份至桌面 `DoubleLayerFacility/backup/<时间戳>`。
 - 本阶段只含地图几何、碰撞、光照和玩家出生相机；隐藏 spawnpoints/pathnodes 编辑辅助标记，过滤 EnemyCore、EnemySpawnPoint、MapForgePathNode、触发器、NavMesh 及陷阱网格映射。红色核心保留为装饰。暂未实现陷阱、怪物寻路网格或刷怪。
 - 玩家沿用 `FirstPersonPlayerBootstrap` / `Resources/FPSPlayer`。出生相机 `(0,1.7,-32)` 朝 +Z，启动时落地到一层；保留全部原始楼梯几何，添加两条不可见 BoxCollider 斜坡来跨越 0.4 m 台阶，连接 y=0 与 y=6.4 的二层楼板。12 盏无阴影点光源补足一层室内光照。
 - 校验 `DoubleLayerFacilityAuthoring.ValidateSavedScene`：194 个 MapForge 对象、188 个 Renderer、190 个 Collider（含禁用的辅助几何碰撞器）；出生净空、楼梯表面高度、地图列表注册、无玩法组件通过。使用 FPSPlayer 真实 CharacterController 的尺寸、stepOffset/slopeLimit/skinWidth，在编辑器内模拟 Move，上下两侧楼梯均通过 `FACILITY_STAIRS_PASS`；临时探针在 finally 销毁，不写入场景。
@@ -2340,13 +2346,13 @@
 - 音效为原创程序合成的发射、弹体飞行啸声与爆炸 WAV，生成源、日志和 Unity 渲染预览位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\ThunderFoundryBoss\MortarEffects\`。Unity 6000.6.12f1 下生成首领预制体与预览通过，尚未进行人工 Play Mode 音画验收。
 ## 2026-12-13 机械蜘蛛炮兵型游戏接入
 
-- `Assets/Editor/MechanicalSpiderAuthoring.cs` 增加炮兵预制体生成入口，使用 `Assets/Models/ArtillerySpider/ArtillerySpider.fbx` 生成 `Assets/Resources/ArtillerySpider.prefab`，并把 `Cannon_57mm_Turret` 绑定到远程攻击组件。普通机械蜘蛛生成路径保持可用。
-- `Assets/Scripts/TowerDefense/ArtillerySpiderCombat.cs` 负责炮兵索敌与攻击：20 米内选择玩家或可被敌人攻击的陷阱，命中点 0.75 米内造成 2 点范围伤害，开火冷却 2 秒。开火停步 0.35 秒后，5 米外在冷却期间继续沿任务路线前进；进入 5 米后持续停步并按冷却射击。
+- `Assets/Editor/Enemies/MechanicalSpiderAuthoring.cs` 增加炮兵预制体生成入口，使用 `Assets/Models/ArtillerySpider/ArtillerySpider.fbx` 生成 `Assets/Resources/ArtillerySpider.prefab`，并把 `Cannon_57mm_Turret` 绑定到远程攻击组件。普通机械蜘蛛生成路径保持可用。
+- `Assets/Scripts/TowerDefense/Enemies/ArtillerySpiderCombat.cs` 负责炮兵索敌与攻击：20 米内选择玩家或可被敌人攻击的陷阱，命中点 0.75 米内造成 2 点范围伤害，开火冷却 2 秒。开火停步 0.35 秒后，5 米外在冷却期间继续沿任务路线前进；进入 5 米后持续停步并按冷却射击。
 - `DoubleLayerFacilityAuthoring.Gameplay.cs` 将设施波次中原机械蜘蛛入口改为炮兵预制体；`MechanicalSpiderAuthoring.BuildAndIntegrateArtillery` 重建预制体和雷鸣工厂波次。
 - Unity 6000.6.12f1 批处理生成与 `DoubleLayerFacilityAuthoring.UpdateFacilityWaves` 场景验证通过，场景波次 YAML 已引用炮兵资源。未执行人工 Play Mode 战斗验收。
 ## 2026-12-14 TF-04 Boss 登场电影镜头与控制冻结
 
-- `TF04BossEntranceCinematic` 新增独立电影摄像机，按停电远景、外围弹道打击、巡航导弹跟拍、迫击炮、烟幕显形、飓风编队、首领推进、遥控站扫描、右前足砸地和电磁炮充能组织全流程；详细分镜见 `docs/TF04_BOSS_ENTRANCE_STORYBOARD.md`。
+- `TF04BossEntranceCinematic` 新增独立电影摄像机，按停电远景、外围弹道打击、巡航导弹跟拍、迫击炮、烟幕显形、飓风编队、首领推进、遥控站扫描、右前足砸地和电磁炮充能组织全流程；详细分镜见 `docs/level/TF04_BOSS_ENTRANCE_STORYBOARD.md`。
 - `BossEntranceCinematicState.IsPlaying` 为全局控制门。演出期屏蔽第一人称/无人机输入并停用玩家移动、射击与无人机飞行脚本。演出期暂停所有活动陷阱实例上的行为脚本，结束或演出组件销毁时按原状态恢复；摄像机和音频监听也按原启用状态恢复。
 - Boss 登场演出期间禁用场景内所有 Canvas，包括演出期间新建的 Canvas；演出正常结束、组件禁用或销毁时，按各 Canvas 原启用状态恢复。
 - 首领在无人机揭示后沿既有任务路线前进一小段，再展示遥控站与砸地。导弹、烟幕、裂纹和无人机编队仍由运行时代码生成。
@@ -2358,13 +2364,13 @@
 
 ## 2026-12-15 RedMantle 接入
 
-- 新增 `Assets/Scripts/TowerDefense/RedMantleStateMachine.cs`：小跑（默认）→ 贴身左右挥刀（自动交替）→ 玩家进入前方 10m / 60° 半角扇形累计 2s 后停步双刀前摇 2s → 以 2 倍小跑速度沿 `MonsterPathFollower.PathGrid` 追击并跳斩，追击超过 10s 或玩家离开通行网格/死亡时回小跑并进入 5s 锁定冷却。动作通过 `Animator` / `Animation` 触发器和 `StateChanged`、`AnimationRequested`、`MeleeSwingStarted`、`MeleeHit`、`JumpSlashStarted`、`JumpSlashImpact` 预留，未制作实际动作资源。
-- `MonsterSpeciesCatalog.RedMantle` 当前暂定生命 180、攻击 18、间隔 1.2s、小跑 2.5m/s；`Assets/Editor/RedMantleAuthoring.cs` 生成 `Assets/Resources/RedMantle.prefab`（复用 `Assets/Models/RedMantle/RM_Alloy.mat`）。`EnemySpawnPoint` 不再给 RedMantle 额外挂 `GroundEnemyCombat`。
+- 新增 `Assets/Scripts/TowerDefense/Enemies/RedMantleStateMachine.cs`：小跑（默认）→ 贴身左右挥刀（自动交替）→ 玩家进入前方 10m / 60° 半角扇形累计 2s 后停步双刀前摇 2s → 以 2 倍小跑速度沿 `MonsterPathFollower.PathGrid` 追击并跳斩，追击超过 10s 或玩家离开通行网格/死亡时回小跑并进入 5s 锁定冷却。动作通过 `Animator` / `Animation` 触发器和 `StateChanged`、`AnimationRequested`、`MeleeSwingStarted`、`MeleeHit`、`JumpSlashStarted`、`JumpSlashImpact` 预留，未制作实际动作资源。
+- `MonsterSpeciesCatalog.RedMantle` 当前暂定生命 180、攻击 18、间隔 1.2s、小跑 2.5m/s；`Assets/Editor/Enemies/RedMantleAuthoring.cs` 生成 `Assets/Resources/RedMantle.prefab`（复用 `Assets/Models/RedMantle/RM_Alloy.mat`）。`EnemySpawnPoint` 不再给 RedMantle 额外挂 `GroundEnemyCombat`。
 - 雷鸣工厂 `DoubleLayerFacilityAuthoring.Gameplay.cs` 第 7 波中路混刷 1 只 RedMantle，并新增 `DoubleLayerFacilityAuthoring.UpdateFacilityRedMantleWave` 定向更新场景。Unity 6000.6.12f1 生成与校验通过，`RedMantleStateMachineTests` 5/5 通过（`C:\Users\ASUS\Desktop\陷阱素材文件夹\RedMantle\test-results\20261215-173451-701\editmode-results.xml`）。尚未人工 Play Mode 战斗与动作资源验收。
 
 ## 台风无人机 Typhoon Drone（2026-12-19）
 
-- 新增 `Assets/Editor/TyphoonDroneAuthoring.cs`，从 `HurricaneDroneEnemy` 预制体复制飞行、动画、索敌与生成接线，替换为 `Assets/Resources/TyphoonDroneEnemy.prefab`。`MonsterSpeciesCatalog.TyphoonDrone` 注册生命 1000、移速 3.4 m/s、攻击冷却 3.2 s；第 15 波雷鸣工厂正面左侧入口混刷 1 只台风，替换原有 1 只飓风，总数不变。
+- 新增 `Assets/Editor/Enemies/TyphoonDroneAuthoring.cs`，从 `HurricaneDroneEnemy` 预制体复制飞行、动画、索敌与生成接线，替换为 `Assets/Resources/TyphoonDroneEnemy.prefab`。`MonsterSpeciesCatalog.TyphoonDrone` 注册生命 1000、移速 3.4 m/s、攻击冷却 3.2 s；第 15 波雷鸣工厂正面左侧入口混刷 1 只台风，替换原有 1 只飓风，总数不变。
 - `HurricaneDroneEnemy` / `HurricaneDroneRound` 增加可选范围弹体参数。台风 60mm 电磁炮使用 50 m/s、2 m 半径、命中点最大 80，距离线性衰减，灰蓝色 TrailRenderer 独立于来源无人机。飓风参数与行为保持 30 m/s、6 点单体伤害、无范围伤害。
 - 外观源文件、贴图、Blender 脚本、预览与验证日志归档到 `C:/Users/ASUS/Desktop/陷阱素材文件夹/TyphoonDrone/versions/v000001/`。模型沿用飓风骨架与动画，增加灰蓝数字迷彩、分层装甲、每个升力风扇 16 片叶片及双导轨电磁炮。
 - Unity 6000.6.12f1 通过 `TYPHOON_PREFAB_PASS`、`DOUBLE_LAYER_FACILITY_VALIDATION_PASS`、`TYPHOON_FACILITY_INTEGRATION_PASS`。隔离 Play Mode 29 项检查通过，覆盖第 15 波实际混刷、飞行移动、索敌开火、50 m/s 实测速率、80/40/0 范围伤害、玩家受击、死亡与尾迹回收。未进行完整人工通关或打包验收。
@@ -2381,7 +2387,7 @@
 - `EnemyPool` 在停用的池根下创建冷实例和预热库存。`EnemySpawnPoint` 在停用状态写入本次身份、配置血量、绑定路线和战斗组件，租约登记后才激活。`Spawned` 观察到已接线的活动对象，初始化时已经到达核心的敌人随后结算漏怪。
 - `EnemyInstance.OnDisable` 将被外部停用的租约立即转入回收流程，只结算一次 `Despawned`。Unity 完成停用回调后再移回池根，期间已退场的血量组件忽略伤害和索敌。延后回收校验 `LeaseVersion`，关闭池时清理待回收对象。
 - 生成与归还时序的隔离 Play Mode 通过 133 项断言，已有 `EnemyPoolTests` 8/8 通过。探针和验证记录位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyPool/lifecycle-order-20261220/`。
-- 新增 `Assets/Scripts/TowerDefense/EnemyPool.cs`：按（预制体, MonsterType）分池管理空闲/租用、`Warm` 预热、`MaxIdlePerPool=24` / `MaxTotalPerPool=64` 限额、溢出回退原创建路径、重复归还拒绝、重置失败淘汰、`ClosePool` 与场景卸载清理及统计快照；组件通过 `IEnemyPoolResettable.ResetForPool` 清理每轮状态。
+- 新增 `Assets/Scripts/TowerDefense/Enemies/EnemyPool.cs`：按（预制体, MonsterType）分池管理空闲/租用、`Warm` 预热、`MaxIdlePerPool=24` / `MaxTotalPerPool=64` 限额、溢出回退原创建路径、重复归还拒绝、重置失败淘汰、`ClosePool` 与场景卸载清理及统计快照；组件通过 `IEnemyPoolResettable.ResetForPool` 清理每轮状态。
 - `EnemySpawnPoint.CreateEnemy` 先走对象池（首领、AfterThunder、SelfDestruct 模板回退原路径）；`EnemyHealth` 死亡、`EnemyInstance` 到达、`BombHoundEnemy` 自爆与 `GameFlowManager` 开发跳波改为退役归还。`EnemyInstance` 新增 `LeaseVersion` 与 `ResetForPool`，统一重置实例字段、血量（保护/减速/燃烧）、`MonsterPathFollower` 运行标志和各敌人组件状态；`AutoSentryTurret`、`MissileLauncherTurret`、`MissileLauncherWeapon`、`MissileProjectile` 的缓存目标按 `LeaseVersion` 校验。
 - 地刺的前后足点与同次攻击去重按 `EnemyHealth` 和 `LeaseVersion` 记录，共享足点在结算前复核租约。喷火器按租约去重并在直伤回调后复核燃烧对象。喉灯与 XM777 在目标换租后重新索敌、重置测速，喉灯同时取消旧充能。实际归还并重租同一实例的隔离 Play Mode 回归通过 45 项断言，探针和日志在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyPool/trap-lease-regression/`。
 - 验证：`Tests~/Editor/EnemyPoolTests.cs` 8/8 通过（`C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyPool/tests/20261220-173855-312/editmode-results.xml`）；PlayMode `EconomyAcceptanceTests` 已验证实景击杀、漏怪、空闲实例忽略伤害与复用，原失败项为既有波次计数断言（非池化修改导致）。4 项既有测试夹具失配记录见 `.workbuddy/memory/2026-12-20.md`。

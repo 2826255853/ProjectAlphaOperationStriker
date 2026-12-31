@@ -9,6 +9,8 @@
 
 后续在本工程开展编辑前，先读取 `docs/PROJECT_MEMORY.md`，再按任务读取对应源码。该文件记录模块入口、数据流、验证方式与重装后的环境状态。代码和当前配置优先于历史记录。完成涉及架构、工作流或环境变化的任务后，同步更新相关记忆，避免重复全量探索。
 
+目录归属见 `docs/PROJECT_STRUCTURE.md`：`Assets/Scripts/FPS` 分 `Player/Weapons/Drone/UI/Audio`，`Assets/Scripts/TowerDefense` 分 `Core/Enemies/Traps/Facility/UI/BossTF04/AfterThunder/Tests`，`Assets/Editor` 分 `MapForge/Facility/Cinematics/TF04Boss/Enemies/Traps/Level/UI/Player/Tools/Tests`（地图源在 `Assets/Editor/MapForge/MapSources/`，编辑期舞台在 `Assets/Scenes/Dev/AfterThunderStage.unity`），`docs` 按用途分 `design/systems/cinematics/level/plans`。新增文件按所在模块归类，移动资源时连同 `.meta` 一起移动。
+
 项目说明、策划案和开发记录放在 `docs/`。第三方文档归档到 `docs/ThirdParty/`。Unity 读取的文本资源和随游戏打包的字体许可保留在资源目录。
 
 ## 首要目标：尽早产出文件修改
@@ -44,7 +46,7 @@
 - `Assets/KINEMATION` 与 `Assets/TextMesh Pro` 的 Essential Resources 随仓库检出，保留原 `.meta` 中的 GUID。更新 TMP 基础资源时，以项目 Unity 编辑器内置 `com.unity.ugui` 附带的资源包为准；`Examples & Extras` 可在本地按需导入。
 - 游戏场景：`Assets/Scenes/DOUBLE_LAYER_FACILITY.unity`（雷鸣工厂）。
 - 代码目录：`Assets/Scripts/FPS`、`Assets/Scripts/TowerDefense`、`Assets/Editor`。
-- 近期新增能力（2026-09）：**空中出怪口**（场景对象名 `Enemy Spawn Flying`，默认怪物预制体 `Assets/Resources/HurricaneDroneEnemy.prefab`，通用入口由 `Assets/Editor/FlyingSpawnPointAuthoring.cs` 放置；飞行移动走 `MonsterPathFollower.InitializeFlying`，不走怪物路径网格）、**打开陷阱菜单时锁定玩家视角**（判据 `TrapSelectionMenu.CursorOwned`，`FirstPersonController` / `FPSPackagePlayerMotion` 两份 `UpdateCursor` 都尊重它）、**瞄准陷阱显示血条**（`Assets/Scripts/TowerDefense/TrapHealthBarUI.cs`）、**双联导弹发射器对空陷阱**（`Assets/Scripts/TowerDefense/MissileLauncher*.cs` + `MissileProjectile` / `MissileAimSolver`，瞄准拦截点、默认只打飞行怪）与 **MapForge「Send to Unity」实时同步**（`Assets/Editor/MapForgeLiveSync.cs` ↔ `C:\MapForge\MapForgeSync.cs`，走 `MapForgeSync/mail/pending.json`，只就地改写变过的对象，不会删掉手工加的空中出怪口）。细节见 `.agents/skills/alpha-striker-unity/SKILL.md`。
+- 近期新增能力（2026-09）：**空中出怪口**（场景对象名 `Enemy Spawn Flying`，默认怪物预制体 `Assets/Resources/HurricaneDroneEnemy.prefab`，通用入口由 `Assets/Editor/Level/FlyingSpawnPointAuthoring.cs` 放置；飞行移动走 `MonsterPathFollower.InitializeFlying`，不走怪物路径网格）、**打开陷阱菜单时锁定玩家视角**（判据 `TrapSelectionMenu.CursorOwned`，`FirstPersonController` / `FPSPackagePlayerMotion` 两份 `UpdateCursor` 都尊重它）、**瞄准陷阱显示血条**（`Assets/Scripts/TowerDefense/UI/TrapHealthBarUI.cs`）、**双联导弹发射器对空陷阱**（`Assets/Scripts/TowerDefense/MissileLauncher*.cs` + `MissileProjectile` / `MissileAimSolver`，瞄准拦截点、默认只打飞行怪）与 **MapForge「Send to Unity」实时同步**（`Assets/Editor/MapForge/MapForgeLiveSync.cs` ↔ `C:\MapForge\MapForgeSync.cs`，走 `MapForgeSync/mail/pending.json`，只就地改写变过的对象，不会删掉手工加的空中出怪口）。细节见 `.agents/skills/alpha-striker-unity/SKILL.md`。
 - Blender 生成/导出脚本（`*.py`）与 Unity 运行时代码无关；按下面的文件放置规范，它们应放在桌面「陷阱素材文件夹」而不是仓库根目录。
 
 ### 陷阱外形设计规范

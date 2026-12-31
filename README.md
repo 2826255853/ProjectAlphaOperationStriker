@@ -36,10 +36,10 @@
 
 ## 工程入口
 
-- 玩家控制、第一人称枪械、无人机与作战大厅见 [Assets/Scripts/FPS](Assets/Scripts/FPS)。
-- 敌人、波次、寻路、布防网格、陷阱升级与对局存档见 [Assets/Scripts/TowerDefense](Assets/Scripts/TowerDefense)。
-- MapForge 导入与实时同步、地图和预制体生成工具见 [Assets/Editor](Assets/Editor)。
+- 玩家控制、第一人称枪械、无人机与作战大厅见 [Assets/Scripts/FPS](Assets/Scripts/FPS)，下分 `Player/`、`Weapons/`、`Drone/`、`UI/`、`Audio/`。
+- 敌人、波次、寻路、布防网格、陷阱升级与对局存档见 [Assets/Scripts/TowerDefense](Assets/Scripts/TowerDefense)，下分 `Core/`、`Enemies/`、`Traps/`、`Facility/`、`UI/`、`BossTF04/`、`AfterThunder/`。
+- MapForge 导入与实时同步、地图和预制体生成工具见 [Assets/Editor](Assets/Editor)，按模块分为 `MapForge/`、`Facility/`、`Cinematics/`、`TF04Boss/`、`Enemies/`、`Traps/`、`Level/`、`UI/`、`Player/`、`Tools/`、`Tests/`。
 - 正式模型和随附贴图见 [Assets/Models](Assets/Models)。
-- 开发记录、生成入口与验证方法见 [项目记忆](docs/PROJECT_MEMORY.md)。
+- 文档按用途分在 `docs/design/`、`docs/systems/`、`docs/cinematics/`、`docs/level/`、`docs/plans/`；开发记录、生成入口与验证方法见 [项目记忆](docs/PROJECT_MEMORY.md)，目录归属与移动清单见 [目录结构说明](docs/PROJECT_STRUCTURE.md)。
 
 仓库保留 Unity `.meta` 文件以维护资源 GUID。Unity 缓存、日志、IDE 生成文件、模型备份和 TMP 示例按 Git 忽略规则管理。

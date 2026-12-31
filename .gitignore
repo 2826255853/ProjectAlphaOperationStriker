@@ -37,6 +37,9 @@
 /docs/ThirdParty/KINEMATION/
 /docs/ThirdParty/TextMesh Pro/
 
+# 归档的历史构建/导入日志
+/archive/
+
 # Local backups and credentials
 *.blend[0-9]*
 *.blend[0-9]*.meta

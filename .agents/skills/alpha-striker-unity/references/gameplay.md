@@ -32,16 +32,16 @@
 1. **不要给飞行怪加 `GroundEnemyCombat`。** 近战追击依赖网格可达性，飞行怪应在战斗中缺席（`FlyingSpawnPointTests.FlyingEntranceSpawnsAirborneMonsters` 会断言 `GroundEnemyCombat == null`）。
 2. **沿用飓风无人机预制体。** 飞行出怪口未设置逐波或入口预制体时，`EnemySpawnPoint` 用 `DefaultFlyingEnemyResourceName` 从 Resources 加载。双层设施的生成器为四个飞行入口和逐波条目显式指定同一预制体。
 
-覆盖这两点的编辑期测试：`Assets/Editor/FlyingSpawnPointTests.cs`、`Assets/Editor/GroundEnemyCombatTests.cs`（真机跑法见 [references/unity-editor.md](unity-editor.md)）。
+覆盖这两点的编辑期测试：`Assets/Editor/Tests/FlyingSpawnPointTests.cs`、`Assets/Editor/Tests/GroundEnemyCombatTests.cs`（真机跑法见 [references/unity-editor.md](unity-editor.md)）。
 
 ### 飓风无人机（默认飞行怪物）
 
-无人机（`Assets/Models/HurricaneDrone/HurricaneDrone.fbx`，美术交付说明在 `docs/HURRICANE_DRONE_HANDOFF.md`）现在既是表现预制体，也是一套**完整的飞行怪物**：
+无人机（`Assets/Models/HurricaneDrone/HurricaneDrone.fbx`，美术交付说明在 `docs/systems/HURRICANE_DRONE_HANDOFF.md`）现在既是表现预制体，也是一套**完整的飞行怪物**：
 
 - 表现件 `Assets/Prefabs/HurricaneDrone.prefab`（`HurricaneDroneUnit` 只管动画）；飞行怪物 `Assets/Resources/HurricaneDroneEnemy.prefab` = 表现件 + `EnemyHealth`(260) + `MonsterPathFollower`(flying, 速度 3.4, 高度 10) + `HurricaneDroneEnemy`。两者都由 `HurricaneDroneAuthoring.CreateAll` 重建，**手改预制体会被覆盖**。
-- `Assets/Scripts/TowerDefense/HurricaneDroneEnemy.cs` 是玩法层：按位移/偏航切 `FlyForward`/`BankTurn`/`Hover`（攻击态不抢），索敌后悬停播 `HD_Attack`，`OnGunFire` 动画事件逐发结算（陷阱 `TrapInstance.TakeDamage`、玩家 `PlayerHealth.TakeDamage`），不造弹丸、不套 `MissileAimSolver`。位移仍只有 `InitializeFlying` 一条分支。
+- `Assets/Scripts/TowerDefense/Enemies/HurricaneDroneEnemy.cs` 是玩法层：按位移/偏航切 `FlyForward`/`BankTurn`/`Hover`（攻击态不抢），索敌后悬停播 `HD_Attack`，`OnGunFire` 动画事件逐发结算（陷阱 `TrapInstance.TakeDamage`、玩家 `PlayerHealth.TakeDamage`），不造弹丸、不套 `MissileAimSolver`。位移仍只有 `InitializeFlying` 一条分支。
 - **悬停开火必须 `follower.enabled = false`**：`CombatMovementPaused` 只在 `followingCombatPath` 时生效，对飞行分支无效；而 follower 的 Update 会朝航点转体，与开火朝向互相抢。
-- 出怪口由 `Assets/Editor/HurricaneDroneSpawnAuthoring.cs` 幂等维护（场景对象 `Enemy Spawn Flying Drone`，挂在 `MapForgeWorld` 下）。**坑**：`ApplyModifiedProperties` 会触发 `EnemySpawnPoint.OnValidate → EnsureWaveSpawnData`，用当时的 `enemiesPerWave`（默认 10）补默认逐波条目，所以逐波设置要在基础字段之后用第二遍 `SerializedObject` 重写。
+- 出怪口由 `Assets/Editor/Enemies/HurricaneDroneSpawnAuthoring.cs` 幂等维护（场景对象 `Enemy Spawn Flying Drone`，挂在 `MapForgeWorld` 下）。**坑**：`ApplyModifiedProperties` 会触发 `EnemySpawnPoint.OnValidate → EnsureWaveSpawnData`，用当时的 `enemiesPerWave`（默认 10）补默认逐波条目，所以逐波设置要在基础字段之后用第二遍 `SerializedObject` 重写。
 - `HurricaneDroneAuthoring.ProbeEnemyPrefabBatch` 校验飞行敌人预制体。`HurricaneDroneSpawnAuthoring.ValidateBatch` 在已打开的场景中校验该工具创建的专用入口。雷鸣工厂的四个空中出怪口由 `DoubleLayerFacilityAuthoring.ValidateSavedScene` 验证。
 
 ### 陷阱菜单锁定玩家视角（2026-09 新增）
@@ -54,7 +54,7 @@
 
 ### 瞄准陷阱时显示陷阱血条（2026-09 新增）
 
-准星对准某个已放置的陷阱时，屏幕会叠一条血条（陷阱名 + 当前/最大血量 + 血量条）。实现集中在 `Assets/Scripts/TowerDefense/TrapHealthBarUI.cs`：
+准星对准某个已放置的陷阱时，屏幕会叠一条血条（陷阱名 + 当前/最大血量 + 血量条）。实现集中在 `Assets/Scripts/TowerDefense/UI/TrapHealthBarUI.cs`：
 
 - 血量数据源是 `TrapInstance.CurrentHealth` / `MaxHealth`（和 `GroundEnemyCombat` 打陷阱用的是同一个字段），血条不自己存血量。
 - 选靶有两条路：先用 `Physics.Raycast` 从准星打出去（`FirstPersonController` 的射击也用同一套射线），命中解得 `TrapInstance` 就直接用；打空了就用 `TrapHealthBarUI.FindTrapNearRay` 在 `TrapInstance.ActiveTraps` 里挑离射线最近的（阈值 `AimConeRadius = 0.35`），因为生成的炮塔模型**没有 Collider**，只靠射线检测不到。障碍物会把射线距离截断，被挡住的陷阱不会显示。
@@ -68,10 +68,10 @@
 
 | 文件 | 管什么 |
 | --- | --- |
-| `Assets/Scripts/TowerDefense/MissileLauncherTurret.cs` | 两轴旋转 + 选靶（yaw 不限位，pitch 夹在 `MinPitchDegrees = 0` / `MaxPitchDegrees = 75`） |
-| `Assets/Scripts/TowerDefense/MissileLauncherWeapon.cs` | 瞄准判定、齐射、装填 |
-| `Assets/Scripts/TowerDefense/MissileProjectile.cs` | 弹道飞行、近炸/接触/超程引爆、溅射结算（`MissileGuidanceMode`：`ContinuousLeadRefine` 默认，`FrozenLeadShot` 冻结发射瞬间的拦截点） |
-| `Assets/Scripts/TowerDefense/MissileAimSolver.cs` | **唯一的**拦截点预测与速度估计（`MissileVelocityTracker`） |
+| `Assets/Scripts/TowerDefense/Traps/MissileLauncherTurret.cs` | 两轴旋转 + 选靶（yaw 不限位，pitch 夹在 `MinPitchDegrees = 0` / `MaxPitchDegrees = 75`） |
+| `Assets/Scripts/TowerDefense/Traps/MissileLauncherWeapon.cs` | 瞄准判定、齐射、装填 |
+| `Assets/Scripts/TowerDefense/Traps/MissileProjectile.cs` | 弹道飞行、近炸/接触/超程引爆、溅射结算（`MissileGuidanceMode`：`ContinuousLeadRefine` 默认，`FrozenLeadShot` 冻结发射瞬间的拦截点） |
+| `Assets/Scripts/TowerDefense/Traps/MissileAimSolver.cs` | **唯一的**拦截点预测与速度估计（`MissileVelocityTracker`） |
 
 要点：
 
@@ -80,16 +80,16 @@
 - **仰角超限时退化瞄本体，而不是卡死**：迎面高速目标会把拦截点顶到 75° 以上，此时 `TryGetInterceptPoint` 退回瞄敌人当前位置并把 `IsUsingLead` 置 false；若连本体都在限位之上，炮塔就只继续转、**绝不在被夹住的姿态下开火**。改发射条件时别把这个分支砍掉，回归用例是 `LeadFallbackKeepsFiringWhenElevationExceedsPitchLimit`。
 - **导弹不依赖 Collider 结算伤害**：命中判定与溅射在 `MissileProjectile` 里算（用例 `ProjectileAppliesDamageWithoutACollider`）。因此生成的陷阱模型**不需要**加 Collider——这和「陷阱血条要绕射线检测」是同一个原因，不要为了统一而给陷阱模型补物理体。
 - **预制体由编辑器脚本生成，别手搓**：`MissileLauncherTurretAuthoring.CreateLauncherPrefab`（菜单 `Tools/塔防/生成导弹发射器预制体`）从 `Assets/Models/Trap_Base_Disc_Dual_Launcher_Loaded.fbx` 搭 `Yaw Pivot` → `Pitch Pivot` → 炮管层级并存成 `Assets/Prefabs/DualMissileLauncher.prefab`，最后把 `Assets/Resources/DualMissileLauncherLoaded.asset` 与 `Assets/TrapDefinitions/DualMissileLauncherLoaded.asset` 的 `prefab` 字段指过去。批处理入口是 `MissileLauncherTurretAuthoring.CreateLauncherPrefabBatch`。改模型路径或预制体路径要同时改这两个 `const string`。
-- **尾焰（发射特效）**：`Assets/Models/DualMissileExhaust/DualMissileExhaust.fbx`（Blender 源在桌面「陷阱素材文件夹\DualMissileExhaust」）不要手工往预制体里拖。`MissileLauncherTurretAuthoring.CreateLauncherPrefab` 会自动把两组尾焰挂到 `Pitch Pivot` 下：每组只保留自己那根管子的火焰网格（按 `_01` / `_02` 后缀裁剪，重复名带空格序号也认），喷嘴位置用 `Missile_01/02` 的包围盒尾部反推，朝向从模型自身的 `HotGasCore → OuterFlame` 轴算出，所以 Blender 改轴不用改代码。驱动在 `Assets/Scripts/TowerDefense/MissileExhaustFx.cs`：只有 `MissileLauncherWeapon.State == Firing` 时全强度，`lingerAfterLaunchSeconds` 后淡出，`idleScale = 0` 表示平时完全不显示（`Awake` 会先压到静止态，所以预制体里看到火焰、运行时进场不喷是正常的）。FBX 自带的材质是内置 `Standard`，URP 下是品红，生成器会在 `Assets/Models/DualMissileExhaust/Materials/` 生成并指派 4 个 URP Unlit 加法混合材质，别手改回 FBX 材质。
-- 尾焰的看图入口：`MissileExhaustPreview.RenderPreview`（菜单 `Tools/塔防/预览导弹发射器尾焰`），输出到 `%TEMP%\alpha-striker-unity\exhaust-preview`，渲染静止 / 全强度 / 半强度三张；确认挂载数值用 `MissileLauncherTurretAuthoring.ProbeExhaustMount`。回归用例 `Assets/Editor/MissileExhaustFxTests.cs`（两组尾焰各对一根导轨 + 只在开火时可见），跑法 `-runTests -testPlatform EditMode -testFilter MissileExhaustFxTests`。- 需要看图时跑 `MissileLauncherTurretPreview.RenderPreview`（菜单 `Tools/塔防/预览导弹发射器旋转`），它按 6 组 yaw/pitch 渲染预制体并把 PNG 写到 `%TEMP%\alpha-striker-unity\launcher-preview`（它读的是 `DualMissileLauncher.prefab`，找不到会报「请先生成」）。别靠场景视图肉眼判断；要留档的图按规范复制到桌面「陷阱素材文件夹」的对应子目录。
-- **玩家武器伤害按武器区分**：玩家侧命中结算在 `Assets/Scripts/FPS/FirstPersonController.cs` 的 `FPSHitscanShooter`（hitscan 桥，KINEMATION 只管射速/弹药/动画）。伤害公式是 `基础伤害 x 距离衰减 x 目标种类缩放 x 弱点倍率`，全部在纯结构体 `WeaponDamageStats`（`Assets/Scripts/FPS/WeaponDamageProfile.cs`）里算，所以不依赖 KINEMATION 预制体即可单测（用例 `Assets/Editor/WeaponDamageProfileTests.cs`，跑法 `-runTests -testPlatform EditMode -testFilter WeaponDamageProfileTests`）。武器分类两条路径：预制体上有 `WeaponDamageProfile` 组件就用手填值（菜单 `Tools/塔防/给武器预制体写入伤害档案` 会把随包武器的默认档案写进 `Assets/KINEMATION/FPSAnimationPack/Prefabs/*.prefab`）；没有组件就按**预制体名字**走 `WeaponDamageStats.DefaultsFor`，先查 `TryGetKnownClass` 的精确表（AK / ASVal / G3 / MX16A4、MPS5 / PDW90、Drake-12 / Striker-V / KXG12、Kar98k / L96X / SVD / Mk14EBR、M1911 / Kolibri / X18 / Viper-357、MGX5、RPG / DGL50），再退回子串启发式。`FPSPlayer_Settings_Utlimate.asset` 里那 20 把武器全部有精确分类——**新增武器要同步补 `TryGetKnownClass`，否则会掉进 Unknown 用回退伤害（默认 25，衰减曲线取 Unknown 档）**。改公式后同步改 `AmmoDisplayUI` 的 HUD 文案（它显示基础伤害与弱点倍率）。
+- **尾焰（发射特效）**：`Assets/Models/DualMissileExhaust/DualMissileExhaust.fbx`（Blender 源在桌面「陷阱素材文件夹\DualMissileExhaust」）不要手工往预制体里拖。`MissileLauncherTurretAuthoring.CreateLauncherPrefab` 会自动把两组尾焰挂到 `Pitch Pivot` 下：每组只保留自己那根管子的火焰网格（按 `_01` / `_02` 后缀裁剪，重复名带空格序号也认），喷嘴位置用 `Missile_01/02` 的包围盒尾部反推，朝向从模型自身的 `HotGasCore → OuterFlame` 轴算出，所以 Blender 改轴不用改代码。驱动在 `Assets/Scripts/TowerDefense/Traps/MissileExhaustFx.cs`：只有 `MissileLauncherWeapon.State == Firing` 时全强度，`lingerAfterLaunchSeconds` 后淡出，`idleScale = 0` 表示平时完全不显示（`Awake` 会先压到静止态，所以预制体里看到火焰、运行时进场不喷是正常的）。FBX 自带的材质是内置 `Standard`，URP 下是品红，生成器会在 `Assets/Models/DualMissileExhaust/Materials/` 生成并指派 4 个 URP Unlit 加法混合材质，别手改回 FBX 材质。
+- 尾焰的看图入口：`MissileExhaustPreview.RenderPreview`（菜单 `Tools/塔防/预览导弹发射器尾焰`），输出到 `%TEMP%\alpha-striker-unity\exhaust-preview`，渲染静止 / 全强度 / 半强度三张；确认挂载数值用 `MissileLauncherTurretAuthoring.ProbeExhaustMount`。回归用例 `Assets/Editor/Tests/MissileExhaustFxTests.cs`（两组尾焰各对一根导轨 + 只在开火时可见），跑法 `-runTests -testPlatform EditMode -testFilter MissileExhaustFxTests`。- 需要看图时跑 `MissileLauncherTurretPreview.RenderPreview`（菜单 `Tools/塔防/预览导弹发射器旋转`），它按 6 组 yaw/pitch 渲染预制体并把 PNG 写到 `%TEMP%\alpha-striker-unity\launcher-preview`（它读的是 `DualMissileLauncher.prefab`，找不到会报「请先生成」）。别靠场景视图肉眼判断；要留档的图按规范复制到桌面「陷阱素材文件夹」的对应子目录。
+- **玩家武器伤害按武器区分**：玩家侧命中结算在 `Assets/Scripts/FPS/Player/FirstPersonController.cs` 的 `FPSHitscanShooter`（hitscan 桥，KINEMATION 只管射速/弹药/动画）。伤害公式是 `基础伤害 x 距离衰减 x 目标种类缩放 x 弱点倍率`，全部在纯结构体 `WeaponDamageStats`（`Assets/Scripts/FPS/Weapons/WeaponDamageProfile.cs`）里算，所以不依赖 KINEMATION 预制体即可单测（用例 `Assets/Editor/Tests/WeaponDamageProfileTests.cs`，跑法 `-runTests -testPlatform EditMode -testFilter WeaponDamageProfileTests`）。武器分类两条路径：预制体上有 `WeaponDamageProfile` 组件就用手填值（菜单 `Tools/塔防/给武器预制体写入伤害档案` 会把随包武器的默认档案写进 `Assets/KINEMATION/FPSAnimationPack/Prefabs/*.prefab`）；没有组件就按**预制体名字**走 `WeaponDamageStats.DefaultsFor`，先查 `TryGetKnownClass` 的精确表（AK / ASVal / G3 / MX16A4、MPS5 / PDW90、Drake-12 / Striker-V / KXG12、Kar98k / L96X / SVD / Mk14EBR、M1911 / Kolibri / X18 / Viper-357、MGX5、RPG / DGL50），再退回子串启发式。`FPSPlayer_Settings_Utlimate.asset` 里那 20 把武器全部有精确分类——**新增武器要同步补 `TryGetKnownClass`，否则会掉进 Unknown 用回退伤害（默认 25，衰减曲线取 Unknown 档）**。改公式后同步改 `AmmoDisplayUI` 的 HUD 文案（它显示基础伤害与弱点倍率）。
 - 生成的预制体落在 `Assets/Prefabs/DualMissileLauncher.prefab`（**不是** `Assets/Resources/`）：它由 `TrapDefinition` 资产直接引用，不需要 `Resources.Load` 兜底；飞行怪物那套才必须待在 `Resources/`。新增陷阱按各自的引用方式选目录，别照抄。
-- **逐管装填表现（2026-10-30）**：某根管子发射后该位置**空管**，直到装填完毕才重新出现导弹。实现在 `Assets/Scripts/TowerDefense/MissileLauncherReloadVisual.cs`：按管维护 `tubeLoaded[]`，空管时只关该管导弹的 `Renderer.enabled`，**不要** `SetActive(false)`——`Missile_01/02` 同时是发射口和尾焰喷嘴基准，节点停用会丢位置。`MissileLauncherWeapon` 在 `Awake` 里 `ResolveReloadVisual()`（缺组件就自建，旧预制体/场景实例也能生效），发射时按 `NextTubeIndex()` 清空对应管，`reloadRemaining` 归零那一帧 `FinishReload()` 恢复两管；管序固定 `Missile_01` = 0、`Missile_02` = 1，轮换仍由 `missilesLaunchedInSalvo % 2` 决定。生成器 `WireWeapon` 把组件、`reloadVisual` 与 `tubeVisuals` 写进预制体，重生成后复查这两个引用。看图：`MissileLauncherTurretPreview.RenderReloadStatePreview`（菜单 `Tools/塔防/预览导弹装填状态`，批处理需 `-WithGraphics`）渲染两管满装 / 左管空 / 两管空三张 PNG。
-- 回归测试：`Assets/Editor/MissileLauncherTurretTests.cs`（两轴限位、预制体接线的旋转台、原始 FBX 能自建 rig、空中过滤）与 `Assets/Editor/MissileLauncherWeaponTests.cs`（选靶优先级、拦截点领先、齐射两发、装填阻塞、逐管空管与装填恢复、超程引爆、无 Collider 结算）。两者都在 `#if UNITY_INCLUDE_TESTS` 里，跑法 `-runTests -testPlatform EditMode`（可加 `-testFilter MissileLauncher`），或用 `Assets/Editor/RunEnemyDamageResistanceTests.ps1 -Fixtures MissileLauncherWeaponTests,MissileLauncherTurretTests`。
+- **逐管装填表现（2026-10-30）**：某根管子发射后该位置**空管**，直到装填完毕才重新出现导弹。实现在 `Assets/Scripts/TowerDefense/Traps/MissileLauncherReloadVisual.cs`：按管维护 `tubeLoaded[]`，空管时只关该管导弹的 `Renderer.enabled`，**不要** `SetActive(false)`——`Missile_01/02` 同时是发射口和尾焰喷嘴基准，节点停用会丢位置。`MissileLauncherWeapon` 在 `Awake` 里 `ResolveReloadVisual()`（缺组件就自建，旧预制体/场景实例也能生效），发射时按 `NextTubeIndex()` 清空对应管，`reloadRemaining` 归零那一帧 `FinishReload()` 恢复两管；管序固定 `Missile_01` = 0、`Missile_02` = 1，轮换仍由 `missilesLaunchedInSalvo % 2` 决定。生成器 `WireWeapon` 把组件、`reloadVisual` 与 `tubeVisuals` 写进预制体，重生成后复查这两个引用。看图：`MissileLauncherTurretPreview.RenderReloadStatePreview`（菜单 `Tools/塔防/预览导弹装填状态`，批处理需 `-WithGraphics`）渲染两管满装 / 左管空 / 两管空三张 PNG。
+- 回归测试：`Assets/Editor/Tests/MissileLauncherTurretTests.cs`（两轴限位、预制体接线的旋转台、原始 FBX 能自建 rig、空中过滤）与 `Assets/Editor/MissileLauncherWeaponTests.cs`（选靶优先级、拦截点领先、齐射两发、装填阻塞、逐管空管与装填恢复、超程引爆、无 Collider 结算）。两者都在 `#if UNITY_INCLUDE_TESTS` 里，跑法 `-runTests -testPlatform EditMode`（可加 `-testFilter MissileLauncher`），或用 `Assets/Editor/Tests/RunEnemyDamageResistanceTests.ps1 -Fixtures MissileLauncherWeaponTests,MissileLauncherTurretTests`。
 
 ### 贝蒂7号跳雷（地面陷阱，2026-10 改为逐槽装填）
 
-`Assets/Scripts/TowerDefense/Betty7JumpMineTrap.cs` 现在是**四个槽位各一套状态机**，不是整机一个状态机：
+`Assets/Scripts/TowerDefense/Traps/Betty7JumpMineTrap.cs` 现在是**四个槽位各一套状态机**，不是整机一个状态机：
 
 - 装填时间 `cooldownSeconds` 只属于刚起爆的那一颗；其余槽位保持自己的 `Ready`/冷却，`GetMineReloadRemaining(i)` 读的是单个槽位。
 - 开火是"方向择雷"：取 `detectRadius` 内最近的地面怪 → 在已装填槽位里选方位最贴合的那颗（`SelectMineForTarget`，`Vector2.Dot` 最大、同方位再比水平距离）。改方向规则只改这一个函数。
@@ -97,5 +97,5 @@
 - 起爆中心是**被选中那颗跳雷自己的角位**（`MineBlastCenter`），不是陷阱中心；所以"侦测圈内但爆破圈外"的距离判据要按角位算，写回归用例时别再用陷阱中心。
 - `State` 变成所有槽位的聚合态（最活跃优先），`DetonationCount` 是总数，另有 `LastLaunchedMineIndex` / `LastLaunchDirection` / `GetMineState` / `IsMineReady` / `GetMineDetonationCount` 供测试与工具使用。
 - 序列化字段名一个都没改，`Assets/Prefabs/Betty7.prefab` 无需重新生成；改字段名会丢掉预制体里已保存的数值。
-- 回归用例在 `Tests~\Editor\Betty7JumpMineSlotTests.cs`（12 例，含真实预制体四槽接线），跑法：复制到 `Assets/Editor` 后 `Assets/Editor/RunEnemyDamageResistanceTests.ps1 -Fixtures Betty7JumpMineSlotTests`，跑完删除源码与 `.meta`。夹具的怪物必须给高血量：`EnemyHealth` 死亡时调用 `Destroy`，编辑期会报错并留下待销毁对象污染后续 TearDown。
+- 回归用例在 `Tests~\Editor\Betty7JumpMineSlotTests.cs`（12 例，含真实预制体四槽接线），跑法：复制到 `Assets/Editor` 后 `Assets/Editor/Tests/RunEnemyDamageResistanceTests.ps1 -Fixtures Betty7JumpMineSlotTests`，跑完删除源码与 `.meta`。夹具的怪物必须给高血量：`EnemyHealth` 死亡时调用 `Destroy`，编辑期会报错并留下待销毁对象污染后续 TearDown。
 

@@ -1,7 +1,7 @@
 # 计划：双联导弹发射器的实际对空攻击（Dual Missile Launcher – Air Attack）
 
 状态：待实现（本文件是实施计划，代码尚未落地）
-涉及主文件：`Assets/Scripts/TowerDefense/MissileLauncherTurret.cs`（已有，只读结论见下）
+涉及主文件：`Assets/Scripts/TowerDefense/Traps/MissileLauncherTurret.cs`（已有，只读结论见下）
 
 ## 0. 规则集（本计划必须实现的全部行为）
 
@@ -17,7 +17,7 @@
 
 ## 1. 现状（只读确认过的事实）
 
-- `Assets/Scripts/TowerDefense/MissileLauncherTurret.cs` 已完成**纯瞄准**：
+- `Assets/Scripts/TowerDefense/Traps/MissileLauncherTurret.cs` 已完成**纯瞄准**：
   - `MissileTargetFilter`（`AirOnly` / `GroundOnly` / `Any`，默认 `AirOnly`）。
   - `AcquireTarget()` 用 `FindObjectsByType<EnemyInstance>()`，把 `detectionRange` 半径内**离炮塔最近**的合法目标选为 `target`。
   - `IsAirTarget(EnemyInstance)` 静态判据：`MonsterType.Flying` / `MonsterPathFollower.IsFlying` / `EnemySpawnPoint.IsFlyingEntrance`。
@@ -28,8 +28,8 @@
   - `EnemySpawnPoint.Core { get; set; }` → 可以从 `EnemyInstance.SpawnPoint.Core` 拿到该怪正在追的核心，天然支持多核心场景。
   - `MonsterPathFollower.MoveSpeed { get; set; }` 与 `DestinationPosition`；`InitializeFlying` 分支里 `step = toTarget.normalized * moveSpeed * dt`，即**飞行怪是直线朝目标点匀速移动**，转向只影响外观 → R3 的提前量有解析依据。
   - `MonsterPathFollower` **没有暴露 velocity** → 需在武器侧做速度估计（见 3.2）。
-- 参考范式：`Assets/Scripts/TowerDefense/AutoSentryTurret.cs`（`EnemyHealth.TakeDamage` + `Debug.DrawLine` 曳光 + 无弹药限制的射击节奏）。
-- 编辑器侧已有脚手架（未跟踪的新文件）：`Assets/Editor/MissileLauncherTurretAuthoring.cs`（`LauncherPrefabPath = Assets/Prefabs/DualMissileLauncher.prefab`、`LauncherModelPath`、`CreateLauncherPrefab`）、`MissileLauncherTurretTests.cs`、`MissileLauncherTurretPreview.cs`。
+- 参考范式：`Assets/Scripts/TowerDefense/Traps/AutoSentryTurret.cs`（`EnemyHealth.TakeDamage` + `Debug.DrawLine` 曳光 + 无弹药限制的射击节奏）。
+- 编辑器侧已有脚手架（未跟踪的新文件）：`Assets/Editor/Traps/MissileLauncherTurretAuthoring.cs`（`LauncherPrefabPath = Assets/Prefabs/DualMissileLauncher.prefab`、`LauncherModelPath`、`CreateLauncherPrefab`）、`MissileLauncherTurretTests.cs`、`MissileLauncherTurretPreview.cs`。
 
 ## 2. 目标与非目标
 
@@ -106,10 +106,10 @@
 ## 4. 拆解的实施单元（每单元 ≤15 分钟，且以一次文件写入结束）
 
 ### 单元 1：骨架 + R2 微调（先改已有文件）  ✅ 已完成
-- `Assets/Scripts/TowerDefense/MissileLauncherTurret.cs`：加 `MissileTargetPriority` 枚举（默认 `ClosestToTurret`）、`core` 字段、`TargetPriority` 属性、`TryGetCurrentAimPoint(out Vector3)`；`AcquireTarget()` 保持最近优先，仅当距离并列（≤ `tieBreakDistanceEpsilon`）时用核心距离破平。
-- 新增 `Assets/Scripts/TowerDefense/MissileAimSolver.cs`：`TrySolveIntercept` 签名 + 空实现。
-- 新增 `Assets/Scripts/TowerDefense/MissileProjectile.cs`：字段 + `Initialize(EnemyInstance target, Vector3 fallbackPoint, Vector3 initialDirection, float damage, ...)` 签名 + 空 `Update()`。
-- 新增 `Assets/Scripts/TowerDefense/MissileLauncherWeapon.cs`：[Header] 序列化 3.5 全部字段、`muzzleA` / `muzzleB`、`projectilePrefab`；`public float ReloadRemaining`、`public int MissilesInFlight`、`public bool IsReloading`；空 `Update()`。
+- `Assets/Scripts/TowerDefense/Traps/MissileLauncherTurret.cs`：加 `MissileTargetPriority` 枚举（默认 `ClosestToTurret`）、`core` 字段、`TargetPriority` 属性、`TryGetCurrentAimPoint(out Vector3)`；`AcquireTarget()` 保持最近优先，仅当距离并列（≤ `tieBreakDistanceEpsilon`）时用核心距离破平。
+- 新增 `Assets/Scripts/TowerDefense/Traps/MissileAimSolver.cs`：`TrySolveIntercept` 签名 + 空实现。
+- 新增 `Assets/Scripts/TowerDefense/Traps/MissileProjectile.cs`：字段 + `Initialize(EnemyInstance target, Vector3 fallbackPoint, Vector3 initialDirection, float damage, ...)` 签名 + 空 `Update()`。
+- 新增 `Assets/Scripts/TowerDefense/Traps/MissileLauncherWeapon.cs`：[Header] 序列化 3.5 全部字段、`muzzleA` / `muzzleB`、`projectilePrefab`；`public float ReloadRemaining`、`public int MissilesInFlight`、`public bool IsReloading`；空 `Update()`。
 - 交付判据：Unity 能编译（`KINEMATION` / `TextMesh Pro` 缺失导致的报错属预期，见 AGENTS.md）。
 - **完成记录**：4 个文件已落地；Unity 批处理 `TrapPlacementGridEditor.ValidateTrapGrids` 全量编译 **0 个 `error CS`**、`Exiting batchmode successfully now!`。剩余 warning（`CS0414` 未使用字段 / `CS0067` 未触发事件）为空 `Update()` 阶段的预期产物，单元 2–4 填逻辑后消失。
 
@@ -130,8 +130,8 @@
 ### 单元 4：R4/R7 双联开火节奏与预览互斥  ✅ 已完成
 - `MissileLauncherWeapon.Update()` 状态机：`Idle → Aiming → Firing(salvo, launchInterval) → Reloading(reloadTime) → Idle`。
 - 发射：交替取 `muzzleA` / `muzzleB`；`MissilesInFlight` 由投射物 `Destroyed` 事件递减。
-- `Assets/Scripts/TowerDefense/TrapPlacementController.cs::RebuildPreview()`：在禁用 `MissileLauncherTurret` 的那行下面加 `MissileLauncherWeapon` 的禁用（R7）。
-- `Assets/Editor/MissileLauncherTurretAuthoring.cs::CreateLauncherPrefab()`：给预制体加 `MissileLauncherWeapon`，自动从模型里找 `Missile_01` / `Missile_02` 写进 `muzzleA` / `muzzleB`，并写入场景核心引用。
+- `Assets/Scripts/TowerDefense/Traps/TrapPlacementController.cs::RebuildPreview()`：在禁用 `MissileLauncherTurret` 的那行下面加 `MissileLauncherWeapon` 的禁用（R7）。
+- `Assets/Editor/Traps/MissileLauncherTurretAuthoring.cs::CreateLauncherPrefab()`：给预制体加 `MissileLauncherWeapon`，自动从模型里找 `Missile_01` / `Missile_02` 写进 `muzzleA` / `muzzleB`，并写入场景核心引用。
 - 交付判据：放置预览不再开火；生成的预制体上组件与发射口齐全。
 - **完成记录**：`MissileLauncherWeapon` 状态机（Idle/Aiming/Firing/Reloading）、`NextMuzzle()` 左右管交替、`CreateFallbackMissile()` 无预制体兜底、`TrapPlacementController.RebuildPreview()` 禁用 `MissileLauncherWeapon`（R7）、`MissileLauncherTurretAuthoring.WireWeapon()` 写入 `turret`/`muzzleA`/`muzzleB` 均已落地；预制体 `Assets/Prefabs/DualMissileLauncher.prefab` 重新生成后三处引用非空，`muzzleA` 与 `muzzleB` 指向不同节点。Unity 批处理 **0 error CS**。
 - **顺手修掉的编辑期缺陷**：`MissileProjectile` / `MissileLauncherWeapon` 里对自建子弹的 `Destroy` 改为按 `Application.isPlaying` 分支（编辑期走 `DestroyImmediate`），否则 EditMode 测试会刷 `Destroy may not be called from edit mode` 报错。

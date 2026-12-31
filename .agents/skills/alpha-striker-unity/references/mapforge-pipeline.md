@@ -17,7 +17,7 @@
 C:\Unity Project\ProjectAlphaOperationStriker\Assets\Scenes\<地图名>.unity
 ```
 
-导入后的场景名取自 JSON 的 `name` 字段。雷鸣工厂使用项目内的 `Assets/Editor/MapSources/double-layer-facility.json` 和 [专用生成器](facility-authoring.md)。
+导入后的场景名取自 JSON 的 `name` 字段。雷鸣工厂使用项目内的 `Assets/Editor/MapForge/MapSources/double-layer-facility.json` 和 [专用生成器](facility-authoring.md)。
 
 启动编辑器：
 
@@ -31,10 +31,10 @@ C:\Unity Project\ProjectAlphaOperationStriker\Assets\Scenes\<地图名>.unity
 
 除了导出/导入，MapForge 还有一条**增量同步**通道：点「Send to Unity」，Unity 编辑器自己把改动应用到**当前打开的场景**，不需要手动搬 JSON。
 
-- 协议两侧各一份常量，必须一致：MapForge `C:\MapForge\MapForgeSync.cs`（`MapForgeSync.Protocol`，浏览器侧 `wwwroot/unity-sync.js`，配置 `C:\MapForge\mapforge-sync.json` 记 Unity 工程路径）与 Unity `Assets/Editor/MapForgeLiveSync.cs`（`MapForgeLiveSync.Protocol`）。
+- 协议两侧各一份常量，必须一致：MapForge `C:\MapForge\MapForgeSync.cs`（`MapForgeSync.Protocol`，浏览器侧 `wwwroot/unity-sync.js`，配置 `C:\MapForge\mapforge-sync.json` 记 Unity 工程路径）与 Unity `Assets/Editor/MapForge/MapForgeLiveSync.cs`（`MapForgeLiveSync.Protocol`）。
 - 传输靠文件夹：写 `<工程>/MapForgeSync/mail/pending.json`；Unity 每 2 秒轮询（`PollSeconds = 2.0`，心跳 `HeartbeatSeconds = 15`），应用后回写 `mail/revision.txt`、`mail/status.json`、`mail/applied.txt` / `applied.json`，浏览器据此汇报结果。整个 `MapForgeSync/` 被 `.gitignore` 忽略。
 - 增量修订只带真正改过的对象，Unity 就地重写（新增/改写/删除）；只有 MapForge 要求时才整图重建（首次发送、地图改名、`gameplay` 或场景级映射变了、改动量过大）。整图修订的 world 先落到 `Assets/MapForgeSync/sync-world.json` 再交导入器。
-- **与全量导入的关键区别**：只动 `MapForgeWorld` 生成的层级，工程手工加的对象（如空中出怪口）不会像 `Import` 那样被删。保留机制在 `Assets/Editor/MapForgeWorldImporter.Authored.cs`（`MapForgeWorldImporter` 是 **partial**，两个文件都要在）：上次生成的直接子对象名记在 **EditorPrefs**（机器本地、不进版本库），据此把手工对象搬出去再搬回来。
+- **与全量导入的关键区别**：只动 `MapForgeWorld` 生成的层级，工程手工加的对象（如空中出怪口）不会像 `Import` 那样被删。保留机制在 `Assets/Editor/MapForge/MapForgeWorldImporter.Authored.cs`（`MapForgeWorldImporter` 是 **partial**，两个文件都要在）：上次生成的直接子对象名记在 **EditorPrefs**（机器本地、不进版本库），据此把手工对象搬出去再搬回来。
 - 入口：菜单 `MapForge/应用待同步版本 (Apply pending revision)` = `MapForgeLiveSync.ApplyPendingFromMenu`；`MapForge/下次发送时完整重建 (Request full rebuild)` = `MapForgeLiveSync.RequestFullRebuild`；批处理用 `MapForgeLiveSync.ApplyPending()`（无待同步修订时返回 null，不是失败）。
 - 测试：`C:\MapForge\tests\unity-sync.test.js`（`node --test`）。Unity 侧没有专门用例，改了先跑 [更快的编译检查](unity-editor.md#更快的编译检查不进-unity)，再点一次「Send to Unity」看 `status.json` 回执。
 
