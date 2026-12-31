@@ -434,6 +434,7 @@ public static partial class DoubleLayerFacilityAuthoring
         Bounds interior = InteriorGroundRoadBounds(world.GetComponentsInChildren<MapForgeObjectProperties>(true)
             .ToDictionary(p => p.objectId));
         ValidateFrontGroundRoadWidths(lanes, roads[0], roads[FrontTunnelFloor], interior);
+        ValidateFrontInteriorDefenseGrids(world);
         ValidateFrontTunnelTrapArea(lanes, roads[FrontTunnelFloor]);
         ValidateInteriorGroundRoads(world, lanes, roads[0], interior);
         var seen = new HashSet<(Vector2Int cell, float height)>();
@@ -471,6 +472,39 @@ public static partial class DoubleLayerFacilityAuthoring
         }
         finally { UnityEngine.Object.DestroyImmediate(texture); }
         Debug.Log("FACILITY_GROUND_ROADS_PASS " + string.Join(" | ", report.Skip(1)));
+    }
+
+    private static void ValidateFrontInteriorDefenseGrids(GameObject world)
+    {
+        var grids = world.GetComponentsInChildren<TrapPlacementGrid>(true).ToDictionary(grid => grid.name);
+        foreach (var (id, centerX) in new[] { ("ground-defense--1--25", -12f), ("ground-defense-1--25", 12f) })
+        {
+            if (!grids.TryGetValue("TrapPlacementGrid_" + id, out var grid))
+                throw new InvalidOperationException("Missing front interior defense grid: " + id);
+            int open = 0, minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue;
+            for (int y = 0; y < grid.Rows; y++)
+            for (int x = 0; x < grid.Columns; x++)
+            {
+                if (!grid.IsOpen(new Vector2Int(x, y))) continue;
+                open++;
+                minX = Mathf.Min(minX, x);
+                maxX = Mathf.Max(maxX, x);
+                minY = Mathf.Min(minY, y);
+                maxY = Mathf.Max(maxY, y);
+            }
+            float half = grid.CellSize * .5f;
+            float minWorldX = grid.CellToWorld(new Vector2Int(minX, minY)).x - half;
+            float maxWorldX = grid.CellToWorld(new Vector2Int(maxX, maxY)).x + half;
+            float minWorldZ = grid.CellToWorld(new Vector2Int(minX, minY)).z - half;
+            float maxWorldZ = grid.CellToWorld(new Vector2Int(maxX, maxY)).z + half;
+            if (open != 64 || maxX - minX + 1 != 8 || maxY - minY + 1 != 8 ||
+                Mathf.Abs(minWorldX - (centerX - 4f)) > .001f || Mathf.Abs(maxWorldX - (centerX + 4f)) > .001f ||
+                Mathf.Abs(minWorldZ + 13f) > .001f || Mathf.Abs(maxWorldZ + 5f) > .001f)
+                throw new InvalidOperationException(
+                    $"Front interior defense grid {id} must be 8 x 8 on x=[{centerX - 4:0.#},{centerX + 4:0.#}], z=[-13,-5]; " +
+                    $"found {open} cells spanning x=[{minWorldX:0.###},{maxWorldX:0.###}], z=[{minWorldZ:0.###},{maxWorldZ:0.###}].");
+        }
+        Debug.Log("FACILITY_FRONT_INTERIOR_GRIDS_PASS: two mirrored 8 x 8 grids at x=[-16,-8]/[8,16], z=[-13,-5].");
     }
 
     private static void ValidateFrontGroundRoadWidths(MonsterPathGrid lanes, TrapPlacementGrid road,

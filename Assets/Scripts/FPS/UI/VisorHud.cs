@@ -93,8 +93,9 @@ internal static class VisorHud
 
     // Approximate the curved surface by its local tangent at each readout. A quadratic
     // inset and its slope keep adjacent readouts on one arc without bending glyphs.
+    // The arc bends away from the player: edge readouts pull toward the screen centre.
     private static Vector2 Offset(Vector2 p) =>
-        new Vector2(5f * p.x * p.y * p.y, Motion + 15f * p.y * p.x * p.x);
+        new Vector2(-5f * p.x * p.y * p.y, Motion - 15f * p.y * p.x * p.x);
 
     private static Vector3 Scale(Vector2 p) =>
         new Vector3(1f - .032f * p.x * p.x, 1f - .014f * p.y * p.y, 1f);
@@ -102,7 +103,7 @@ internal static class VisorHud
     public static void Project(RectTransform rect, Vector2 restPosition, Vector2 normalized)
     {
         rect.anchoredPosition = restPosition + Offset(normalized);
-        rect.localRotation = Quaternion.Euler(0f, 0f, -1.8f * normalized.x * normalized.y);
+        rect.localRotation = Quaternion.Euler(0f, 0f, 1.8f * normalized.x * normalized.y);
         rect.localScale = Scale(normalized);
     }
 
@@ -120,8 +121,8 @@ internal static class VisorHud
             Vector2 offset = Offset(p) * Mathf.Clamp(Screen.height / 1080f, .65f, 2f);
             offset.y = -offset.y;
             Matrix4x4 tangent = Matrix4x4.Scale(Scale(p));
-            tangent.m10 = .0314f * p.x * p.y;
-            tangent.m01 = .011f * p.x * p.y;
+            tangent.m10 = -.0314f * p.x * p.y;
+            tangent.m01 = -.011f * p.x * p.y;
             GUI.matrix = original * Matrix4x4.Translate(center + offset) * tangent * Matrix4x4.Translate(-center);
         }
 

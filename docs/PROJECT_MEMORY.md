@@ -1,3 +1,10 @@
+## 厂房内部前排两块陷阱网格改为 8×8（2026-12-31）
+
+- 目标：`TrapPlacementGrid_ground-defense--1--25`（西/左）与 `TrapPlacementGrid_ground-defense-1--25`（东/右）由 7×8 改为 8×8，并对齐厂房内其他 8×8 地台的行列基准（1 m 格、格心落在半米坐标）和 X 向 ±4 m 对称边界。
+- 原因与修正：原地台与边线中心在 X=±12.2，8 m 宽地台落在半米格网上只能容纳 7 列；现地台及四条边线整体回到 X=±12（仅 X 向移动 0.2 m），地台边界 X=[-16,-8]/[8,16]、Z=[-13,-5]，每块 8 列×8 行共 64 个开放格。Z 向与行基准未变。
+- 同步修改：`Assets/Editor/MapForge/MapSources/double-layer-facility.json` 与 `C:/MapForge/wwwroot/examples/double-layer-facility.json` 的 10 个对象 position.x；`Assets/Scenes/DOUBLE_LAYER_FACILITY.unity` 由 `DoubleLayerFacilityAuthoring.UpdateInteriorGroundRoads` 重建原地台/边线、陷阱网格和地面道路掩码（只增两块网格内缘各 1 列，共 +2 个可用格）。
+- `DoubleLayerFacilityAuthoring.GroundRoads` 新增 `FACILITY_FRONT_INTERIOR_GRIDS_PASS` 断言（两块均 8×8、64 格、边界 X=[-16,-8]/[8,16]、Z=[-13,-5]）。`ValidateSavedScene` 通过：`FACILITY_INTERIOR_ROADS_PASS: 1054 walkable and 976 buildable mirrored cells`、总可用网格格 3092。与既有网格/厂房边界无冲突，新补内缘列在 0.5 m 层无其他地面格占用（上层 Ground Road Upper 在 y=6.42，不相交）。
+
 ## 目录结构与文件归属重组（2026-12-31）
 
 - 按职责/模块把平铺文件归档：`Assets/Editor` 146 个脚本与 8 个 `Run*.ps1` 分为 `MapForge/`、`Facility/`、`Cinematics/`、`TF04Boss/`、`Enemies/`、`Traps/`、`Level/`、`UI/`、`Player/`、`Tools/`、`Tests/`；`Assets/Scripts/TowerDefense` 163 个脚本分为 `Core/`、`Enemies/`、`Traps/`、`Facility/`、`UI/`、`BossTF04/`、`AfterThunder/`；`Assets/Scripts/FPS` 分为 `Player/`、`Weapons/`、`Drone/`、`UI/`、`Audio/`（`MapSceneCatalog.cs` 留在根）；`docs` 分为 `design/`、`systems/`、`cinematics/`、`level/`、`plans/`（`PROJECT_MEMORY.md` 与 `代码规范.txt` 留根）。
