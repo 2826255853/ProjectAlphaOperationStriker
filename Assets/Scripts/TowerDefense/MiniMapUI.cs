@@ -104,6 +104,12 @@ public sealed class MiniMapUI : MonoBehaviour
             if (core != null) IncludeInBounds(core.Position);
             if (spawnPoint.TargetPoint != null) IncludeInBounds(spawnPoint.TargetPoint.position);
             else IncludeInBounds(spawnPoint.TargetPosition);
+            List<Transform> flyingRallyTransforms = spawnPoint.FlyingRallyPoints;
+            for (int pointIndex = 0; pointIndex < flyingRallyTransforms.Count; pointIndex++)
+                if (flyingRallyTransforms[pointIndex] != null) IncludeInBounds(flyingRallyTransforms[pointIndex].position);
+            List<Vector3> flyingRallyPositions = spawnPoint.FlyingRallyPositions;
+            for (int pointIndex = 0; pointIndex < flyingRallyPositions.Count; pointIndex++)
+                if (IsFinitePosition(flyingRallyPositions[pointIndex])) IncludeInBounds(flyingRallyPositions[pointIndex]);
         }
 
         if (previewWave != 0)
@@ -180,7 +186,47 @@ public sealed class MiniMapUI : MonoBehaviour
         if (preview.MonsterType == MonsterType.Flying)
         {
             Vector3 destination = core != null ? core.Position : GetFallbackDestination(spawnPoint);
-            preview.Branches.Add(new[] { spawnPoint.transform.position, destination });
+            if (authoredRoute != null && authoredRoute.Routes.Count > 0)
+            {
+                IReadOnlyList<AuthoredMonsterRoute.Route> routes = authoredRoute.Routes;
+                for (int i = 0; i < routes.Count; i++)
+                {
+                    Transform[] points = routes[i]?.points;
+                    if (points == null || points.Length == 0) continue;
+                    var branch = new List<Vector3> { spawnPoint.transform.position };
+                    for (int pointIndex = 0; pointIndex < points.Length; pointIndex++)
+                    {
+                        if (points[pointIndex] == null) continue;
+                        branch.Add(points[pointIndex].position);
+                        IncludeInBounds(points[pointIndex].position);
+                    }
+                    branch.Add(destination);
+                    preview.Branches.Add(branch.ToArray());
+                }
+                if (preview.Branches.Count > 0)
+                {
+                    IncludeInBounds(destination);
+                    return preview;
+                }
+            }
+
+            var flyingRally = new List<Vector3>();
+            spawnPoint.CollectFlyingRallyPoints(1, flyingRally);
+            if (flyingRally.Count > 0)
+            {
+                var branch = new List<Vector3> { spawnPoint.transform.position };
+                for (int i = 0; i < flyingRally.Count; i++)
+                {
+                    branch.Add(flyingRally[i]);
+                    IncludeInBounds(flyingRally[i]);
+                }
+                branch.Add(destination);
+                preview.Branches.Add(branch.ToArray());
+            }
+            else
+            {
+                preview.Branches.Add(new[] { spawnPoint.transform.position, destination });
+            }
             IncludeInBounds(destination);
             return preview;
         }
@@ -247,6 +293,13 @@ public sealed class MiniMapUI : MonoBehaviour
     private static Vector3 GetFallbackDestination(EnemySpawnPoint spawnPoint)
     {
         return spawnPoint.TargetPoint != null ? spawnPoint.TargetPoint.position : spawnPoint.TargetPosition;
+    }
+
+    private static bool IsFinitePosition(Vector3 position)
+    {
+        return !float.IsNaN(position.x) && !float.IsInfinity(position.x)
+            && !float.IsNaN(position.y) && !float.IsInfinity(position.y)
+            && !float.IsNaN(position.z) && !float.IsInfinity(position.z);
     }
 
     private void IncludeInBounds(Vector3 position)

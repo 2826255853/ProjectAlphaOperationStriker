@@ -1,3 +1,9 @@
+## 飞行怪物有序集结点（2026-12-31）
+
+- `MonsterPathFollower` 的飞行分支支持有序集结点：`InitializeFlying(..., IReadOnlyList<Vector3>)` / `InitializeFlyingViaWaypoints(...)` 按顺序逐段直飞，途中 `IsTravellingToRequiredWaypoint` / `IsTravellingToRallyPoint` 为真且不绑定核心，最后一个集结点到达后才经 `BeginCoreLeg` 切回核心；飞行高度仍为每个目标 Y 叠加 `flightHeight`，抵达事件仍只由 `CompleteArrival` 触发一次，核心伤害继续由 `EnemyInstance.HandleArrived` 按飞行怪结算。
+- `EnemySpawnPoint` 新增 `flyingRallyPoints`、`flyingRallyPositions`（属性 `FlyingRallyPoints` / `FlyingRallyPositions`，可设 `UseFlyingRallyPoints`），按顺序传给飞行怪。空列表保持原直飞；空项、已销毁 Transform、非有限坐标会被跳过；未配置时依次回退到 `AuthoredMonsterRoute` 分支和 `useTargetWaypoint` 地面必经点。连续重合的集结点自动跳过，不会重复触发核心结算。`EnemySpawnPointEditor`、Gizmo 和 `MiniMapUI` 路线预览同步显示集结点折线。
+- 验证：`Tests~/Editor/FlyingRallyPointTests.cs` 11/11 通过；连同 `AuthoredMonsterRouteTests` 11/11、`GroundEnemyCombatTests` 14/14、`FlyingSpawnPointTests` 3/3 共 39/39 通过（`C:/Users/ASUS/Desktop/陷阱素材文件夹/EnemyDamageResistance/step2-unity/20261231-171438-038/editmode-results.xml`）。临时测试源码与 meta 已从 Assets 清理。未做人工 Play Mode 视觉验收。
+
 ## 钩爪动态模糊（2026-12-23）
 
 - PC 的 `PC_Renderer` 通过 `GrappleMotionBlurFeature` 在后处理前绘制径向动态模糊。强度跟随钩爪飞出、命中、牵引速度和张力，落地或普通脱钩后渐退。准星周围及模糊焦点保持清晰。

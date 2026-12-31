@@ -1,6 +1,6 @@
 # 敌人寻路系统
 
-**雷鸣工厂的地面敌人沿预设的三维货运路线攻向核心，局部追击才会用到二维网格 A*。** 飞行敌人直飞。普通地面入口若没有配置货运路线，也可以用 A* 规划整段任务。排查走错路时，先确认出生选路，再看战斗是否接管，最后检查下一步移动是否受阻。
+**雷鸣工厂的地面敌人沿预设的三维货运路线攻向核心，局部追击才会用到二维网格 A*。飞行敌人默认直飞，配置集结点后先按顺序经过集结点再飞向核心。** 普通地面入口若没有配置货运路线，也可以用 A* 规划整段任务。排查走错路时，先确认出生选路，再看战斗是否接管，最后检查下一步移动是否受阻。
 
 本文依据仓库内的运行时代码、编辑器生成器和雷鸣工厂地图源。文中的默认参数可由场景或预制体覆盖。第 6 节的风险按代码路径推断，未测量运行时耗时或故障频率。
 
@@ -25,7 +25,7 @@
 
 | 条件 | 跟随器初始化方法 | 实际执行的路线 |
 | --- | --- | --- |
-| 飞行怪 | `InitializeFlying` | 清空跟随器网格，向目标 Y 加 `flightHeight` 后的点直飞。跳过地面阻挡检测。 |
+| 飞行怪 | `InitializeFlying` | 清空跟随器网格；按顺序经过已配置的飞行集结点（空项/无效点跳过，坐标为 0 时保持原直飞），全部到达后切换目标，向核心 Y 加 `flightHeight` 后的点直飞。跳过地面阻挡检测。 |
 | 地面入口挂有 `AuthoredMonsterRoute` | `InitializeAuthoredRoute` | 按入口生成序号轮换分支。普通怪在末节点高度补上核心的 XZ，TF-04 首领沿中心线到接近点即可结算。 |
 | 其余地面怪有核心且启用 `useTargetWaypoint` | `InitializeViaWaypoint` | 先去必经点。第一段完整到达后，`BeginCoreLeg` 才把 `finalCore` 转为当前目标并重建第二段。 |
 | 其余地面怪 | `Initialize` | 有网格时搜索当前目的地。无网格时直接走向目标，两段式任务的每一段也遵循此规则。 |
@@ -102,7 +102,7 @@
 | 出生初始化、显式 `RebuildPath` | 清空当前路点并退出战斗路径。预设路线复制任务列表并恢复索引，飞行或无网格生成直达点 | 只有普通有网格任务需要搜索，已在核心范围内时可直接抵达 |
 | `SetDestination` 两个重载 | 清除预设任务、核心绑定和必经点状态，切换为地面目标后重建 | 取决于是否还有网格。原核心任务会被取消 |
 | 普通网格任务的目标 Transform 移动 | 非战斗、非预设且有网格时，目标距上次建路位置**严格超过一格**才重建 | 是。坐标常量、飞行和预设路线不走该检查 |
-| 完整走完必经点段 | `BeginCoreLeg` 改绑核心并重建 | 有网格时按当前位置重新搜索 |
+| 完整走完必经点段 | 地面调用 `BeginCoreLeg` 改绑核心并重建；飞行集结点按序推进，全部到达后才在 `BeginCoreLeg` 切回核心 | 有网格时按当前位置重新搜索；飞行直接重建直线航点 |
 | 选中战斗目标或刷新追击 | 战斗组件先评估候选路径，`FollowCombatPath` 复制选定结果并从索引 0 开始 | 可能为多个候选分别搜索，跟随器接管时不再搜索 |
 | 战斗丢失目标或退出 | `ResumeMissionPath` 仅在正在追击时调用重建 | 普通任务重新搜索，预设任务直接走向保存的下一个节点 |
 | 仅调用 `SetOpen` 或放置实体陷阱 | `SetOpen` 修改掩码并让绘制缓存失效，实体阻挡在步进时检查 | 均不会主动通知已有跟随器重算 |
@@ -136,6 +136,7 @@
 
 ### 4.4 何时算突破
 
+- **飞行集结点（`EnemySpawnPoint.FlyingRallyPoints` / `FlyingRallyPositions`）**：按列表顺序保存世界坐标，空列表保持原直飞。未配置时依次回退到入口上的 `AuthoredMonsterRoute` 分支和 `useTargetWaypoint` 必经点，与地面配置对齐。空对象、已销毁 Transform 和非有限坐标会被跳过；连续重合的点不会重复触发，也不会在未到达最后一个集结点前结算核心。到达事件仍由 `CompleteArrival` 单次触发，核心伤害继续走 `EnemyInstance.HandleArrived` 的飞行怪结算。
 - [HandleCurrentDestinationReached](../Assets/Scripts/TowerDefense/MonsterPathFollower.cs#L439) 在路点耗尽时先排除战斗路径和未完整到达的路径，再处理必经点。无核心的普通目的地可触发 `Arrived`，不会造成核心伤害。
 - [EnemyCore.IsWithinArrivalRange](../Assets/Scripts/TowerDefense/EnemyCore.cs#L44) 只比较 XZ。雷鸣工厂地图源的半径为 0.35 米。非预设、非战斗且当前目标是核心时，建路、帧开始和实际移动后都有机会按真实距离提前抵达，**即使搜索只给出部分路径**。普通预设任务须走完路线再检查半径。TF-04 允许在指定接近点完成。
 - `CompleteArrival` 只触发一次事件。[EnemyInstance.HandleArrived](../Assets/Scripts/TowerDefense/EnemyInstance.cs#L111) 要求有核心目标，且能从 `Alive` 转为 `Leaked`。确认属于当前局且入口核心有效后才扣血。地图源配置地面 2 点、飞行 1 点，[TF-04 首领组](../Assets/Editor/DoubleLayerFacilityAuthoring.Gameplay.cs#L136) 覆盖为 15 点。绑定跟随器时还会补查 `HasArrived`，覆盖出生即抵达的情况。

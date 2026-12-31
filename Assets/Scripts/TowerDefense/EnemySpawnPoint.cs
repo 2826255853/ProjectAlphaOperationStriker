@@ -132,6 +132,13 @@ public sealed class EnemySpawnPoint : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("飞行怪物生成时在水平方向的随机散布半径，避免全部叠在同一个点。")]
     private float flyingSpawnSpread = 2f;
 
+    [Header("Flying Rally Points")]
+    [SerializeField, Tooltip("飞行怪物按顺序依次到达的集结点（Transform）。空项或无效点会被跳过；全部到达后切换目标飞向核心。留空则直接飞向核心。")]
+    private List<Transform> flyingRallyPoints = new List<Transform>();
+
+    [SerializeField, Tooltip("飞行集结点的后备世界坐标；仅在未配置有效的 Transform 集结点时使用。")]
+    private List<Vector3> flyingRallyPositions = new List<Vector3>();
+
     public const string DefaultFlyingEnemyResourceName = "HurricaneDroneEnemy";
     private static GameObject cachedDefaultFlyingEnemyPrefab;
     private float timeUntilNextSpawn;
@@ -196,6 +203,114 @@ public sealed class EnemySpawnPoint : MonoBehaviour
     public bool IsFlyingEntrance { get => flyingEntrance; set => flyingEntrance = value; }
     public float EntranceAltitude { get => entranceAltitude; set => entranceAltitude = Mathf.Max(0f, value); }
     public float FlyingSpawnSpread { get => flyingSpawnSpread; set => flyingSpawnSpread = Mathf.Max(0f, value); }
+    /// <summary>Ordered rally point transforms visited by flying monsters before the core.</summary>
+    public List<Transform> FlyingRallyPoints
+    {
+        get => flyingRallyPoints ??= new List<Transform>();
+        set => flyingRallyPoints = value ?? new List<Transform>();
+    }
+    /// <summary>Alias matching the waypoint wording used by the ground route config.</summary>
+    public List<Transform> FlyingWaypoints
+    {
+        get => FlyingRallyPoints;
+        set => FlyingRallyPoints = value;
+    }
+    /// <summary>Ordered fallback world positions used when no valid rally transform is supplied.</summary>
+    public List<Vector3> FlyingRallyPositions
+    {
+        get => flyingRallyPositions ??= new List<Vector3>();
+        set => flyingRallyPositions = value ?? new List<Vector3>();
+    }
+    /// <summary>True when at least one usable flying rally point is configured.</summary>
+    public bool UseFlyingRallyPoints
+    {
+        get
+        {
+            if (flyingRallyPoints != null)
+                for (int i = 0; i < flyingRallyPoints.Count; i++)
+                    if (flyingRallyPoints[i] != null) return true;
+            if (flyingRallyPositions != null)
+                for (int i = 0; i < flyingRallyPositions.Count; i++)
+                    if (IsFinitePoint(flyingRallyPositions[i])) return true;
+            return false;
+        }
+    }
+
+    /// <summary>Replaces the ordered flying rally point list.</summary>
+    public void SetFlyingRallyPoints(params Transform[] points)
+    {
+        FlyingRallyPoints = points != null ? new List<Transform>(points) : new List<Transform>();
+    }
+
+    /// <summary>Replaces the ordered fallback flying rally positions.</summary>
+    public void SetFlyingRallyPositions(params Vector3[] points)
+    {
+        FlyingRallyPositions = points != null ? new List<Vector3>(points) : new List<Vector3>();
+    }
+
+    /// <summary>
+    /// Collects the ordered flying rally points in world space. Explicit flying rally
+    /// transforms win, then the fallback position list, then an attached
+    /// <see cref="AuthoredMonsterRoute"/> branch, then the legacy ground waypoint config.
+    /// Null, destroyed and non-finite entries are skipped.
+    /// </summary>
+    public void CollectFlyingRallyPoints(int spawnSequence, List<Vector3> results)
+    {
+        if (results == null) throw new ArgumentNullException(nameof(results));
+        results.Clear();
+        if (flyingRallyPoints != null)
+        {
+            for (int i = 0; i < flyingRallyPoints.Count; i++)
+            {
+                Transform point = flyingRallyPoints[i];
+                if (point == null) continue;
+                Vector3 position = point.position;
+                if (IsFinitePoint(position)) results.Add(position);
+            }
+        }
+
+        if (results.Count == 0 && flyingRallyPositions != null)
+        {
+            for (int i = 0; i < flyingRallyPositions.Count; i++)
+            {
+                Vector3 position = flyingRallyPositions[i];
+                if (IsFinitePoint(position)) results.Add(position);
+            }
+        }
+
+        if (results.Count == 0)
+        {
+            AuthoredMonsterRoute route = GetComponent<AuthoredMonsterRoute>();
+            if (route != null && route.Routes != null && route.Routes.Count > 0)
+            {
+                AuthoredMonsterRoute.Route selected = route.Routes[Mathf.Abs(spawnSequence - 1) % route.Routes.Count];
+                Transform[] points = selected?.points;
+                if (points != null)
+                {
+                    for (int i = 0; i < points.Length; i++)
+                    {
+                        Transform point = points[i];
+                        if (point == null) continue;
+                        Vector3 position = point.position;
+                        if (IsFinitePoint(position)) results.Add(position);
+                    }
+                }
+            }
+        }
+
+        if (results.Count == 0 && useTargetWaypoint)
+        {
+            Vector3 position = targetPoint != null ? targetPoint.position : targetPosition;
+            if (IsFinitePoint(position)) results.Add(position);
+        }
+    }
+
+    private static bool IsFinitePoint(Vector3 point)
+    {
+        return !float.IsNaN(point.x) && !float.IsInfinity(point.x)
+            && !float.IsNaN(point.y) && !float.IsInfinity(point.y)
+            && !float.IsNaN(point.z) && !float.IsInfinity(point.z);
+    }
     /// <summary>Total wave count shared by every spawn point in the scene.</summary>
     public int TotalWaves => waveManager != null ? waveManager.TotalWaves : Mathf.Max(1, totalWaves);
     public int EnemiesPerWave => GetEnemiesPerWave(currentWave);
@@ -322,6 +437,8 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         flightHeight = Mathf.Max(0f, flightHeight);
         entranceAltitude = Mathf.Max(0f, entranceAltitude);
         flyingSpawnSpread = Mathf.Max(0f, flyingSpawnSpread);
+        if (flyingRallyPoints == null) flyingRallyPoints = new List<Transform>();
+        if (flyingRallyPositions == null) flyingRallyPositions = new List<Vector3>();
         EnsureWaveTransitionData();
         EnsureWaveSpawnData();
     }
@@ -546,7 +663,10 @@ public sealed class EnemySpawnPoint : MonoBehaviour
             Vector3 destination = destinationPoint != null ? destinationPoint.position : targetPosition;
             if (selectedType == MonsterType.Flying)
             {
-                follower.InitializeFlying(destinationPoint, destination, selectedSpeed, selectedHeight, core);
+                var flyingRallyPointsAtSpawn = new List<Vector3>();
+                CollectFlyingRallyPoints(spawnSequence, flyingRallyPointsAtSpawn);
+                follower.InitializeFlying(destinationPoint, destination, selectedSpeed, selectedHeight, core,
+                    flyingRallyPointsAtSpawn);
             }
             else if (authoredRoute != null)
             {
@@ -909,7 +1029,22 @@ public sealed class EnemySpawnPoint : MonoBehaviour
         Gizmos.color = new Color(1f, 0.8f, 0.1f, 0.9f);
         Gizmos.DrawRay(transform.position, direction);
         Vector3 corePosition = core != null ? core.Position : (targetPoint != null ? targetPoint.position : targetPosition);
-        if (core != null && useTargetWaypoint)
+        var flyingPreviewRally = new List<Vector3>();
+        bool flyingPreview = flyingEntrance || monsterType == MonsterType.Flying;
+        if (flyingPreview) CollectFlyingRallyPoints(1, flyingPreviewRally);
+        if (flyingPreview && flyingPreviewRally.Count > 0)
+        {
+            Vector3 previous = transform.position;
+            Gizmos.color = new Color(0.85f, 0.15f, 1f, 0.9f);
+            for (int i = 0; i < flyingPreviewRally.Count; i++)
+            {
+                Gizmos.DrawLine(previous, flyingPreviewRally[i]);
+                Gizmos.DrawWireSphere(flyingPreviewRally[i], 0.2f);
+                previous = flyingPreviewRally[i];
+            }
+            Gizmos.DrawLine(previous, corePosition);
+        }
+        else if (core != null && useTargetWaypoint)
         {
             Vector3 waypoint = targetPoint != null ? targetPoint.position : targetPosition;
             Gizmos.DrawLine(transform.position, waypoint);

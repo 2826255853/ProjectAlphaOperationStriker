@@ -32,6 +32,11 @@ public sealed class MonsterPathFollower : MonoBehaviour
     private bool hasAuthoredMissionRoute;
     private bool arriveAtAuthoredRouteEnd;
     private int authoredNextWaypoint;
+    private readonly List<Vector3> flyingRallyPoints = new List<Vector3>();
+    private int flyingRallyIndex = -1;
+    private Transform flyingFinalDestination;
+    private Vector3 flyingFinalDestinationPoint;
+    private bool hasFlyingFinalDestination;
     private bool cinematicActive;
     private float cinematicMileage;
 
@@ -39,6 +44,17 @@ public sealed class MonsterPathFollower : MonoBehaviour
     public bool HasArrived { get; private set; }
     public bool HasCoreTarget => targetCore != null || finalCore != null;
     public bool IsTravellingToRequiredWaypoint => travellingToRequiredWaypoint;
+    /// <summary>True while a flying monster is still visiting its ordered rally points.</summary>
+    public bool IsTravellingToRallyPoint => travellingToRequiredWaypoint && flying;
+    /// <summary>Number of valid ordered rally points configured for this flight.</summary>
+    public int RallyPointCount => flyingRallyPoints.Count;
+    /// <summary>Index of the rally point the flight is currently heading to, or -1 when none are active.</summary>
+    public int CurrentRallyPointIndex => flying && flyingRallyIndex >= 0 && flyingRallyIndex < flyingRallyPoints.Count
+        ? flyingRallyIndex : -1;
+    /// <summary>Rally points (base world positions before flight height is applied) for the active flight.</summary>
+    public IReadOnlyList<Vector3> FlyingRallyPoints => flyingRallyPoints;
+    public IReadOnlyList<Vector3> RallyPoints => flyingRallyPoints;
+    public int CurrentRallyIndex => CurrentRallyPointIndex;
     public event Action<MonsterPathFollower> Arrived;
     // A proximity fuse may consume a partial step before arrival, even on a multi-waypoint frame.
     internal Func<Vector3, bool> InterceptGroundStep { get; set; }
@@ -79,6 +95,18 @@ public sealed class MonsterPathFollower : MonoBehaviour
                 if (!flying && (!hasAuthoredMissionRoute || followingCombatPath)) delta.y = 0f;
                 distance += delta.magnitude;
                 previous = waypoints[i];
+            }
+            if (flying && initialized && !HasArrived && !followingCombatPath && !hasAuthoredMissionRoute
+                && travellingToRequiredWaypoint)
+            {
+                for (int i = Mathf.Max(0, flyingRallyIndex + 1); i < flyingRallyPoints.Count; i++)
+                {
+                    Vector3 point = flyingRallyPoints[i];
+                    point.y += flightHeight;
+                    distance += Vector3.Distance(previous, point);
+                    previous = point;
+                }
+                distance += Vector3.Distance(previous, GetFlyingFinalTarget());
             }
             return distance;
         }
@@ -160,6 +188,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
         targetCore = null;
         finalCore = null;
         travellingToRequiredWaypoint = false;
+        ClearFlyingRallyState();
         destination = null;
         flying = false;
         destinationPoint = worldPosition;
@@ -173,6 +202,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
         targetCore = null;
         finalCore = null;
         travellingToRequiredWaypoint = false;
+        ClearFlyingRallyState();
         destination = target;
         flying = false;
         HasArrived = false;
@@ -208,6 +238,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
         cinematicActive = false;
         cinematicMileage = 0f;
         travellingToRequiredWaypoint = false;
+        ClearFlyingRallyState();
         currentPathReachesDestination = false;
         shutterHitCooldown = 0f;
         lastMovementFrame = -1;
@@ -235,6 +266,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
     public void Initialize(MonsterPathGrid grid, Transform target, Vector3 fallbackTarget, Vector3 direction, float speed, EnemyCore core)
     {
         hasAuthoredMissionRoute = false;
+        ClearFlyingRallyState();
         pathGrid = grid;
         destination = target;
         destinationPoint = fallbackTarget;
@@ -253,7 +285,58 @@ public sealed class MonsterPathFollower : MonoBehaviour
     /// <summary>Initializes a flying monster. Flying movement ignores the ground grid.</summary>
     public void InitializeFlying(Transform target, Vector3 fallbackTarget, float speed, float height, EnemyCore core)
     {
+        InitializeFlying(target, fallbackTarget, speed, height, core, (IReadOnlyList<Vector3>)null);
+    }
+
+    /// <summary>
+    /// Initializes a flying monster that must visit the ordered rally points first and only
+    /// then switch its target to the core. Empty, null or non-finite points are skipped;
+    /// an empty list preserves the original direct flight to the destination.
+    /// </summary>
+    public void InitializeFlying(Transform target, Vector3 fallbackTarget, float speed, float height,
+        EnemyCore core, IReadOnlyList<Vector3> rallyPoints)
+    {
+        InitializeFlyingCore(target, fallbackTarget, speed, height, core);
+        if (rallyPoints != null)
+        {
+            for (int i = 0; i < rallyPoints.Count; i++)
+            {
+                Vector3 point = rallyPoints[i];
+                if (IsFinite(point)) flyingRallyPoints.Add(point);
+            }
+        }
+        StartFlyingMission();
+    }
+
+    /// <summary>Transform-list overload aligned with the ground waypoint configuration.</summary>
+    public void InitializeFlyingViaWaypoints(Transform target, Vector3 fallbackTarget, float speed, float height,
+        EnemyCore core, IReadOnlyList<Transform> waypoints)
+    {
+        InitializeFlyingCore(target, fallbackTarget, speed, height, core);
+        if (waypoints != null)
+        {
+            for (int i = 0; i < waypoints.Count; i++)
+            {
+                Transform point = waypoints[i];
+                if (point == null) continue;
+                Vector3 position = point.position;
+                if (IsFinite(position)) flyingRallyPoints.Add(position);
+            }
+        }
+        StartFlyingMission();
+    }
+
+    /// <summary>Vector-position overload of <see cref="InitializeFlyingViaWaypoints"/>.</summary>
+    public void InitializeFlyingViaWaypoints(Transform target, Vector3 fallbackTarget, float speed, float height,
+        EnemyCore core, IReadOnlyList<Vector3> rallyPoints)
+    {
+        InitializeFlying(target, fallbackTarget, speed, height, core, rallyPoints);
+    }
+
+    private void InitializeFlyingCore(Transform target, Vector3 fallbackTarget, float speed, float height, EnemyCore core)
+    {
         hasAuthoredMissionRoute = false;
+        ClearFlyingRallyState();
         pathGrid = null;
         destination = target;
         destinationPoint = fallbackTarget;
@@ -263,10 +346,25 @@ public sealed class MonsterPathFollower : MonoBehaviour
         flying = true;
         targetCore = core;
         finalCore = core;
+        flyingFinalDestination = target;
+        flyingFinalDestinationPoint = fallbackTarget;
+        hasFlyingFinalDestination = true;
         travellingToRequiredWaypoint = false;
         waypointIndex = 0;
         HasArrived = false;
         initialized = true;
+    }
+
+    private void StartFlyingMission()
+    {
+        if (flyingRallyPoints.Count > 0)
+        {
+            BeginRallyLeg(0);
+            return;
+        }
+        flyingRallyIndex = -1;
+        travellingToRequiredWaypoint = false;
+        targetCore = finalCore;
         RebuildPath();
     }
 
@@ -283,6 +381,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
         EnemyCore core)
     {
         hasAuthoredMissionRoute = false;
+        ClearFlyingRallyState();
         pathGrid = grid;
         destination = waypoint;
         destinationPoint = fallbackWaypoint;
@@ -304,6 +403,7 @@ public sealed class MonsterPathFollower : MonoBehaviour
         MonsterPathGrid combatGrid = null, bool arriveAtRouteEnd = false)
     {
         if (route == null || route.Count == 0) throw new ArgumentException("The authored route is empty.", nameof(route));
+        ClearFlyingRallyState();
         cinematicActive = false;
         cinematicMileage = 0f;
         authoredMissionRoute.Clear();
@@ -477,6 +577,11 @@ public sealed class MonsterPathFollower : MonoBehaviour
 
         if (travellingToRequiredWaypoint)
         {
+            if (flying && flyingRallyIndex >= 0)
+            {
+                AdvanceFlyingRallyLeg();
+                return;
+            }
             BeginCoreLeg();
             return;
         }
@@ -486,9 +591,69 @@ public sealed class MonsterPathFollower : MonoBehaviour
             CompleteArrival();
     }
 
+    private void BeginRallyLeg(int index)
+    {
+        flyingRallyIndex = index;
+        travellingToRequiredWaypoint = true;
+        // The core must stay untargeted while rally points remain, otherwise flying
+        // close to the core would complete the mission before visiting them.
+        targetCore = null;
+        destination = null;
+        destinationPoint = flyingRallyPoints[index];
+        waypointIndex = 0;
+        RebuildPath();
+    }
+
+    private void AdvanceFlyingRallyLeg()
+    {
+        int next = flyingRallyIndex + 1;
+        while (next < flyingRallyPoints.Count)
+        {
+            Vector3 target = flyingRallyPoints[next];
+            target.y += flightHeight;
+            if ((target - transform.position).sqrMagnitude > stoppingDistance * stoppingDistance) break;
+            next++;
+        }
+
+        if (next < flyingRallyPoints.Count)
+        {
+            BeginRallyLeg(next);
+            return;
+        }
+
+        flyingRallyIndex = flyingRallyPoints.Count;
+        BeginCoreLeg();
+    }
+
     private void BeginCoreLeg()
     {
         travellingToRequiredWaypoint = false;
+        if (flying)
+        {
+            if (hasFlyingFinalDestination)
+            {
+                destination = flyingFinalDestination;
+                destinationPoint = flyingFinalDestinationPoint;
+            }
+            else if (finalCore != null)
+            {
+                targetCore = finalCore;
+                destination = targetCore.transform;
+                destinationPoint = targetCore.Position;
+            }
+            else
+            {
+                targetCore = null;
+                CompleteArrival();
+                return;
+            }
+            targetCore = finalCore;
+            waypointIndex = 0;
+            HasArrived = false;
+            RebuildPath();
+            return;
+        }
+
         targetCore = finalCore;
         if (targetCore == null)
         {
@@ -501,6 +666,35 @@ public sealed class MonsterPathFollower : MonoBehaviour
         waypointIndex = 0;
         HasArrived = false;
         RebuildPath();
+    }
+
+    private Vector3 GetFlyingFinalTarget()
+    {
+        Vector3 point;
+        if (hasFlyingFinalDestination)
+            point = flyingFinalDestination != null ? flyingFinalDestination.position : flyingFinalDestinationPoint;
+        else if (finalCore != null)
+            point = finalCore.transform != null ? finalCore.transform.position : finalCore.Position;
+        else
+            point = destinationPoint;
+        point.y += flightHeight;
+        return point;
+    }
+
+    private void ClearFlyingRallyState()
+    {
+        flyingRallyPoints.Clear();
+        flyingRallyIndex = -1;
+        flyingFinalDestination = null;
+        flyingFinalDestinationPoint = default;
+        hasFlyingFinalDestination = false;
+    }
+
+    private static bool IsFinite(Vector3 point)
+    {
+        return !float.IsNaN(point.x) && !float.IsInfinity(point.x)
+            && !float.IsNaN(point.y) && !float.IsInfinity(point.y)
+            && !float.IsNaN(point.z) && !float.IsInfinity(point.z);
     }
 
     private void CompleteArrival()

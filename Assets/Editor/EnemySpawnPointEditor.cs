@@ -27,6 +27,8 @@ public sealed class EnemySpawnPointEditor : Editor
     private SerializedProperty flyingEntrance;
     private SerializedProperty entranceAltitude;
     private SerializedProperty flyingSpawnSpread;
+    private SerializedProperty flyingRallyPoints;
+    private SerializedProperty flyingRallyPositions;
 
     private void OnEnable()
     {
@@ -53,6 +55,8 @@ public sealed class EnemySpawnPointEditor : Editor
         flyingEntrance = serializedObject.FindProperty("flyingEntrance");
         entranceAltitude = serializedObject.FindProperty("entranceAltitude");
         flyingSpawnSpread = serializedObject.FindProperty("flyingSpawnSpread");
+        flyingRallyPoints = serializedObject.FindProperty("flyingRallyPoints");
+        flyingRallyPositions = serializedObject.FindProperty("flyingRallyPositions");
     }
 
     public override void OnInspectorGUI()
@@ -162,6 +166,18 @@ public sealed class EnemySpawnPointEditor : Editor
                 EditorGUILayout.PropertyField(flightHeight, new GUIContent("飞行高度（相对核心）"));
         }
 
+        if (flyingEntrance.boolValue || monsterType.enumValueIndex == (int)MonsterType.Flying)
+        {
+            EditorGUILayout.Space(3f);
+            EditorGUILayout.LabelField("飞行集结点（按顺序到达后飞向核心）", EditorStyles.boldLabel);
+            EditorGUILayout.PropertyField(flyingRallyPoints, new GUIContent("集结点 Transform 列表"), true);
+            EditorGUILayout.PropertyField(flyingRallyPositions, new GUIContent("后备集结点坐标列表"), true);
+            EditorGUILayout.HelpBox(
+                "留空时保持直线飞向核心。空项、已销毁对象或非有限坐标会被跳过；集结点高度叠加飞行高度。"
+                + "未配置以上列表时，依次回退到本物体的 AuthoredMonsterRoute 分支和 Target 必经点。",
+                MessageType.Info);
+        }
+
         serializedObject.ApplyModifiedProperties();
 
         if (Application.isPlaying && target is EnemySpawnPoint spawnPoint)
@@ -208,6 +224,7 @@ public sealed class EnemySpawnPointEditor : Editor
 
     private void DrawWaypointValidation()
     {
+        if (flyingEntrance.boolValue || monsterType.enumValueIndex == (int)MonsterType.Flying) return;
         MonsterPathGrid activeGrid = pathGrid.objectReferenceValue as MonsterPathGrid;
         if (activeGrid == null && core.objectReferenceValue is EnemyCore activeCore)
             activeGrid = activeCore.PathGrid;
