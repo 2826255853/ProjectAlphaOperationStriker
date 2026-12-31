@@ -1,3 +1,8 @@
+## 无人机模式隐藏右下角武器 HUD（2026-12-31）
+
+- `AmmoDisplayUI` 的可见条件新增无人机视角判断（`DroneControlSession.IsDroneControlled`，代码置于 `ENABLE_DRONE_CODE` 内，未定义时恒为 false）：进入无人机模式后停用右下角整块 `Ammo Readout`，一并隐藏武器名/伤害/弱点状态、弹药与弹匣线、换弹提示；退出后按原有菜单/过场条件恢复。V 返回、菜单开启期间不误恢复、玩家死亡和无人机销毁等退出路径均已覆盖；其他 HUD 与输入不变。
+- 验证：`Tests~/Editor/DroneGameplayIntegrationTests.cs` 的 `VKeyTogglesDroneInTheMainGameplayScene` 增加武器 HUD 与无人机提示 HUD 断言，`DroneGameplayIntegrationTests` 2/2 通过（Unity 6000.6.12f1；日志与 XML 位于 `C:/Users/ASUS/Desktop/陷阱素材文件夹/WeaponHudDroneMode/playmode-unity/20261231-205220/`）。临时暂存的测试源码与 `.meta` 已清理，移除后工程重新编译通过。未做人工实机截图验收。
+
 ## 玩家无人机移除 Q/E 原地旋转（2026-12-31）
 
 - `QuadcopterFlightController` 不再读取 `Keyboard.current.qKey/eKey`，删除 `yawSmoothTime`、`_smoothYawRate`、`_yawDamp` 与键盘偏航混合；物理步只消费 `QueueMouseYaw` 累加的鼠标 yaw 角并 `MoveRotation`，左摇杆 X 仍按 `yawSpeed` 归一化显示鼠标偏航、Y 显示升降。

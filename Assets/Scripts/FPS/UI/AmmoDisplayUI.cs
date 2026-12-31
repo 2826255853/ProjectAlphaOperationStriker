@@ -34,6 +34,9 @@ public sealed class AmmoDisplayUI : MonoBehaviour
     private int lastAmmo = -1;
     private int lastMaxAmmo = -1;
     private string lastWeaponLabel;
+#if ENABLE_DRONE_CODE
+    private DroneControlSession droneSession;
+#endif
 
     private void Start()
     {
@@ -55,11 +58,29 @@ public sealed class AmmoDisplayUI : MonoBehaviour
 
     private void LateUpdate()
     {
-        bool visible = !BossEntranceCinematicState.IsPlaying && !GameStartMenu.CursorOwned && !TrapSelectionMenu.IsOpen;
+        // Drone view disables the player's weapons and crosshair, so the whole
+        // bottom-right weapon readout stays hidden until control returns.
+        bool visible = !BossEntranceCinematicState.IsPlaying && !GameStartMenu.CursorOwned
+            && !TrapSelectionMenu.IsOpen && !IsDroneView();
         if (readout.gameObject.activeSelf != visible) readout.gameObject.SetActive(visible);
         if (!visible) return;
         RefreshHud(false);
         VisorHud.Project(readout, new Vector2(-panelMargin.x, panelMargin.y), new Vector2(.88f, -.86f));
+    }
+
+    private bool IsDroneView()
+    {
+#if ENABLE_DRONE_CODE
+        if (droneSession == null) droneSession = GetComponentInParent<DroneControlSession>();
+        if (droneSession == null)
+        {
+            DroneControlSession active = DroneControlSession.ActiveSession;
+            if (active != null && active.IsBoundTo(gameObject)) droneSession = active;
+        }
+        return droneSession != null && droneSession.IsDroneControlled;
+#else
+        return false;
+#endif
     }
 
     private void CreateHud()

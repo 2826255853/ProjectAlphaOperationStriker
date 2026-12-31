@@ -85,6 +85,16 @@ public sealed class DroneGameplayIntegrationTests
         Assert.That(playerCamera, Is.Not.Null);
         Assert.That(droneCamera, Is.Not.Null);
 
+        AmmoDisplayUI weaponHud = session.GetComponent<AmmoDisplayUI>();
+        Assert.That(weaponHud, Is.Not.Null, "Player bootstrap must add the bottom-right weapon HUD.");
+        Transform weaponReadout = weaponHud.transform.Find("Ammo HUD/Ammo Readout");
+        Assert.That(weaponReadout, Is.Not.Null, "Weapon HUD readout must exist under the player.");
+        DroneHUD droneHud = session.GetComponentInChildren<DroneHUD>(true);
+        Canvas droneHudCanvas = droneHud != null ? droneHud.GetComponent<Canvas>() : null;
+        Assert.That(droneHudCanvas, Is.Not.Null, "Drone view must keep its own prompt HUD.");
+        yield return null;
+        Assert.That(weaponReadout.gameObject.activeSelf, Is.True, "Weapon HUD must be visible in player view.");
+
         yield return Press(Key.V);
 
         Assert.That(session.State, Is.EqualTo(DroneControlState.Drone));
@@ -94,17 +104,25 @@ public sealed class DroneGameplayIntegrationTests
         Assert.That(playerAudio != null && playerAudio.enabled, Is.False);
         Assert.That(droneAudio != null && droneAudio.enabled, Is.True);
         Assert.That(weaponSwitcher != null && weaponSwitcher.enabled, Is.False);
+        Assert.That(weaponReadout.gameObject.activeSelf, Is.False,
+            "Bottom-right weapon HUD must hide while the player is in drone mode.");
+        Assert.That(droneHudCanvas.enabled, Is.True, "Entering drone mode must not hide the drone prompt HUD.");
 
         Call(startMenu, "Open");
         yield return null;
         Assert.That(drone.GetComponent<QuadcopterFlightController>().enabled, Is.False,
             "Opening a menu must pause drone flight input.");
+        Assert.That(weaponReadout.gameObject.activeSelf, Is.False,
+            "Opening a menu must not bring the weapon HUD back during drone mode.");
         yield return Press(Key.V);
         Assert.That(session.State, Is.EqualTo(DroneControlState.Drone),
             "V cannot change modes while the menu owns the cursor.");
+        Assert.That(weaponReadout.gameObject.activeSelf, Is.False);
         Call(startMenu, "Close");
         yield return null;
         yield return null;
+        Assert.That(weaponReadout.gameObject.activeSelf, Is.False,
+            "Closing the menu must keep the weapon HUD hidden until drone mode ends.");
 
         yield return Press(Key.V);
 
@@ -116,24 +134,34 @@ public sealed class DroneGameplayIntegrationTests
         Assert.That(droneAudio == null || !droneAudio.enabled, Is.True);
         Assert.That(weaponSwitcher == null || weaponSwitcher.enabled, Is.True);
         Assert.That(drone.GetComponent<Rigidbody>().isKinematic, Is.True);
+        Assert.That(weaponReadout.gameObject.activeSelf, Is.True,
+            "Returning to the player must restore the weapon HUD.");
+        Assert.That(droneHudCanvas.enabled, Is.False, "Drone prompt HUD must hide after returning to the player.");
 
         PlayerHealth health = session.GetComponent<PlayerHealth>();
         yield return Press(Key.V);
         Assert.That(session.State, Is.EqualTo(DroneControlState.Drone));
+        Assert.That(weaponReadout.gameObject.activeSelf, Is.False);
         health.TakeDamage(health.CurrentHealth);
         Assert.That(session.State, Is.EqualTo(DroneControlState.Player),
             "Player death must return control to the player camera.");
         Assert.That(playerCamera.enabled, Is.True);
+        yield return null;
+        Assert.That(weaponReadout.gameObject.activeSelf, Is.True,
+            "Death exit from drone mode must restore the weapon HUD.");
         health.ResetHealth();
 
         yield return Press(Key.V);
         Assert.That(session.State, Is.EqualTo(DroneControlState.Drone));
+        Assert.That(weaponReadout.gameObject.activeSelf, Is.False);
         Object.Destroy(drone);
         yield return null;
         yield return null;
         Assert.That(session.State, Is.EqualTo(DroneControlState.Player),
             "Drone destruction must restore player control.");
         Assert.That(playerCamera.enabled, Is.True);
+        Assert.That(weaponReadout.gameObject.activeSelf, Is.True,
+            "Destroying the drone must restore the weapon HUD.");
     }
 
     [UnityTearDown]
