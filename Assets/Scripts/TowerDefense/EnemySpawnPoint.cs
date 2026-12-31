@@ -303,6 +303,19 @@ public sealed class EnemySpawnPoint : MonoBehaviour
             Vector3 position = targetPoint != null ? targetPoint.position : targetPosition;
             if (IsFinitePoint(position)) results.Add(position);
         }
+
+        if (results.Count == 0 && flyingEntrance)
+        {
+            // Front airborne entrances of the facility follow the matching ground cargo lane
+            // (parallel to the left/right road, over the factory shell, then the shared core
+            // axis) instead of beelining the core. Explicit rally lists above always win,
+            // and the legacy ground target waypoint is superseded here because it is
+            // meaningless for a flying lane approach. Rear entrances keep straight flight.
+            Vector3 corePosition = core != null && core.transform != null
+                ? core.transform.position
+                : (targetPoint != null ? targetPoint.position : targetPosition);
+            FlyingLaneApproach.TryBuildRoute(transform.position, corePosition, results);
+        }
     }
 
     private static bool IsFinitePoint(Vector3 point)

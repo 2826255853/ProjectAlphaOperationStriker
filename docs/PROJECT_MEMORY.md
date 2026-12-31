@@ -1,3 +1,9 @@
+## 前场飞行口左/右路航线（2026-12-31）
+
+- 前场两个飞行口（enemy-spawn-flying-front-left/right，(±36,16,-130)）的飓风无人机不再直飞核心：新增 `Assets/Scripts/TowerDefense/FlyingLaneApproach.cs` 程序化生成航线——先沿出怪方向直飞 18 m（x 不变，平行货运动线），两段 S 形切入地面左右货运路对应车道 x=±24，沿车道保持飞行高度（核心 y+飞行高度=16）平行前进越过厂房前沿（z=-29.5），经 3.5 m 倒角转到共享核心进近轴 z=-18（地面路末端走廊），最后由 MonsterPathFollower 走直段核心腿。左右镜像、全程不越核心轴、不提前斜切核心。
+- 接线：`EnemySpawnPoint.CollectFlyingRallyPoints` 末尾对 flyingEntrance 且位于核心前侧、横向在车道外的口启用该后备（显式集结 Transform/位置/AuthoredMonsterRoute 优先不变；后场两口保持直飞）。集结点 y 为基准高度（核心 y），跟随器再加 flightHeight，全程无爬升俯冲。MiniMapUI 预告路线走同一收集函数，自动一致。
+- 校验：`ValidateFacilityAirRoutes` 新增前场车道断言（侧别纪律+逐段 BoxCast 扫掠），日志 FACILITY_AIR_LANE_PASS: front-left/right, 8 lane waypoints on side ∓1, clear at flight height 16.0；原 4 条 FACILITY_AIR_ROUTE_PASS 与 ValidateSavedScene 整体通过（Unity 6000.6.12f1）。EditMode 测试 `Tests~/Editor/FlyingLaneApproachTests.cs` 4/4 通过（镜像与侧别、后场不适用、出怪口接线、全程不越轴仿真），临时源码已按规范从 Assets 清理。日志与 XML 在 `C:/Users/ASUS/Desktop/陷阱素材文件夹/DoubleLayerFacility/flying-lane-approach/`。未做主场景人工 Play Mode 视觉验收。
+
 ## 飞行怪物有序集结点（2026-12-31）
 
 - `MonsterPathFollower` 的飞行分支支持有序集结点：`InitializeFlying(..., IReadOnlyList<Vector3>)` / `InitializeFlyingViaWaypoints(...)` 按顺序逐段直飞，途中 `IsTravellingToRequiredWaypoint` / `IsTravellingToRallyPoint` 为真且不绑定核心，最后一个集结点到达后才经 `BeginCoreLeg` 切回核心；飞行高度仍为每个目标 Y 叠加 `flightHeight`，抵达事件仍只由 `CompleteArrival` 触发一次，核心伤害继续由 `EnemyInstance.HandleArrived` 按飞行怪结算。

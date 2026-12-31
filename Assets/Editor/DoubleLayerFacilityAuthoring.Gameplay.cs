@@ -898,6 +898,44 @@ public static partial class DoubleLayerFacilityAuthoring
                 $"clear for {prefab.name} and covered by {padId}.");
         }
 
+        // Front airborne monsters must fly the cargo-lane approach: parallel to the matching
+        // ground road, over the factory shell, then along the shared core axis - never an
+        // early beeline or a diagonal cut, and never crossing to the opposite lane.
+        foreach (var id in new[] { FrontLeftAirSpawnId, FrontRightAirSpawnId })
+        {
+            var entrance = air[id];
+            Vector3 start = entrance.transform.position;
+            float flightY = core.Position.y + entrance.FlightHeight;
+            var laneRoute = new List<Vector3>();
+            if (!FlyingLaneApproach.TryBuildRoute(start, core.Position, laneRoute))
+                throw new InvalidOperationException(
+                    "Front air entrance must qualify for the cargo lane approach: " + id);
+            float side = Mathf.Sign(start.x - core.Position.x);
+            Vector3 previous = start;
+            foreach (var basePoint in laneRoute)
+            {
+                if (float.IsNaN(basePoint.x) || float.IsInfinity(basePoint.x)
+                    || float.IsNaN(basePoint.z) || float.IsInfinity(basePoint.z)
+                    || Mathf.Sign(basePoint.x - core.Position.x) != side)
+                    throw new InvalidOperationException(
+                        "Front air lane route leaves its own side of the core axis: " + id);
+                Vector3 point = basePoint + Vector3.up * entrance.FlightHeight;
+                Vector3 segment = point - previous;
+                if (Physics.BoxCast(previous, Vector3.one * 1.5f, segment.normalized, out _,
+                        Quaternion.identity, segment.magnitude, ~0, QueryTriggerInteraction.Ignore))
+                    throw new InvalidOperationException(
+                        "Flying lane approach intersects scenery: " + id);
+                previous = point;
+            }
+            Vector3 corePoint = core.Position + Vector3.up * entrance.FlightHeight;
+            Vector3 finalSegment = corePoint - previous;
+            if (Physics.BoxCast(previous, Vector3.one * 1.5f, finalSegment.normalized, out _,
+                    Quaternion.identity, finalSegment.magnitude, ~0, QueryTriggerInteraction.Ignore))
+                throw new InvalidOperationException(
+                    "Flying lane core leg intersects scenery: " + id);
+            Debug.Log($"FACILITY_AIR_LANE_PASS: {id}, {laneRoute.Count} lane waypoints on side {side}, clear at flight height {flightY:F1}.");
+        }
+
         int[] expectedCounts = { 0, 0, 0, 0, 0, 0, 4, 6, 8, 10, 12, 14, 16, 18, 20 };
         for (int wave = 1; wave <= expectedCounts.Length; wave++)
         {
