@@ -23,7 +23,7 @@
 1. `ENABLE_DRONE_CODE` 已在 Standalone 配置启用；关闭宏时无人机代码仍按预期排除。
 2. 云台节点：`DroneCameraController` 自动查找 `Camera_Lens`，但模型约定是 `Camera_Gimbal`——接入前必须统一，或改成序列化显式引用。
 3. `DroneCameraController.OnEnable` 直接调用 `Cursor.lockState = Locked`，会与 `GameStartMenu.CursorOwned` / `TrapSelectionMenu.CursorOwned` 冲突——接入前必须移除。
-4. `QuadcopterFlightController` 键盘映射（W/S/A/D/Q/E/Shift/Ctrl）与 FPS 键位重叠，Drone 状态必须停用玩家输入后再启用飞控输入。
+4. `QuadcopterFlightController` 键盘映射（W/S/A/D/Shift/Ctrl，Q/E 原地旋转已移除）与 FPS 键位重叠，Drone 状态必须停用玩家输入后再启用飞控输入。
 5. 玩家实现有两份（`FirstPersonController` / `FPSPackagePlayerMotion`），协调器不能假设只有一种。
 
 ---

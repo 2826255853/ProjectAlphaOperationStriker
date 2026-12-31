@@ -10,8 +10,9 @@ namespace TowerDefense
     /// 操作：
     ///   W/S  — 前/后平移（本机朝向）
     ///   A/D  — 左/右平移（本机朝向）
-    ///   Q/E  — 水平左/右偏航
     ///   Shift/Ctrl — 上升/下降（世界 Y 轴）
+    ///   鼠标移动 — 水平偏航（原地旋转机身）与垂直俯仰，由 DroneCameraController
+    ///              复用 Player 鼠标灵敏度读取后转交 QueueMouseYaw
     ///
     /// 挂载要求：
     ///   - 必须有 Rigidbody（Inspector 中建议 Interpolate=Interpolate）。
@@ -38,11 +39,8 @@ namespace TowerDefense
 
         // ── 偏航参数 ──────────────────────────────────────────────
         [Header("偏航")]
-        [Tooltip("最大偏航角速度 (deg/s)")]
+        [Tooltip("鼠标偏航角速度基准 (deg/s)，用于把鼠标偏航角度换算为左摇杆显示幅度")]
         public float yawSpeed = 90f;
-
-        [Tooltip("偏航角速度平滑时间 (s)")]
-        public float yawSmoothTime = 0.10f;
 
         // ── 旋翼视效 ──────────────────────────────────────────────
         [Header("旋翼")]
@@ -60,11 +58,9 @@ namespace TowerDefense
         Vector3 _smoothLocalVel;
         Vector3 _velDamp;
 
-        float _smoothYawRate;
-        float _yawDamp;
         float _pendingMouseYawDegrees;
         float _appliedMouseYawDegrees;
-        Vector2 _yawAndLiftInput;
+        float _liftInput;
         public Vector2 LeftStick { get; private set; }
         public Vector2 RightStick { get; private set; }
 
@@ -118,7 +114,7 @@ namespace TowerDefense
         {
             // Several physics steps can consume one mouse delta before the next rendered pose.
             float mouseYaw = _appliedMouseYawDegrees / Mathf.Max(0.001f, yawSpeed * Time.deltaTime);
-            LeftStick = Vector2.ClampMagnitude(_yawAndLiftInput + Vector2.right * mouseYaw, 1f);
+            LeftStick = Vector2.ClampMagnitude(new Vector2(mouseYaw, _liftInput), 1f);
             _appliedMouseYawDegrees = 0f;
             AnimateRotors();
         }
@@ -133,9 +129,6 @@ namespace TowerDefense
             var inputX = kb == null ? 0f : (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
             var inputY = kb == null ? 0f : (kb.shiftKey.isPressed ? 1f : 0f) - (kb.ctrlKey.isPressed ? 1f : 0f);
             var inputZ = kb == null ? 0f : (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
-
-            // 偏航原始输入
-            var inputYaw = kb == null ? 0f : (kb.eKey.isPressed ? 1f : 0f) - (kb.qKey.isPressed ? 1f : 0f);
 
             // ── 速度平滑 ──
             var targetLocalVel = new Vector3(
@@ -162,18 +155,11 @@ namespace TowerDefense
                 worldHoriz.z
             );
 
-            // ── 偏航 ──
-            var targetYawRate = inputYaw * yawSpeed;
-            _smoothYawRate = Mathf.SmoothDamp(
-                _smoothYawRate, targetYawRate,
-                ref _yawDamp,
-                yawSmoothTime
-            );
-
+            // ── 偏航（仅鼠标水平移动，由 DroneCameraController 按鼠标灵敏度转入）──
             // The physics controller is the sole owner of root rotation, including interpolated pose updates.
-            var yawDelta = _pendingMouseYawDegrees + _smoothYawRate * Time.fixedDeltaTime;
-            _appliedMouseYawDegrees += _pendingMouseYawDegrees;
-            _yawAndLiftInput = new Vector2(inputYaw, inputY);
+            var yawDelta = _pendingMouseYawDegrees;
+            _appliedMouseYawDegrees += yawDelta;
+            _liftInput = inputY;
             RightStick = Vector2.ClampMagnitude(new Vector2(inputX, inputZ), 1f);
             _pendingMouseYawDegrees = 0f;
             _rb.MoveRotation(_rb.rotation * Quaternion.Euler(0f, yawDelta, 0f));
@@ -214,10 +200,8 @@ namespace TowerDefense
             _pendingMouseYawDegrees = 0f;
             _smoothLocalVel = Vector3.zero;
             _appliedMouseYawDegrees = 0f;
-            _yawAndLiftInput = Vector2.zero;
+            _liftInput = 0f;
             _velDamp        = Vector3.zero;
-            _smoothYawRate  = 0f;
-            _yawDamp        = 0f;
             if (_rb != null)
             {
                 _rb.linearVelocity  = Vector3.zero;

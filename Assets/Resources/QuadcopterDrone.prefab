@@ -361,7 +361,6 @@ MonoBehaviour:
   horizontalSmoothTime: 0.12
   verticalSmoothTime: 0.1
   yawSpeed: 90
-  yawSmoothTime: 0.1
   rotorIdleSpeed: 600
   rotorMaxExtraSpeed: 1200
 --- !u!65 &3157624131965524874

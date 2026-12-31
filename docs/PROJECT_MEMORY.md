@@ -1,3 +1,9 @@
+## 玩家无人机移除 Q/E 原地旋转（2026-12-31）
+
+- `QuadcopterFlightController` 不再读取 `Keyboard.current.qKey/eKey`，删除 `yawSmoothTime`、`_smoothYawRate`、`_yawDamp` 与键盘偏航混合；物理步只消费 `QueueMouseYaw` 累加的鼠标 yaw 角并 `MoveRotation`，左摇杆 X 仍按 `yawSpeed` 归一化显示鼠标偏航、Y 显示升降。
+- 鼠标输入仍由 `DroneCameraController.Update` 用 `Mouse.current.delta.x * mouseSensitivity`（0.12）计算，方向、灵敏度和无平滑的直接响应与既有鼠标视角一致；`QuadcopterDrone.prefab` 移除已无用的 `yawSmoothTime` 序列化字段。
+- 同步更新 `docs/systems/DroneControlIntegrationGuide.md`、`docs/plans/DRONE_INTEGRATION_PLAN.md` 中的键位说明（WASD/Shift/Ctrl/鼠标/V，无 Q/E）。未运行 Unity 编译或 PlayMode。
+
 ## 厂房内部前排两块陷阱网格改为 8×8（2026-12-31）
 
 - 目标：`TrapPlacementGrid_ground-defense--1--25`（西/左）与 `TrapPlacementGrid_ground-defense-1--25`（东/右）由 7×8 改为 8×8，并对齐厂房内其他 8×8 地台的行列基准（1 m 格、格心落在半米坐标）和 X 向 ±4 m 对称边界。
@@ -1018,7 +1024,7 @@
 ## 工兵双手遥控无人机（2026-11-27）
 
 - 无人机模式下，`FieldEngineerAuthoring.Build` 先用站姿模型校准脚底和朝向，再装配 `FieldEngineer_Operator.fbx`。操控姿态、手持终端和双侧摇杆共用工兵的蒙皮与材质图集。生成器按 `Stick`、`Cap`、`Thumb` 的左右骨骼挂接 `DroneOperatorPose`。
-- `DroneControlSession` 在显示工兵时绑定当前飞控。右杆读取本地横移和前进输入，左杆读取升降、键盘偏航和物理步实际消费的鼠标偏航。鼠标偏航按渲染帧汇总，松开后手指随摇杆回中。菜单暂停期间使用未缩放时间复位。
+- `DroneControlSession` 在显示工兵时绑定当前飞控。右杆读取本地横移和前进输入，左杆读取升降和物理步实际消费的鼠标偏航（键盘 Q/E 偏航已移除）。鼠标偏航按渲染帧汇总，松开后手指随摇杆回中。菜单暂停期间使用未缩放时间复位。
 - 在隔离 Play Mode 使用正式玩家、无人机预制体及新版输入系统的 V 键事件，验证双向切换、两杆组合输入、鼠标偏航、菜单回中、脚底位置、模型复用及玩家死亡收起。75 帧无人机相机画面合成为 `drone-operation.mp4`。制作源、备份、截图及验证日志位于 `C:\Users\ASUS\Desktop\陷阱素材文件夹\FieldEngineer\drone-operator\`。
 
 ## 第三人称玩家工兵（2026-11-27）
@@ -1217,7 +1223,7 @@
 
 ## 四轴无人机鼠标偏航物理接管（2026-11-19）
 
-- `DroneCameraController.Update` 原先直接 `transform.Rotate` 改动插值刚体根节点，和 `QuadcopterFlightController.FixedUpdate` 的刚体角速度写入竞争，可能表现为鼠标持续向左时视角间歇回弹。现在相机控制器把鼠标 yaw 角度累加到飞控；飞控在物理步合并键盘平滑偏航并通过 `Rigidbody.MoveRotation` 统一更新姿态。
+- `DroneCameraController.Update` 原先直接 `transform.Rotate` 改动插值刚体根节点，和 `QuadcopterFlightController.FixedUpdate` 的刚体角速度写入竞争，可能表现为鼠标持续向左时视角间歇回弹。现在相机控制器把鼠标 yaw 角度累加到飞控；飞控在物理步合并键盘平滑偏航并通过 `Rigidbody.MoveRotation` 统一更新姿态。（2026-12-31 起键盘 Q/E 偏航已移除，鼠标水平移动为唯一原地旋转输入。）
 - `Tests~/Editor/DroneCameraControllerTests.cs` 新增插值刚体回归用例，断言相机 Update 不直接改变根朝向，飞控物理步消费鼠标 yaw 并更新 Rigidbody 目标朝向。项目版本 Unity 的 EditMode 定向回归 **12/12 PASS**，NUnit XML 在 `C:\Users\ASUS\Desktop\陷阱素材文件夹\QuadcopterDrone\mouse-yaw-physics\20261119-final\editmode-results.xml`。测试临时源码及 `.meta` 已清理；清理后 `QuadcopterDroneAuthoring.ProbePrefab` 正式编译与预制体验证通过。未做主场景人工 PlayMode 键鼠验收。
 
 ## 从开始游戏进入地图选择（2026-11-19）
